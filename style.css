@@ -275,3 +275,10 @@ body.touch #msg { top: 18vh; } body.touch #msg .sub { font-size: 15px; }
 body.scream #c { filter: contrast(1.25) saturate(.4) brightness(var(--bright, 1)) blur(1.2px); }
 body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size: 14px; }
 .tb.view { left: calc(50% + 30px); top: calc(6px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 10px; font-size: 20px; bottom: auto; }
+
+/* ================= My music ================= */
+.mymusic { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.mymusic .tip { text-align: left; margin: 0; }
+.mm-row { display: flex; gap: 12px; align-items: baseline; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+.mm-row span { color: #8fd89a; text-transform: none; font-size: 13px; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mymusic .btn.small { margin-top: 0; }

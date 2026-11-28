@@ -124,6 +124,7 @@
     $('grain').style.display = s.grain ? '' : 'none';
     $('fps').style.display = s.fps ? 'block' : 'none';
     SS.Audio.setVolume(s.volume, s.ambience);
+    SS.Music.applyVolume(); SS.Music.refresh();
     for (const l of [menu.spot, game && game.flashlight]) {
       if (!l) continue;
       l.castShadow = s.shadows;
@@ -134,7 +135,8 @@
   function renderSettings(box) {
     const s = SS.settings();
     const pct = (v) => Math.round(v * 100) + '%', mul = (v) => (+v).toFixed(2) + '×', deg = (v) => Math.round(v) + '°';
-    const fmts = { res: pct, brightness: pct, mouseSens: mul, adsSens: mul, touchSens: mul, fov: deg, volume: pct, ambience: pct };
+    const fmts = { res: pct, brightness: pct, mouseSens: mul, adsSens: mul, touchSens: mul, fov: deg, volume: pct, ambience: pct, music: pct };
+    const tracks = SS.Music.tracks.length;
     const slider = (k, label, min, max, step) => `<div class="set"><label>${label}<b data-of="${k}">${fmts[k](s[k])}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"></div>`;
     const toggle = (k, label) => `<label class="set tog"><span>${label}</span><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
     const seg = (k, label, opts) => `<div class="set"><label>${label}</label><div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${s[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
@@ -162,7 +164,30 @@
       ${toggle('shake', 'Screen shake')}
       ${slider('volume', 'Volume', 0, 1, 0.05)}
       ${slider('ambience', 'Ambience', 0, 1, 0.05)}
+      <h2>Music</h2>
+      ${seg('soundtrack', 'Soundtrack', [['original', 'Dead Hours score'], ['custom', 'My music'], ['off', 'Off']])}
+      ${slider('music', 'Music volume', 0, 1, 0.05)}
+      ${s.soundtrack === 'custom' ? `
+        <div class="set mymusic">
+          <p class="tip">Play music you own from this device. Files stay in this browser and are never uploaded or shared.</p>
+          <div class="mm-row"><b>${tracks ? `${tracks} track${tracks > 1 ? 's' : ''}` : 'No tracks yet'}</b>${SS.Music.nowPlaying && tracks ? `<span>▶ ${esc(SS.Music.nowPlaying)}</span>` : ''}</div>
+          <input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.opus" multiple data-files hidden>
+          <button class="btn small go" data-add>Add music files</button>
+          ${tracks ? '<button class="btn small" data-next>Next track</button><button class="btn small" data-clear>Remove all</button>' : ''}
+        </div>` : ''}
       <button class="btn small" data-reset>Reset settings</button>`;
+    const fileIn = box.querySelector('[data-files]');
+    if (fileIn) {
+      box.querySelector('[data-add]').addEventListener('click', () => fileIn.click());
+      fileIn.addEventListener('change', async () => {
+        SS.Audio.init(); SS.Music.start();
+        const n = await SS.Music.addFiles(fileIn.files);
+        if (n) { SS.Music.refresh(); SS.Audio.coin(); } else SS.Audio.deny();
+        renderSettings(box);
+      });
+      const nx = box.querySelector('[data-next]'); if (nx) nx.addEventListener('click', () => { SS.Music.nextTrack(); setTimeout(() => renderSettings(box), 100); });
+      const cl = box.querySelector('[data-clear]'); if (cl) cl.addEventListener('click', async () => { await SS.Music.clearTracks(); renderSettings(box); });
+    }
     box.querySelectorAll('input[type=range]').forEach((el) => {
       el.addEventListener('input', () => { const k = el.dataset.k; s[k] = parseFloat(el.value); box.querySelector(`[data-of="${k}"]`).textContent = fmts[k](s[k]); applySettings(); });
       el.addEventListener('change', () => SS.Save.save());
@@ -173,6 +198,7 @@
       if (k === 'quality') { s.res = SS.QUALITY[v].res; s.shadows = SS.QUALITY[v].shadows; }
       if (k === 'view' && game) game.setView(v);
       if (k === 'blur') post.reset();
+      if (k === 'soundtrack') { SS.Audio.init(); SS.Music.start(); }
       SS.Audio.click(); applySettings(); SS.Save.save(); renderSettings(box);
     }));
     box.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(s, SS.defaultSettings()); applySettings(); SS.Save.save(); renderSettings(box); });
@@ -331,6 +357,7 @@
       queue = [];
       if (fromNet) setPaused(true); // a click is needed to grab the mouse
       setTimeout(() => SS.Audio.startAmbient('game'), 900);
+      SS.Music.start(); SS.Music.setMode('game');
     });
   }
   N.onGame = (m, from) => {
@@ -352,6 +379,7 @@
       game = null; mode = 'menu';
       document.body.classList.remove('ingame');
       SS.Audio.stopAmbient(); setTimeout(() => SS.Audio.startAmbient('lobby'), 900);
+      SS.Music.setMode('lobby');
       if (document.pointerLockElement) document.exitPointerLock();
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
       resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; renderTab();
@@ -435,7 +463,10 @@
   });
   document.addEventListener('pointerlockchange', () => { if (mode === 'game' && game) setPaused(document.pointerLockElement !== canvas); });
   document.addEventListener('pointerlockerror', () => { noLock = true; if (game) setPaused(false); });
-  addEventListener('pointerdown', () => { SS.Audio.init(); if (mode === 'menu') SS.Audio.startAmbient('lobby'); }, { once: true });
+  addEventListener('pointerdown', () => {
+    SS.Audio.init(); if (mode === 'menu') SS.Audio.startAmbient('lobby');
+    SS.Music.start(); SS.Music.setMode(mode === 'menu' ? 'lobby' : 'game');
+  }, { once: true });
   addEventListener('touchend', () => SS.Audio.init(), { passive: true }); // iOS only unlocks sound on a finished tap
   SS.Touch.init(() => (mode === 'game' ? game : null), () => setPaused(true));
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); menu.cam.aspect = innerWidth / innerHeight; menu.cam.updateProjectionMatrix(); });
@@ -446,11 +477,17 @@
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
-    if (mode === 'game' && game) { game.update(dt); SS.Touch.update(game); renderGame(game, raw); }
+    if (mode === 'game' && game) {
+      game.update(dt); SS.Touch.update(game); renderGame(game, raw);
+      // the score follows the fight: waves, crowd size, bosses, low health, death
+      const alive = game.isHost ? game.zombies.filter((z) => z.state !== 'dead').length : game.leftCount;
+      SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss: game.zombies.some((z) => z.boss && z.state !== 'dead'), low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over });
+    }
     else { updateMenu(dt); renderer.render(menu.scene, menu.cam); }
     requestAnimationFrame(loop);
   }
   applySettings(); resetPreview(); refreshTop(); renderTab();
+  SS.Music.loadTracks().then(() => { SS.Music.refresh(); if (tab === 'settings') renderTab(); }); // your own music, saved on this device
   requestAnimationFrame(loop);
   // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it
   SS.debug = {

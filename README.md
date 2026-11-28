@@ -33,6 +33,7 @@ Open the **⚙** tab in the lobby, or **Settings** in the in-game menu (Esc / �
 - **Camera:** first or third person (also the **C** key, or 👁 on phones), motion blur (Off, Low, High), head bob and weapon sway.
 - **Controls:** mouse or touch sensitivity, aiming (ADS) sensitivity, field of view, invert look, aim assist (touch).
 - **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, volume, ambience.
+- **Music:** the built-in Dead Hours score, **My music**, or Off, plus a music volume slider. My music plays audio files you choose from your own device (for example a soundtrack you own). They are saved only in your browser and never uploaded.
 
 ## Run it locally
 Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, because Three.js, PeerJS and the fonts load from a CDN. There's no build step.
@@ -60,6 +61,7 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
   - Weapons: pistol, revolver, SMG, shotgun, assault rifle and LMG, in 5 rarities from Rusty to Bloodforged (up to 2.4× damage).
   - Ammo crates and medkits.
   - Blood Fury (2× damage) and Blood Money (2× points).
+- **Soundtrack:** an original score composed in code that reacts to the game. The lobby has a slow, sad piano piece. In a match, drones and sparse piano play between waves, a bass pulse and industrial drums come in when a wave starts and grow with the crowd, a choir and distorted bass take over for bosses, the music goes muffled when you are nearly dead, and a falling piano melody plays when you die.
 - **Lobby (safe room):** when you die, your kills, headshots and wave reached turn into coins (¢). Spend them on 9 outfits, 7 headgear items and 5 perks with 3 levels each. Then deploy again.
 - **Maps:** Hollow Manor is open from the start. Midnight School unlocks at wave 5, and Whispering Woods unlocks at wave 8.
 
@@ -68,6 +70,7 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - `js/gfx.js`: procedural textures, human and zombie bodies, headgear, guns, synthesized audio
 - `js/guns.js`: detailed gun models (sights, rails, red dots and scopes, magazines, rarity inlays)
 - `js/post.js`: camera motion blur (post-processing)
+- `js/music.js`: adaptive original soundtrack (Web Audio synth) and the My music player (IndexedDB)
 - `js/fx.js`: blood particles, shell casings, bloater gas,, decals, gibs and severed limbs, tracers, muzzle flash
 - `js/touch.js`: touch controls for phones and tablets (stick, look, buttons, fullscreen)
 - `manifest.webmanifest`, `icon-*.png`: "Add to Home Screen" app icon and fullscreen landscape mode
