@@ -418,7 +418,7 @@
         this.instanced(new THREE.BoxGeometry(0.45, 0.45, 0.04).translate(0, 0.7, 0.78), wood, desks);
       }
       const fl = new THREE.SpotLight(0xfff0d8, 3.4, 30, 0.6, 0.5, 1.1);
-      fl.castShadow = true; fl.shadow.mapSize.set(1024, 1024); fl.shadow.camera.near = 0.4; fl.shadow.camera.far = 26; fl.shadow.bias = -0.0015;
+      fl.castShadow = !SS.mobile; fl.shadow.mapSize.set(1024, 1024); fl.shadow.camera.near = 0.4; fl.shadow.camera.far = 26; fl.shadow.bias = -0.0015;
       this.flashlight = fl; this.flashTarget = new THREE.Object3D(); fl.target = this.flashTarget;
       sc.add(fl, this.flashTarget);
       this.fill = new THREE.PointLight(0x9aa0c0, 0.9, 6, 1.5); sc.add(this.fill);
@@ -436,7 +436,7 @@
         bulb.position.y = 1.15;
       }
       g.add(bulb); this.scene.add(g);
-      if (this.lamps.length < 4) {
+      if (this.lamps.length < (SS.mobile ? 2 : 4)) {
         const l = new THREE.PointLight(th.lamp, 1.6, 10, 1.8); l.position.copy(bulb.position).add(g.position); this.scene.add(l);
         this.lamps.push({ l, base: 1.6, bulb, ph: rand(0, 10), off: 0 });
       }
@@ -614,6 +614,26 @@
       p.yaw -= dx * sens; p.pitch = clamp(p.pitch - dy * sens, -1.1, 1.0);
     }
     setTrigger(on) { this.firing = on; if (on) this.triggerFresh = true; }
+    // Touch aim assist: gently pull the aim toward the zombie nearest the crosshair
+    assist(strength, cone = 0.2) {
+      const cam = this.camera, p = this.player, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
+      let best = null, ba = cone;
+      const c = new V3();
+      for (const z of this.zombies) {
+        if (z.state === 'dead' || z.state === 'rise') continue;
+        z.J.chest.getWorldPosition(c);
+        const d = c.clone().sub(cam.position), dist = d.length();
+        if (dist > 25 || dist < 0.5) continue;
+        const a = d.normalize().angleTo(fwd);
+        if (a < ba && this.rayWall(cam.position, d, dist).dist >= dist - 0.3) { ba = a; best = c.clone(); }
+      }
+      if (!best) return;
+      const d = best.sub(cam.position);
+      const ty = Math.atan2(-d.x, -d.z), tp = Math.atan2(d.y, Math.hypot(d.x, d.z));
+      const k = Math.min(1, strength);
+      p.yaw = lerpAngle(p.yaw, ty, k); p.pitch = clamp(lerp(p.pitch, tp, k), -1.1, 1.0);
+    }
+    snapAssist() { this.assist(1, 0.32); }
     reload() {
       const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
       if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut()) return;
@@ -941,7 +961,8 @@
       }
       const alive = this.zombies.filter((z) => z.state !== 'dead').length;
       this.spawnT -= dt;
-      if (this.toSpawn > 0 && alive < Math.min(24, 16 + 3 * (this.players - 1)) && this.spawnT <= 0) {
+      const cap = Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * (SS.mobile ? 0.7 : 1)); // phones: fewer bodies on screen
+      if (this.toSpawn > 0 && alive < cap && this.spawnT <= 0) {
         this.spawnZombie(); this.spawnT = Math.max(0.35, 2.0 - this.wave * 0.12) * rand(0.6, 1.3) / Math.sqrt(this.players);
       }
       if (this.toSpawn <= 0 && alive === 0) {
@@ -1035,18 +1056,23 @@
 
       // movement
       let ix = 0, iz = 0;
+      let analog = 1;
       if (!this.isOut()) {
         ix = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
         iz = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
+        if (this.stick && !this.paused && (this.stick.x || this.stick.y)) { // touch stick
+          ix = this.stick.x; iz = this.stick.y; analog = Math.min(1, Math.hypot(ix, iz));
+        }
       }
       this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint ? 1 : 0, Math.min(1, dt * 12));
       const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
-      p.sprint = !!(k.ShiftLeft || k.ShiftRight) && iz > 0 && p.stamina > 1 && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0;
+      const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
+      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0;
       if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && !ix ? 0.8 : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1);
         this.moveCircle(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
@@ -1058,6 +1084,7 @@
       p.regenT += dt;
       if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
+      if (SS.mobile && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
       if (!this.isOut() && this.firing && !this.paused) this.fire();
 
       // revive a downed teammate by holding E

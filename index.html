@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Dead Hours</title>
+  <meta name="theme-color" content="#0a0404">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dead Hours">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Nosifer&family=Oswald:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
@@ -65,7 +73,21 @@
     <div class="hint">LMB shoot · RMB aim · R reload · E pick up · V knife · Q swap · Shift sprint · Esc pause</div>
     <div id="msg"><div class="big"></div><div class="sub"></div></div>
     <div id="toast"></div>
+
+    <!-- Touch controls (phones / tablets only) -->
+    <div id="touchLayer">
+      <div id="stickBase"><div id="stickKnob"></div></div>
+      <button class="tb menu" data-act="menu">☰</button>
+      <button class="tb fire" data-act="fire">FIRE</button>
+      <button class="tb aim" data-act="aim">AIM</button>
+      <button class="tb reload" data-act="reload">R</button>
+      <button class="tb swap" data-act="swap">⇄</button>
+      <button class="tb knife" data-act="knife">🔪</button>
+      <button class="tb use" data-act="use">USE</button>
+    </div>
   </div>
+
+  <div id="rotate"><div>⟳</div><p>Turn your phone sideways</p></div>
 
   <div id="pause" class="screen modal hidden">
     <div class="card">
@@ -86,6 +108,7 @@
   <script src="js/gfx.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/net.js"></script>
+  <script src="js/touch.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>

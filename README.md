@@ -11,6 +11,21 @@ Online co-op for 2–4 players is free. One player opens **Online → Create roo
 
 The game uses PeerJS (WebRTC). The free PeerJS server only connects the players; the game data then goes directly between browsers. Some strict networks (school, work, some mobile networks) block direct connections.
 
+## 📱 Phones and tablets (iPhone, iPad, Samsung, other Android)
+Open the link in Safari or Chrome and hold the phone sideways.
+
+| Touch | Action |
+|---|---|
+| Drag on the left side | Walk (push the stick to the edge to sprint) |
+| Drag on the right side | Look around |
+| FIRE (hold) | Shoot. You can drag it to keep aiming. |
+| AIM | Aim down sights, with a light aim assist |
+| R / ⇄ / 🔪 | Reload / swap weapon / knife |
+| USE | Pick up a weapon or revive a teammate (appears when needed) |
+| ☰ | Menu |
+
+On Android the game goes fullscreen automatically. On iPhone, tap **Share → Add to Home Screen** and start it from the icon to get fullscreen. Phones run with lower resolution, no real-time shadows and fewer zombies on screen at once, so the game stays smooth.
+
 ## Run it locally
 Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, because Three.js, PeerJS and the fonts load from a CDN. There's no build step.
 
@@ -42,6 +57,8 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - `js/data.js`: outfits, gear, perks, weapons, rarities, zombie types, map grids (ASCII, easy to edit), save file
 - `js/gfx.js`: procedural textures, human and zombie bodies, headgear, guns, synthesized audio
 - `js/fx.js`: blood particles, decals, gibs and severed limbs, tracers, muzzle flash
+- `js/touch.js`: touch controls for phones and tablets (stick, look, buttons, fullscreen)
+- `manifest.webmanifest`, `icon-*.png`: "Add to Home Screen" app icon and fullscreen landscape mode
 - `js/net.js`: online rooms over PeerJS (create/join by code, host relays messages)
 - `js/game.js`: zombie AI and pathfinding, shooting and hitboxes, dismemberment, waves, loot, HUD, co-op sync (host runs the zombies; guests show them from snapshots)
 - `js/main.js`: lobby scene, shop UI, input, main loop. `SS.debug.step(60)` in the browser console advances the game by one second, for testing.

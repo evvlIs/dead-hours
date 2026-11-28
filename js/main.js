@@ -6,13 +6,14 @@
   SS.Save.load();
 
   const canvas = $('c');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  // Phones/tablets: no MSAA, lower resolution and no real-time shadows to keep it smooth
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SS.mobile, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(SS.mobile ? Math.min(devicePixelRatio, 2) * 0.6 : Math.min(devicePixelRatio, 1.25));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !SS.mobile;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  let mode = 'menu', game = null, noLock = false;
+  let mode = 'menu', game = null, noLock = SS.mobile; // touch devices have no mouse to lock
   function lockPointer() {
     if (noLock || !canvas.requestPointerLock) return;
     try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { noLock = true; if (game) setPaused(false); }); }
@@ -99,7 +100,7 @@
     menu.spot.intensity = 3.2 * flick; menu.bulb.visible = flick > 0.3;
     if (SS.Audio.buzz) SS.Audio.buzz.gain.value = flick > 0.3 ? 0.008 : 0;
     menu.red.intensity = 0.8 + Math.sin(t * 2) * 0.4;
-    const narrow = innerWidth < 820;
+    const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
     menu.cam.position.set(narrow ? 0 : 0.55, narrow ? 2.0 : 1.55, narrow ? 6.2 : 3.5);
     menu.cam.lookAt(narrow ? 0.2 : 0.95, narrow ? 0.7 : 1.08, 0);
   }
@@ -200,6 +201,7 @@
           <li><kbd>E</kbd> pick up weapon · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
           <li><kbd>V</kbd> knife · <kbd>Esc</kbd> pause</li>
         </ul>
+        <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
         <p>Dead zombies drop <b>loot</b>. Weapons glow with their rarity: <span style="color:#9a9a9a">Rusty</span>, <span style="color:#3ccf5a">Sturdy</span>, <span style="color:#2f8cff">Tuned</span>, <span style="color:#a24bff">Wicked</span>, <span style="color:#ff8a00">Bloodforged</span>. You can also find ammo crates, medkits, <span style="color:#ff3030">Blood Fury</span> (2× damage) and <span style="color:#ffc020">Blood Money</span> (2× points).</p>
@@ -241,9 +243,10 @@
     const def = SS.MAPS.find((m) => m.id === mapId);
     starting = true; queue = [];
     if (N.active && N.isHost) { N.inGame = true; N.send({ t: 'start', map: mapId }); }
-    if (!fromNet) lockPointer(); // the browser only allows this right after a click
+    if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
     fade(() => {
       $('menu').classList.add('hidden'); $('result').classList.add('hidden'); $('hud').classList.remove('hidden');
+      document.body.classList.add('ingame');
       SS.Audio.stopAmbient();
       game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null });
       mode = 'game'; starting = false;
@@ -270,6 +273,7 @@
     fade(() => {
       if (game) game.dispose();
       game = null; mode = 'menu';
+      document.body.classList.remove('ingame');
       SS.Audio.stopAmbient(); setTimeout(() => SS.Audio.startAmbient('lobby'), 900);
       if (document.pointerLockElement) document.exitPointerLock();
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
@@ -302,10 +306,11 @@
     game.paused = p; $('pause').classList.toggle('hidden', !p);
     if (p) { game.keys = {}; game.firing = false; game.adsHeld = false; }
     $('pauseTitle').textContent = game.net ? 'Menu' : 'Paused';
-    $('pauseText').textContent = game.net ? 'Online games keep running! Click Resume to grab the mouse.' : 'Click Resume to lock the mouse again.';
+    $('pauseText').textContent = SS.mobile ? (game.net ? 'Online games keep running! Tap Resume to play.' : 'Tap Resume to continue.')
+      : game.net ? 'Online games keep running! Click Resume to grab the mouse.' : 'Click Resume to lock the mouse again.';
     $('quit').textContent = game.net ? (game.isHost ? 'End match for everyone' : 'Leave match') : 'End run';
   }
-  $('resume').addEventListener('click', () => { SS.Audio.click(); if (noLock) setPaused(false); else lockPointer(); });
+  $('resume').addEventListener('click', () => { SS.Audio.init(); SS.Audio.click(); SS.Touch.fullscreen(); if (noLock) setPaused(false); else lockPointer(); });
   $('quit').addEventListener('click', () => { if (!game) return; setPaused(false); game.forfeit(); });
 
   // ================= Input =================
@@ -345,13 +350,15 @@
   document.addEventListener('pointerlockchange', () => { if (mode === 'game' && game) setPaused(document.pointerLockElement !== canvas); });
   document.addEventListener('pointerlockerror', () => { noLock = true; if (game) setPaused(false); });
   addEventListener('pointerdown', () => { SS.Audio.init(); if (mode === 'menu') SS.Audio.startAmbient('lobby'); }, { once: true });
+  addEventListener('touchend', () => SS.Audio.init(), { passive: true }); // iOS only unlocks sound on a finished tap
+  SS.Touch.init(() => (mode === 'game' ? game : null), () => setPaused(true));
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); menu.cam.aspect = innerWidth / innerHeight; menu.cam.updateProjectionMatrix(); });
 
   // ================= Loop =================
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (mode === 'game' && game) { game.update(dt); renderer.render(game.scene, game.camera); }
+    if (mode === 'game' && game) { game.update(dt); SS.Touch.update(game); renderer.render(game.scene, game.camera); }
     else { updateMenu(dt); renderer.render(menu.scene, menu.cam); }
     requestAnimationFrame(loop);
   }
