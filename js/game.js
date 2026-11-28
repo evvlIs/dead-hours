@@ -521,7 +521,9 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town') { this.town = SS.buildTown(this); this.addFlashlight(); return; } // outdoor town has its own builder
+      if (th.style === 'town' || th.style === 'sakura') { // outdoor maps with their own builders
+        this.town = th.style === 'sakura' ? SS.buildSakura(this) : SS.buildTown(this); this.addFlashlight(); return;
+      }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), SS.std(0xffffff, ft, 0.8));
@@ -582,6 +584,18 @@
         const head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.22, 12, 1, true), SS.std(0x3a3c40, null, 0.4, { side: THREE.DoubleSide })); head.position.set(1.0, 4.55, 0); g.add(head);
         bulb.position.set(1.0, 4.45, 0); bulb.scale.setScalar(1.6);
         g.rotation.y = rand(0, 6.28);
+      } else if (!inside && th.style === 'sakura') { // stone lantern: base, pillar, glowing fire box, curved cap
+        const part = (geom, x, y, z) => [geom, x, y, z, 0, 0, 0, 1, 1, 1];
+        const toro = SS.mergeParts('toro', () => [
+          part(new THREE.CylinderGeometry(0.34, 0.4, 0.16, 6), 0, 0.08, 0), part(new THREE.CylinderGeometry(0.12, 0.15, 0.75, 8), 0, 0.53, 0),
+          part(new THREE.CylinderGeometry(0.32, 0.24, 0.14, 6), 0, 0.97, 0),
+          ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => part(new THREE.BoxGeometry(0.07, 0.34, 0.07), a * 0.17, 1.21, b * 0.17)),
+          part(new THREE.CylinderGeometry(0.06, 0.48, 0.3, 6), 0, 1.53, 0), part(new THREE.SphereGeometry(0.08, 8, 6), 0, 1.74, 0),
+        ]);
+        this.toroMat = this.toroMat || SS.std(0xa29e94, null, 0.95);
+        const st = new THREE.Mesh(toro, this.toroMat); st.castShadow = true; st.receiveShadow = true; g.add(st);
+        const glow = new THREE.Mesh(SS.geo('toroGlow', () => new THREE.BoxGeometry(0.28, 0.28, 0.28)), this.toroGlow || (this.toroGlow = new THREE.MeshBasicMaterial({ color: 0xffd8a0 }))); glow.position.y = 1.21; g.add(glow);
+        bulb.position.y = 1.21; g.rotation.y = rand(0, 6.28);
       } else if (inside) {
         const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 4), SS.std(0x111111)); cord.position.y = WALL_H - 0.45; g.add(cord);
         bulb.position.y = WALL_H - 0.95;

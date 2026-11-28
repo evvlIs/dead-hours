@@ -213,6 +213,38 @@ window.SS = window.SS || {};
         '##############################',
       ],
     },
+    {
+      // Original map: a hillside Japanese shrine in full cherry blossom at golden hour
+      id: 'sakura', name: 'Sakura Shrine', stars: 1, unlock: 0, hpMul: 1,
+      desc: 'A hillside shrine in full cherry blossom. Lanterns glow, petals fall, and the dead still walk.',
+      theme: { style: 'sakura', wall: 'wood', floor: 'grass', fog: 0xd4a4b4, fogNear: 18, fogFar: 82, sky: 0xffd4e4, ambient: 0.9, lamp: 0xffb878 },
+      // h shrine hall  j tea house  k house  , tatami floor  - stone path  T sakura tree  L stone lantern
+      // Y torii gate  w koi pond  n red bridge  c festival stall  x sake barrels
+      grid: [
+        '##############################',
+        '#G..T...T...hhhhhhh...T...T.G#',
+        '#..........Lh,,,,,hL.........#',
+        '#..T........h,,F,,h......T...#',
+        '#...........h,,,,,h..........#',
+        '#..jjjjj....hhh,hhh...kkkkk..#',
+        '#..j,,,j...L-------L..k,,,k.T#',
+        '#T.j,F,j.....-----....k,H,k..#',
+        '#..jj,jj..T...-Y-..T..kk,kk..#',
+        '#....-........---.......-....#',
+        '#G.T.--------------------...G#',
+        '#.....T.....c.---.c....T.....#',
+        '#.wwwww.....c.---.c..........#',
+        '#.wwwww.T...L.---.L...T......#',
+        '#.nnnnn....T..-Y-..T.......T.#',
+        '#.wwwww.......---............#',
+        '#.wwwww..T.x.L---L.x..T......#',
+        '#....F........-P-.......F....#',
+        '#..T.....T...-----...T....T..#',
+        '#G....T......T...T.......H..G#',
+        '#...T....T.........T....T....#',
+        '##############################',
+      ],
+    },
   ];
 
   // ---------- Save file ----------

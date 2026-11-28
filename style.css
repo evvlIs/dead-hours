@@ -296,3 +296,4 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 .mm-row span { color: #8fd89a; text-transform: none; font-size: 13px; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mymusic .btn.small { margin-top: 0; }
 .thumb.town { background: radial-gradient(circle at 70% 38%, #ffb060 0 4px, rgba(255,140,60,.5) 6px, transparent 14px), linear-gradient(#1c1430 0%, #4a2438 45%, #c0602c 58%, #2a1c18 60%, #1a1210 100%); }
+.thumb.sakura { background: radial-gradient(circle at 30% 34%, #fff 0 2px, #ffb8d0 3px 7px, transparent 8px), radial-gradient(circle at 72% 30%, #ffd0e0 0 6px, transparent 9px), radial-gradient(circle at 56% 62%, #ff9ac0 0 5px, transparent 8px), linear-gradient(transparent 70%, #c8341e 70% 74%, transparent 74%), linear-gradient(#a888c8 0%, #f0a8c8 50%, #ffd8b8 78%, #6a8a4a 80%); }
