@@ -119,7 +119,7 @@
   function dummy() {
     if (!plaster) plaster = { body: std(0xd8cfc0, null, 0.55), cloth: std(0xffffff, SS.fabricTex(0x6a7a8a, 'plain', 0.3), 0.85), dark: std(0x2a2420, null, 0.6) };
     const h = SS.buildHuman({ skin: plaster.body, top: plaster.cloth, sleeve: plaster.cloth, fore: plaster.body, legs: plaster.body, shoe: plaster.body, hand: plaster.body,
-      hair: plaster.dark, hairStyle: pick(['short', 'bald', 'long']), eyeWhite: plaster.dark, iris: plaster.dark, mouth: plaster.dark });
+      hair: plaster.dark, hairStyle: pick(['short', 'bald', 'long']), eyeWhite: plaster.dark, iris: plaster.dark, mouth: plaster.dark, dummy: true });
     const J = h.J;
     J.shL.rotation.set(rand(-0.3, 0.1), 0, 0.12); J.shR.rotation.set(rand(-0.3, 0.1), 0, -0.12);
     J.head.rotation.set(rand(-0.2, 0.2), rand(-0.6, 0.6), 0);

@@ -32,7 +32,7 @@ Open the **⚙** tab in the lobby, or **Settings** in the in-game menu (Esc / �
 - **Graphics:** quality preset (Low, Medium, High, Ultra), resolution, flashlight shadows, brightness, film grain, FPS counter. The preset also sets how many lamps are lit and how many zombies can be on screen at once. Phones start on Low.
 - **Camera:** first or third person (also the **C** key, or 👁 on phones), motion blur (Off, Low, High), head bob and weapon sway.
 - **Controls:** mouse or touch sensitivity, aiming (ADS) sensitivity, field of view, invert look, aim assist (touch).
-- **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, volume, ambience.
+- **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, gun sounds (**Soft & relaxing**: muffled, warm shots with a quiet chime, the default; or **Punchy**: loud, sharp shots), volume, ambience.
 - **Music:** the built-in Dead Hours score, **My music**, or Off, plus a music volume slider. My music plays audio files you choose from your own device (for example a soundtrack you own). They are saved only in your browser and never uploaded.
 
 ## Run it locally
@@ -56,13 +56,14 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 ## Gameplay
 - **Waves:** wave 1 has 5 zombies, and each wave adds more (5, 8, 11, 14…). Zombies get more health, damage and speed every wave. Runners appear from wave 3, and a Brute leads every 5th wave.
 - **Mini-bosses every 3 waves:** **The Butcher** (wave 3, 12, …) winds up and charges with a cleaver; sidestep it and shoot it while it is stunned for 1.5× damage. **The Screamer** (wave 6, 15, …) shrieks to slow and disorient you, enrage nearby zombies and call in runners. **The Bloater** (wave 9, 18, …) explodes when it dies, hurting players and zombies nearby, so kill it from range. Every boss has a health bar and drops a guaranteed Tuned-or-better weapon, a medkit and ammo.
+- **The dead:** zombies have rotting, veined skin with open sores, sunken eye sockets with clouded eyes, torn-out hair, lipless mouths full of rotten teeth and jaws that hang slack or snap at you as they get close. Some have their ribs showing, some are missing a nose or an ear, some drag a leg, and they all twitch. Their groans are quiet, so the guns and music stay on top.
 - **Gore:** headshots deal 2.5× damage and pop heads. Big overkill damage blows zombies apart. Shooting arms tears them off, and wrecking the legs turns a zombie into a crawler. Blood sprays onto walls and floors.
 - **Loot:** dead zombies drop glowing loot.
   - Weapons: pistol, revolver, SMG, shotgun, assault rifle and LMG, in 5 rarities from Rusty to Bloodforged (up to 2.4× damage).
   - Ammo crates and medkits.
   - Blood Fury (2× damage) and Blood Money (2× points).
 - **Soundtrack:** an original score composed in code that reacts to the game. The lobby has a slow, sad piano piece. In a match, drones and sparse piano play between waves, a bass pulse and industrial drums come in when a wave starts and grow with the crowd, a choir and distorted bass take over for bosses, the music goes muffled when you are nearly dead, and a falling piano melody plays when you die.
-- **Lobby (safe room):** when you die, your kills, headshots and wave reached turn into coins (¢). Spend them on 9 outfits, 7 headgear items and 5 perks with 3 levels each. Then deploy again.
+- **Lobby (safe room):** when you die, your kills, headshots and wave reached turn into coins (¢). Spend them on 15 outfits, 12 headgear items and 5 perks with 3 levels each. The **Anime collection** has 6 original anime-style outfits (Sailor Uniform, Black Gakuran, Night Shinobi, Stage Idol, Wandering Ronin, Fox Shrine Maiden) with big expressive eyes, anime hair (twintails, spiky, ponytail, long straight) and skirts, plus 5 accessories (Cat Ears, Rising Headband, Fox Mask, Oni Mask, Demon Horns). Then deploy again.
 - **Maps:** Hollow Manor and **Ashfall Acres** are open from the start. Ashfall Acres is an outdoor 1950s atomic test town at dusk: pastel houses you can walk into, roads, picket fences, a gas station, old cars, a water tower, plaster test dummies, a mushroom cloud on the horizon and falling ash. Midnight School unlocks at wave 5, and Whispering Woods unlocks at wave 8.
 
 ## Files

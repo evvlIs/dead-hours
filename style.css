@@ -78,6 +78,11 @@ body:not(.ingame) #vignette { background: radial-gradient(ellipse at 50% 55%, tr
 .item .pr { font-size: 10px; color: #5a534a; margin-top: 3px; text-transform: uppercase; letter-spacing: 2px; }
 .item:not(.own) .pr { color: #a8873a; }
 .item.eq .pr { color: #e23a3a; }
+#tabBody h2.anime-h { color: #b89ac8; }
+#tabBody h2.anime-h span { font-size: 9px; letter-spacing: 2px; color: #060404; background: #c88ab8; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.item.anime { background: linear-gradient(180deg, #0a0610, #060404 70%); }
+.item.anime:hover { background: #160c1c; }
+.item.anime.eq { background: #1a0a1c; box-shadow: inset 0 -2px 0 #c88ab8; }
 .swatch { display: flex; justify-content: center; gap: 4px; }
 .swatch i { width: 14px; height: 14px; border-radius: 50%; }
 .emoji { font-size: 18px; line-height: 18px; height: 18px; filter: grayscale(.6); }

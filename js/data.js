@@ -22,7 +22,7 @@ window.SS = window.SS || {};
       mouseSens: 1, adsSens: 0.6, touchSens: 1, invertY: false, aimAssist: true, fov: 68,
       gore: 'normal', shake: true, volume: 0.8, ambience: 0.8,
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
-      music: 0.6, soundtrack: 'original',
+      music: 0.6, soundtrack: 'original', gunSound: 'soft',
     };
   };
   SS.settings = () => SS.Save.data.settings;
@@ -41,6 +41,13 @@ window.SS = window.SS || {};
     { id: 'soldier',  name: 'Soldier',      price: 600,  top: [0x6b6440, 'camo'],    legs: [0x5e5838, 'camo'],  shoes: 0x2a2418, skin: 0x8a5a3a, hair: [0x111111, 'buzz'],  sleeves: 'long' },
     { id: 'butcher',  name: 'The Butcher',  price: 850,  top: [0xd8d6cc, 'apron'],   legs: [0x2a2a2a, 'plain'], shoes: 0x1a1a1a, skin: 0xe0b8a0, hair: [0x222222, 'bald'], sleeves: 'short' },
     { id: 'hazmat',   name: 'Hazmat',       price: 1100, top: [0xd8b01c, 'hazmat'],  legs: [0xd8b01c, 'hazmat'], shoes: 0x222222, skin: 0xd9a882, hair: [0xd8b01c, 'hood'], sleeves: 'long', gloves: 0x222222 },
+    // ---- Anime collection (original designs) ----
+    { id: 'sailor',  name: 'Sailor Uniform', price: 450, anime: true, top: [0xf2f0ea, 'sailor'],  legs: [0x1c2440, 'plain'], skirt: 0x1c2a4e, shoes: 0x2a1a14, skin: 0xffe0cc, hair: [0xf2a8c8, 'twintails'], sleeves: 'long', eyes: 0xd0306a },
+    { id: 'gakuran', name: 'Black Gakuran',  price: 450, anime: true, top: [0x15161c, 'gakuran'], legs: [0x15161c, 'plain'], shoes: 0x0e0e10, skin: 0xffdcc4, hair: [0x1e2850, 'spiky'], sleeves: 'long', eyes: 0x3a6ad8 },
+    { id: 'shinobi', name: 'Night Shinobi',  price: 600, anime: true, top: [0x1a1e2c, 'ninja'],   legs: [0x1a1e2c, 'ninja'], shoes: 0x101014, skin: 0xf0cfb4, hair: [0x0e0e12, 'ponytail'], sleeves: 'long', gloves: 0x101014, eyes: 0x8a2030 },
+    { id: 'idol',    name: 'Stage Idol',     price: 700, anime: true, top: [0xc8b0e8, 'idol'],    legs: [0xf4f0fa, 'plain'], skirt: 0xe8a0c8, shoes: 0xf4f0fa, skin: 0xffe6d6, hair: [0xb89ae8, 'longstraight'], sleeves: 'short', eyes: 0x8a4ad8 },
+    { id: 'ronin',   name: 'Wandering Ronin', price: 800, anime: true, top: [0x3a2a4a, 'kimono'], legs: [0x2a2a30, 'plain'], shoes: 0x2a2018, skin: 0xe8c0a0, hair: [0xd8dce4, 'spiky'], sleeves: 'long', eyes: 0xc83030 },
+    { id: 'miko',    name: 'Fox Shrine Maiden', price: 900, anime: true, top: [0xf6f2ea, 'kimono'], legs: [0xc8202a, 'plain'], skirt: 0xc8202a, skirtLen: 0.62, shoes: 0xf6f2ea, skin: 0xffe6d8, hair: [0xe8e4f0, 'longstraight'], sleeves: 'long', eyes: 0xe0a030 },
   ];
 
   // ---------- Headgear ----------
@@ -52,6 +59,12 @@ window.SS = window.SS || {};
     { id: 'helmet',  name: 'Army Helmet',  price: 300, icon: '🪖' },
     { id: 'hockey',  name: 'Hockey Mask',  price: 500, icon: '🎭' },
     { id: 'gasmask', name: 'Gas Mask',     price: 700, icon: '😷' },
+    // ---- Anime accessories (original designs) ----
+    { id: 'catears',  name: 'Cat Ears',      price: 250, icon: '🐱', anime: true },
+    { id: 'hachimaki', name: 'Rising Headband', price: 200, icon: '🎌', anime: true },
+    { id: 'foxmask',  name: 'Fox Mask',      price: 450, icon: '🦊', anime: true },
+    { id: 'onimask',  name: 'Oni Mask',      price: 650, icon: '👹', anime: true },
+    { id: 'horns',    name: 'Demon Horns',   price: 400, icon: '😈', anime: true },
   ];
 
   // ---------- Perks (permanent upgrades) ----------

@@ -46,6 +46,9 @@
       this.limbs = { armL: 1, armR: 1 }; this.partDmg = { armL: 0, armR: 0, legL: 0, legR: 0 };
       this.crawler = false; this.groanT = rand(0.5, 4); this.stag = 0; this.attackHit = false; this.deadT = 0; this.gone = false;
       this.dist = 99; this.hit = []; this.abT = rand(1.2, 2.2); this.buff = 0; this.hpPct = 1; this.chargeDir = new V3();
+      // unnatural movement: a snapping jaw, sudden twitches, and a dragged leg on some walkers
+      this.jawBase = h.jawBase || 0.08; this.limp = !this.boss && type === 'walker' && Math.random() < 0.4;
+      this.twT = rand(0.4, 2.5); this.tw = 0; this.twx = 0; this.twz = 0; this.twArm = 'L'; this.jawT = rand(0, 9);
       const G = SS.G, J = this.J;
       const hb = (parent, geom, part, y = 0) => { const m = new THREE.Mesh(geom, HITMAT); m.visible = false; m.position.y = y; m.zref = this; m.part = part; parent.add(m); this.hit.push(m); return m; };
       hb(J.head, G.hitHead(), 'head', 0.02);
@@ -190,6 +193,12 @@
         this.face = lerpAngle(this.face, this.tf, k);
         this.anim += Math.hypot(this.pos.x - ox, this.pos.z - oz) * (this.runGait ? 2.0 : 3.4);
       } else this.think(dt);
+      this.twT -= dt; this.jawT += dt;
+      if (this.twT <= 0) { // a sudden jerk of the head and one arm
+        this.twT = rand(0.35, 2.6); this.tw = 1;
+        this.twx = rand(-0.55, 0.45); this.twz = rand(-0.8, 0.8) * (Math.random() < 0.5 ? 1 : 0.4); this.twArm = Math.random() < 0.5 ? 'L' : 'R';
+      }
+      this.tw = Math.max(0, this.tw - dt * 6);
       if (!this.gone) this.pose();
     }
 
@@ -253,7 +262,35 @@
       }
     }
 
+    // Body pose, then the creepy extras on top: jaw, twitches, limp
     pose() {
+      this.poseBody();
+      const J = this.J, alive = this.state !== 'dead';
+      if (J.jaw) {
+        let open = this.jawBase;
+        if (!alive) open = 0.45;
+        else if (this.state === 'attack' || this.state === 'windup' || this.state === 'charge' || this.state === 'rise') open = Math.max(open, 0.5 + Math.sin(this.jawT * 30) * 0.05);
+        else if (this.dist < 7) open += Math.max(0, Math.sin(this.jawT * 16)) * 0.3; // teeth snapping as it closes in
+        else open += (Math.sin(this.jawT * 1.3) * 0.5 + 0.5) * 0.14;
+        J.jaw.rotation.x = open;
+      }
+      if (!alive || this.crawler) return;
+      const tw = this.tw * this.tw;
+      if (tw > 0.001) {
+        J.head.rotation.x += this.twx * tw; J.head.rotation.z += this.twz * tw;
+        const sh = J['sh' + this.twArm]; sh.rotation.x -= 0.5 * tw; sh.rotation.z += (this.twArm === 'L' ? 0.3 : -0.3) * tw;
+        J.spine.rotation.z += this.twz * 0.2 * tw;
+      }
+      if (this.limp && this.state === 'chase' && !this.runGait) { // drags its left leg behind
+        const s = Math.sin(this.anim);
+        J.thL.rotation.x *= 0.35; J.knL.rotation.x = 0.12; J.ftL.rotation.x = 0.22;
+        J.hips.position.y -= Math.max(0, -s) * 0.05;
+        J.hips.rotation.z += 0.07 + Math.max(0, -s) * 0.06; J.spine.rotation.z -= 0.1;
+        J.head.rotation.z -= 0.15;
+      }
+    }
+
+    poseBody() {
       const J = this.J, r = this.root, a = this.anim, s = Math.sin(a), c = Math.cos(a);
       r.rotation.y = this.face;
       r.position.x = this.pos.x; r.position.z = this.pos.z;

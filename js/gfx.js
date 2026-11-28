@@ -105,10 +105,58 @@
         case 'plaid':
           for (let i = 0; i < s; i += 16) { x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(i, 0, 6, s); x.fillRect(0, i, s, 6); x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(i + 10, 0, 2, s); }
           break;
+        // ---- anime outfits (the front of a torso is at the left/right edge of the texture, the collar at the top) ----
+        case 'sailor': {
+          const navy = '#1c2a4e';
+          x.fillStyle = navy; x.fillRect(0, 0, s, s * 0.13);
+          x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 0.16, 0); x.lineTo(0, s * 0.36); x.fill();
+          x.beginPath(); x.moveTo(s, 0); x.lineTo(s - s * 0.16, 0); x.lineTo(s, s * 0.36); x.fill();
+          x.strokeStyle = '#f2f0ea'; x.lineWidth = 1.5;
+          for (const d of [5, 9]) { x.beginPath(); x.moveTo(0, s * 0.13 - d * 0.6); x.lineTo(s, s * 0.13 - d * 0.6); x.stroke(); }
+          x.fillStyle = '#c8203a'; // scarf bow
+          for (const cx of [0, s]) { x.beginPath(); x.ellipse(cx, s * 0.34, 9, 6, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(cx - 4, s * 0.36); x.lineTo(cx - 7, s * 0.5); x.lineTo(cx + 7, s * 0.5); x.lineTo(cx + 4, s * 0.36); x.fill(); }
+          x.fillStyle = navy; x.fillRect(0, s * 0.93, s, s * 0.07); // cuffs
+          break;
+        }
+        case 'gakuran':
+          x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(0, 0, s, s * 0.08);
+          x.fillStyle = '#d8b040';
+          for (let y = s * 0.16; y < s * 0.92; y += s * 0.15) { x.beginPath(); x.arc(2, y, 3, 0, 7); x.fill(); x.beginPath(); x.arc(s - 2, y, 3, 0, 7); x.fill(); }
+          x.fillStyle = 'rgba(216,176,64,0.7)'; x.fillRect(0, s * 0.075, s, 1.5);
+          break;
+        case 'ninja':
+          x.strokeStyle = 'rgba(255,255,255,0.07)'; x.lineWidth = 2;
+          for (let i = -s; i < s * 2; i += 12) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i - s * 0.6, s); x.stroke(); }
+          x.fillStyle = '#5a1418'; x.fillRect(0, s * 0.8, s, s * 0.12); // sash
+          x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(0, s * 0.8, s, 2); x.fillRect(0, s * 0.92, s, 2);
+          break;
+        case 'idol':
+          x.fillStyle = '#f8f4fc'; // frills
+          for (let i = 0; i < s; i += 10) { x.beginPath(); x.arc(i + 5, s * 0.07, 6, 0, 7); x.fill(); x.beginPath(); x.arc(i + 5, s * 0.94, 6, 0, 7); x.fill(); }
+          x.fillStyle = 'rgba(255,255,255,0.75)';
+          for (let i = 0; i < 18; i++) { const sx = rand(10, s - 10), sy = rand(20, s - 20), r = rand(1.5, 3.2); x.beginPath(); for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, rr = k % 2 ? r * 0.4 : r; x.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } x.fill(); }
+          x.fillStyle = '#e8508a'; for (const cx of [0, s]) { x.beginPath(); x.ellipse(cx, s * 0.22, 10, 6, 0, 0, 7); x.fill(); }
+          break;
+        case 'kimono': {
+          const light = C(color).getHSL({}).l > 0.6, collar = light ? '#c8202a' : '#ece6da', obi = light ? '#c8202a' : '#1a1218';
+          x.fillStyle = collar; x.lineWidth = 0;
+          x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 0.12, 0); x.lineTo(s * 0.02, s * 0.62); x.lineTo(0, s * 0.62); x.fill();
+          x.beginPath(); x.moveTo(s, 0); x.lineTo(s - s * 0.12, 0); x.lineTo(s - s * 0.02, s * 0.62); x.lineTo(s, s * 0.62); x.fill();
+          x.fillStyle = obi; x.fillRect(0, s * 0.62, s, s * 0.24);
+          x.fillStyle = light ? '#f4e0a0' : '#c8a040'; x.fillRect(0, s * 0.73, s, 2);
+          x.strokeStyle = 'rgba(0,0,0,0.12)'; x.lineWidth = 1;
+          for (let i = 0; i < 10; i++) { x.beginPath(); const xx = rand(0, s); x.moveTo(xx, 0); x.lineTo(xx + rand(-6, 6), s * 0.6); x.stroke(); }
+          break;
+        }
+        case 'pleats':
+          for (let i = 0; i < s; i += 8) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(i, 0, 1.5, s); x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(i + 2, 0, 2, s); }
+          x.fillStyle = 'rgba(255,255,255,0.5)'; x.fillRect(0, s * 0.9, s, 2);
+          break;
         default: break;
       }
-      grain(x, s, s, 22);
-      grime(x, s, s, 4, '25,20,12', 0.18);
+      const anime = pat === 'sailor' || pat === 'gakuran' || pat === 'ninja' || pat === 'idol' || pat === 'kimono' || pat === 'pleats';
+      grain(x, s, s, anime ? 12 : 22);
+      grime(x, s, s, anime ? 2 : 4, '25,20,12', anime ? 0.1 : 0.18);
       if (gore > 0) {
         stains(x, s, s, Math.round(gore * 6), 0.16);
         for (let i = 0; i < Math.round(gore * 4); i++) { // tears
@@ -122,20 +170,80 @@
   };
 
   // ---------- Skin ----------
+  // branching vein, thinner at every fork
+  function vein(x, px, py, a, len, w, depth) {
+    x.lineWidth = w; x.beginPath(); x.moveTo(px, py);
+    for (let k = 0; k < 6; k++) { a += rand(-0.5, 0.5); px += Math.cos(a) * len / 6; py += Math.sin(a) * len / 6; x.lineTo(px, py); }
+    x.stroke();
+    if (depth > 0) for (let i = 0; i < 2; i++) vein(x, px, py, a + rand(-0.9, 0.9), len * 0.62, w * 0.65, depth - 1);
+  }
   SS.skinTex = function (color, zombie) {
-    return SS.tex(128, 128, (x, s) => {
+    const n = zombie ? 256 : 128;
+    return SS.tex(n, n, (x, s) => {
       x.fillStyle = css(color); x.fillRect(0, 0, s, s);
-      grime(x, s, s, 8, '120,60,50', 0.08);
-      if (zombie) {
-        grime(x, s, s, 10, '50,60,30', 0.35);
-        grime(x, s, s, 6, '70,20,60', 0.35);
-        x.strokeStyle = 'rgba(60,20,50,0.45)'; x.lineWidth = 1;
-        for (let i = 0; i < 14; i++) { let px = rand(0, s), py = rand(0, s); x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 8; k++) { px += rand(-8, 8); py += rand(-8, 8); x.lineTo(px, py); } x.stroke(); }
-        stains(x, s, s, 3, 0.15);
+      if (!zombie) {
+        grime(x, s, s, 8, '150,70,60', 0.06); // warm blotches
+        grime(x, s, s, 5, '255,220,200', 0.05);
+        grain(x, s, s, 8);
+        return;
       }
-      grain(x, s, s, 14);
+      // dead skin: livor mottling, bruises, bloodless patches
+      grime(x, s, s, 26, '70,80,52', 0.35);
+      grime(x, s, s, 12, '80,40,80', 0.38);
+      grime(x, s, s, 8, '205,200,185', 0.25);
+      grime(x, s, s, 8, '40,30,22', 0.4);
+      // dark veins showing through
+      x.lineCap = 'round';
+      for (let i = 0; i < 18; i++) { x.strokeStyle = `rgba(${rand(30, 60) | 0},${rand(20, 40) | 0},${rand(50, 80) | 0},${rand(0.35, 0.6)})`; vein(x, rand(0, s), rand(0, s), rand(0, 7), rand(30, 70), rand(1.5, 2.6), 2); }
+      // open sores: raw red flesh with a yellowed, rotten rim
+      for (let i = 0; i < 7; i++) {
+        const cx = rand(0, s), cy = rand(0, s), r = rand(5, 14);
+        blob(x, cx, cy, r * 2.1, '120,110,50', 0.45);
+        x.fillStyle = 'rgba(70,6,6,0.95)'; x.beginPath();
+        for (let k = 0; k <= 12; k++) { const a = (k / 12) * Math.PI * 2, rr = r * rand(0.6, 1.1); x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+        x.fill();
+        blob(x, cx, cy, r * 0.6, '150,30,20', 0.7);
+        x.fillStyle = 'rgba(220,200,150,0.5)'; for (let k = 0; k < 4; k++) { x.beginPath(); x.arc(cx + rand(-r, r) * 0.6, cy + rand(-r, r) * 0.6, rand(0.8, 2), 0, 7); x.fill(); }
+      }
+      // scratches and dried blood trails
+      x.strokeStyle = 'rgba(90,10,10,0.7)';
+      for (let i = 0; i < 10; i++) { const px = rand(0, s), py = rand(0, s), a = rand(0, 7), l = rand(10, 34); x.lineWidth = rand(0.8, 1.8); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+      stains(x, s, s, 4, 0.1);
+      grain(x, s, s, 26);
     });
   };
+  // Clouded, bloodshot eye (the front of a sphere is at u = 0.25)
+  SS.milkyEyeTex = function () {
+    return SS.tex(128, 64, (x, w, h) => {
+      x.fillStyle = '#c9c2a8'; x.fillRect(0, 0, w, h);
+      blob(x, w * 0.25, h * 0.5, h * 0.24, '185,195,200', 0.85); // cataract haze where the iris was
+      x.lineCap = 'round';
+      for (let i = 0; i < 14; i++) {
+        const a = rand(0, 7), r0 = rand(h * 0.42, h * 0.7);
+        x.strokeStyle = `rgba(${rand(150, 200) | 0},20,20,${rand(0.4, 0.85)})`;
+        vein(x, w * 0.25 + Math.cos(a) * r0 * 1.6, h * 0.5 + Math.sin(a) * r0, a + Math.PI + rand(-0.4, 0.4), rand(6, 12), rand(0.5, 1), 1);
+      }
+      blob(x, w * 0.75, h * 0.5, h * 0.6, '120,20,20', 0.5);
+    });
+  };
+  // Thinning, torn-out hair (transparent gaps, used with alphaTest)
+  SS.patchyHairTex = function () {
+    return SS.tex(128, 128, (x, s) => {
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, s, s);
+      x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 1;
+      for (let i = 0; i < 260; i++) { const px = rand(0, s), py = rand(0, s); x.beginPath(); x.moveTo(px, py); x.lineTo(px + rand(-2, 2), py + rand(6, 16)); x.stroke(); }
+      x.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < 15; i++) { x.beginPath(); x.ellipse(rand(0, s), rand(0, s), rand(10, 30), rand(8, 24), rand(0, 3), 0, 7); x.fill(); }
+      for (let i = 0; i < 40; i++) { x.beginPath(); const px = rand(0, s); x.moveTo(px, s); x.lineTo(px + rand(-3, 3), s - rand(10, 40)); x.lineWidth = rand(1, 3); x.stroke(); }
+      x.globalCompositeOperation = 'source-over';
+    });
+  };
+  // Hair strands (multiplied by the hair colour)
+  let HT = null;
+  SS.hairTex = () => HT || (HT = SS.tex(64, 64, (x, s) => {
+    x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, s, s);
+    for (let i = 0; i < 90; i++) { x.strokeStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)'; x.lineWidth = rand(0.5, 1.5); const px = rand(0, s); x.beginPath(); x.moveTo(px, 0); x.lineTo(px + rand(-3, 3), s); x.stroke(); }
+  }));
 
   // ---------- Decals ----------
   SS.DECAL_TEX = {};
@@ -329,45 +437,288 @@
         add(new THREE.TorusGeometry(0.104, 0.007, 6, 24).scale(1, 1.1, 1), rub, 0, 0.03, -0.01, Math.PI / 2);
         break;
       }
+      // ---- anime accessories (original designs) ----
+      case 'catears': {
+        const fur = std(0x1c1a20, SS.hairTex(), 0.8), pink = std(0xe8a0b4, null, 0.7), band = std(0x111114, null, 0.4);
+        add(new THREE.TorusGeometry(0.126, 0.006, 6, 20, Math.PI), band, 0, 0.03, 0.0);
+        for (const s of [-1, 1]) {
+          const e = add(new THREE.ConeGeometry(0.04, 0.085, 4).scale(1, 1, 0.45), fur, s * 0.07, 0.148, 0.0, 0, s * -0.42);
+          e.rotation.y = s * 0.25;
+          const i = add(new THREE.ConeGeometry(0.026, 0.06, 4).scale(1, 1, 0.3), pink, s * 0.068, 0.143, 0.012, 0, s * -0.42);
+          i.rotation.y = s * 0.25;
+        }
+        break;
+      }
+      case 'hachimaki': {
+        const cloth = std(0xf2f0ea, SS.fabricTex(0xf2f0ea, 'plain'), 0.9), red = std(0xc81e28, null, 0.7);
+        add(new THREE.TorusGeometry(0.119, 0.013, 6, 28).scale(0.94, 1, 1.04), cloth, 0, 0.065, 0, Math.PI / 2);
+        add(new THREE.CircleGeometry(0.019, 18), red, 0, 0.065, 0.1255);
+        for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.022, 0.13, 0.004), cloth, s * 0.022, 0.0, -0.128, 0.25, s * 0.3);
+        break;
+      }
+      case 'foxmask': {
+        const white = std(0xf2eee6, null, 0.45), red = std(0xc81e28, null, 0.6), blk = std(0x050505, null, 1);
+        add(new THREE.SphereGeometry(0.118, 16, 12, Math.PI / 2 - 1.05, 2.1, Math.PI * 0.12, Math.PI * 0.72).scale(0.95, 1.12, 1.1), white, 0, 0.012, 0.004);
+        add(new THREE.ConeGeometry(0.04, 0.075, 8).rotateX(Math.PI / 2).scale(1, 0.75, 1), white, 0, -0.03, 0.148);
+        add(new THREE.SphereGeometry(0.008, 8, 6), blk, 0, -0.028, 0.186);
+        for (const s of [-1, 1]) {
+          add(new THREE.ConeGeometry(0.03, 0.07, 4).scale(1, 1, 0.45), white, s * 0.06, 0.135, 0.05, 0, s * -0.3);
+          add(new THREE.ConeGeometry(0.018, 0.045, 4).scale(1, 1, 0.3), red, s * 0.06, 0.13, 0.062, 0, s * -0.3);
+          const eye = add(new THREE.BoxGeometry(0.036, 0.007, 0.01), blk, s * 0.038, 0.03, 0.124, 0, s * -0.32);
+          eye.rotation.y = s * 0.3;
+          add(new THREE.BoxGeometry(0.03, 0.004, 0.006), red, s * 0.04, 0.042, 0.122, 0, s * -0.4);
+          for (const k of [0, 1]) add(new THREE.BoxGeometry(0.03, 0.004, 0.006), red, s * 0.06, -0.025 - k * 0.012, 0.11, 0, s * 0.2).rotation.y = s * 0.7;
+        }
+        break;
+      }
+      case 'onimask': {
+        const red = std(0x8e1016, null, 0.45), ivory = std(0xe8dcc0, null, 0.5), gold = new THREE.MeshBasicMaterial({ color: 0xf0c030 }), blk = std(0x080606, null, 0.8);
+        add(new THREE.SphereGeometry(0.12, 18, 12, Math.PI / 2 - 1.1, 2.2, Math.PI * 0.1, Math.PI * 0.76).scale(0.98, 1.12, 1.12), red, 0, 0.012, 0.004);
+        for (const s of [-1, 1]) {
+          add(new THREE.ConeGeometry(0.022, 0.12, 8), ivory, s * 0.05, 0.16, 0.06, -0.3, s * -0.35);
+          add(new THREE.SphereGeometry(0.014, 10, 8).scale(1.3, 0.8, 0.5), gold, s * 0.04, 0.026, 0.128);
+          add(new THREE.SphereGeometry(0.005, 6, 4), blk, s * 0.04, 0.026, 0.135);
+          add(new THREE.BoxGeometry(0.05, 0.012, 0.016), blk, s * 0.042, 0.052, 0.126, 0, s * 0.45);
+          add(new THREE.ConeGeometry(0.009, 0.034, 6).rotateX(Math.PI), ivory, s * 0.026, -0.066, 0.122);
+        }
+        add(new THREE.BoxGeometry(0.07, 0.016, 0.02), blk, 0, -0.058, 0.124);
+        for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.008, 0.01, 0.008), ivory, i * 0.012, -0.05, 0.132);
+        break;
+      }
+      case 'horns': {
+        const horn = std(0x2a1c1c, null, 0.35, { metalness: 0.2 }), tip = std(0x120a0a, null, 0.3);
+        for (const s of [-1, 1]) {
+          add(new THREE.CylinderGeometry(0.012, 0.022, 0.07, 10), horn, s * 0.06, 0.13, 0.03, -0.25, s * -0.55);
+          add(new THREE.ConeGeometry(0.012, 0.07, 10), tip, s * 0.087, 0.192, 0.018, -0.5, s * -0.25);
+        }
+        break;
+      }
       default: break;
     }
     return g;
   };
 
   // ======================= Human / zombie body =======================
-  // o: materials { skin, top, sleeve, fore, legs, shoe, hand, hair, eyeWhite, iris, mouth }, hairStyle, zombie, gear, wounds
+  const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _sv = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+  // Bake several rigid parts into one cached geometry, so a detailed face costs only a few draw calls
+  function mergeParts(key, build) {
+    return geo(key, () => {
+      const pos = [], nor = [], uv = [];
+      for (const [g0, x, y, z, rx, ry, rz, sx, sy, sz] of build()) {
+        const g = g0.index ? g0.toNonIndexed() : g0.clone();
+        _m4.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _sv.set(sx, sy, sz));
+        g.applyMatrix4(_m4);
+        const n = g.attributes.position.count, Pa = g.attributes.position.array, Na = g.attributes.normal.array, Ua = g.attributes.uv ? g.attributes.uv.array : null;
+        for (let i = 0; i < n * 3; i++) { pos.push(Pa[i]); nor.push(Na[i]); }
+        for (let i = 0; i < n * 2; i++) uv.push(Ua ? Ua[i] : 0);
+        g.dispose();
+      }
+      const out = new THREE.BufferGeometry();
+      out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      out.computeBoundingSphere();
+      return out;
+    });
+  }
+  SS.mergeParts = mergeParts;
+  // a part: [geometry, x, y, z, rx, ry, rz, sx, sy, sz]
+  const P = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => [g, x, y, z, rx, ry, rz, sx, sy, sz];
+  const UNIT = () => geo('unitSph', () => new THREE.SphereGeometry(1, 14, 10));
+  const E = (sx, sy, sz, x, y, z, rx = 0, ry = 0, rz = 0) => P(UNIT(), x, y, z, rx, ry, rz, sx, sy, sz); // ellipsoid
+  const BOX = (w, h, d) => geo(`box${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d));
+  // a cone growing out of (x,y,z) along a direction
+  const spike = (x, y, z, dx, dy, dz, len, r) => {
+    const d = _v.set(dx, dy, dz).normalize(); _e.setFromQuaternion(_q.setFromUnitVectors(_up, d));
+    return P(geo(`cone${r}_${len}`, () => new THREE.ConeGeometry(r, len, 6)), x + d.x * len * 0.5, y + d.y * len * 0.5, z + d.z * len * 0.5, _e.x, _e.y, _e.z);
+  };
+
+  // ---- faces: 'h' human, 'a' anime, 'z' zombie ----
+  const EYE = {
+    h: { x: 0.037, y: 0.022, z: 0.088, r: 0.017, sx: 1, sy: 1, sz: 1 },
+    a: { x: 0.039, y: 0.017, z: 0.093, r: 0.017, sx: 1.12, sy: 1.45, sz: 0.75 },
+    z: { x: 0.037, y: 0.02, z: 0.083, r: 0.0145, sx: 1, sy: 1, sz: 1 },
+  };
+  const both = (f) => [f(-1), f(1)];
+  // Skull, jaw, brow ridge, cheekbones, ears, eyelids and nose as one mesh.
+  // Zombie variants: z0 intact, z1 nose rotted away, z2 an ear torn off (zombie jaws are separate so they can move)
+  // One smooth sculpted skull for living faces: the lower half narrows into a jaw and comes forward into a chin
+  const faceSkull = (a) => geo('faceSkull' + (a ? 'a' : 'h'), () => {
+    const g = new THREE.SphereGeometry(1, 28, 22), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const ux = p.getX(i), uy = p.getY(i), uz = p.getZ(i), t2 = uy < 0 ? uy * uy : 0;
+      p.setXYZ(i, ux * 0.097 * (1 - (a ? 0.4 : 0.28) * t2), 0.02 + uy * (uy < 0 ? (a ? 0.122 : 0.125) : 0.119), uz * 0.108 + (a ? 0.018 : 0.024) * t2);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  // The dead skull: deep eye sockets, hollow cheeks and jutting cheekbones carved into the surface
+  const deadSkull = () => geo('deadSkull', () => {
+    const g = new THREE.SphereGeometry(1, 28, 22), p = g.attributes.position;
+    const dent = (x, y, cx, cy, r) => Math.exp(-((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (r * r));
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) * 0.097, y = 0.02 + p.getY(i) * 0.119; let z = p.getZ(i) * 0.108;
+      if (z > 0) {
+        let d = 0;
+        for (const s of [-1, 1]) {
+          d += 0.013 * dent(x, y, s * 0.037, 0.02, 0.02);    // eye sockets
+          d += 0.008 * dent(x, y, s * 0.05, -0.036, 0.022);  // hollow cheeks
+          d -= 0.004 * dent(x, y, s * 0.054, -0.006, 0.012); // cheekbones
+          d -= 0.005 * dent(x, y, s * 0.036, 0.047, 0.015);  // brow ridge
+        }
+        z -= d * (z / 0.108);
+      }
+      p.setXYZ(i, x, y, z);
+    }
+    g.computeVertexNormals();
+    return g;
+  });
+  const headGeo = (k) => mergeParts('head_' + k, () => {
+    const z = k[0] === 'z', a = k === 'a', p = [z ? P(deadSkull()) : P(faceSkull(a))];
+    if (k === 'h') p.push(E(0.026, 0.018, 0.02, 0, -0.088, 0.058)); // chin
+    for (const s of [-1, 1]) {
+      if (!z) p.push(E(0.034, a ? 0.01 : 0.012, 0.02, s * 0.038, a ? 0.044 : 0.046, 0.088)); // brow ridge
+      if (!(k === 'z2' && s > 0)) p.push(P(G.ear(), s * 0.098, 0.005, -0.005));
+      if (k === 'h') p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, 0.1)); // upper eyelids
+    }
+    if (k === 'a') p.push(E(0.005, 0.012, 0.008, 0, -0.004, 0.104, -0.3), E(0.005, 0.004, 0.005, 0, -0.014, 0.109));
+    else if (z) { if (k !== 'z1') p.push(E(0.008, 0.026, 0.013, 0, 0.004, 0.099, -0.25), E(0.0105, 0.009, 0.009, 0, -0.016, 0.108)); } // thin, rotting nose
+    else {
+      p.push(E(0.0105, 0.028, 0.016, 0, 0.006, 0.1, -0.25), E(0.0135, 0.0115, 0.012, 0, -0.016, 0.112)); // bridge + tip
+      for (const s of [-1, 1]) p.push(E(0.0085, 0.007, 0.0085, s * 0.0115, -0.02, 0.106));                 // nostril wings
+    }
+    return p;
+  });
+  const eyesGeo = (k) => mergeParts('eyes_' + k, () => { const e = EYE[k]; return both((s) => E(e.r * e.sx, e.r * e.sy, e.r * e.sz, s * e.x, e.y, e.z)); });
+  const irisGeo = (k) => mergeParts('iris_' + k, () => k === 'a'
+    ? both((s) => E(0.0118, 0.0163, 0.0035, s * 0.039, 0.016, 0.1052))
+    : both((s) => E(0.0085, 0.0085, 0.003, s * 0.037, 0.022, 0.1035)));
+  const pupilGeo = (k) => mergeParts('pupil_' + k, () => k === 'a'
+    ? both((s) => E(0.0062, 0.008, 0.0019, s * 0.039, 0.016, 0.1074))
+    : k === 'z' ? both((s) => E(0.0058, 0.0058, 0.0016, s * 0.037, 0.02, 0.0965))
+    : both((s) => E(0.0042, 0.0042, 0.0013, s * 0.037, 0.022, 0.106)));
+  const shineGeo = (k) => mergeParts('shine_' + k, () => k === 'a'
+    ? [].concat(...both((s) => [E(0.0034, 0.0034, 0.0017, s * 0.039 + 0.0042, 0.0235, 0.109), E(0.0018, 0.0018, 0.001, s * 0.039 - 0.0035, 0.0095, 0.1088)]))
+    : both((s) => E(0.0017, 0.0017, 0.0009, s * 0.037 + 0.0032, 0.0254, 0.1072)));
+  const browsGeo = (k) => mergeParts('brows_' + k, () => k === 'a'
+    ? both((s) => P(BOX(0.034, 0.0045, 0.006), s * 0.04, 0.06, 0.095, 0, 0, s * 0.12))
+    : both((s) => P(BOX(0.04, 0.009, 0.012), s * 0.038, 0.051, 0.106, -0.2, 0, s * -0.08)));
+  const lipsGeo = () => mergeParts('lips_h', () => [E(0.022, 0.0062, 0.009, 0, -0.047, 0.0925), E(0.019, 0.0072, 0.0095, 0, -0.0565, 0.089)]);
+  // anime: bold upper lash line, thin brows, small mouth
+  const animeLinesGeo = () => mergeParts('lines_a', () => [
+    ...both((s) => P(BOX(0.04, 0.0065, 0.008), s * 0.039, 0.0405, 0.1, 0, 0, s * -0.14)),
+    ...both((s) => P(BOX(0.012, 0.004, 0.006), s * 0.058, 0.035, 0.096, 0, s * 0.5, s * -0.7)),
+    P(BOX(0.02, 0.0035, 0.006), 0, -0.053, 0.0915),
+  ]);
+  // zombie: sunken sockets, the gaping mouth (and the nose hole / torn ear)
+  const cavityGeo = (v) => mergeParts('cav_' + v, () => {
+    const p = both((s) => E(0.021, 0.018, 0.006, s * 0.037, 0.02, 0.0845));
+    p.push(E(0.03, 0.022, 0.009, 0, -0.056, 0.086));
+    if (v === 1) p.push(E(0.012, 0.014, 0.008, 0, -0.008, 0.1), E(0.006, 0.01, 0.004, 0, -0.004, 0.107));
+    if (v === 2) p.push(E(0.012, 0.026, 0.02, 0.094, 0.005, -0.005));
+    return p;
+  });
+  // rotten, uneven teeth (a few missing) with no lips left to hide them
+  const teethGeo = (row) => mergeParts('teeth_' + row, () => {
+    const p = [], up = row === 'up', n = up ? 8 : 7, miss = up ? [2, 6] : [1, 4];
+    const H = [0.012, 0.015, 0.011, 0.016, 0.014, 0.012, 0.015, 0.011];
+    for (let i = 0; i < n; i++) {
+      if (miss.includes(i)) continue;
+      const a = -0.62 + (i / (n - 1)) * 1.24, h = H[i] * (up ? 1 : 0.8), r = up ? 0.04 : 0.036;
+      p.push(P(BOX(0.0075, h, 0.006), Math.sin(a) * r, up ? -0.046 - h / 2 : -0.0415 + h / 2, (up ? 0.055 : 0.053) + Math.cos(a) * r, (i % 2 ? 0.12 : -0.08), a, (i % 3 - 1) * 0.12));
+    }
+    return p;
+  });
+  const jawCavityGeo = () => mergeParts('jawCav', () => [E(0.028, 0.017, 0.026, 0, -0.03, 0.06)]);
+  // blood: tears from the eyes and nose, drool down the chin, an exposed rib cage
+  const bloodFaceGeo = () => mergeParts('bloodFace', () => [
+    E(0.0035, 0.022, 0.003, -0.035, -0.006, 0.0985), E(0.003, 0.015, 0.003, 0.038, -0.0, 0.0975),
+    E(0.004, 0.012, 0.003, -0.008, -0.031, 0.1), E(0.0035, 0.009, 0.003, 0.009, -0.029, 0.1),
+  ]);
+  const chinBloodGeo = () => mergeParts('bloodChin', () => [P(G.wound(), 0, -0.073, 0.07, -0.5, 0, 0, 0.8, 1.3, 0.3), E(0.005, 0.026, 0.004, 0.012, -0.078, 0.078, -0.6), E(0.004, 0.018, 0.004, -0.014, -0.074, 0.08, -0.6)]);
+  const ribMeatGeo = () => mergeParts('ribMeat', () => [P(G.wound(), 0.07, 0.29, 0.093, 0, 0.3, 0, 2.0, 2.8, 1), E(0.006, 0.026, 0.004, 0.05, 0.2, 0.097), E(0.005, 0.02, 0.004, 0.09, 0.19, 0.088)]);
+  const ribBoneGeo = () => mergeParts('ribBone', () => [0, 1, 2, 3, 4].map((i) => P(BOX(0.085 - Math.abs(i - 2) * 0.008, 0.009, 0.01), 0.07, 0.225 + i * 0.03, 0.097, 0, 0.3, -0.2)));
+
+  // ---- hair ----
+  // a shell that follows the skull at m times its size, open below a tilted line (rx tilts the hairline up at the front)
+  const cap = (m, rx) => P(geo(`hairCap${m}_${rx}`, () => new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(rx).scale(0.097 * m, 0.119 * m, 0.108 * m).translate(0, 0.02, 0)));
+  const bangs = (n, len = 0.055) => { const p = []; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * 0.12; p.push(spike(x, 0.088, 0.088 - Math.abs(x) * 0.25, x * 1.6, -1, 0.42, len, 0.017)); } return p; };
+  const HAIR = {
+    buzz: () => [cap(1.05, -0.8)],
+    short: () => [cap(1.09, -0.75), E(0.07, 0.03, 0.055, 0.008, 0.112, 0.05, 0.6, 0, -0.18), E(0.085, 0.035, 0.08, 0, 0.128, -0.01)],
+    long: () => [cap(1.1, -0.6), E(0.1, 0.17, 0.055, 0, -0.07, -0.075), E(0.028, 0.13, 0.05, -0.094, -0.035, -0.012), E(0.028, 0.13, 0.05, 0.094, -0.035, -0.012)],
+    spiky: () => {
+      const p = [cap(1.12, -0.5), ...bangs(4, 0.065)];
+      [[0, 1, -0.2], [0.45, 0.85, -0.3], [-0.45, 0.85, -0.3], [0.25, 0.75, 0.45], [-0.25, 0.75, 0.45], [0.8, 0.45, -0.35], [-0.8, 0.45, -0.35],
+        [0, 0.55, -0.9], [0.45, 0.25, -0.85], [-0.45, 0.25, -0.85], [0, -0.05, -1], [0.95, -0.3, -0.15], [-0.95, -0.3, -0.15]].forEach(([dx, dy, dz]) => {
+        const d = new THREE.Vector3(dx, dy, dz).normalize();
+        p.push(spike(d.x * 0.095, 0.04 + d.y * 0.1, -0.01 + d.z * 0.1, dx, dy, dz, 0.1, 0.032));
+      });
+      return p;
+    },
+    twintails: () => [cap(1.1, -0.5), ...bangs(5),
+      ...both((s) => E(0.045, 0.19, 0.045, s * 0.15, -0.06, -0.04, 0, 0, s * 0.2)), ...both((s) => E(0.05, 0.05, 0.05, s * 0.122, 0.07, -0.035)),
+      E(0.11, 0.09, 0.06, 0, -0.02, -0.09)],
+    ponytail: () => [cap(1.1, -0.55), ...bangs(4), E(0.028, 0.028, 0.028, 0, 0.06, -0.125), E(0.045, 0.17, 0.045, 0, -0.07, -0.175, 0.35), E(0.035, 0.1, 0.04, 0.09, -0.01, -0.02), E(0.035, 0.1, 0.04, -0.09, -0.01, -0.02)],
+    longstraight: () => [cap(1.11, -0.5), ...bangs(6, 0.05), E(0.115, 0.28, 0.06, 0, -0.14, -0.08), ...both((s) => E(0.026, 0.17, 0.035, s * 0.094, -0.07, 0.022))],
+  };
+
+  // ---- body parts ----
+  const torsoGeo = () => mergeParts('torsoT', () => [P(G.torso()), E(0.13, 0.045, 0.075, 0, 0.5, -0.012)]); // + trapezius slope
+  const handGeo = (s) => mergeParts('hand' + s, () => [
+    E(0.038, 0.05, 0.021, 0, -0.045, 0),                                  // palm
+    E(0.035, 0.036, 0.018, 0, -0.092, 0.006, 0.25),                       // fingers, slightly curled
+    E(0.013, 0.028, 0.013, -s * 0.033, -0.04, 0.012, -0.4, 0, -s * 0.5),  // thumb
+  ]);
+  const shoeGeo = () => mergeParts('shoe', () => [
+    P(BOX(0.09, 0.062, 0.19), 0, -0.016, 0.03), E(0.046, 0.034, 0.065, 0, -0.024, 0.118),
+    P(BOX(0.1, 0.022, 0.26), 0, -0.055, 0.05), E(0.045, 0.03, 0.035, 0, -0.022, -0.045),
+  ]);
+  const beltGeo = () => mergeParts('belt', () => [P(geo('beltT', () => new THREE.TorusGeometry(0.152, 0.015, 6, 28)), 0, 0, 0, Math.PI / 2, 0, 0, 1, 0.68, 1), P(BOX(0.042, 0.032, 0.01), 0, 0, 0.11)]);
+  const skirtGeo = (len) => geo('skirt' + len, () => new THREE.CylinderGeometry(0.162, 0.162 + len * (len < 0.4 ? 0.42 : 0.3), len, 22, 1, true).scale(1, 1, 0.8));
+
+  let FM = null;
+  const faceMats = () => FM || (FM = { pupil: new THREE.MeshBasicMaterial({ color: 0x060404 }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff }), line: new THREE.MeshBasicMaterial({ color: 0x120a0c }) });
+
+  // o: materials { skin, top, sleeve, fore, legs, shoe, hand, hair, eyeWhite, iris, mouth, teeth, skirt, belt },
+  //    hairStyle, anime, zombie, faceVar, dummy, gear, wounds
   SS.buildHuman = function (o) {
-    const J = {};
+    const J = {}, F = faceMats(), face = o.zombie ? 'z' : o.anime ? 'a' : 'h';
     const root = new THREE.Group(); root.rotation.order = 'YXZ';
     const j = (p, name, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); J[name] = g; return g; };
-    const m = (p, g, mat, x = 0, y = 0, z = 0) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.castShadow = true; p.add(me); return me; };
+    const m = (p, g, mat, x = 0, y = 0, z = 0, shadow = true) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.castShadow = shadow; p.add(me); return me; };
+    const d = (p, g, mat) => m(p, g, mat, 0, 0, 0, false); // small detail: no shadow pass
 
     const hips = j(root, 'hips', 0, 0.95, 0); m(hips, G.pelvis(), o.legs);
-    const spine = j(hips, 'spine', 0, 0.04, 0); m(spine, G.torso(), o.top);
+    const spine = j(hips, 'spine', 0, 0.04, 0); m(spine, torsoGeo(), o.top);
+    if (o.skirt) { const len = o.skirtLen || 0.27; m(hips, skirtGeo(len), o.skirt, 0, 0.09 - len / 2, 0); }
+    else if (o.belt) m(hips, beltGeo(), o.belt, 0, 0.06, 0);
     const chest = j(spine, 'chest', 0, 0.42, 0);
     const neck = j(chest, 'neck', 0, 0.07, 0); m(neck, SS.limb(0.05, 0.056, 0.09), o.skin, 0, 0.09, 0);
     const head = j(neck, 'head', 0, 0.14, 0);
-    m(head, G.skull(), o.skin, 0, 0.02, 0);
-    m(head, G.jaw(), o.skin, 0, -0.045, 0.018);
-    m(head, G.nose(), o.skin, 0, 0.0, 0.1);
-    for (const s of [-1, 1]) {
-      m(head, G.ear(), o.skin, s * 0.098, 0.005, -0.005);
-      m(head, G.eye(), o.eyeWhite, s * 0.037, 0.022, 0.083);
-      m(head, G.iris(), o.iris, s * 0.037, 0.022, 0.099);
-      if (!o.zombie) m(head, G.brow(), o.hair, s * 0.037, 0.047, 0.097).rotation.z = s * -0.08;
+    const zv = o.faceVar || 0;
+    m(head, headGeo(face === 'z' ? 'z' + zv : face), o.skin);
+    d(head, eyesGeo(face), o.eyeWhite);
+    if (face === 'z') {
+      d(head, pupilGeo('z'), o.iris);
+      d(head, cavityGeo(zv), o.mouth);
+      if (o.teeth) d(head, teethGeo('up'), o.teeth);
+      const jaw = j(head, 'jaw', 0, -0.012, 0);
+      m(jaw, G.jaw(), o.skin, 0, -0.033, 0.018);
+      if (o.teeth) d(jaw, teethGeo('lo'), o.teeth);
+      d(jaw, jawCavityGeo(), o.mouth);
+    } else if (!o.dummy) {
+      d(head, irisGeo(face), o.iris);
+      d(head, pupilGeo(face), F.pupil);
+      d(head, shineGeo(face), F.shine);
+      d(head, browsGeo(face), o.hair);
+      if (face === 'a') d(head, animeLinesGeo(), F.line);
+      else d(head, lipsGeo(), o.mouth);
     }
-    if (o.zombie) m(head, G.mouthOpen(), o.mouth, 0, -0.054, 0.09);
-    else m(head, G.mouth(), o.mouth, 0, -0.05, 0.099);
 
     const hs = o.hairStyle;
-    if (hs === 'short' || hs === 'buzz' || hs === 'long') {
-      const r = hs === 'buzz' ? 0.112 : 0.117;
-      const h = m(head, geo('hair' + r, () => new THREE.SphereGeometry(r, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(0.92, 1.1, 1.04)), o.hair, 0, 0.022, -0.006);
-      h.rotation.x = -0.38;
-      if (hs === 'long') m(head, sphere('hairL', 1, 0.1, 0.16, 0.055), o.hair, 0, -0.07, -0.07);
-    } else if (hs === 'hood') {
-      m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
-    }
+    if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
+    else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair);
     if (o.gear && o.gear !== 'none') head.add(SS.buildGear(o.gear));
 
     for (const s of [-1, 1]) {
@@ -376,10 +727,10 @@
       m(sh, G.ball(), o.top);
       m(sh, SS.limb(0.058, 0.047, 0.27), o.sleeve);
       const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, SS.limb(0.046, 0.035, 0.24), o.fore);
-      const hd = j(el, 'hand' + n, 0, -0.25, 0); m(hd, G.hand(), o.hand);
+      const hd = j(el, 'hand' + n, 0, -0.25, 0); m(hd, handGeo(s), o.hand);
       const th = j(hips, 'th' + n, s * 0.095, -0.03, 0); m(th, SS.limb(0.088, 0.062, 0.42), o.legs);
       const kn = j(th, 'kn' + n, 0, -0.43, 0); m(kn, SS.limb(0.062, 0.045, 0.41), o.legs);
-      const ft = j(kn, 'ft' + n, 0, -0.43, 0); m(ft, G.foot(), o.shoe);
+      const ft = j(kn, 'ft' + n, 0, -0.43, 0); m(ft, shoeGeo(), o.shoe);
     }
     if (o.wounds) for (let i = 0; i < o.wounds; i++) {
       const w = m(spine, G.wound(), o.blood, rand(-0.09, 0.09), rand(0.12, 0.4), 0.1);
@@ -393,12 +744,16 @@
     const o = SS.OUTFITS.find((x) => x.id === outfitId) || SS.OUTFITS[0];
     const top = std(0xffffff, SS.fabricTex(o.top[0], o.top[1]), o.top[1] === 'leather' ? 0.45 : 0.85);
     const legs = std(0xffffff, SS.fabricTex(o.legs[0], o.legs[1]));
-    const skin = std(o.skin, SS.skinTex(0xffffff, false), 0.65);
+    const skin = std(o.skin, SS.skinTex(0xffffff, false), 0.6);
     const hand = o.gloves ? std(o.gloves, null, 0.6) : skin;
     return SS.buildHuman({
       skin, top, legs, hand, sleeve: top, fore: o.sleeves === 'short' ? skin : top,
-      shoe: std(o.shoes, null, 0.6), hair: std(o.hair[0], null, 0.9), hairStyle: o.hair[1],
-      eyeWhite: std(0xe8e4dc, null, 0.3), iris: std(0x3a2a1a, null, 0.2), mouth: std(0x7a3a34, null, 0.6), gear: gearId,
+      shoe: std(o.shoes, null, 0.55), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.85), hairStyle: o.hair[1],
+      eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(o.anime ? 0x3a1a1a : 0xa0544c, null, 0.5),
+      iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || 0x4a3220, null, 0.25),
+      anime: !!o.anime, gear: gearId,
+      skirt: o.skirt ? std(0xffffff, SS.fabricTex(o.skirt, 'pleats'), 0.85, { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen,
+      belt: o.anime ? null : std(0x2a1e16, null, 0.5),
     });
   };
 
@@ -408,16 +763,19 @@
     if (ZM) return ZM;
     const tops = [[0x5a5a6a, 'plaid'], [0x6a5a40, 'plain'], [0x2a3a5a, 'jacket'], [0xbdb8a8, 'plain'], [0x5a1a1a, 'plain'], [0x3a4a2a, 'camo'], [0xcfcfc0, 'coat']];
     const legs = [[0x2b3a58, 'jeans'], [0x3a3328, 'plain'], [0x222226, 'plain'], [0x4a4a3a, 'camo']];
+    const hairMap = SS.patchyHairTex();
     ZM = {
-      skins: [0x8a9474, 0x9a9a88, 0x7a8468, 0xa49a8a].map((c) => std(c, SS.skinTex(0xffffff, true), 0.75)),
+      skins: [0x6e7462, 0x868072, 0x5e6452, 0x8c8072, 0x707060].map((c) => std(c, SS.skinTex(0xffffff, true), 0.58)),
       tops: tops.map(([c, p]) => std(0xffffff, SS.fabricTex(c, p, rand(0.8, 1.6)))),
       legs: legs.map(([c, p]) => std(0xffffff, SS.fabricTex(c, p, rand(0.6, 1.2)))),
-      hair: [0x1a1410, 0x3a2a1a, 0x55504a, 0x2a1a10].map((c) => std(c, null, 1)),
+      hair: [0x1a1410, 0x3a2a1a, 0x55504a, 0x2a1a10].map((c) => std(c, hairMap, 1, { alphaTest: 0.5, side: THREE.DoubleSide })),
       shoe: [0x1a1a1a, 0x3a2a1e].map((c) => std(c, null, 0.7)),
-      eye: new THREE.MeshBasicMaterial({ color: 0xd8d0a0 }),
+      eye: std(0xc0bca8, SS.milkyEyeTex(), 0.2, { emissive: 0x24241c }), // clouded dead eyes, wet and faintly catching the light
+      pupil: std(0x4a5058, null, 0.2), // the iris clouded over grey
       iris: new THREE.MeshBasicMaterial({ color: 0x5a0000 }),
-      mouth: std(0x1a0000, null, 0.3),
-      blood: std(0x3a0000, null, 0.25),
+      teeth: std(0x9c8c64, null, 0.5),
+      mouth: std(0x070101, null, 0.85),
+      blood: std(0x2c0000, null, 0.3),
       meat: std(0x6a0a0a, null, 0.35),
       bone: std(0xd8d0bc, null, 0.6),
       brute: std(0xffffff, SS.fabricTex(0xc8c4b8, 'apron', 1.8)),
@@ -447,19 +805,31 @@
   SS.buildZombie = function (type, corpse) {
     const Z = SS.zombieMats(), B = type === 'butcher' || type === 'screamer' || type === 'bloater' ? bossMats() : null;
     let skin = pick(Z.skins), top = type === 'brute' || type === 'butcher' ? Z.brute : pick(Z.tops), legs = pick(Z.legs);
-    let hairStyle = pick(['short', 'long', 'bald', 'short', 'buzz']), hair = pick(Z.hair), eye = corpse ? Z.mouth : Z.eye;
-    if (type === 'butcher') { hairStyle = 'bald'; eye = B.redEye; }
+    let hairStyle = pick(['short', 'long', 'bald', 'long', 'buzz', 'short']), hair = pick(Z.hair), eye = corpse ? Z.mouth : Z.eye, pupil = corpse ? Z.mouth : Z.pupil;
+    if (type === 'butcher') { hairStyle = 'bald'; pupil = B.redEye; }
     if (type === 'screamer') { skin = B.paleSkin; top = B.gown; legs = B.gown; hairStyle = 'long'; hair = Z.hair[0]; eye = B.whiteEye; }
-    if (type === 'bloater') { skin = B.sickSkin; top = B.sickSkin; hairStyle = 'bald'; eye = B.redEye; }
+    if (type === 'bloater') { skin = B.sickSkin; top = B.sickSkin; hairStyle = 'bald'; pupil = B.redEye; }
     const shortSleeve = type === 'bloater' || type === 'butcher' || Math.random() < 0.4;
+    const faceVar = type === 'screamer' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
     const h = SS.buildHuman({
       skin, top, sleeve: top, fore: shortSleeve ? skin : top, legs, shoe: pick(Z.shoe), hand: skin,
-      hair, hairStyle, eyeWhite: eye, iris: corpse ? Z.mouth : B ? eye : Z.iris, mouth: Z.mouth, blood: Z.blood, zombie: true,
+      hair, hairStyle, eyeWhite: eye, iris: pupil, mouth: Z.mouth, teeth: Z.teeth, blood: Z.blood, zombie: true, faceVar,
       wounds: (B ? 4 : 1) + Math.floor(Math.random() * 3),
     });
-    const J = h.J;
-    // blood running down the chin
-    const chin = new THREE.Mesh(SS.G.wound(), Z.blood); chin.position.set(0, -0.085, 0.072); chin.rotation.x = -0.5; chin.scale.set(0.75, 1.3, 0.3); J.head.add(chin);
+    const J = h.J, mesh = (g, mat, parent, shadow = false) => { const me = new THREE.Mesh(g, mat); me.castShadow = shadow; parent.add(me); return me; };
+    // the jaw: most hang slack and snap, some are dislocated and dangle crooked
+    h.jawBase = type === 'screamer' ? 0.7 : corpse ? 0.45 : Math.random() < 0.3 ? 0.4 : 0.08;
+    J.jaw.rotation.x = h.jawBase;
+    if (h.jawBase > 0.3 && type !== 'screamer') J.jaw.rotation.z = rand(-0.18, 0.18);
+    // blood from the eyes and nose and down the chin
+    mesh(bloodFaceGeo(), Z.blood, J.head);
+    mesh(chinBloodGeo(), Z.blood, J.jaw);
+    // torn-open chest with the ribs showing
+    if (!B && type !== 'brute' && Math.random() < 0.38) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      mesh(ribMeatGeo(), Z.meat, J.spine).scale.x = side;
+      mesh(ribBoneGeo(), Z.bone, J.spine).scale.x = side;
+    }
     if (type === 'butcher') {
       // burlap sack hood with eye holes, and a huge bloody cleaver
       const sack = new THREE.Mesh(SS.geo('sack', () => new THREE.SphereGeometry(0.128, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.82).scale(0.95, 1.12, 1.05)), B.sack);
@@ -475,7 +845,7 @@
       // gaunt body, long arms, jaw hanging wide open
       J.spine.children[0].scale.x = 0.82;
       for (const s of ['L', 'R']) J['el' + s].scale.set(1, 1.35, 1);
-      const maw = new THREE.Mesh(SS.G.mouthOpen(), Z.mouth); maw.scale.set(0.045, 0.06, 0.02); maw.position.set(0, -0.07, 0.085); J.head.add(maw);
+      const maw = new THREE.Mesh(SS.G.mouthOpen(), Z.mouth); maw.scale.set(0.04, 0.05, 0.012); maw.position.set(0, -0.07, 0.082); J.head.add(maw);
     }
     if (type === 'bloater') {
       // swollen gut covered in pustules
@@ -496,6 +866,7 @@
   // ======================= Synth audio =======================
   SS.Audio = {
     ctx: null, master: null, nb: null, amb: null, vol: 0.8, ambVol: 0.8,
+    zVol: 0.5, // zombie voices sit well under the guns and music
     setVolume(v, amb) {
       this.vol = v; this.ambVol = amb;
       if (this.master) this.master.gain.value = 0.7 * v;
@@ -589,8 +960,35 @@
       shotgun: { crack: 0.6,  cf: 2400, body: 0.9,  bf: 520,  q: 0.6, punch: 1.0,  pf: 82,  bd: 0.2,  tail: 0.6,  wet: 0.48, mech: 'pump' },
       rifle:   { crack: 0.62, cf: 4600, body: 0.55, bf: 980,  q: 0.9, punch: 0.62, pf: 135, bd: 0.09, tail: 0.35, wet: 0.38, mech: 'none' },
     },
+    // "Soft" profile (default): suppressed, round and warm with a long gentle tail and a faint chime. Nothing sharp.
+    SOFT: {
+      pistol:  { body: 0.3,  lf: 820,  punch: 0.3,  pf: 118, d: 0.11, wet: 0.5,  note: 1,   chime: 0.85 },
+      magnum:  { body: 0.4,  lf: 640,  punch: 0.42, pf: 84,  d: 0.18, wet: 0.6,  note: 0.5, chime: 1 },
+      smg:     { body: 0.22, lf: 980,  punch: 0.22, pf: 136, d: 0.07, wet: 0.4,  note: 2,   chime: 0.3 },
+      shotgun: { body: 0.42, lf: 560,  punch: 0.46, pf: 68,  d: 0.24, wet: 0.65, note: 0.5, chime: 1 },
+      rifle:   { body: 0.32, lf: 760,  punch: 0.34, pf: 102, d: 0.12, wet: 0.5,  note: 1,   chime: 0.6 },
+    },
+    PENTA: [220, 261.6, 293.7, 329.6, 392, 440], // A minor pentatonic: any two notes sound fine together
+    softGuns() { const s = SS.Save && SS.Save.data && SS.Save.data.settings; return !s || s.gunSound !== 'punchy'; },
+    shotSoft(kind, vol, pan) {
+      const c = this.ctx, k = this.SOFT[kind] || this.SOFT.pistol, j = rand(0.97, 1.03), out = this.bus(pan, k.wet), t = c.currentTime;
+      // muffled "thup": low-passed air with a 4 ms fade-in so there is no click
+      const s = c.createBufferSource(); s.buffer = this.nb; s.playbackRate.value = rand(0.8, 1);
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.setValueAtTime(k.lf * j, t); f.frequency.exponentialRampToValueAtTime(k.lf * 0.3, t + k.d * 2);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k.body * vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + k.d * 2.2);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t, rand(0, 0.5)); s.stop(t + k.d * 2.4);
+      this.tone(k.pf * j, k.d * 2.6, 'sine', k.punch * vol, k.pf * 0.55, 0, out);        // round, warm thump
+      this.noise(k.d * 3.5, k.body * 0.12 * vol, 1200, 'bandpass', 0.02, out, 0.5, 420); // soft exhale tail
+      if (Math.random() < k.chime) { // a quiet bell-like note
+        const n = this.PENTA[(Math.random() * this.PENTA.length) | 0] * k.note;
+        this.tone(n, 0.9, 'sine', 0.028 * vol, null, 0.012, out); this.tone(n * 1.5, 0.55, 'sine', 0.01 * vol, null, 0.012, out);
+      }
+      if (kind === 'pistol') this.mech('slide', 0.06, vol * 0.14, out);
+      if (kind === 'shotgun') { this.mech('pumpBack', 0.36, vol * 0.28, out); this.mech('pumpFwd', 0.52, vol * 0.28, out); }
+    },
     shot(kind, vol = 1, pan = 0) {
       if (!this.ctx) return;
+      if (this.softGuns()) return this.shotSoft(kind, vol, pan);
       const k = this.GUNS[kind] || this.GUNS.pistol, j = rand(0.96, 1.04), out = this.bus(pan, k.wet);
       this.noise(0.016, k.crack * vol, k.cf * j, 'highpass', 0, out, 0.7);                    // supersonic crack
       this.noise(k.bd, k.body * vol, k.bf * j, 'bandpass', 0, out, k.q, k.bf * 0.55 * j);     // muzzle blast body
@@ -613,7 +1011,8 @@
     },
     reload(t, kind = 'pistol') {
       if (!this.ctx) return;
-      const out = this.bus(0, 0.12);
+      let out = this.bus(0, 0.12);
+      if (this.softGuns()) { const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; lp.Q.value = 0.5; const g = this.ctx.createGain(); g.gain.value = 0.6; lp.connect(g); g.connect(this.bus(0, 0.25)); out = lp; } // mellow clicks
       if (kind === 'shotgun') { const n = 4; for (let i = 0; i < n; i++) this.mech('shell', 0.15 + (i * (t - 0.55)) / n, 0.6, out); this.mech('pumpBack', t - 0.32, 0.6, out); this.mech('pumpFwd', t - 0.16, 0.6, out); return; }
       if (kind === 'revolver') { this.mech('magOut', 0, 0.5, out); for (let i = 0; i < 6; i++) this.mech('shell', 0.35 + i * ((t - 0.7) / 6), 0.35, out); this.mech('charge', t - 0.12, 0.5, out); return; }
       this.mech('magOut', 0, 0.6, out); this.mech('magIn', t * 0.5, 0.6, out); this.mech('charge', t * 0.88, 0.55, out);
@@ -655,13 +1054,14 @@
       this.boneCrack(0.4, out); this.splat(0.6, out);
     },
     gibSlap(v = 0.3, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.1); this.noise(0.09, v, 650, 'bandpass', 0, out, 4, 180); this.tone(140, 0.06, 'sine', v * 0.3, 70, 0, out); },
-    hitmark() { this.tone(2200, 0.03, 'triangle', 0.06); this.noise(0.012, 0.08, 6000, 'highpass'); },
+    hitmark() { if (this.softGuns()) { this.tone(rand(870, 890), 0.12, 'sine', 0.035); return; } this.tone(2200, 0.03, 'triangle', 0.06); this.noise(0.012, 0.08, 6000, 'highpass'); },
     hurt() { this.tone(170, 0.28, 'sawtooth', 0.14, 110); this.noise(0.2, 0.3, 600, 'bandpass', 0, 0, 3, 200); this.tone(70, 0.2, 'sine', 0.45, 40); },
     death() { this.tone(160, 1.6, 'sawtooth', 0.16, 50); this.noise(1.2, 0.35, 300, 'lowpass'); this.tone(55, 3, 'sine', 0.5, 30, 0.3); this.splat(0.7); },
 
     // ---------------- zombie voices ----------------
     // Two rough voices through vowel formants that slide from "oo" to "aah", with a wet throat gurgle
     groan(vol = 0.3, pan = 0, pitch = 1) {
+      vol *= this.zVol;
       if (!this.ctx || vol < 0.01) return;
       const c = this.ctx, t = c.currentTime, dur = rand(1.1, 2.3), out = this.bus(pan, 0.3);
       const env = c.createGain();
@@ -687,6 +1087,7 @@
       this.noise(dur * 0.85, vol * 0.22, 2300, 'bandpass', 0.05, out, 2); // throat rasp
     },
     breathe(vol = 0.2, pan = 0) { // wet, rattling inhale when one is close
+      vol *= this.zVol;
       if (!this.ctx || vol < 0.01) return;
       const out = this.bus(pan, 0.15);
       this.noise(0.8, vol, 800, 'bandpass', 0, out, 3, 2100);
@@ -694,6 +1095,7 @@
       for (let i = 0; i < 5; i++) this.noise(0.03, vol * 0.4, rand(600, 1200), 'bandpass', 0.1 + i * 0.09, out, 6); // rattle
     },
     screech(vol = 0.3, pan = 0) { // the lunge: a distorted shriek that climbs and breaks
+      vol *= this.zVol;
       if (!this.ctx) return;
       const c = this.ctx, t = c.currentTime, out = this.bus(pan, 0.35), sh = this.distort(60);
       const env = c.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.04); env.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
@@ -707,6 +1109,7 @@
       this.noise(0.45, vol * 0.45, 2600, 'bandpass', 0, out, 2);
     },
     shriek(vol = 0.3, pan = 0) { // runners announce themselves
+      vol *= this.zVol;
       if (!this.ctx) return;
       const out = this.bus(pan, 0.4);
       this.tone(rand(900, 1100), 0.9, 'sawtooth', vol * 0.12, rand(1700, 2000), 0, out);
@@ -731,11 +1134,12 @@
     coin() { this.noise(0.04, 0.2, 4000, 'bandpass', 0, 0, 5); this.noise(0.04, 0.2, 5000, 'bandpass', 0.06, 0, 5); },
     tink() { this.tone(rand(3200, 4600), 0.05, 'triangle', 0.025); },
     // ---- mini-boss sounds ----
-    bossRoar(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.5); this.groan(0.55 * v, out, 0.45); this.tone(62, 1.6, 'sawtooth', 0.2 * v, 38, 0, out); this.noise(1.3, 0.3 * v, 260, 'lowpass', 0, out); this.tone(48, 2.2, 'sine', 0.45 * v, 30, 0.1, out); },
+    bossRoar(v = 1, pan = 0) { if (!this.ctx) return; v *= 0.75; const out = this.bus(pan, 0.5); this.groan(0.55 * v, out, 0.45); this.tone(62, 1.6, 'sawtooth', 0.2 * v, 38, 0, out); this.noise(1.3, 0.3 * v, 260, 'lowpass', 0, out); this.tone(48, 2.2, 'sine', 0.45 * v, 30, 0.1, out); },
     charge(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.3); this.noise(0.9, 0.35 * v, 600, 'bandpass', 0, out, 0.8, 1400); this.tone(90, 0.8, 'sawtooth', 0.12 * v, 160, 0, out); },
     slam(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.4); this.tone(70, 0.5, 'sine', 0.7 * v, 30, 0, out); this.noise(0.5, 0.6 * v, 300, 'lowpass', 0, out); this.noise(0.15, 0.3 * v, 2000, 'bandpass', 0, out, 2); },
     bossScream(v = 1, pan = 0) {
       if (!this.ctx) return;
+      v *= 0.75;
       const out = this.bus(pan, 0.6);
       [620, 870, 1310].forEach((f, i) => this.tone(f, 1.6, 'sawtooth', 0.06 * v, f * 1.6, i * 0.04, out));
       this.noise(1.5, 0.45 * v, 2600, 'bandpass', 0, out, 1.5); this.tone(3800, 1.4, 'sine', 0.03 * v, 3500, 0.1, 0); // tinnitus ring

@@ -105,6 +105,7 @@
     Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
     Z.head.rotation.z = 0.35 + s * 0.08; Z.spine.rotation.x = 0.15 + Math.abs(s) * 0.08;
     Z.thL.rotation.x = s * 0.15; Z.thR.rotation.x = -s * 0.15;
+    if (Z.jaw) Z.jaw.rotation.x = 0.12 + Math.max(0, Math.sin(t * 6.5)) * 0.32; // teeth snapping behind the fence
     menu.zombie.root.position.x = 3.0 + Math.sin(t * 0.3) * 0.6;
     const flick = Math.random() < 0.02 ? 0.05 : 0.85 + Math.sin(t * 23) * Math.sin(t * 7) * 0.15;
     menu.spot.intensity = 3.2 * flick; menu.bulb.visible = flick > 0.3;
@@ -162,6 +163,7 @@
       <h2>Gore &amp; sound</h2>
       ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']])}
       ${toggle('shake', 'Screen shake')}
+      ${seg('gunSound', 'Gun sounds', [['soft', 'Soft &amp; relaxing'], ['punchy', 'Punchy']])}
       ${slider('volume', 'Volume', 0, 1, 0.05)}
       ${slider('ambience', 'Ambience', 0, 1, 0.05)}
       <h2>Music</h2>
@@ -199,6 +201,7 @@
       if (k === 'view' && game) game.setView(v);
       if (k === 'blur') post.reset();
       if (k === 'soundtrack') { SS.Audio.init(); SS.Music.start(); }
+      if (k === 'gunSound') { SS.Audio.init(); setTimeout(() => SS.Audio.shot('pistol', 0.8), 60); }
       applySettings(); SS.Save.save(); renderSettings(box);
     }));
     box.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(s, SS.defaultSettings()); applySettings(); SS.Save.save(); renderSettings(box); });
@@ -274,12 +277,15 @@
         const icon = kind === 'outfits'
           ? `<div class="swatch"><i style="background:${hexs(it.hair[0])}"></i><i style="background:${hexs(it.top[0])}"></i><i style="background:${hexs(it.legs[0])}"></i></div>`
           : `<div class="emoji">${it.icon}</div>`;
-        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''}" data-kind="${kind}" data-id="${it.id}">${icon}<div class="nm">${it.name}</div>
+        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''}" data-kind="${kind}" data-id="${it.id}">${icon}<div class="nm">${it.name}</div>
           <div class="pr">${eq ? 'Equipped' : owned ? 'Owned' : `${it.price} ¢`}</div></div>`;
       };
-      body.innerHTML = `<h2>Outfits</h2><div class="grid">${SS.OUTFITS.map((o) => card('outfits', o)).join('')}</div>
-        <h2>Headgear</h2><div class="grid">${SS.GEAR.map((h) => card('gear', h)).join('')}</div>
-        <p class="tip">Hover to preview. Click to buy or equip.</p>`;
+      const grid = (kind, list) => `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>`;
+      body.innerHTML = `<h2>Outfits</h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime))}
+        <h2 class="anime-h">Anime collection <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => o.anime))}
+        <h2>Headgear</h2>${grid('gear', SS.GEAR.filter((g) => !g.anime))}
+        <h2 class="anime-h">Anime accessories <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}
+        <p class="tip">${SS.mobile ? 'Tap to buy or equip.' : 'Hover to preview. Click to buy or equip.'}</p>`;
       body.querySelectorAll('.item').forEach((el) => {
         const kind = el.dataset.kind, id = el.dataset.id;
         el.addEventListener('mouseenter', () => (kind === 'outfits' ? setPreview(id, s.equip.gear) : setPreview(s.equip.outfit, id)));
