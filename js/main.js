@@ -1,0 +1,365 @@
+// DEAD HOURS — lobby (deploy, wardrobe, perks), input, main loop
+(function (SS) {
+  const $ = (id) => document.getElementById(id);
+  const sv = () => SS.Save.data;
+  const rand = SS.rand;
+  SS.Save.load();
+
+  const canvas = $('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  let mode = 'menu', game = null, noLock = false;
+  function lockPointer() {
+    if (noLock || !canvas.requestPointerLock) return;
+    try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { noLock = true; if (game) setPaused(false); }); }
+    catch (e) { noLock = true; }
+  }
+
+  // Film grain overlay
+  (function () {
+    const c = SS.canvas(160, 160, (x, w, h) => {
+      const id = x.createImageData(w, h);
+      for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 28; }
+      x.putImageData(id, 0, 0);
+    });
+    $('grain').style.backgroundImage = `url(${c.toDataURL()})`;
+  })();
+
+  // ================= Lobby: a dark safe room =================
+  const menu = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 60), t: 0 };
+  (function buildLobby() {
+    const sc = menu.scene, D = SS.makeDecals();
+    sc.background = new THREE.Color(0x040303);
+    sc.fog = new THREE.Fog(0x040303, 5, 15);
+    sc.add(new THREE.HemisphereLight(0x3a2a2a, 0x050303, 0.35));
+    const ft = SS.floorTex('tile'); ft.repeat.set(5, 5);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), SS.std(0xffffff, ft, 0.8)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+    const wt = SS.wallTex('school', 2); wt.repeat.set(4, 1);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 3.4), SS.std(0xffffff, wt, 0.9)); wall.position.set(0, 1.7, -4); wall.receiveShadow = true; sc.add(wall);
+    const decal = (key, x, y, z, w, h, rx, rz = 0) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: D[key], transparent: true, depthWrite: false, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2 }));
+      m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.set(w, h, 1); m.receiveShadow = true; sc.add(m);
+    };
+    decal('write2', -1.6, 2.1, -3.98, 3, 1.1, 0);
+    decal('hand', 0.9, 1.3, -3.98, 0.5, 0.5, 0); decal('drip', 2.2, 2.0, -3.98, 1, 1, 0); decal('smear', -2.6, 1.0, -3.98, 2, 0.5, 0, 0.3);
+    decal('pool', -1.8, 0.01, -1.6, 2.4, 2.2, -Math.PI / 2); decal('splat1', 0.8, 0.012, 0.9, 1.2, 1.2, -Math.PI / 2); decal('smear', -0.6, 0.013, -0.6, 2.4, 0.6, -Math.PI / 2, 0.8);
+
+    // hanging bulb + spotlight pool
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc070 })); bulb.position.set(0.2, 2.75, 0.4); sc.add(bulb);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 4), SS.std(0x111111)); cord.position.set(0.2, 3.38, 0.4); sc.add(cord);
+    const spot = new THREE.SpotLight(0xffb870, 3.2, 12, 0.75, 0.6, 1.4); spot.position.copy(bulb.position); spot.target.position.set(0.3, 0, 0.2);
+    spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.002; sc.add(spot, spot.target);
+    menu.spot = spot; menu.bulb = bulb;
+    const front = new THREE.SpotLight(0xd8b8a0, 2.2, 9, 0.35, 0.8, 1); front.position.set(1.4, 2.2, 3.2); front.target.position.set(0, 1.2, 0); sc.add(front, front.target);
+    const red = new THREE.PointLight(0xff1a10, 1.2, 6, 2); red.position.set(3.2, 1.6, -2.2); sc.add(red); menu.red = red;
+
+    // corpse
+    const corpse = SS.buildZombie('walker', true); corpse.root.position.set(-1.8, 0.12, -1.6); corpse.root.rotation.set(-1.52, 0.6, 0);
+    corpse.J.head.visible = false; corpse.J.shL.rotation.set(-1, 0, 1.2); corpse.J.thR.rotation.x = 0.3; sc.add(corpse.root);
+    // chain-link fence with a zombie behind it
+    const pts = [];
+    for (let x = 1.6; x <= 5.01; x += 0.12) { pts.push(x, 0, -1.6, x + 0.6, 2.4, -1.6, x, 2.4, -1.6, x + 0.6, 0, -1.6); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    sc.add(new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0x3a3a3a })));
+    for (const x of [1.6, 3.3, 5.0]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), SS.std(0x444444, null, 0.4, { metalness: 0.6 })); post.position.set(x, 1.25, -1.6); sc.add(post); }
+    const z = SS.buildZombie('walker'); z.root.position.set(3.0, 0, -2.2); z.root.rotation.y = -0.3; sc.add(z.root); menu.zombie = z;
+  })();
+
+  function setPreview(outfit, gear) {
+    if (menu.char) menu.scene.remove(menu.char.root);
+    menu.char = SS.buildPlayer(outfit, gear);
+    const gun = SS.buildGun(sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol', 0);
+    gun.rotation.x = Math.PI / 2; gun.position.set(0, -0.06, 0.01); menu.char.J.handR.add(gun);
+    menu.scene.add(menu.char.root);
+  }
+  const resetPreview = () => setPreview(sv().equip.outfit, sv().equip.gear);
+
+  function updateMenu(dt) {
+    menu.t += dt;
+    const t = menu.t;
+    if (menu.char) {
+      const J = menu.char.J, r = menu.char.root;
+      r.rotation.y = 0.12 + Math.sin(t * 0.25) * 0.25;
+      J.spine.rotation.x = 0.06 + Math.sin(t * 1.6) * 0.015;
+      J.head.rotation.y = Math.sin(t * 0.4) * 0.5; J.head.rotation.x = 0.1;
+      J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
+      J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0;
+      J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
+    }
+    const Z = menu.zombie.J, a = t * 2.4, s = Math.sin(a);
+    Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
+    Z.head.rotation.z = 0.35 + s * 0.08; Z.spine.rotation.x = 0.15 + Math.abs(s) * 0.08;
+    Z.thL.rotation.x = s * 0.15; Z.thR.rotation.x = -s * 0.15;
+    menu.zombie.root.position.x = 3.0 + Math.sin(t * 0.3) * 0.6;
+    const flick = Math.random() < 0.02 ? 0.05 : 0.85 + Math.sin(t * 23) * Math.sin(t * 7) * 0.15;
+    menu.spot.intensity = 3.2 * flick; menu.bulb.visible = flick > 0.3;
+    if (SS.Audio.buzz) SS.Audio.buzz.gain.value = flick > 0.3 ? 0.008 : 0;
+    menu.red.intensity = 0.8 + Math.sin(t * 2) * 0.4;
+    const narrow = innerWidth < 820;
+    menu.cam.position.set(narrow ? 0 : 0.55, narrow ? 2.0 : 1.55, narrow ? 6.2 : 3.5);
+    menu.cam.lookAt(narrow ? 0.2 : 0.95, narrow ? 0.7 : 1.08, 0);
+  }
+
+  // ================= Lobby UI =================
+  let tab = 'play', netMsg = '';
+  const N = SS.Net;
+  const hexs = (c) => '#' + c.toString(16).padStart(6, '0');
+  const esc = (s) => String(s || '').replace(/[<>&"']/g, '');
+  function refreshTop() {
+    $('coins').textContent = sv().coins; $('bestWave').textContent = sv().bestWave; $('totalKills').textContent = sv().kills;
+    const rp = $('roomPill');
+    rp.classList.toggle('hidden', !N.active);
+    if (N.active) rp.innerHTML = `Room <b>${N.code}</b> · ${N.count()}/4`;
+  }
+  function renderTab() {
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    const s = sv(), body = $('tabBody');
+    if (tab === 'play') {
+      const guest = N.active && !N.isHost;
+      body.innerHTML = `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2>` + SS.MAPS.map((m) => {
+        const locked = s.bestWave < m.unlock;
+        const label = locked ? `Reach wave ${m.unlock}` : guest ? 'Host picks' : N.active ? 'Deploy squad' : 'Deploy';
+        return `<div class="map-card ${locked ? 'locked' : ''}" data-map="${m.id}">
+          <div class="thumb ${m.id}"></div>
+          <div class="info"><h3>${m.name}</h3><p>${m.desc}</p>
+            <div class="meta"><span class="stars">${'☠'.repeat(m.stars)}<i>${'☠'.repeat(3 - m.stars)}</i></span><span>Best wave ${s.best[m.id] || 0}</span></div>
+          </div>
+          <button class="btn ${locked || guest ? '' : 'go'}" ${locked || guest ? 'disabled' : ''}>${label}</button>
+        </div>`;
+      }).join('');
+      body.querySelectorAll('.map-card:not(.locked) .btn:not([disabled])').forEach((b) => b.addEventListener('click', (e) => startMatch(e.target.closest('.map-card').dataset.map)));
+    } else if (tab === 'online') {
+      if (!N.active) {
+        body.innerHTML = `<h2>Play online with friends — free</h2>
+          <label class="fld">Your name <input id="pname" maxlength="14" placeholder="Survivor" value="${esc(s.name)}"></label>
+          <div class="obox"><button class="btn go" id="mkRoom">Create room</button><p>You become the host and get a 5-letter code. Send it to up to 3 friends.</p></div>
+          <div class="obox"><div class="join"><input id="jcode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn go" id="jRoom">Join</button></div><p>Type the code your friend sent you.</p></div>
+          <p class="netmsg" id="netMsg">${esc(netMsg)}</p>`;
+        $('pname').addEventListener('input', (e) => { s.name = e.target.value.trim(); SS.Save.save(); });
+        const busy = (on, text) => { netMsg = text; $('netMsg').textContent = text; body.querySelectorAll('.btn').forEach((b) => (b.disabled = on)); };
+        $('mkRoom').addEventListener('click', () => {
+          SS.Audio.init(); busy(true, 'Creating room…');
+          N.create().then(() => { netMsg = ''; tab = 'online'; refreshTop(); renderTab(); }).catch((e) => busy(false, e.message));
+        });
+        const join = () => {
+          SS.Audio.init(); busy(true, 'Connecting…');
+          N.join($('jcode').value).then((m) => { netMsg = m.busy ? 'A match is running — you join the next one.' : ''; refreshTop(); renderTab(); }).catch((e) => busy(false, e.message));
+        };
+        $('jRoom').addEventListener('click', join);
+        $('jcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+      } else {
+        const list = Object.values(N.players).sort((a, b) => (a.id > b.id ? 1 : -1));
+        body.innerHTML = `<h2>Your room</h2>
+          <div class="code" id="roomCode" title="Click to copy">${N.code}</div>
+          <p class="tip" id="copyTip">Click the code to copy it, then send it to your friends.</p>
+          <div class="plist">${list.map((p) => `<div class="pl"><span>${esc(p.name)}</span>${p.id === 'h' ? '<em>HOST</em>' : ''}${p.id === N.myId ? '<em class="you">YOU</em>' : ''}</div>`).join('')}</div>
+          <p>${N.isHost ? 'When everyone is here, open <b>Deploy</b> and pick a map. Everyone in the room starts together.' : 'Waiting for the host to pick a map…'}</p>
+          <p class="netmsg">${esc(netMsg)}</p>
+          <button class="btn" id="leaveRoom">Leave room</button>`;
+        $('roomCode').addEventListener('click', () => {
+          try { navigator.clipboard.writeText(N.code); $('copyTip').textContent = 'Copied!'; } catch (e) { /* clipboard blocked */ }
+        });
+        $('leaveRoom').addEventListener('click', () => { N.leave(); netMsg = ''; refreshTop(); renderTab(); });
+      }
+    } else if (tab === 'wardrobe') {
+      const card = (kind, it) => {
+        const slot = kind === 'outfits' ? 'outfit' : 'gear';
+        const owned = s.owned[kind].includes(it.id), eq = s.equip[slot] === it.id;
+        const icon = kind === 'outfits'
+          ? `<div class="swatch"><i style="background:${hexs(it.hair[0])}"></i><i style="background:${hexs(it.top[0])}"></i><i style="background:${hexs(it.legs[0])}"></i></div>`
+          : `<div class="emoji">${it.icon}</div>`;
+        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''}" data-kind="${kind}" data-id="${it.id}">${icon}<div class="nm">${it.name}</div>
+          <div class="pr">${eq ? 'Equipped' : owned ? 'Owned' : `${it.price} ¢`}</div></div>`;
+      };
+      body.innerHTML = `<h2>Outfits</h2><div class="grid">${SS.OUTFITS.map((o) => card('outfits', o)).join('')}</div>
+        <h2>Headgear</h2><div class="grid">${SS.GEAR.map((h) => card('gear', h)).join('')}</div>
+        <p class="tip">Hover to preview. Click to buy or equip.</p>`;
+      body.querySelectorAll('.item').forEach((el) => {
+        const kind = el.dataset.kind, id = el.dataset.id;
+        el.addEventListener('mouseenter', () => (kind === 'outfits' ? setPreview(id, s.equip.gear) : setPreview(s.equip.outfit, id)));
+        el.addEventListener('mouseleave', resetPreview);
+        el.addEventListener('click', () => buyOrEquip(kind, id, el));
+      });
+    } else if (tab === 'upgrades') {
+      body.innerHTML = `<h2>Perks</h2>` + SS.UPGRADES.map((u) => {
+        const lv = s.upg[u.id], max = lv >= u.prices.length, price = u.prices[lv];
+        return `<div class="upg"><div class="ic">${u.icon}</div><div class="info"><h3>${u.name}</h3><p>${u.desc}</p>
+          <div class="pips">${u.prices.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div></div>
+          <button class="btn ${max ? '' : 'go'}" data-upg="${u.id}" ${max ? 'disabled' : ''}>${max ? 'MAX' : `${price} ¢`}</button></div>`;
+      }).join('');
+      body.querySelectorAll('[data-upg]').forEach((b) => b.addEventListener('click', () => buyUpgrade(b.dataset.upg, b)));
+    } else {
+      body.innerHTML = `<h2>How to survive</h2>
+        <ul class="help">
+          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Mouse</kbd> aim</li>
+          <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload</li>
+          <li><kbd>E</kbd> pick up weapon · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
+          <li><kbd>V</kbd> knife · <kbd>Esc</kbd> pause</li>
+        </ul>
+        <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
+        <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
+        <p>Dead zombies drop <b>loot</b>. Weapons glow with their rarity: <span style="color:#9a9a9a">Rusty</span>, <span style="color:#3ccf5a">Sturdy</span>, <span style="color:#2f8cff">Tuned</span>, <span style="color:#a24bff">Wicked</span>, <span style="color:#ff8a00">Bloodforged</span>. You can also find ammo crates, medkits, <span style="color:#ff3030">Blood Fury</span> (2× damage) and <span style="color:#ffc020">Blood Money</span> (2× points).</p>
+        <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits and perks.</p>
+        <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. The match ends when the whole squad is down.</p>
+        <button class="btn small" id="resetSave">Reset save data</button>`;
+      $('resetSave').addEventListener('click', () => { if (confirm('Erase all coins, items and progress?')) { SS.Save.reset(); resetPreview(); refreshTop(); renderTab(); } });
+    }
+  }
+  function buyOrEquip(kind, id, el) {
+    SS.Audio.init();
+    const s = sv(), list = kind === 'outfits' ? SS.OUTFITS : SS.GEAR, it = list.find((x) => x.id === id);
+    if (!s.owned[kind].includes(id)) {
+      if (s.coins < it.price) { SS.Audio.deny(); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
+      s.coins -= it.price; s.owned[kind].push(id); SS.Audio.coin();
+    } else SS.Audio.click();
+    s.equip[kind === 'outfits' ? 'outfit' : 'gear'] = id; SS.Save.save();
+    N.updateMe();
+    resetPreview(); refreshTop(); renderTab();
+  }
+  function buyUpgrade(id, btn) {
+    SS.Audio.init();
+    const s = sv(), u = SS.UPGRADES.find((x) => x.id === id), price = u.prices[s.upg[id]];
+    if (price === undefined) return;
+    if (s.coins < price) { SS.Audio.deny(); btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); return; }
+    s.coins -= price; s.upg[id]++; SS.Save.save(); SS.Audio.coin();
+    refreshTop(); renderTab(); if (id === 'start') resetPreview();
+  }
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { SS.Audio.init(); SS.Audio.click(); tab = b.dataset.tab; renderTab(); }));
+
+  // ================= Match flow =================
+  function fade(then) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { then(); f.classList.remove('on'); }, 500); }
+  // Online: messages that arrive while the match is still loading wait here
+  let starting = false, queue = [];
+  function startMatch(mapId, fromNet) {
+    if (starting || mode === 'game') return;
+    if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
+    SS.Audio.init();
+    const def = SS.MAPS.find((m) => m.id === mapId);
+    starting = true; queue = [];
+    if (N.active && N.isHost) { N.inGame = true; N.send({ t: 'start', map: mapId }); }
+    if (!fromNet) lockPointer(); // the browser only allows this right after a click
+    fade(() => {
+      $('menu').classList.add('hidden'); $('result').classList.add('hidden'); $('hud').classList.remove('hidden');
+      SS.Audio.stopAmbient();
+      game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null });
+      mode = 'game'; starting = false;
+      for (const [m, from] of queue) game.onNet(m, from);
+      queue = [];
+      if (fromNet) setPaused(true); // a click is needed to grab the mouse
+      setTimeout(() => SS.Audio.startAmbient('game'), 900);
+    });
+  }
+  N.onGame = (m, from) => {
+    if (m.t === 'start') { if (!N.isHost) startMatch(m.map, true); return; }
+    if (game) game.onNet(m, from);
+    else if (starting) queue.push([m, from]);
+  };
+  N.onLobby = () => { refreshTop(); if (mode === 'menu' && (tab === 'online' || tab === 'play')) renderTab(); };
+  N.onStatus = (text, kicked) => {
+    netMsg = text;
+    if (kicked && game && !game.over) { game.message('HOST LEFT', 'The room was closed.', true); game.endMatch(); }
+    refreshTop();
+    if (mode === 'menu') { tab = 'online'; renderTab(); }
+  };
+  function endMatch(result) {
+    N.inGame = false;
+    fade(() => {
+      if (game) game.dispose();
+      game = null; mode = 'menu';
+      SS.Audio.stopAmbient(); setTimeout(() => SS.Audio.startAmbient('lobby'), 900);
+      if (document.pointerLockElement) document.exitPointerLock();
+      $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
+      resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; renderTab();
+      showResult(result);
+    });
+  }
+  function showResult(r) {
+    const el = $('result'), card = el.querySelector('.card');
+    card.innerHTML = `
+      <div class="rt">${r.coop ? 'Squad wiped' : 'You died'}</div>
+      <div class="rs">${r.map}${r.coop ? ' · co-op' : ''}${r.newBest ? ' · <b>New best!</b>' : ''}</div>
+      <div class="rows">
+        <div><span>Wave reached</span><b>${r.wave}</b></div>
+        <div><span>Kills</span><b>${r.kills}</b></div>
+        <div><span>Headshots</span><b>${r.headshots}</b></div>
+        <div><span>Points</span><b>${r.points}</b></div>
+        <div class="tot"><span>Coins earned</span><b>+${r.coins} ¢</b></div>
+      </div>
+      ${r.unlocked.length ? `<div class="unlock">New map unlocked: <b>${r.unlocked.join(', ')}</b></div>` : ''}
+      <button class="btn go" id="resOk">Back to the safe room</button>`;
+    el.classList.remove('hidden');
+    $('resOk').addEventListener('click', () => { SS.Audio.click(); el.classList.add('hidden'); });
+    setTimeout(() => SS.Audio.coin(), 300);
+  }
+
+  // ================= Pause =================
+  function setPaused(p) {
+    if (!game || game.over) return;
+    game.paused = p; $('pause').classList.toggle('hidden', !p);
+    if (p) { game.keys = {}; game.firing = false; game.adsHeld = false; }
+    $('pauseTitle').textContent = game.net ? 'Menu' : 'Paused';
+    $('pauseText').textContent = game.net ? 'Online games keep running! Click Resume to grab the mouse.' : 'Click Resume to lock the mouse again.';
+    $('quit').textContent = game.net ? (game.isHost ? 'End match for everyone' : 'Leave match') : 'End run';
+  }
+  $('resume').addEventListener('click', () => { SS.Audio.click(); if (noLock) setPaused(false); else lockPointer(); });
+  $('quit').addEventListener('click', () => { if (!game) return; setPaused(false); game.forfeit(); });
+
+  // ================= Input =================
+  addEventListener('keydown', (e) => {
+    if (mode !== 'game' || !game) return;
+    if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
+    if (e.code === 'Escape' && noLock) { setPaused(!game.paused); return; }
+    if (game.paused || game.over) return;
+    game.keys[e.code] = true;
+    if (e.repeat) return;
+    if (e.code === 'KeyR') game.reload();
+    if (e.code === 'KeyE') game.interact();
+    if (e.code === 'KeyV' || e.code === 'KeyF') game.knife();
+    if (e.code === 'Digit1') game.switchWeapon(0);
+    if (e.code === 'Digit2') game.switchWeapon(1);
+    if (e.code === 'KeyQ') game.switchWeapon();
+  });
+  addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; });
+  addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; } });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('mousedown', (e) => {
+    if (mode !== 'game' || !game || game.paused || game.over) return;
+    if (!noLock && document.pointerLockElement !== canvas) { lockPointer(); return; }
+    if (e.button === 0) game.setTrigger(true);
+    if (e.button === 2) game.adsHeld = true;
+  });
+  addEventListener('mouseup', (e) => {
+    if (!game) return;
+    if (e.button === 0) game.setTrigger(false);
+    if (e.button === 2) game.adsHeld = false;
+  });
+  addEventListener('wheel', (e) => { if (mode === 'game' && game && !game.paused && Math.abs(e.deltaY) > 10) game.switchWeapon(); });
+  addEventListener('mousemove', (e) => {
+    if (mode !== 'game' || !game) return;
+    if (document.pointerLockElement === canvas || noLock) game.look(e.movementX || 0, e.movementY || 0);
+  });
+  document.addEventListener('pointerlockchange', () => { if (mode === 'game' && game) setPaused(document.pointerLockElement !== canvas); });
+  document.addEventListener('pointerlockerror', () => { noLock = true; if (game) setPaused(false); });
+  addEventListener('pointerdown', () => { SS.Audio.init(); if (mode === 'menu') SS.Audio.startAmbient('lobby'); }, { once: true });
+  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); menu.cam.aspect = innerWidth / innerHeight; menu.cam.updateProjectionMatrix(); });
+
+  // ================= Loop =================
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (mode === 'game' && game) { game.update(dt); renderer.render(game.scene, game.camera); }
+    else { updateMenu(dt); renderer.render(menu.scene, menu.cam); }
+    requestAnimationFrame(loop);
+  }
+  resetPreview(); refreshTop(); renderTab();
+  requestAnimationFrame(loop);
+  // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it
+  SS.debug = {
+    get game() { return game; }, startMatch, net: N,
+    step(n = 1) { for (let i = 0; i < n && game; i++) game.update(1 / 60); if (game) renderer.render(game.scene, game.camera); },
+  };
+})(window.SS);

@@ -1,0 +1,47 @@
+# DEAD HOURS 🩸
+
+A small third-person zombie wave-survival horror game built with procedural 3D (Three.js). There are no asset files: bodies, guns, textures, blood and sounds are all generated in code.
+
+> Contains graphic violence and gore.
+
+## ▶ Play online
+**https://evvlis.github.io/dead-hours/**
+
+Online co-op for 2–4 players is free. One player opens **Online → Create room** and sends the 5-letter code to friends. They open the same link, go to **Online** and join with the code. The host picks the map and everyone deploys together. If you go down, a teammate revives you by holding **E**.
+
+The game uses PeerJS (WebRTC). The free PeerJS server only connects the players; the game data then goes directly between browsers. Some strict networks (school, work, some mobile networks) block direct connections.
+
+## Run it locally
+Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, because Three.js, PeerJS and the fonts load from a CDN. There's no build step.
+
+## Controls
+| Key | Action |
+|---|---|
+| WASD | Move |
+| Shift | Sprint (uses stamina) |
+| Mouse | Aim (click the game to lock the mouse) |
+| Left mouse | Shoot |
+| Right mouse | Aim down sights |
+| R | Reload |
+| E | Pick up a weapon |
+| 1 / 2, Q, mouse wheel | Swap weapons |
+| V | Knife |
+| Esc | Pause |
+
+## Gameplay
+- **Waves:** wave 1 has 5 zombies, and each wave adds more (5, 8, 11, 14…). Zombies get more health, damage and speed every wave. Runners appear from wave 3, and a Brute leads every 5th wave.
+- **Gore:** headshots deal 2.5× damage and pop heads. Big overkill damage blows zombies apart. Shooting arms tears them off, and wrecking the legs turns a zombie into a crawler. Blood sprays onto walls and floors.
+- **Loot:** dead zombies drop glowing loot.
+  - Weapons: pistol, revolver, SMG, shotgun, assault rifle and LMG, in 5 rarities from Rusty to Bloodforged (up to 2.4× damage).
+  - Ammo crates and medkits.
+  - Blood Fury (2× damage) and Blood Money (2× points).
+- **Lobby (safe room):** when you die, your kills, headshots and wave reached turn into coins (¢). Spend them on 9 outfits, 7 headgear items and 5 perks with 3 levels each. Then deploy again.
+- **Maps:** Hollow Manor is open from the start. Midnight School unlocks at wave 5, and Whispering Woods unlocks at wave 8.
+
+## Files
+- `js/data.js`: outfits, gear, perks, weapons, rarities, zombie types, map grids (ASCII, easy to edit), save file
+- `js/gfx.js`: procedural textures, human and zombie bodies, headgear, guns, synthesized audio
+- `js/fx.js`: blood particles, decals, gibs and severed limbs, tracers, muzzle flash
+- `js/net.js`: online rooms over PeerJS (create/join by code, host relays messages)
+- `js/game.js`: zombie AI and pathfinding, shooting and hitboxes, dismemberment, waves, loot, HUD, co-op sync (host runs the zombies; guests show them from snapshots)
+- `js/main.js`: lobby scene, shop UI, input, main loop. `SS.debug.step(60)` in the browser console advances the game by one second, for testing.

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dead Hours</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nosifer&family=Oswald:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <!-- ===== Lobby ===== -->
+  <div id="menu" class="screen">
+    <div class="brand">
+      <h1>DEAD<br>HOURS</h1>
+      <div class="tag">how long can you last?</div>
+      <div class="stats">
+        <div class="pill">¢ <b id="coins">0</b></div>
+        <div class="pill">Best wave <b id="bestWave">0</b></div>
+        <div class="pill">Kills <b id="totalKills">0</b></div>
+        <div class="pill room hidden" id="roomPill"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="play">Deploy</button>
+        <button class="tab" data-tab="online">Online</button>
+        <button class="tab" data-tab="wardrobe">Wardrobe</button>
+        <button class="tab" data-tab="upgrades">Perks</button>
+        <button class="tab" data-tab="help">Help</button>
+      </div>
+      <div id="tabBody"></div>
+    </div>
+    <div class="warn">Contains graphic violence and gore.</div>
+  </div>
+
+  <div id="result" class="screen modal hidden"><div class="card"></div></div>
+
+  <!-- ===== In-game HUD ===== -->
+  <div id="hud" class="screen hidden">
+    <div id="screenBlood"></div>
+    <div id="hurt"></div>
+    <div class="wave"><div class="wl">WAVE</div><div id="waveNum">—</div><div id="zLeft"></div><div id="team"></div></div>
+    <div class="scorebox">
+      <div><span>POINTS</span><b id="score">0</b></div>
+      <div><span>KILLS</span><b id="kills">0</b></div>
+      <div id="popups"></div>
+    </div>
+    <div id="powerups"></div>
+    <div class="vitals">
+      <div class="hpbar"><div id="hpFill"></div><span id="hpText">100</span></div>
+      <div class="stbar"><div id="stamFill"></div></div>
+    </div>
+    <div class="wbox">
+      <div id="wName"></div>
+      <div class="ammo"><b id="wAmmo">12</b><span class="sep">/</span><span id="wReserve">96</span></div>
+      <div class="rbar"><div id="reloadBar"></div></div>
+      <div class="slots"><div id="slot0"></div><div id="slot1"></div></div>
+    </div>
+    <div id="cross"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i></div>
+    <div id="hitmark"><i></i><i></i><i></i><i></i></div>
+    <div id="prompt"></div>
+    <div class="hint">LMB shoot · RMB aim · R reload · E pick up · V knife · Q swap · Shift sprint · Esc pause</div>
+    <div id="msg"><div class="big"></div><div class="sub"></div></div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="pause" class="screen modal hidden">
+    <div class="card">
+      <div class="rt" id="pauseTitle">Paused</div>
+      <p id="pauseText">Click Resume to lock the mouse again.</p>
+      <button class="btn go" id="resume">Resume</button>
+      <button class="btn" id="quit">End run</button>
+    </div>
+  </div>
+
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="fade"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/gfx.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
