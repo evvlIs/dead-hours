@@ -8,8 +8,8 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: 'Oswald', 'Arial Narrow', sans-serif; color: var(--bone); user-select: none; }
-#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; filter: contrast(1.12) saturate(0.85); }
-body.fury #c { filter: contrast(1.2) saturate(1.3) sepia(0.4) hue-rotate(-30deg); }
+#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; filter: contrast(1.12) saturate(0.85) brightness(var(--bright, 1)); }
+body.fury #c { filter: contrast(1.2) saturate(1.3) sepia(0.4) hue-rotate(-30deg) brightness(var(--bright, 1)); }
 .screen { position: fixed; inset: 0; pointer-events: none; }
 .screen > * { pointer-events: auto; }
 .hidden { display: none !important; }
@@ -102,6 +102,34 @@ kbd { border: 1px solid #555; border-bottom-width: 3px; padding: 0 6px; font-fam
 .tm { position: relative; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; padding: 2px 0 6px; }
 .tm i { position: absolute; left: 0; bottom: 0; height: 3px; background: #b3121a; } .tm em { font-style: normal; color: #ff3a3a; margin-left: 8px; }
 .tm.down span { color: #ff3a3a; animation: pulse .6s infinite; } .tm.dead { opacity: .45; }
+
+/* ================= Settings ================= */
+.tab.gear { flex: 0 0 46px; font-size: 19px; letter-spacing: 0; }
+.set { padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.set label { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: #c8c0b4; }
+.set label b { color: var(--bone); font-weight: 500; }
+.set input[type=range] { width: 100%; margin: 8px 0 2px; -webkit-appearance: none; appearance: none; height: 4px; background: #3a2020; outline: none; }
+.set input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--blood-l); border: 2px solid #fff; cursor: pointer; }
+.set input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--blood-l); border: 2px solid #fff; cursor: pointer; }
+.set.tog { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.set.tog span { font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: #c8c0b4; }
+.set.tog input { display: none; }
+.set.tog i { width: 42px; height: 22px; border-radius: 11px; background: #2a1c1c; border: 1px solid #4a3030; position: relative; transition: .15s; flex: none; }
+.set.tog i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #8a847a; transition: .15s; }
+.set.tog input:checked + i { background: #7a0d12; border-color: var(--blood-l); }
+.set.tog input:checked + i::after { left: 22px; background: #fff; }
+.seg { display: flex; margin-top: 8px; border: 1px solid #3a2a2a; }
+.seg button { flex: 1; border: 0; background: transparent; color: var(--ash); padding: 8px 2px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+.seg button + button { border-left: 1px solid #3a2a2a; }
+.seg button.on { background: linear-gradient(#a3141a, #6e0a0e); color: #fff; }
+.modal .card.wide { width: min(520px, 94vw); max-height: 92vh; display: flex; flex-direction: column; text-align: left; }
+.card.wide .rt { text-align: center; }
+.setbody { overflow-y: auto; padding-right: 6px; margin-top: 6px; }
+.setbody h2 { font-family: 'Special Elite', monospace; font-weight: 400; font-size: 15px; color: var(--ash); margin: 14px 0 4px; }
+#settingsModal { z-index: 46; }
+#settingsModal .card { background: #0e0a0a; }
+#fps { display: none; position: fixed; left: 50%; top: 4px; transform: translateX(-50%); z-index: 80; font-size: 12px; letter-spacing: 1px; color: #8fd89a; background: rgba(0,0,0,.5); padding: 1px 8px; pointer-events: none; }
+body.touch #fps { top: auto; bottom: 4px; }
 
 /* ================= Modals ================= */
 .modal { display: grid; place-items: center; background: rgba(20, 0, 0, .55); z-index: 45; }

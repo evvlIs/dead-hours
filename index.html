@@ -38,6 +38,7 @@
         <button class="tab" data-tab="wardrobe">Wardrobe</button>
         <button class="tab" data-tab="upgrades">Perks</button>
         <button class="tab" data-tab="help">Help</button>
+        <button class="tab gear" data-tab="settings" title="Settings">⚙</button>
       </div>
       <div id="tabBody"></div>
     </div>
@@ -94,9 +95,20 @@
       <div class="rt" id="pauseTitle">Paused</div>
       <p id="pauseText">Click Resume to lock the mouse again.</p>
       <button class="btn go" id="resume">Resume</button>
+      <button class="btn" id="openSettings">Settings</button>
       <button class="btn" id="quit">End run</button>
     </div>
   </div>
+
+  <div id="settingsModal" class="screen modal hidden">
+    <div class="card wide">
+      <div class="rt">Settings</div>
+      <div id="setBody" class="setbody"></div>
+      <button class="btn go" id="setClose">Done</button>
+    </div>
+  </div>
+
+  <div id="fps"></div>
 
   <div id="grain"></div>
   <div id="vignette"></div>

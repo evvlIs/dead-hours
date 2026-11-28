@@ -83,6 +83,7 @@
 
     // ---------- particles ----------
     bleed(pos, dir, n = 12, force = 3, size = 0.022) {
+      n = Math.max(1, Math.round(n * SS.goreMul()));
       for (let i = 0; i < n; i++) {
         const v = dir.clone().multiplyScalar(force * rand(0.3, 1)).addScaledVector(rndDir(), force * 0.5);
         v.y += rand(0, 1.5);
@@ -132,6 +133,7 @@
       this.bleed(wp, vel.clone().normalize(), 18, 2.5);
     }
     chunks(pos, n, force = 4) {
+      n = Math.round(n * Math.min(1.5, SS.goreMul()));
       for (let i = 0; i < n; i++) {
         const isBone = Math.random() < 0.3;
         const v = rndDir().multiplyScalar(force * rand(0.4, 1)); v.y = Math.abs(v.y) + rand(1, 3);
@@ -143,7 +145,7 @@
     update(dt) {
       this.splatCd -= dt;
       this.blood.update(dt, (q) => {
-        if (this.splatCd <= 0 && Math.random() < 0.25) { this.splatCd = 0.04; this.floorSplat(q.p.x, q.p.z, rand(0.12, 0.35)); }
+        if (this.splatCd <= 0 && Math.random() < 0.25 * Math.min(1.6, SS.goreMul())) { this.splatCd = 0.04; this.floorSplat(q.p.x, q.p.z, rand(0.12, 0.35)); }
         return true;
       });
       this.sparks.update(dt);

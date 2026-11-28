@@ -26,6 +26,13 @@ Open the link in Safari or Chrome and hold the phone sideways.
 
 On Android the game goes fullscreen automatically. On iPhone, tap **Share → Add to Home Screen** and start it from the icon to get fullscreen. Phones run with lower resolution, no real-time shadows and fewer zombies on screen at once, so the game stays smooth.
 
+## ⚙ Settings
+Open the **⚙** tab in the lobby, or **Settings** in the in-game menu (Esc / ☰). Changes apply right away and are saved in your browser.
+
+- **Graphics:** quality preset (Low, Medium, High, Ultra), resolution, flashlight shadows, brightness, film grain, FPS counter. The preset also sets how many lamps are lit and how many zombies can be on screen at once. Phones start on Low.
+- **Controls:** mouse or touch sensitivity, aiming (ADS) sensitivity, field of view, invert look, aim assist (touch).
+- **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, volume, ambience.
+
 ## Run it locally
 Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, because Three.js, PeerJS and the fonts load from a CDN. There's no build step.
 

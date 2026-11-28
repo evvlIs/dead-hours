@@ -6,11 +6,10 @@
   SS.Save.load();
 
   const canvas = $('c');
-  // Phones/tablets: no MSAA, lower resolution and no real-time shadows to keep it smooth
+  // Resolution and shadows come from Settings (phones default to the Low preset)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SS.mobile, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(SS.mobile ? Math.min(devicePixelRatio, 2) * 0.6 : Math.min(devicePixelRatio, 1.25));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = !SS.mobile;
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   let mode = 'menu', game = null, noLock = SS.mobile; // touch devices have no mouse to lock
@@ -53,7 +52,7 @@
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc070 })); bulb.position.set(0.2, 2.75, 0.4); sc.add(bulb);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 4), SS.std(0x111111)); cord.position.set(0.2, 3.38, 0.4); sc.add(cord);
     const spot = new THREE.SpotLight(0xffb870, 3.2, 12, 0.75, 0.6, 1.4); spot.position.copy(bulb.position); spot.target.position.set(0.3, 0, 0.2);
-    spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.002; sc.add(spot, spot.target);
+    spot.castShadow = SS.settings().shadows; spot.shadow.mapSize.setScalar(SS.qual().shadowSize); spot.shadow.bias = -0.002; sc.add(spot, spot.target);
     menu.spot = spot; menu.bulb = bulb;
     const front = new THREE.SpotLight(0xd8b8a0, 2.2, 9, 0.35, 0.8, 1); front.position.set(1.4, 2.2, 3.2); front.target.position.set(0, 1.2, 0); sc.add(front, front.target);
     const red = new THREE.PointLight(0xff1a10, 1.2, 6, 2); red.position.set(3.2, 1.6, -2.2); sc.add(red); menu.red = red;
@@ -103,6 +102,63 @@
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
     menu.cam.position.set(narrow ? 0 : 0.55, narrow ? 2.0 : 1.55, narrow ? 6.2 : 3.5);
     menu.cam.lookAt(narrow ? 0.2 : 0.95, narrow ? 0.7 : 1.08, 0);
+  }
+
+  // ================= Settings =================
+  function applySettings() {
+    const s = SS.settings(), q = SS.qual();
+    renderer.setPixelRatio(Math.min(devicePixelRatio, q.dprCap) * s.res);
+    renderer.setSize(innerWidth, innerHeight);
+    document.documentElement.style.setProperty('--bright', s.brightness);
+    $('grain').style.display = s.grain ? '' : 'none';
+    $('fps').style.display = s.fps ? 'block' : 'none';
+    SS.Audio.setVolume(s.volume, s.ambience);
+    for (const l of [menu.spot, game && game.flashlight]) {
+      if (!l) continue;
+      l.castShadow = s.shadows;
+      if (l.shadow.mapSize.x !== q.shadowSize) { l.shadow.mapSize.setScalar(q.shadowSize); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }
+    }
+  }
+  // One settings panel, used by the lobby ⚙ tab and the in-game menu
+  function renderSettings(box) {
+    const s = SS.settings();
+    const pct = (v) => Math.round(v * 100) + '%', mul = (v) => (+v).toFixed(2) + '×', deg = (v) => Math.round(v) + '°';
+    const fmts = { res: pct, brightness: pct, mouseSens: mul, adsSens: mul, touchSens: mul, fov: deg, volume: pct, ambience: pct };
+    const slider = (k, label, min, max, step) => `<div class="set"><label>${label}<b data-of="${k}">${fmts[k](s[k])}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"></div>`;
+    const toggle = (k, label) => `<label class="set tog"><span>${label}</span><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
+    const seg = (k, label, opts) => `<div class="set"><label>${label}</label><div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${s[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+    box.innerHTML = `
+      <h2>Graphics</h2>
+      ${seg('quality', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']])}
+      ${slider('res', 'Resolution', 0.5, 1, 0.05)}
+      ${toggle('shadows', 'Flashlight shadows')}
+      ${slider('brightness', 'Brightness', 0.6, 1.6, 0.05)}
+      ${toggle('grain', 'Film grain')}
+      ${toggle('fps', 'Show FPS')}
+      <p class="tip">Quality also changes how many lamps are lit and how many zombies can be on screen at once (applies from the next match).</p>
+      <h2>Controls</h2>
+      ${SS.mobile ? slider('touchSens', 'Look sensitivity', 0.2, 3, 0.05) : slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05)}
+      ${slider('adsSens', 'Aiming sensitivity (AIM)', 0.2, 1.5, 0.05)}
+      ${slider('fov', 'Field of view', 55, 95, 1)}
+      ${toggle('invertY', 'Invert look up / down')}
+      ${SS.mobile ? toggle('aimAssist', 'Aim assist') : ''}
+      <h2>Gore &amp; sound</h2>
+      ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']])}
+      ${toggle('shake', 'Screen shake')}
+      ${slider('volume', 'Volume', 0, 1, 0.05)}
+      ${slider('ambience', 'Ambience', 0, 1, 0.05)}
+      <button class="btn small" data-reset>Reset settings</button>`;
+    box.querySelectorAll('input[type=range]').forEach((el) => {
+      el.addEventListener('input', () => { const k = el.dataset.k; s[k] = parseFloat(el.value); box.querySelector(`[data-of="${k}"]`).textContent = fmts[k](s[k]); applySettings(); });
+      el.addEventListener('change', () => SS.Save.save());
+    });
+    box.querySelectorAll('input[type=checkbox]').forEach((el) => el.addEventListener('change', () => { s[el.dataset.k] = el.checked; applySettings(); SS.Save.save(); }));
+    box.querySelectorAll('.seg button').forEach((el) => el.addEventListener('click', () => {
+      const k = el.dataset.k, v = el.dataset.v; s[k] = v;
+      if (k === 'quality') { s.res = SS.QUALITY[v].res; s.shadows = SS.QUALITY[v].shadows; }
+      SS.Audio.click(); applySettings(); SS.Save.save(); renderSettings(box);
+    }));
+    box.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(s, SS.defaultSettings()); applySettings(); SS.Save.save(); renderSettings(box); });
   }
 
   // ================= Lobby UI =================
@@ -166,6 +222,8 @@
         });
         $('leaveRoom').addEventListener('click', () => { N.leave(); netMsg = ''; refreshTop(); renderTab(); });
       }
+    } else if (tab === 'settings') {
+      renderSettings(body);
     } else if (tab === 'wardrobe') {
       const card = (kind, it) => {
         const slot = kind === 'outfits' ? 'outfit' : 'gear';
@@ -312,6 +370,14 @@
   }
   $('resume').addEventListener('click', () => { SS.Audio.init(); SS.Audio.click(); SS.Touch.fullscreen(); if (noLock) setPaused(false); else lockPointer(); });
   $('quit').addEventListener('click', () => { if (!game) return; setPaused(false); game.forfeit(); });
+  $('openSettings').addEventListener('click', () => {
+    SS.Audio.click(); renderSettings($('setBody'));
+    $('pause').classList.add('hidden'); $('settingsModal').classList.remove('hidden');
+  });
+  $('setClose').addEventListener('click', () => {
+    SS.Audio.click(); $('settingsModal').classList.add('hidden');
+    if (game && game.paused && !game.over) $('pause').classList.remove('hidden');
+  });
 
   // ================= Input =================
   addEventListener('keydown', (e) => {
@@ -355,14 +421,16 @@
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); menu.cam.aspect = innerWidth / innerHeight; menu.cam.updateProjectionMatrix(); });
 
   // ================= Loop =================
-  let last = performance.now();
+  let last = performance.now(), fpsN = 0, fpsT = 0;
   function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+    fpsN++; fpsT += raw;
+    if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
     if (mode === 'game' && game) { game.update(dt); SS.Touch.update(game); renderer.render(game.scene, game.camera); }
     else { updateMenu(dt); renderer.render(menu.scene, menu.cam); }
     requestAnimationFrame(loop);
   }
-  resetPreview(); refreshTop(); renderTab();
+  applySettings(); resetPreview(); refreshTop(); renderTab();
   requestAnimationFrame(loop);
   // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it
   SS.debug = {

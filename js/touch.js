@@ -2,11 +2,7 @@
 // Left side: floating move stick (push to the edge to sprint). Right side: drag to look.
 // Buttons: FIRE (hold, and drag it to keep aiming), AIM, RELOAD, SWAP, KNIFE, USE, menu.
 (function (SS) {
-  const isTouch = (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ||
-    (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)); // iPadOS reports itself as a Mac
-  SS.mobile = !!isTouch;
-
-  const LOOK_SENS = 1.5;   // px of finger travel → game.look() units
+  const LOOK_SENS = 1.5;   // px of finger travel → game.look() units (× Touch sensitivity setting)
   const STICK_R = 62;      // stick radius in px
 
   SS.Touch = {
@@ -48,7 +44,7 @@
           if (act) {
             press(el, true);
             if (act === 'fire') { fireId = t.identifier; g.setTrigger(true); if (!look) look = { id: t.identifier, x: t.clientX, y: t.clientY }; }
-            else if (act === 'aim') { g.adsHeld = !g.adsHeld; press(el, g.adsHeld); if (g.adsHeld) g.snapAssist(); }
+            else if (act === 'aim') { g.adsHeld = !g.adsHeld; press(el, g.adsHeld); if (g.adsHeld && SS.settings().aimAssist) g.snapAssist(); }
             else if (act === 'reload') g.reload();
             else if (act === 'swap') g.switchWeapon();
             else if (act === 'knife') g.knife();
@@ -66,7 +62,8 @@
         for (const t of e.changedTouches) {
           if (stick && t.identifier === stick.id) moveStick(t);
           else if (look && t.identifier === look.id) {
-            g.look((t.clientX - look.x) * LOOK_SENS, (t.clientY - look.y) * LOOK_SENS);
+            const k = LOOK_SENS * SS.settings().touchSens / SS.settings().mouseSens; // look() applies mouseSens too
+            g.look((t.clientX - look.x) * k, (t.clientY - look.y) * k);
             look.x = t.clientX; look.y = t.clientY;
           }
         }

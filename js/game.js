@@ -418,7 +418,7 @@
         this.instanced(new THREE.BoxGeometry(0.45, 0.45, 0.04).translate(0, 0.7, 0.78), wood, desks);
       }
       const fl = new THREE.SpotLight(0xfff0d8, 3.4, 30, 0.6, 0.5, 1.1);
-      fl.castShadow = !SS.mobile; fl.shadow.mapSize.set(1024, 1024); fl.shadow.camera.near = 0.4; fl.shadow.camera.far = 26; fl.shadow.bias = -0.0015;
+      fl.castShadow = SS.settings().shadows; fl.shadow.mapSize.setScalar(SS.qual().shadowSize); fl.shadow.camera.near = 0.4; fl.shadow.camera.far = 26; fl.shadow.bias = -0.0015;
       this.flashlight = fl; this.flashTarget = new THREE.Object3D(); fl.target = this.flashTarget;
       sc.add(fl, this.flashTarget);
       this.fill = new THREE.PointLight(0x9aa0c0, 0.9, 6, 1.5); sc.add(this.fill);
@@ -436,7 +436,7 @@
         bulb.position.y = 1.15;
       }
       g.add(bulb); this.scene.add(g);
-      if (this.lamps.length < (SS.mobile ? 2 : 4)) {
+      if (this.lamps.length < SS.qual().lamps) {
         const l = new THREE.PointLight(th.lamp, 1.6, 10, 1.8); l.position.copy(bulb.position).add(g.position); this.scene.add(l);
         this.lamps.push({ l, base: 1.6, bulb, ph: rand(0, 10), off: 0 });
       }
@@ -610,8 +610,9 @@
     // ---------------- input ----------------
     look(dx, dy) {
       if (this.paused || this.isOut()) return;
-      const p = this.player, sens = this.ads > 0.5 ? 0.0012 : 0.0021;
-      p.yaw -= dx * sens; p.pitch = clamp(p.pitch - dy * sens, -1.1, 1.0);
+      const p = this.player, s = SS.settings();
+      const sens = 0.0021 * s.mouseSens * (this.ads > 0.5 ? s.adsSens : 1);
+      p.yaw -= dx * sens; p.pitch = clamp(p.pitch - dy * sens * (s.invertY ? -1 : 1), -1.1, 1.0);
     }
     setTrigger(on) { this.firing = on; if (on) this.triggerFresh = true; }
     // Touch aim assist: gently pull the aim toward the zombie nearest the crosshair
@@ -792,6 +793,8 @@
       this.message('REVIVED', 'Get back in the fight.', true); SS.Audio.power();
     }
     screenBlood(n) {
+      if (SS.settings().gore === 'low') return;
+      if (SS.settings().gore === 'extreme') n += 1;
       const box = $('screenBlood');
       for (let i = 0; i < n; i++) {
         const img = document.createElement('img');
@@ -961,7 +964,7 @@
       }
       const alive = this.zombies.filter((z) => z.state !== 'dead').length;
       this.spawnT -= dt;
-      const cap = Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * (SS.mobile ? 0.7 : 1)); // phones: fewer bodies on screen
+      const cap = Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * SS.qual().crowd); // lower quality: fewer bodies on screen
       if (this.toSpawn > 0 && alive < cap && this.spawnT <= 0) {
         this.spawnZombie(); this.spawnT = Math.max(0.35, 2.0 - this.wave * 0.12) * rand(0.6, 1.3) / Math.sqrt(this.players);
       }
@@ -1084,7 +1087,7 @@
       p.regenT += dt;
       if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
-      if (SS.mobile && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
+      if (SS.mobile && SS.settings().aimAssist && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
       if (!this.isOut() && this.firing && !this.paused) this.fire();
 
       // revive a downed teammate by holding E
@@ -1205,11 +1208,12 @@
         const q = pivot.clone().addScaledVector(dir, -d);
         if (this.camBlocked(q.x, q.z) || q.y < 0.15 || (this.indoor && q.y > WALL_H - 0.12)) { dist = Math.max(0.15, d - 0.25); break; }
       }
+      const set = SS.settings(), shake = set.shake ? this.shake : 0;
       cam.position.copy(pivot).addScaledVector(dir, -dist);
-      if (this.shake > 0) { cam.position.x += rand(-1, 1) * this.shake * 0.08; cam.position.y += rand(-1, 1) * this.shake * 0.08; }
-      cam.position.y += p.sprint ? Math.sin(p.walkT * 2) * 0.03 : 0;
-      cam.rotation.set(pitch, yaw, this.shake > 0 ? rand(-1, 1) * this.shake * 0.02 : 0);
-      cam.fov = lerp(68, 46, this.ads) + (p.sprint ? 5 : 0);
+      if (shake > 0) { cam.position.x += rand(-1, 1) * shake * 0.08; cam.position.y += rand(-1, 1) * shake * 0.08; }
+      cam.position.y += p.sprint && set.shake ? Math.sin(p.walkT * 2) * 0.03 : 0;
+      cam.rotation.set(pitch, yaw, shake > 0 ? rand(-1, 1) * shake * 0.02 : 0);
+      cam.fov = lerp(set.fov, set.fov * 0.68, this.ads) + (p.sprint ? 5 : 0);
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       this.pRoot.visible = dist > 0.45;
       this.flashlight.position.copy(head).addScaledVector(right, 0.25).add(new V3(0, -0.15, 0)).addScaledVector(dir, 0.3);

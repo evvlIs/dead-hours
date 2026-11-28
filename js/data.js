@@ -3,6 +3,30 @@ window.SS = window.SS || {};
 (function (SS) {
   SS.TITLE = 'DEAD HOURS';
 
+  // Phones / tablets (iPadOS reports itself as a Mac with touch points)
+  SS.mobile = (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ||
+    (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+
+  // ---------- Settings ----------
+  // Quality presets: render resolution, flashlight shadows, lit lamps per map, max zombies on screen
+  SS.QUALITY = {
+    low:    { res: 0.6,  shadows: false, shadowSize: 512,  lamps: 2, crowd: 0.7,  dprCap: 1.5 },
+    medium: { res: 0.8,  shadows: false, shadowSize: 1024, lamps: 3, crowd: 0.85, dprCap: 1.5 },
+    high:   { res: 1.0,  shadows: true,  shadowSize: 1024, lamps: 4, crowd: 1,    dprCap: 1.5 },
+    ultra:  { res: 1.0,  shadows: true,  shadowSize: 2048, lamps: 4, crowd: 1,    dprCap: 2 },
+  };
+  SS.defaultSettings = () => {
+    const q = SS.mobile ? 'low' : 'high';
+    return {
+      quality: q, res: SS.QUALITY[q].res, shadows: SS.QUALITY[q].shadows, brightness: 1, grain: true, fps: false,
+      mouseSens: 1, adsSens: 0.6, touchSens: 1, invertY: false, aimAssist: true, fov: 68,
+      gore: 'normal', shake: true, volume: 0.8, ambience: 0.8,
+    };
+  };
+  SS.settings = () => SS.Save.data.settings;
+  SS.qual = () => SS.QUALITY[SS.Save.data.settings.quality] || SS.QUALITY.high;
+  SS.goreMul = () => ({ low: 0.3, normal: 1, extreme: 2 })[SS.Save.data.settings.gore] || 1;
+
   // ---------- Outfits (player skins) ----------
   // top/legs: fabric color + pattern; hair: color + style (short, buzz, long, bald, hood)
   SS.OUTFITS = [
@@ -145,6 +169,7 @@ window.SS = window.SS || {};
     owned: { outfits: ['survivor'], gear: ['none'] },
     equip: { outfit: 'survivor', gear: 'none' },
     upg: { health: 0, reload: 0, ammo: 0, luck: 0, start: 0 },
+    settings: SS.defaultSettings(),
   });
   SS.Save = {
     data: fresh(),
@@ -156,6 +181,7 @@ window.SS = window.SS || {};
           this.data = Object.assign(d, s, {
             owned: Object.assign(d.owned, s.owned), equip: Object.assign(d.equip, s.equip),
             upg: Object.assign(d.upg, s.upg), best: Object.assign({}, s.best),
+            settings: Object.assign(d.settings, s.settings),
           });
         } else {
           const old = JSON.parse(localStorage.getItem(OLD)); // carry coins over from the cartoon version
@@ -164,6 +190,6 @@ window.SS = window.SS || {};
       } catch (e) { /* storage blocked: play without saving */ }
     },
     save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} },
-    reset() { this.data = fresh(); this.save(); },
+    reset() { const keep = this.data.settings; this.data = fresh(); this.data.settings = keep; this.save(); }, // progress only
   };
 })(window.SS);

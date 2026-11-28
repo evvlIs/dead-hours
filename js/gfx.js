@@ -484,14 +484,19 @@
 
   // ======================= Synth audio =======================
   SS.Audio = {
-    ctx: null, master: null, nb: null, amb: null,
+    ctx: null, master: null, nb: null, amb: null, vol: 0.8, ambVol: 0.8,
+    setVolume(v, amb) {
+      this.vol = v; this.ambVol = amb;
+      if (this.master) this.master.gain.value = 0.7 * v;
+      if (this.amb) this.amb.g.gain.value = this.amb.level * amb;
+    },
     init() {
       if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AC();
         const comp = this.ctx.createDynamicsCompressor(); comp.connect(this.ctx.destination);
-        this.master = this.ctx.createGain(); this.master.gain.value = 0.7; this.master.connect(comp);
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.7 * this.vol; this.master.connect(comp);
         const len = this.ctx.sampleRate * 2;
         this.nb = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
         const d = this.nb.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -562,7 +567,8 @@
     startAmbient(kind) {
       if (!this.ctx || this.amb) return;
       const c = this.ctx, t = c.currentTime;
-      const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(kind === 'lobby' ? 0.12 : 0.16, t + 2.5); g.connect(this.master);
+      const level = kind === 'lobby' ? 0.12 : 0.16;
+      const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * this.ambVol, t + 2.5); g.connect(this.master);
       const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300; f.connect(g);
       const nodes = [];
       [41.2, 43.65, 61.7 * 1.01].forEach((fr) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); nodes.push(o); });
@@ -572,7 +578,7 @@
       const lfo = c.createOscillator(); lfo.frequency.value = 0.05; const lg = c.createGain(); lg.gain.value = 160; lfo.connect(lg); lg.connect(f.frequency); nodes.push(lfo);
       if (kind === 'lobby') { const b = c.createOscillator(); b.type = 'square'; b.frequency.value = 120; const bg = c.createGain(); bg.gain.value = 0.012; b.connect(bg); bg.connect(this.master); nodes.push(b); this.buzz = bg; }
       nodes.forEach((x) => x.start());
-      this.amb = { g, nodes };
+      this.amb = { g, nodes, level };
     },
     stopAmbient() {
       if (!this.amb) return;
