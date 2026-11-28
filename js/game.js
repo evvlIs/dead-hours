@@ -54,7 +54,8 @@
       for (const s of ['L', 'R']) { hb(J['sh' + s], G.hitArm(), 'arm' + s); hb(J['el' + s], G.hitArm(), 'arm' + s); hb(J['th' + s], G.hitLeg(), 'leg' + s); hb(J['kn' + s], G.hitLeg(), 'leg' + s); }
       g.fx.dirtBurst(new V3(pos.x, 0.05, pos.z), this.boss ? 70 : 30);
       if (this.boss) g.bossIntro(this);
-      else if (Math.random() < 0.5) SS.Audio.groan(0.25 * clamp(1 - pos.distanceTo(g.player.pos) / 22, 0, 1), g.panOf(pos), 0.9);
+      else if (type === 'runner' && Math.random() < 0.7) SS.Audio.shriek(0.35 * clamp(1 - pos.distanceTo(g.player.pos) / 26, 0.1, 1), { x: pos.x, y: 1.5, z: pos.z });
+      else if (Math.random() < 0.5) SS.Audio.groan(0.25 * clamp(1 - pos.distanceTo(g.player.pos) / 22, 0, 1), { x: pos.x, y: 1.5, z: pos.z }, 0.9);
     }
     set(s) { this.state = s; this.st = 0; }
     get runGait() { return this.type === 'runner' || this.type === 'screamer' || this.state === 'charge'; }
@@ -80,7 +81,7 @@
         g.onKill(this, head, overkill, by);
         return;
       }
-      SS.Audio.splat(0.25, g.panOf(this.pos));
+      SS.Audio.fleshHit(0.42, g.sp(this));
       if (this.boss) return; // bosses don't lose limbs and don't stagger
       if ((part === 'armL' || part === 'armR') && this.limbs[part] && this.partDmg[part] > this.maxHp * 0.3) {
         const s = part.slice(-1);
@@ -100,13 +101,13 @@
       const fx = this.g.fx; this.limbs['arm' + s] = 0;
       this.dropHitboxesUnder(this.J['el' + s]);
       fx.sever(this.J['el' + s], dir.clone().multiplyScalar(3).add(new V3(0, 2, 0)));
-      fx.fountain(this.J['el' + s], 1.3); SS.Audio.splat(0.5, this.g.panOf(this.pos));
+      fx.fountain(this.J['el' + s], 1.3); SS.Audio.splat(0.5, this.g.sp(this)); SS.Audio.boneCrack(0.55, this.g.sp(this));
     }
     cripple() {
       if (this.crawler) return;
       this.crawler = true;
       for (const s of ['L', 'R']) { this.dropHitboxesUnder(this.J['kn' + s]); this.g.fx.sever(this.J['kn' + s], new V3(rand(-2, 2), 2, rand(-2, 2))); }
-      SS.Audio.splat(0.6, this.g.panOf(this.pos));
+      SS.Audio.splat(0.6, this.g.sp(this)); SS.Audio.boneCrack(0.7, this.g.sp(this));
       if (this.state === 'attack') this.set('chase');
     }
     // Death visuals (runs on every client)
@@ -122,7 +123,7 @@
         fx.floorSplat(this.pos.x, this.pos.z, 4.2, 'pool');
         for (let i = 0; i < 8; i++) fx.floorSplat(this.pos.x + rand(-3, 3), this.pos.z + rand(-3, 3), rand(0.6, 1.4));
         this.root.visible = false; this.gone = true;
-        SS.Audio.explode(clamp(1.3 - this.dist / 25, 0.2, 1), g.panOf(this.pos));
+        SS.Audio.explode(clamp(1.3 - this.dist / 25, 0.2, 1), g.sp(this));
         if (this.dist < 8) { g.shake = Math.max(g.shake, 1.2 - this.dist / 8); g.screenBlood(this.dist < 5 ? 4 : 2); }
         if (g.isHost) g.bloaterBlast(this);
         return;
@@ -138,7 +139,7 @@
         }
         this.root.visible = false; this.gone = true;
         fx.floorSplat(this.pos.x, this.pos.z, 2.2, 'pool');
-        SS.Audio.headPop(g.panOf(this.pos)); SS.Audio.splat(0.9, g.panOf(this.pos));
+        SS.Audio.headPop(g.sp(this)); SS.Audio.splat(0.9, g.sp(this));
         return;
       }
       if (head) {
@@ -146,8 +147,8 @@
         J.head.visible = false;
         fx.chunks(hp, 12, 3.5); fx.bleed(hp, UP, 36, 4, 0.025);
         fx.fountain(J.neck, 2.2);
-        SS.Audio.headPop(g.panOf(this.pos));
-      } else SS.Audio.splat(0.5, g.panOf(this.pos));
+        SS.Audio.headPop(g.sp(this));
+      } else SS.Audio.splat(0.5, g.sp(this));
       this.pool = fx.floorSplat(this.pos.x, this.pos.z, this.boss ? 0.6 : 0.3, 'pool');
     }
 
@@ -162,7 +163,11 @@
         if (this.groanT <= 0) {
           this.groanT = rand(2.5, 7);
           const pitch = this.boss ? 0.55 : this.type === 'brute' ? 0.65 : this.type === 'runner' ? 1.3 : 1;
-          SS.Audio.groan(clamp(1 - this.dist / 22, 0, 1) * (this.boss ? 0.6 : 0.4), g.panOf(this.pos), pitch);
+          SS.Audio.groan(clamp(1 - this.dist / 22, 0, 1) * (this.boss ? 0.6 : 0.4), g.sp(this), pitch);
+        }
+        if (this.dist < 5 && this.state !== 'rise') { // close enough to hear it breathing
+          this.breathT = (this.breathT === undefined ? rand(0.3, 1.5) : this.breathT) - dt;
+          if (this.breathT <= 0) { this.breathT = rand(1.8, 3.4); SS.Audio.breathe(0.3 * (1 - this.dist / 5), g.sp(this)); }
         }
         if (this.type === 'bloater' && Math.random() < dt * 6) g.fx.gasPuff(this.pos, this.scale); // leaks foul gas
       }
@@ -213,7 +218,7 @@
           const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1);
           if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
-          if (dist < 1.2 * this.scale && this.stag <= 0) { this.set('attack'); this.attackHit = false; if (Math.random() < 0.5) SS.Audio.screech(0.3, g.panOf(this.pos)); }
+          if (dist < 1.2 * this.scale && this.stag <= 0) { this.set('attack'); this.attackHit = false; if (Math.random() < 0.5) SS.Audio.screech(0.3, g.sp(this)); }
           break;
         }
         case 'attack':
@@ -320,6 +325,7 @@
       this.camera.rotation.order = 'YXZ';
       this.indoor = map.theme.style === 'indoor';
       this.fx = new SS.FX(this.scene, this);
+      SS.Audio.setRoom(map.theme.style === 'indoor' ? 'indoor' : 'outdoor');
       this.rc = new THREE.Raycaster();
       this.keys = {}; this.zombies = []; this.zmap = {}; this.loot = []; this.lamps = []; this.remotes = {};
       this.zid = 1; this.lid = 1; this.sendT = 0; this.snapT = 0; this.reviveT = 0;
@@ -455,6 +461,8 @@
       }
       return { dist: range, point: o.clone().addScaledVector(d, range), hit: false };
     }
+    // where a zombie's voice comes from (3D, at head height)
+    sp(z) { return { x: z.pos.x, y: 1.5 * (z.scale || 1), z: z.pos.z }; }
     panOf(pos) {
       const p = this.player, dx = pos.x - p.pos.x, dz = pos.z - p.pos.z;
       const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
@@ -860,7 +868,7 @@
       const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
       if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut()) return;
       p.reloadMax = p.reloadT = d.reload * (1 - 0.15 * this.upg.reload);
-      SS.Audio.reload(p.reloadT);
+      SS.Audio.reload(p.reloadT, d.sound === 'magnum' ? 'revolver' : w.type);
     }
     switchWeapon(i) {
       const p = this.player;
@@ -979,7 +987,7 @@
     remoteShot(m) {
       const mz = vec(m.m), d = mz.distanceTo(this.player.pos);
       if (d < 30) { this.fx.muzzle(mz); for (const e of m.e) this.fx.tracer(mz, vec(e)); }
-      SS.Audio.shot(m.s, clamp(1.2 - d / 28, 0.08, 1), this.panOf(mz));
+      SS.Audio.shot(m.s, clamp(1.2 - d / 28, 0.08, 1), mz);
     }
     splatterBehind(point, dir) {
       const r = this.rayWall(point, dir, 2.8);
@@ -1014,13 +1022,13 @@
       const n = z.t.name.toUpperCase();
       const sub = { butcher: 'It charges. Sidestep, then shoot it while it is stunned.', screamer: 'Its scream slows you and enrages the horde.', bloater: 'Kill it from a distance. It bursts.' }[z.type];
       this.message(n, sub, true);
-      SS.Audio.bossRoar(1, this.panOf(z.pos));
+      SS.Audio.bossRoar(1, this.sp(z));
       this.shake = Math.max(this.shake, 0.5);
     }
     // A boss ability effect: run it here and on every other client
     zfx(z, k) { if (this.net) this.net.send({ t: 'zfx', id: z.id, k }); this.playZfx(z, k); }
     playZfx(z, k) {
-      const near = clamp(1.3 - z.dist / 25, 0.15, 1), pan = this.panOf(z.pos);
+      const near = clamp(1.3 - z.dist / 25, 0.15, 1), pan = this.sp(z);
       if (k === 'roar') SS.Audio.bossRoar(near, pan);
       else if (k === 'charge') SS.Audio.charge(near, pan);
       else if (k === 'slam') { SS.Audio.slam(near, pan); if (z.dist < 10) this.shake = Math.max(this.shake, 1 - z.dist / 10); }
@@ -1555,6 +1563,7 @@
       this.flashlight.position.copy(light);
       this.flashTarget.position.copy(cam.position).addScaledVector(dir, 14);
       this.fill.position.copy(cam.position).y += 0.3;
+      SS.Audio.setListener(cam); // 3D sound follows the camera
     }
 
     updateAtmosphere(dt) {

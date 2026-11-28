@@ -160,7 +160,7 @@
     fountain(obj, dur = 1.5) { this.fountains.push({ obj, t: dur }); }
 
     update(dt) {
-      this.splatCd -= dt;
+      this.splatCd -= dt; this.slapCd = (this.slapCd || 0) - dt;
       this.blood.update(dt, (q) => {
         if (this.splatCd <= 0 && Math.random() < 0.25 * Math.min(1.6, SS.goreMul())) { this.splatCd = 0.04; this.floorSplat(q.p.x, q.p.z, rand(0.12, 0.35)); }
         return true;
@@ -201,7 +201,13 @@
           b.m.rotation.x += b.w.x * dt; b.m.rotation.y += b.w.y * dt; b.m.rotation.z += b.w.z * dt;
           if (p.y < b.r) {
             p.y = b.r;
-            if (b.v.y < -2) this.floorSplat(p.x, p.z, rand(0.2, 0.45));
+            if (b.v.y < -2) {
+              this.floorSplat(p.x, p.z, rand(0.2, 0.45));
+              if (this.slapCd <= 0 && g) { // wet slap as body parts hit the floor
+                this.slapCd = 0.07; const d = Math.hypot(p.x - g.player.pos.x, p.z - g.player.pos.z);
+                if (d < 20) SS.Audio.gibSlap(0.32 * (1 - d / 20) * Math.min(1, -b.v.y / 6), { x: p.x, y: p.y, z: p.z });
+              }
+            }
             b.v.y *= -0.25; b.v.x *= 0.55; b.v.z *= 0.55; b.w.multiplyScalar(0.5);
             if (Math.abs(b.v.y) < 0.4) b.v.y = 0;
           }

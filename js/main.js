@@ -111,8 +111,8 @@
     if (SS.Audio.buzz) SS.Audio.buzz.gain.value = flick > 0.3 ? 0.008 : 0;
     menu.red.intensity = 0.8 + Math.sin(t * 2) * 0.4;
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
-    menu.cam.position.set(narrow ? 0 : 0.55, narrow ? 2.0 : 1.55, narrow ? 6.2 : 3.5);
-    menu.cam.lookAt(narrow ? 0.2 : 0.95, narrow ? 0.7 : 1.08, 0);
+    menu.cam.position.set(narrow ? 0 : 0.3, narrow ? 2.0 : 1.5, narrow ? 6.2 : 3.9);
+    menu.cam.lookAt(narrow ? 0.2 : 0.42, narrow ? 0.7 : 1.05, 0);
   }
 
   // ================= Settings =================
@@ -199,7 +199,7 @@
       if (k === 'view' && game) game.setView(v);
       if (k === 'blur') post.reset();
       if (k === 'soundtrack') { SS.Audio.init(); SS.Music.start(); }
-      SS.Audio.click(); applySettings(); SS.Save.save(); renderSettings(box);
+      applySettings(); SS.Save.save(); renderSettings(box);
     }));
     box.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(s, SS.defaultSettings()); applySettings(); SS.Save.save(); renderSettings(box); });
   }
@@ -318,7 +318,7 @@
     if (!s.owned[kind].includes(id)) {
       if (s.coins < it.price) { SS.Audio.deny(); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
       s.coins -= it.price; s.owned[kind].push(id); SS.Audio.coin();
-    } else SS.Audio.click();
+    }
     s.equip[kind === 'outfits' ? 'outfit' : 'gear'] = id; SS.Save.save();
     N.updateMe();
     resetPreview(); refreshTop(); renderTab();
@@ -331,7 +331,7 @@
     s.coins -= price; s.upg[id]++; SS.Save.save(); SS.Audio.coin();
     refreshTop(); renderTab(); if (id === 'start') resetPreview();
   }
-  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { SS.Audio.init(); SS.Audio.click(); tab = b.dataset.tab; renderTab(); }));
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { SS.Audio.init(); tab = b.dataset.tab; renderTab(); }));
 
   // ================= Match flow =================
   function fade(then) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { then(); f.classList.remove('on'); }, 500); }
@@ -401,7 +401,7 @@
       ${r.unlocked.length ? `<div class="unlock">New map unlocked: <b>${r.unlocked.join(', ')}</b></div>` : ''}
       <button class="btn go" id="resOk">Back to the safe room</button>`;
     el.classList.remove('hidden');
-    $('resOk').addEventListener('click', () => { SS.Audio.click(); el.classList.add('hidden'); });
+    $('resOk').addEventListener('click', () => { el.classList.add('hidden'); });
     setTimeout(() => SS.Audio.coin(), 300);
   }
 
@@ -415,14 +415,14 @@
       : game.net ? 'Online games keep running! Click Resume to grab the mouse.' : 'Click Resume to lock the mouse again.';
     $('quit').textContent = game.net ? (game.isHost ? 'End match for everyone' : 'Leave match') : 'End run';
   }
-  $('resume').addEventListener('click', () => { SS.Audio.init(); SS.Audio.click(); SS.Touch.fullscreen(); if (noLock) setPaused(false); else lockPointer(); });
+  $('resume').addEventListener('click', () => { SS.Audio.init(); SS.Touch.fullscreen(); if (noLock) setPaused(false); else lockPointer(); });
   $('quit').addEventListener('click', () => { if (!game) return; setPaused(false); game.forfeit(); });
   $('openSettings').addEventListener('click', () => {
-    SS.Audio.click(); renderSettings($('setBody'));
+    renderSettings($('setBody'));
     $('pause').classList.add('hidden'); $('settingsModal').classList.remove('hidden');
   });
   $('setClose').addEventListener('click', () => {
-    SS.Audio.click(); $('settingsModal').classList.add('hidden');
+    $('settingsModal').classList.add('hidden');
     if (game && game.paused && !game.over) $('pause').classList.remove('hidden');
   });
 
@@ -470,6 +470,24 @@
   addEventListener('touchend', () => SS.Audio.init(), { passive: true }); // iOS only unlocks sound on a finished tap
   SS.Touch.init(() => (mode === 'game' ? game : null), () => setPaused(true));
   addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); menu.cam.aspect = innerWidth / innerHeight; menu.cam.updateProjectionMatrix(); });
+
+  // ================= Menu sounds =================
+  // Soft tick when the pointer moves onto a button, a deep click when pressed; menu sections open with a low whoosh.
+  const UI_SEL = 'button, .item, .set.tog, .code';
+  let hovered = null;
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest ? e.target.closest(UI_SEL) : null;
+    if (el === hovered) return;
+    hovered = el;
+    if (el && !el.disabled && !el.closest('#touchLayer')) SS.Audio.uiHover();
+  });
+  document.addEventListener('click', (e) => {
+    if (e.target.tagName === 'INPUT') return; // the label click already played
+    const el = e.target.closest ? e.target.closest(UI_SEL) : null;
+    if (!el || el.disabled || el.closest('#touchLayer')) return;
+    SS.Audio.init();
+    if (el.classList.contains('tab')) SS.Audio.uiOpen(); else SS.Audio.uiClick();
+  }, true);
 
   // ================= Loop =================
   let last = performance.now(), fpsN = 0, fpsT = 0;

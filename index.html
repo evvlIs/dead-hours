@@ -21,28 +21,28 @@
 
   <!-- ===== Lobby ===== -->
   <div id="menu" class="screen">
-    <div class="brand">
-      <h1>DEAD<br>HOURS</h1>
-      <div class="tag">how long can you last?</div>
+    <div class="side">
+      <div class="brand">
+        <h1>DEAD HOURS</h1>
+        <div class="tag">how long can you last?</div>
+      </div>
+      <nav class="tabs">
+        <button class="tab active" data-tab="play"><span>Play</span></button>
+        <button class="tab" data-tab="online"><span>Online</span></button>
+        <button class="tab" data-tab="wardrobe"><span>Wardrobe</span></button>
+        <button class="tab" data-tab="upgrades"><span>Perks</span></button>
+        <button class="tab" data-tab="settings"><span>Settings</span></button>
+        <button class="tab" data-tab="help"><span>Help</span></button>
+      </nav>
       <div class="stats">
-        <div class="pill">¢ <b id="coins">0</b></div>
-        <div class="pill">Best wave <b id="bestWave">0</b></div>
-        <div class="pill">Kills <b id="totalKills">0</b></div>
-        <div class="pill room hidden" id="roomPill"></div>
+        <span>¢ <b id="coins">0</b></span>
+        <span>Best wave <b id="bestWave">0</b></span>
+        <span>Kills <b id="totalKills">0</b></span>
+        <span class="room hidden" id="roomPill"></span>
       </div>
     </div>
-    <div class="panel">
-      <div class="tabs">
-        <button class="tab active" data-tab="play">Deploy</button>
-        <button class="tab" data-tab="online">Online</button>
-        <button class="tab" data-tab="wardrobe">Wardrobe</button>
-        <button class="tab" data-tab="upgrades">Perks</button>
-        <button class="tab" data-tab="help">Help</button>
-        <button class="tab gear" data-tab="settings" title="Settings">⚙</button>
-      </div>
-      <div id="tabBody"></div>
-    </div>
-    <div class="warn">Contains graphic violence and gore.</div>
+    <div class="panel"><div id="tabBody"></div></div>
+    <div class="warn">Contains graphic violence and gore</div>
   </div>
 
   <div id="result" class="screen modal hidden"><div class="card"></div></div>
