@@ -11,6 +11,17 @@
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const post = new SS.Post(renderer); // camera motion blur
+  const BLUR = { off: 0, low: 0.5, high: 1 };
+  // Draw one game frame: world (through motion blur), then the first-person arms + gun on top
+  function renderGame(g, dt) {
+    post.render(g.scene, g.camera, BLUR[SS.settings().blur] || 0, dt);
+    if (g.fp) {
+      renderer.autoClear = false; renderer.clearDepth();
+      renderer.render(g.vmScene, g.vmCam);
+      renderer.autoClear = true;
+    }
+  }
 
   let mode = 'menu', game = null, noLock = SS.mobile; // touch devices have no mouse to lock
   function lockPointer() {
@@ -136,6 +147,10 @@
       ${toggle('grain', 'Film grain')}
       ${toggle('fps', 'Show FPS')}
       <p class="tip">Quality also changes how many lamps are lit and how many zombies can be on screen at once (applies from the next match).</p>
+      <h2>Camera</h2>
+      ${seg('view', 'View', [['first', 'First person'], ['third', 'Third person']])}
+      ${seg('blur', 'Motion blur', [['off', 'Off'], ['low', 'Low'], ['high', 'High']])}
+      ${toggle('bob', 'Head bob & weapon sway')}
       <h2>Controls</h2>
       ${SS.mobile ? slider('touchSens', 'Look sensitivity', 0.2, 3, 0.05) : slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05)}
       ${slider('adsSens', 'Aiming sensitivity (AIM)', 0.2, 1.5, 0.05)}
@@ -156,6 +171,8 @@
     box.querySelectorAll('.seg button').forEach((el) => el.addEventListener('click', () => {
       const k = el.dataset.k, v = el.dataset.v; s[k] = v;
       if (k === 'quality') { s.res = SS.QUALITY[v].res; s.shadows = SS.QUALITY[v].shadows; }
+      if (k === 'view' && game) game.setView(v);
+      if (k === 'blur') post.reset();
       SS.Audio.click(); applySettings(); SS.Save.save(); renderSettings(box);
     }));
     box.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(s, SS.defaultSettings()); applySettings(); SS.Save.save(); renderSettings(box); });
@@ -257,7 +274,7 @@
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload</li>
           <li><kbd>E</kbd> pick up weapon · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
-          <li><kbd>V</kbd> knife · <kbd>Esc</kbd> pause</li>
+          <li><kbd>V</kbd> knife · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
         <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
@@ -307,6 +324,8 @@
       document.body.classList.add('ingame');
       SS.Audio.stopAmbient();
       game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null });
+      game.onViewChange = () => post.reset();
+      post.reset();
       mode = 'game'; starting = false;
       for (const [m, from] of queue) game.onNet(m, from);
       queue = [];
@@ -393,6 +412,7 @@
     if (e.code === 'Digit1') game.switchWeapon(0);
     if (e.code === 'Digit2') game.switchWeapon(1);
     if (e.code === 'KeyQ') game.switchWeapon();
+    if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
   });
   addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; });
   addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; } });
@@ -426,7 +446,7 @@
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
-    if (mode === 'game' && game) { game.update(dt); SS.Touch.update(game); renderer.render(game.scene, game.camera); }
+    if (mode === 'game' && game) { game.update(dt); SS.Touch.update(game); renderGame(game, raw); }
     else { updateMenu(dt); renderer.render(menu.scene, menu.cam); }
     requestAnimationFrame(loop);
   }
@@ -435,6 +455,6 @@
   // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it
   SS.debug = {
     get game() { return game; }, startMatch, net: N,
-    step(n = 1) { for (let i = 0; i < n && game; i++) game.update(1 / 60); if (game) renderer.render(game.scene, game.camera); },
+    step(n = 1) { for (let i = 0; i < n && game; i++) game.update(1 / 60); if (game) renderGame(game, 1 / 60); },
   };
 })(window.SS);

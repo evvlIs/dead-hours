@@ -21,6 +21,7 @@ window.SS = window.SS || {};
       quality: q, res: SS.QUALITY[q].res, shadows: SS.QUALITY[q].shadows, brightness: 1, grain: true, fps: false,
       mouseSens: 1, adsSens: 0.6, touchSens: 1, invertY: false, aimAssist: true, fov: 68,
       gore: 'normal', shake: true, volume: 0.8, ambience: 0.8,
+      view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
     };
   };
   SS.settings = () => SS.Save.data.settings;
@@ -86,7 +87,12 @@ window.SS = window.SS || {};
     walker: { hp: 1.0, speed: 1.05, dmg: 1.0, scale: 1.0,  points: 60 },
     runner: { hp: 0.8, speed: 3.3,  dmg: 0.8, scale: 0.97, points: 80 },
     brute:  { hp: 4.0, speed: 1.55, dmg: 1.8, scale: 1.28, points: 250 },
+    // Mini-bosses (one every 3 waves)
+    butcher:  { name: 'The Butcher',  hp: 10, speed: 1.45, dmg: 2.0, scale: 1.45, points: 1000, boss: true },
+    screamer: { name: 'The Screamer', hp: 7,  speed: 2.25, dmg: 1.3, scale: 1.12, points: 900,  boss: true },
+    bloater:  { name: 'The Bloater',  hp: 7,  speed: 0.9,  dmg: 1.5, scale: 1.5,  points: 900,  boss: true },
   };
+  SS.BOSS_ORDER = ['butcher', 'screamer', 'bloater'];
 
   // ---------- Maps ----------
   // # wall   . floor   P player   G zombie spawn grave   F weapon loot   H ammo/medkit

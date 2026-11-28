@@ -426,61 +426,72 @@
   };
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   SS.pick = pick;
+  // Extra materials for the mini-bosses (built once)
+  let BM = null;
+  function bossMats() {
+    if (BM) return BM;
+    BM = {
+      redEye: new THREE.MeshBasicMaterial({ color: 0xff2410 }),
+      whiteEye: new THREE.MeshBasicMaterial({ color: 0xf0f4ff }),
+      sack: std(0xffffff, SS.fabricTex(0x6a5236, 'plain', 1.1), 1),
+      paleSkin: std(0xd8d6d0, SS.skinTex(0xffffff, true), 0.6),
+      gown: std(0xffffff, SS.fabricTex(0xc8c2b4, 'plain', 1.6), 0.9),
+      sickSkin: std(0x9aa45a, SS.skinTex(0xffffff, true), 0.45),
+      pus: std(0xc8c040, null, 0.25, { emissive: 0x2a2800 }),
+      blade: std(0x9aa0a8, null, 0.25, { metalness: 0.9 }),
+      bloodSteel: std(0x6a1010, null, 0.3, { metalness: 0.6 }),
+      handle: std(0x2a1a10, null, 0.8),
+    };
+    return BM;
+  }
   SS.buildZombie = function (type, corpse) {
-    const Z = SS.zombieMats();
-    const skin = pick(Z.skins), top = type === 'brute' ? Z.brute : pick(Z.tops);
-    const shortSleeve = Math.random() < 0.4;
+    const Z = SS.zombieMats(), B = type === 'butcher' || type === 'screamer' || type === 'bloater' ? bossMats() : null;
+    let skin = pick(Z.skins), top = type === 'brute' || type === 'butcher' ? Z.brute : pick(Z.tops), legs = pick(Z.legs);
+    let hairStyle = pick(['short', 'long', 'bald', 'short', 'buzz']), hair = pick(Z.hair), eye = corpse ? Z.mouth : Z.eye;
+    if (type === 'butcher') { hairStyle = 'bald'; eye = B.redEye; }
+    if (type === 'screamer') { skin = B.paleSkin; top = B.gown; legs = B.gown; hairStyle = 'long'; hair = Z.hair[0]; eye = B.whiteEye; }
+    if (type === 'bloater') { skin = B.sickSkin; top = B.sickSkin; hairStyle = 'bald'; eye = B.redEye; }
+    const shortSleeve = type === 'bloater' || type === 'butcher' || Math.random() < 0.4;
     const h = SS.buildHuman({
-      skin, top, sleeve: top, fore: shortSleeve ? skin : top, legs: pick(Z.legs), shoe: pick(Z.shoe), hand: skin,
-      hair: pick(Z.hair), hairStyle: pick(['short', 'long', 'bald', 'short', 'buzz']),
-      eyeWhite: corpse ? Z.mouth : Z.eye, iris: corpse ? Z.mouth : Z.iris, mouth: Z.mouth, blood: Z.blood, zombie: true, wounds: 1 + Math.floor(Math.random() * 3),
+      skin, top, sleeve: top, fore: shortSleeve ? skin : top, legs, shoe: pick(Z.shoe), hand: skin,
+      hair, hairStyle, eyeWhite: eye, iris: corpse ? Z.mouth : B ? eye : Z.iris, mouth: Z.mouth, blood: Z.blood, zombie: true,
+      wounds: (B ? 4 : 1) + Math.floor(Math.random() * 3),
     });
+    const J = h.J;
     // blood running down the chin
-    const chin = new THREE.Mesh(SS.G.wound(), Z.blood); chin.position.set(0, -0.085, 0.072); chin.rotation.x = -0.5; chin.scale.set(0.75, 1.3, 0.3); h.J.head.add(chin);
+    const chin = new THREE.Mesh(SS.G.wound(), Z.blood); chin.position.set(0, -0.085, 0.072); chin.rotation.x = -0.5; chin.scale.set(0.75, 1.3, 0.3); J.head.add(chin);
+    if (type === 'butcher') {
+      // burlap sack hood with eye holes, and a huge bloody cleaver
+      const sack = new THREE.Mesh(SS.geo('sack', () => new THREE.SphereGeometry(0.128, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.82).scale(0.95, 1.12, 1.05)), B.sack);
+      sack.position.y = 0.012; sack.castShadow = true; J.head.add(sack);
+      for (const s of [-1, 1]) { const hole = new THREE.Mesh(SS.G.eye(), Z.mouth); hole.scale.set(1.5, 1.1, 0.5); hole.position.set(s * 0.04, 0.026, 0.13); J.head.add(hole); const e = new THREE.Mesh(SS.G.iris(), B.redEye); e.position.set(s * 0.04, 0.026, 0.136); J.head.add(e); }
+      const rope = new THREE.Mesh(SS.geo('rope', () => new THREE.TorusGeometry(0.1, 0.008, 6, 20)), B.handle); rope.rotation.x = Math.PI / 2; rope.position.y = -0.08; J.head.add(rope);
+      const cleaver = new THREE.Group(); cleaver.position.set(0, -0.07, 0.02); J.handR.add(cleaver);
+      const hnd = new THREE.Mesh(SS.geo('clvH', () => new THREE.CylinderGeometry(0.014, 0.016, 0.14, 8)), B.handle); hnd.position.y = 0; cleaver.add(hnd);
+      const bl = new THREE.Mesh(SS.geo('clvB', () => new THREE.BoxGeometry(0.008, 0.24, 0.16)), B.blade); bl.position.set(0, -0.17, 0.05); bl.castShadow = true; cleaver.add(bl);
+      const bloodEdge = new THREE.Mesh(SS.geo('clvE', () => new THREE.BoxGeometry(0.0085, 0.16, 0.06)), B.bloodSteel); bloodEdge.position.set(0, -0.2, 0.1); cleaver.add(bloodEdge);
+    }
+    if (type === 'screamer') {
+      // gaunt body, long arms, jaw hanging wide open
+      J.spine.children[0].scale.x = 0.82;
+      for (const s of ['L', 'R']) J['el' + s].scale.set(1, 1.35, 1);
+      const maw = new THREE.Mesh(SS.G.mouthOpen(), Z.mouth); maw.scale.set(0.045, 0.06, 0.02); maw.position.set(0, -0.07, 0.085); J.head.add(maw);
+    }
+    if (type === 'bloater') {
+      // swollen gut covered in pustules
+      J.spine.children[0].scale.set(1.75, 1.12, 2.0);
+      J.hips.children[0].scale.set(1.45, 1.0, 1.55);
+      for (let i = 0; i < 16; i++) {
+        const a = Math.random() * Math.PI * 2, y = 0.06 + Math.random() * 0.38;
+        const p = new THREE.Mesh(SS.geo('pus', () => new THREE.SphereGeometry(0.03, 8, 6)), B.pus);
+        p.position.set(Math.sin(a) * 0.27, y, Math.cos(a) * 0.19); p.scale.setScalar(0.6 + Math.random() * 1.1); J.spine.add(p);
+      }
+      for (const s of ['L', 'R']) J['sh' + s].position.x *= 1.45;
+    }
     return h;
   };
 
-  // ======================= Guns =======================
-  let GM = null;
-  SS.buildGun = function (type, rar = 0) {
-    if (!GM) GM = { metal: std(0x3a3a3e, null, 0.35, { metalness: 0.7 }), dark: std(0x161618, null, 0.6, { metalness: 0.3 }), wood: std(0x4a2c18, null, 0.7) };
-    const g = new THREE.Group();
-    const box = (w, h, d, x, y, z, mat, rx = 0) => { const me = new THREE.Mesh(geo(`gb${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d)), mat); me.position.set(x, y, z); me.rotation.x = rx; me.castShadow = true; g.add(me); return me; };
-    const cyl = (r, len, x, y, z, mat) => { const me = new THREE.Mesh(geo(`gc${r}_${len}`, () => new THREE.CylinderGeometry(r, r, len, 10).rotateX(Math.PI / 2)), mat); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me; };
-    const { metal, dark, wood } = GM;
-    let mz = [0, 0.05, 0.2], len = 0.2;
-    switch (type) {
-      case 'pistol':
-        box(0.032, 0.035, 0.19, 0, 0.05, 0.07, metal); box(0.028, 0.022, 0.13, 0, 0.022, 0.06, dark); box(0.028, 0.1, 0.042, 0, -0.01, -0.005, dark, 0.2);
-        mz = [0, 0.05, 0.17]; len = 0.19; break;
-      case 'revolver':
-        cyl(0.011, 0.17, 0, 0.058, 0.13, metal); cyl(0.026, 0.05, 0, 0.05, 0.02, metal); box(0.03, 0.045, 0.08, 0, 0.045, 0.0, metal); box(0.03, 0.09, 0.04, 0, -0.01, -0.035, wood, 0.35);
-        mz = [0, 0.058, 0.22]; len = 0.2; break;
-      case 'smg':
-        box(0.045, 0.07, 0.26, 0, 0.045, 0.08, dark); cyl(0.012, 0.1, 0, 0.055, 0.26, metal); box(0.03, 0.14, 0.04, 0, -0.05, 0.14, metal);
-        box(0.03, 0.09, 0.04, 0, -0.01, 0, dark, 0.2); box(0.03, 0.03, 0.14, 0, 0.05, -0.11, dark);
-        mz = [0, 0.055, 0.32]; len = 0.26; break;
-      case 'shotgun':
-        cyl(0.017, 0.56, 0, 0.065, 0.27, metal); cyl(0.014, 0.44, 0, 0.035, 0.22, metal); box(0.046, 0.05, 0.13, 0, 0.04, 0.2, wood);
-        box(0.045, 0.07, 0.2, 0, 0.045, -0.02, metal); box(0.04, 0.085, 0.3, 0, 0.02, -0.25, wood, -0.12); box(0.03, 0.08, 0.04, 0, -0.01, -0.02, wood, 0.3);
-        mz = [0, 0.065, 0.56]; len = 0.4; break;
-      case 'rifle':
-        box(0.045, 0.075, 0.36, 0, 0.05, 0.05, dark); cyl(0.013, 0.26, 0, 0.055, 0.36, metal); box(0.035, 0.14, 0.05, 0, -0.06, 0.12, dark, 0.25);
-        box(0.04, 0.09, 0.22, 0, 0.04, -0.24, dark); box(0.022, 0.035, 0.1, 0, 0.105, 0.06, metal); box(0.03, 0.09, 0.04, 0, -0.01, 0, dark, 0.2);
-        mz = [0, 0.055, 0.5]; len = 0.36; break;
-      case 'lmg':
-        box(0.06, 0.09, 0.4, 0, 0.05, 0.05, dark); cyl(0.018, 0.42, 0, 0.06, 0.46, metal); box(0.08, 0.09, 0.1, 0, -0.045, 0.08, metal);
-        box(0.05, 0.1, 0.24, 0, 0.04, -0.26, dark); box(0.012, 0.04, 0.12, 0, 0.12, 0.05, metal); box(0.03, 0.09, 0.04, 0, -0.01, 0, dark, 0.2);
-        mz = [0, 0.06, 0.68]; len = 0.4; break;
-    }
-    if (rar > 0) {
-      const acc = new THREE.MeshBasicMaterial({ color: SS.RARITY[rar].color });
-      for (const s of [-1, 1]) box(0.004, 0.012, len * 0.6, s * 0.026, 0.06, 0.06, acc);
-    }
-    const muzzle = new THREE.Object3D(); muzzle.position.set(...mz); g.add(muzzle);
-    g.userData.muzzle = muzzle;
-    return g;
-  };
+  // Guns live in js/guns.js
 
   // ======================= Synth audio =======================
   SS.Audio = {
@@ -564,6 +575,16 @@
     click() { this.tone(900, 0.04, 'square', 0.04); },
     deny() { this.tone(130, 0.22, 'square', 0.08); },
     coin() { this.noise(0.04, 0.2, 4000, 'bandpass', 0, 0, 5); this.noise(0.04, 0.2, 5000, 'bandpass', 0.06, 0, 5); },
+    tink() { this.tone(rand(3200, 4600), 0.05, 'triangle', 0.025); },
+    // ---- mini-boss sounds ----
+    bossRoar(v = 1, pan = 0) { this.groan(0.55 * v, pan, 0.45); this.tone(62, 1.6, 'sawtooth', 0.22 * v, 38, 0, pan); this.noise(1.3, 0.3 * v, 260, 'lowpass', 0, pan); this.tone(48, 2.2, 'sine', 0.45 * v, 30, 0.1, pan); },
+    charge(v = 1, pan = 0) { this.noise(0.9, 0.35 * v, 600, 'bandpass', 0, pan, 0.8); this.tone(90, 0.8, 'sawtooth', 0.12 * v, 160, 0, pan); },
+    slam(v = 1, pan = 0) { this.tone(70, 0.5, 'sine', 0.7 * v, 30, 0, pan); this.noise(0.5, 0.6 * v, 300, 'lowpass', 0, pan); this.noise(0.15, 0.3 * v, 2000, 'bandpass', 0, pan, 2); },
+    bossScream(v = 1, pan = 0) {
+      [620, 870, 1310].forEach((f, i) => this.tone(f, 1.6, 'sawtooth', 0.06 * v, f * 1.6, i * 0.04, pan));
+      this.noise(1.5, 0.45 * v, 2600, 'bandpass', 0, pan, 1.5); this.tone(3800, 1.4, 'sine', 0.03 * v, 3500, 0.1, 0); // tinnitus ring
+    },
+    explode(v = 1, pan = 0) { this.noise(1.2, 0.95 * v, 500, 'lowpass', 0, pan); this.tone(55, 1.2, 'sine', 0.8 * v, 25, 0, pan); this.splat(0.9 * v, pan); this.noise(0.6, 0.4 * v, 1200, 'bandpass', 0.05, pan, 1); },
     startAmbient(kind) {
       if (!this.ctx || this.amb) return;
       const c = this.ctx, t = c.currentTime;

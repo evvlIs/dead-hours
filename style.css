@@ -266,3 +266,12 @@ body.touch #msg { top: 18vh; } body.touch #msg .sub { font-size: 15px; }
   .tab { font-size: 13px; letter-spacing: 1px; }
   .hint, .warn { display: none; } .vitals { width: 160px; } .wbox { min-width: 0; }
 }
+
+/* ================= Bosses / first person ================= */
+#bossBar { display: none; position: absolute; top: 74px; left: 50%; transform: translateX(-50%); width: min(460px, 60vw); text-align: center; }
+#bossName { font-family: 'Nosifer', cursive; font-size: 20px; color: var(--blood-l); letter-spacing: 3px; text-shadow: 0 0 14px rgba(200,0,0,.7), 0 2px 0 #000; }
+.bbar { height: 10px; margin-top: 4px; background: rgba(0,0,0,.65); border: 1px solid #6a1010; overflow: hidden; }
+#bossFill { height: 100%; width: 100%; background: linear-gradient(90deg, #6a0408, #e01a20); box-shadow: 0 0 10px #a00; transition: width .2s; }
+body.scream #c { filter: contrast(1.25) saturate(.4) brightness(var(--bright, 1)) blur(1.2px); }
+body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size: 14px; }
+.tb.view { left: calc(50% + 30px); top: calc(6px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 10px; font-size: 20px; bottom: auto; }

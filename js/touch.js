@@ -50,6 +50,7 @@
             else if (act === 'knife') g.knife();
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }
             else if (act === 'menu') onMenu();
+            else if (act === 'view') g.setView(g.view === 'first' ? 'third' : 'first');
             continue;
           }
           if (!stick && t.clientX < innerWidth * 0.42) startStick(t);

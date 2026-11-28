@@ -41,6 +41,8 @@
       this.blood = new Particles(scene, 0x5a0000, 700, false);
       this.sparks = new Particles(scene, 0xffc870, 160, true);
       this.dirt = new Particles(scene, 0x2a2016, 220, false);
+      this.gas = new Particles(scene, 0x7a8a30, 260, false);
+      this.shells = []; this.shellGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.022, 6).rotateZ(Math.PI / 2);
       this.decalGeo = new THREE.PlaneGeometry(1, 1);
       this.decalMats = {}; this.decals = []; this.dn = 0; this.splatCd = 0;
       this.gibs = []; this.tracers = []; this.fountains = [];
@@ -93,6 +95,21 @@
     spark(pos, normal) {
       for (let i = 0; i < 6; i++) this.sparks.emit(pos, normal.clone().multiplyScalar(rand(1, 4)).addScaledVector(rndDir(), 1.5), rand(0.1, 0.3), 0.012, 0.5);
       for (let i = 0; i < 4; i++) this.dirt.emit(pos, normal.clone().multiplyScalar(rand(0.5, 2)).addScaledVector(rndDir(), 0.8), rand(0.3, 0.7), 0.015);
+    }
+    // Bloater gas: slow, rising, sickly green puffs
+    gasCloud(pos, n = 40) {
+      for (let i = 0; i < n; i++) this.gas.emit(pos, new V3(rand(-2.5, 2.5), rand(0.2, 1.6), rand(-2.5, 2.5)), rand(1.2, 2.6), rand(0.06, 0.16), -0.05);
+    }
+    gasPuff(pos, scale = 1) {
+      this.gas.emit(new V3(pos.x + rand(-0.3, 0.3) * scale, rand(0.6, 1.4) * scale, pos.z + rand(-0.3, 0.3) * scale), new V3(rand(-0.2, 0.2), rand(0.1, 0.4), rand(-0.2, 0.2)), rand(1, 2), rand(0.04, 0.09), -0.04);
+    }
+    // Brass casing flying out of the gun
+    shell(pos, vel) {
+      if (!this.shellMat) this.shellMat = SS.gunMats().brass;
+      const m = new THREE.Mesh(this.shellGeo, this.shellMat);
+      m.position.copy(pos); m.rotation.set(rand(0, 6), rand(0, 6), 0); this.scene.add(m);
+      this.shells.push({ m, v: vel, w: new V3(rand(-20, 20), rand(-20, 20), rand(-20, 20)), life: 2.5 });
+      if (this.shells.length > 30) this.scene.remove(this.shells.shift().m);
     }
     dirtBurst(pos, n = 20) {
       for (let i = 0; i < n; i++) this.dirt.emit(pos, new V3(rand(-1.5, 1.5), rand(1.5, 4), rand(-1.5, 1.5)), rand(0.5, 1.1), rand(0.02, 0.05));
@@ -150,6 +167,17 @@
       });
       this.sparks.update(dt);
       this.dirt.update(dt);
+      this.gas.update(dt, () => false);
+      this.shells = this.shells.filter((s) => {
+        s.life -= dt; if (s.life <= 0) { this.scene.remove(s.m); return false; }
+        const p = s.m.position;
+        if (p.y > 0.006 || s.v.y > 0) {
+          s.v.y -= 9.8 * dt; p.addScaledVector(s.v, dt);
+          s.m.rotation.x += s.w.x * dt; s.m.rotation.y += s.w.y * dt; s.m.rotation.z += s.w.z * dt;
+          if (p.y < 0.006) { p.y = 0.006; if (s.v.y < -1.2) { s.v.y *= -0.35; s.v.x *= 0.5; s.v.z *= 0.5; s.w.multiplyScalar(0.4); if (Math.random() < 0.5) SS.Audio.tink(); } else s.v.set(0, 0, 0); }
+        }
+        return true;
+      });
       if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) { this.flashSprite.visible = false; this.flashLight.intensity = 0; } }
       for (const t of this.tracers) if (t.t > 0) { t.t -= dt; t.l.material.opacity = Math.max(0, t.t / 0.05) * 0.8; if (t.t <= 0) t.l.visible = false; }
       const tmp = new V3();

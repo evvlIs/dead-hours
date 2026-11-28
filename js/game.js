@@ -14,7 +14,7 @@
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const HITMAT = new THREE.MeshBasicMaterial();
-  const STATES = ['rise', 'chase', 'attack'];
+  const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun'];
   const rarityCss = (r) => SS.css(SS.RARITY[r].color);
   const esc = (s) => String(s).replace(/[<>&"']/g, '');
 
@@ -29,12 +29,12 @@
   class Zombie {
     constructor(g, type, pos, wave, o = {}) {
       this.g = g; this.type = type; this.t = SS.ZOMBIES[type];
-      this.id = o.id; this.puppet = !!o.puppet;
+      this.id = o.id; this.puppet = !!o.puppet; this.boss = !!this.t.boss;
       this.maxHp = this.hp = Math.round(g.zombieHp(wave) * this.t.hp);
       this.dmg = Math.round(Math.min(60, 22 + wave * 2) * this.t.dmg);
-      this.speed = this.t.speed * rand(0.85, 1.15) * Math.min(1.5, 1 + 0.035 * (wave - 1));
+      this.speed = this.t.speed * (this.boss ? 1 : rand(0.85, 1.15)) * Math.min(1.5, 1 + 0.035 * (wave - 1));
       const h = SS.buildZombie(type); this.J = h.J; this.root = h.root;
-      this.scale = o.sc || this.t.scale * rand(0.95, 1.05); this.root.scale.setScalar(this.scale);
+      this.scale = o.sc || this.t.scale * (this.boss ? 1 : rand(0.95, 1.05)); this.root.scale.setScalar(this.scale);
       this.pos = pos.clone(); this.tx = pos.x; this.tz = pos.z; this.face = o.f !== undefined ? o.f : rand(0, 6.28); this.tf = this.face;
       this.root.position.set(pos.x, -1.8, pos.z);
       g.scene.add(this.root);
@@ -42,15 +42,19 @@
       this.tilt = o.tl !== undefined ? o.tl : rand(-0.4, 0.4); this.armsUp = o.au !== undefined ? o.au : Math.random() < 0.7;
       this.limbs = { armL: 1, armR: 1 }; this.partDmg = { armL: 0, armR: 0, legL: 0, legR: 0 };
       this.crawler = false; this.groanT = rand(0.5, 4); this.stag = 0; this.attackHit = false; this.deadT = 0; this.gone = false;
-      this.dist = 99; this.hit = [];
+      this.dist = 99; this.hit = []; this.abT = rand(1.2, 2.2); this.buff = 0; this.hpPct = 1; this.chargeDir = new V3();
       const G = SS.G, J = this.J;
-      const hb = (parent, geom, part, y = 0) => { const m = new THREE.Mesh(geom, HITMAT); m.visible = false; m.position.y = y; m.zref = this; m.part = part; parent.add(m); this.hit.push(m); };
-      hb(J.head, G.hitHead(), 'head', 0.02); hb(J.spine, G.hitTorso(), 'body'); hb(J.hips, G.hitPelvis(), 'body');
+      const hb = (parent, geom, part, y = 0) => { const m = new THREE.Mesh(geom, HITMAT); m.visible = false; m.position.y = y; m.zref = this; m.part = part; parent.add(m); this.hit.push(m); return m; };
+      hb(J.head, G.hitHead(), 'head', 0.02);
+      const torso = hb(J.spine, G.hitTorso(), 'body'), pelvis = hb(J.hips, G.hitPelvis(), 'body');
+      if (type === 'bloater') { torso.scale.set(1.7, 1.1, 1.9); pelvis.scale.set(1.5, 1, 1.6); }
       for (const s of ['L', 'R']) { hb(J['sh' + s], G.hitArm(), 'arm' + s); hb(J['el' + s], G.hitArm(), 'arm' + s); hb(J['th' + s], G.hitLeg(), 'leg' + s); hb(J['kn' + s], G.hitLeg(), 'leg' + s); }
-      g.fx.dirtBurst(new V3(pos.x, 0.05, pos.z), 30);
-      if (Math.random() < 0.5) SS.Audio.groan(0.25 * clamp(1 - pos.distanceTo(g.player.pos) / 22, 0, 1), g.panOf(pos), 0.9);
+      g.fx.dirtBurst(new V3(pos.x, 0.05, pos.z), this.boss ? 70 : 30);
+      if (this.boss) g.bossIntro(this);
+      else if (Math.random() < 0.5) SS.Audio.groan(0.25 * clamp(1 - pos.distanceTo(g.player.pos) / 22, 0, 1), g.panOf(pos), 0.9);
     }
     set(s) { this.state = s; this.st = 0; }
+    get runGait() { return this.type === 'runner' || this.type === 'screamer' || this.state === 'charge'; }
     dropHitboxesUnder(obj) {
       this.hit = this.hit.filter((h) => { for (let p = h.parent; p; p = p.parent) if (p === obj) return false; return true; });
     }
@@ -59,20 +63,22 @@
     damage(dmg, part, point, dir, dist, by) {
       if (this.state === 'dead') return;
       const g = this.g;
+      if (this.state === 'stun') dmg *= 1.5; // bosses are vulnerable after slamming into something
       g.hitFx(point, dir, part);
       if (g.net) g.net.send({ t: 'zd', id: this.id, pt: part, p: arr(point), d: arr(dir), by });
       const before = this.hp;
-      this.hp -= dmg;
+      this.hp -= dmg; this.hpPct = Math.max(0, this.hp / this.maxHp);
       if (this.partDmg[part] !== undefined) this.partDmg[part] += dmg;
       if (this.hp <= 0) {
         const head = part === 'head';
-        const overkill = (dmg >= this.maxHp * 1.1 && before - dmg < -0.45 * this.maxHp && dist < 7) || (dmg > 260 && dist < 4);
+        const overkill = !this.boss && ((dmg >= this.maxHp * 1.1 && before - dmg < -0.45 * this.maxHp && dist < 7) || (dmg > 260 && dist < 4));
         if (g.net) g.net.send({ t: 'zk', id: this.id, h: head, o: overkill, d: arr(dir), by });
         this.kill(head, overkill, dir);
         g.onKill(this, head, overkill, by);
         return;
       }
       SS.Audio.splat(0.25, g.panOf(this.pos));
+      if (this.boss) return; // bosses don't lose limbs and don't stagger
       if ((part === 'armL' || part === 'armR') && this.limbs[part] && this.partDmg[part] > this.maxHp * 0.3) {
         const s = part.slice(-1);
         if (g.net) g.net.send({ t: 'zsv', id: this.id, s, d: arr(dir) });
@@ -104,8 +110,20 @@
     kill(head, overkill, dir) {
       if (this.state === 'dead') return;
       const g = this.g, fx = g.fx, J = this.J;
-      this.set('dead'); this.hit = [];
+      this.set('dead'); this.hit = []; this.hpPct = 0;
       this.fallDir = Math.random() < 0.6 ? -1 : 1;
+      if (this.boss) g.message(`${this.t.name.toUpperCase()} IS DEAD`, 'Boss loot dropped.', true);
+      if (this.type === 'bloater') { // bursts in a shower of blood and bile
+        const c = new V3(); J.chest.getWorldPosition(c);
+        fx.chunks(c, 34, 8); fx.bleed(c, UP, 110, 7, 0.035); fx.gasCloud(c, 60);
+        fx.floorSplat(this.pos.x, this.pos.z, 4.2, 'pool');
+        for (let i = 0; i < 8; i++) fx.floorSplat(this.pos.x + rand(-3, 3), this.pos.z + rand(-3, 3), rand(0.6, 1.4));
+        this.root.visible = false; this.gone = true;
+        SS.Audio.explode(clamp(1.3 - this.dist / 25, 0.2, 1), g.panOf(this.pos));
+        if (this.dist < 8) { g.shake = Math.max(g.shake, 1.2 - this.dist / 8); g.screenBlood(this.dist < 5 ? 4 : 2); }
+        if (g.isHost) g.bloaterBlast(this);
+        return;
+      }
       if (overkill) {
         const chest = new V3(); J.chest.getWorldPosition(chest);
         fx.chunks(chest, 24, 6); fx.bleed(chest, UP, 60, 5, 0.03);
@@ -127,7 +145,7 @@
         fx.fountain(J.neck, 2.2);
         SS.Audio.headPop(g.panOf(this.pos));
       } else SS.Audio.splat(0.5, g.panOf(this.pos));
-      this.pool = fx.floorSplat(this.pos.x, this.pos.z, 0.3, 'pool');
+      this.pool = fx.floorSplat(this.pos.x, this.pos.z, this.boss ? 0.6 : 0.3, 'pool');
     }
 
     update(dt) {
@@ -135,19 +153,22 @@
       this.dist = Math.hypot(lp.x - this.pos.x, lp.z - this.pos.z);
       this.st += dt;
       this.stag = Math.max(0, this.stag - dt);
+      this.buff = Math.max(0, this.buff - dt);
       if (this.state !== 'dead') {
         this.groanT -= dt;
         if (this.groanT <= 0) {
           this.groanT = rand(2.5, 7);
-          SS.Audio.groan(clamp(1 - this.dist / 22, 0, 1) * 0.4, g.panOf(this.pos), this.type === 'brute' ? 0.65 : this.type === 'runner' ? 1.3 : 1);
+          const pitch = this.boss ? 0.55 : this.type === 'brute' ? 0.65 : this.type === 'runner' ? 1.3 : 1;
+          SS.Audio.groan(clamp(1 - this.dist / 22, 0, 1) * (this.boss ? 0.6 : 0.4), g.panOf(this.pos), pitch);
         }
+        if (this.type === 'bloater' && Math.random() < dt * 6) g.fx.gasPuff(this.pos, this.scale); // leaks foul gas
       }
       if (this.state === 'dead') {
         this.deadT += dt;
-        if (this.pool && this.pool.scale.x < 1.7) this.pool.scale.multiplyScalar(1 + dt * 0.5);
+        if (this.pool && this.pool.scale.x < (this.boss ? 2.6 : 1.7)) this.pool.scale.multiplyScalar(1 + dt * 0.5);
         if (this.deadT > 9) this.root.position.y -= dt * 0.25;
       } else if (this.state === 'rise') {
-        this.root.position.y = -1.8 + Math.min(1, this.st / 1.5) * 1.8;
+        this.root.position.y = -1.8 * this.scale + Math.min(1, this.st / 1.5) * 1.8 * this.scale;
         if (Math.random() < 0.3) g.fx.dirt.emit(new V3(this.pos.x + rand(-0.3, 0.3), 0.02, this.pos.z + rand(-0.3, 0.3)), new V3(rand(-1, 1), rand(1, 3), rand(-1, 1)), 0.6, 0.03);
         if (!this.puppet) {
           const tg = g.targetFor(this.pos);
@@ -159,7 +180,7 @@
         const k = 1 - Math.exp(-12 * dt), ox = this.pos.x, oz = this.pos.z;
         this.pos.x += (this.tx - this.pos.x) * k; this.pos.z += (this.tz - this.pos.z) * k;
         this.face = lerpAngle(this.face, this.tf, k);
-        this.anim += Math.hypot(this.pos.x - ox, this.pos.z - oz) * (this.type === 'runner' ? 2.0 : 3.4);
+        this.anim += Math.hypot(this.pos.x - ox, this.pos.z - oz) * (this.runGait ? 2.0 : 3.4);
       } else this.think(dt);
       if (!this.gone) this.pose();
     }
@@ -167,24 +188,60 @@
     // Zombie AI (solo / host only)
     think(dt) {
       const g = this.g, tg = g.targetFor(this.pos);
-      if (!tg) { this.anim += dt; if (this.state === 'attack' && this.st > 0.85) this.set('chase'); return; }
+      if (!tg) { this.anim += dt; if (this.state !== 'chase' && this.st > 1.2) this.set('chase'); return; }
       const p = tg.pos, dx = p.x - this.pos.x, dz = p.z - this.pos.z, dist = Math.hypot(dx, dz);
-      if (this.state === 'chase') {
-        let tx = p.x, tz = p.z;
-        if (!(dist < 7 && g.clearLine(this.pos.x, this.pos.z, p.x, p.z))) {
-          const n = g.nextStep(this.pos.x, this.pos.z);
-          if (n) { tx = n.x; tz = n.z; }
+      const toTarget = Math.atan2(dx, dz);
+      switch (this.state) {
+        case 'chase': {
+          if (this.boss) {
+            this.abT -= dt;
+            if (this.abT <= 0 && this.type === 'butcher' && dist > 3 && dist < 15 && g.clearLine(this.pos.x, this.pos.z, p.x, p.z)) {
+              this.set('windup'); this.abT = rand(6, 9); g.zfx(this, 'roar'); return;
+            }
+            if (this.abT <= 0 && this.type === 'screamer' && dist < 13) { this.set('windup'); this.abT = rand(8, 11); return; }
+          }
+          let tx = p.x, tz = p.z;
+          if (!(dist < 7 && g.clearLine(this.pos.x, this.pos.z, p.x, p.z))) {
+            const n = g.nextStep(this.pos.x, this.pos.z);
+            if (n) { tx = n.x; tz = n.z; }
+          }
+          const ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
+          this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
+          const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1);
+          if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
+          this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
+          if (dist < 1.2 * this.scale && this.stag <= 0) { this.set('attack'); this.attackHit = false; if (Math.random() < 0.5) SS.Audio.screech(0.3, g.panOf(this.pos)); }
+          break;
         }
-        const ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
-        this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
-        const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1);
-        if (dist > 0.75) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
-        this.anim += dt * spd * (this.type === 'runner' ? 2.0 : 3.4);
-        if (dist < 1.2 * this.scale && this.stag <= 0) { this.set('attack'); this.attackHit = false; if (Math.random() < 0.5) SS.Audio.screech(0.3, g.panOf(this.pos)); }
-      } else if (this.state === 'attack') {
-        this.face = lerpAngle(this.face, Math.atan2(dx, dz), 1 - Math.exp(-10 * dt));
-        if (!this.attackHit && this.st > 0.38) { this.attackHit = true; if (dist < 1.65 * this.scale) g.hurtTarget(tg.id, this.dmg); }
-        if (this.st > 0.85) this.set('chase');
+        case 'attack':
+          this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-10 * dt));
+          if (!this.attackHit && this.st > 0.38) { this.attackHit = true; if (dist < 1.65 * this.scale) g.hurtTarget(tg.id, this.dmg, Math.sin(this.face) * (this.boss ? 4 : 0), Math.cos(this.face) * (this.boss ? 4 : 0)); }
+          if (this.st > 0.85) this.set('chase');
+          break;
+        case 'windup': // telegraph before a boss ability
+          this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-8 * dt));
+          if (this.type === 'butcher' && this.st > 0.9) {
+            this.chargeDir.set(Math.sin(this.face), 0, Math.cos(this.face)); this.set('charge'); g.zfx(this, 'charge');
+          } else if (this.type === 'screamer' && this.st > 1.1) { g.bossScream(this); this.set('chase'); }
+          break;
+        case 'charge': { // straight-line dash; slams into walls, smashes into players
+          const sp = 9 * dt, ox = this.pos.x, oz = this.pos.z;
+          g.moveCircle(this.pos, this.chargeDir.x * sp, this.chargeDir.z * sp, 0.3);
+          this.anim += dt * 18;
+          for (const t of g.targets()) {
+            if (Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < 1.35 * this.scale) {
+              g.hurtTarget(t.id, Math.round(this.dmg * 1.5), this.chargeDir.x * 9, this.chargeDir.z * 9);
+              this.set('stun'); g.zfx(this, 'slam'); return;
+            }
+          }
+          if (Math.hypot(this.pos.x - ox, this.pos.z - oz) < sp * 0.3) { this.set('stun'); g.zfx(this, 'slam'); }
+          else if (this.st > 1.4) this.set('chase');
+          break;
+        }
+        case 'stun':
+          if (this.st > 1.4) this.set('chase');
+          break;
+        default: this.set('chase');
       }
     }
 
@@ -212,15 +269,31 @@
         return;
       }
       r.rotation.x = 0;
-      const run = this.type === 'runner';
-      const stride = run ? 0.95 : 0.42, knee = run ? 1.5 : 0.7;
+      const run = this.runGait, still = this.state === 'windup' || this.state === 'stun';
+      const stride = still ? 0 : run ? (this.state === 'charge' ? 1.15 : 0.95) : 0.42, knee = run ? 1.5 : 0.7;
       J.thL.rotation.x = -s * stride; J.thR.rotation.x = s * stride;
-      J.knL.rotation.x = Math.max(0, c) * knee + 0.08; J.knR.rotation.x = Math.max(0, -c) * knee + 0.08;
+      J.knL.rotation.x = Math.max(0, c) * knee * (still ? 0 : 1) + 0.08; J.knR.rotation.x = Math.max(0, -c) * knee * (still ? 0 : 1) + 0.08;
       J.hips.position.y = 0.95 - (run ? 0.07 : 0.03) + Math.abs(c) * 0.03;
       J.hips.rotation.z = s * 0.07; J.hips.rotation.y = s * 0.12;
       J.spine.rotation.x = (run ? 0.45 : 0.18) - this.stag * 1.2; J.spine.rotation.z = this.tilt * 0.3 + s * 0.05;
       J.head.rotation.z = this.tilt; J.head.rotation.x = run ? -0.35 : 0.15 + Math.sin(a * 0.5) * 0.1;
       if (this.state === 'rise') { J.shL.rotation.set(-2.9, 0, 0.3); J.shR.rotation.set(-2.7, 0, -0.3); J.elL.rotation.x = J.elR.rotation.x = -0.3; return; }
+      if (this.state === 'windup') {
+        const k = Math.min(1, this.st / 0.5), shake = Math.sin(this.st * 50) * 0.04;
+        if (this.type === 'screamer') { // arms flung wide, head thrown back
+          J.shL.rotation.set(-1.3 * k, 0, 1.2 * k); J.shR.rotation.set(-1.3 * k, 0, -1.2 * k); J.elL.rotation.x = J.elR.rotation.x = -0.2;
+          J.spine.rotation.x = -0.25 * k; J.head.rotation.x = -0.7 * k + shake; J.head.rotation.z = shake;
+        } else { // cleaver raised high
+          J.shR.rotation.set(-2.9 * k, 0, 0.2); J.elR.rotation.x = -0.8 * k; J.shL.rotation.set(-1.1 * k, 0, -0.3); J.elL.rotation.x = -0.4;
+          J.spine.rotation.x = -0.15 * k + shake; J.head.rotation.x = -0.3 * k;
+        }
+        return;
+      }
+      if (this.state === 'charge') { J.spine.rotation.x = 0.65; J.head.rotation.x = -0.6; J.shL.rotation.set(0.7, 0, 0.3); J.shR.rotation.set(-1.6, 0, -0.2); J.elL.rotation.x = J.elR.rotation.x = -0.6; return; }
+      if (this.state === 'stun') {
+        J.spine.rotation.x = 0.55 + Math.sin(this.st * 3) * 0.05; J.head.rotation.x = 0.6; J.head.rotation.z = Math.sin(this.st * 2) * 0.3;
+        J.shL.rotation.set(0.15, 0, 0.1); J.shR.rotation.set(0.15, 0, -0.1); J.elL.rotation.x = J.elR.rotation.x = -0.1; return;
+      }
       if (this.state === 'attack') {
         const t = this.st, x = t < 0.3 ? lerp(-1.4, -2.6, t / 0.3) : t < 0.48 ? lerp(-2.6, -0.6, (t - 0.3) / 0.18) : lerp(-0.6, -1.3, Math.min(1, (t - 0.48) / 0.37));
         J.shL.rotation.set(x, 0, -0.15); J.shR.rotation.set(x - 0.15, 0, 0.15); J.elL.rotation.x = J.elR.rotation.x = -0.2;
@@ -228,7 +301,7 @@
         return;
       }
       if (run) { J.shL.rotation.set(s * 0.9 - 0.2, 0, 0.15); J.shR.rotation.set(-s * 0.9 - 0.2, 0, -0.15); J.elL.rotation.x = J.elR.rotation.x = -1.3; }
-      else if (this.armsUp) { J.shL.rotation.set(-1.35 + Math.sin(a * 0.5) * 0.12, 0, -0.08); J.shR.rotation.set(-1.42 - Math.sin(a * 0.5 + 1) * 0.12, 0, 0.08); J.elL.rotation.x = -0.25; J.elR.rotation.x = -0.12; }
+      else if (this.armsUp && this.type !== 'butcher') { J.shL.rotation.set(-1.35 + Math.sin(a * 0.5) * 0.12, 0, -0.08); J.shR.rotation.set(-1.42 - Math.sin(a * 0.5 + 1) * 0.12, 0, 0.08); J.elL.rotation.x = -0.25; J.elR.rotation.x = -0.12; }
       else { J.shL.rotation.set(s * 0.25 + 0.1, 0, 0.12); J.shR.rotation.set(-s * 0.25 + 0.1, 0, -0.12); J.elL.rotation.x = J.elR.rotation.x = -0.2; }
     }
   }
@@ -251,8 +324,12 @@
       this.kills = 0; this.headshots = 0; this.points = 0;
       this.fury = 0; this.bounty = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
       this.shake = 0; this.hurtFx = 0; this.paused = false; this.over = false; this.endT = 0; this.reported = false;
-      this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0;
-      this.parse(); this.buildWorld(); this.buildPlayer(); this.buildDecor();
+      this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0; this.screamFx = 0;
+      this.view = SS.settings().view === 'first' ? 'first' : 'third';
+      // camera feel: bob amplitude, roll, recoil kick springs, fov punch, smoothed follow, weapon sway
+      this.camFx = { amp: 0, roll: 0, kickP: 0, kickY: 0, kickR: 0, fovPunch: 0, sprint: 0, lastYaw: 0, follow: new V3(), swayX: 0, swayY: 0, lookDX: 0, lookDY: 0, vmKick: 0, vmKickR: 0 };
+      this.parse(); this.buildWorld(); this.buildPlayer(); this.buildDecor(); this.buildViewmodel();
+      this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
       this.computeFlow();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = '';
@@ -528,6 +605,7 @@
         walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0,
         weapons: [this.makeWeapon('pistol', 0), second ? this.makeWeapon(second, 0) : null], cur: second ? 1 : 0,
         reloadT: 0, reloadMax: 1, switchT: 0, fireCd: 0, knifeCd: 0, knifeT: 0, dead: false, down: false, bleed: 0, deadT: 0,
+        knock: new V3(),
       };
       const h = SS.buildPlayer(this.sv.equip.outfit, this.sv.equip.gear);
       this.pRoot = h.root; this.pJ = h.J;
@@ -542,6 +620,112 @@
       this.gunMesh.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       this.gunMesh.rotation.x = Math.PI / 2; this.gunMesh.position.set(0, -0.06, 0.01);
       this.pJ.handR.add(this.gunMesh);
+      if (this.vm) this.equipViewmodel();
+    }
+
+    // ---------------- first-person viewmodel (arms + gun drawn on top of the world) ----------------
+    buildViewmodel() {
+      const th = this.map.theme, o = SS.OUTFITS.find((x) => x.id === this.sv.equip.outfit) || SS.OUTFITS[0];
+      const sc = this.vmScene = new THREE.Scene();
+      this.vmCam = new THREE.PerspectiveCamera(54, innerWidth / innerHeight, 0.01, 10);
+      this.vmHemi = new THREE.HemisphereLight(th.sky, 0x0a0606, th.ambient * 0.85); sc.add(this.vmHemi);
+      const key = new THREE.PointLight(0xfff0d8, 1.6, 3, 1.2); key.position.set(0.35, 0.45, -0.15); sc.add(key); // flashlight spill from above
+      const back = new THREE.PointLight(0xc8c0ff, 0.7, 2.5, 1.5); back.position.set(-0.2, 0.1, 0.25); sc.add(back);
+      this.vmMuzzleLight = new THREE.PointLight(0xffb060, 0, 2.5, 2); sc.add(this.vmMuzzleLight);
+      const root = new THREE.Group(); sc.add(root);
+      const sleeve = SS.std(0xffffff, SS.fabricTex(o.top[0], o.top[1]), 0.85), skin = SS.std(o.skin, SS.skinTex(0xffffff, false), 0.6);
+      const glove = o.gloves ? SS.std(o.gloves, null, 0.6) : skin;
+      const fore = (mat) => { const m = new THREE.Mesh(SS.limb(0.027, 0.038, 0.34, 12), mat); return m; };
+      const hand = (mat) => { const m = new THREE.Mesh(SS.geo('vmHand', () => new THREE.SphereGeometry(1, 12, 10).scale(0.034, 0.05, 0.045)), mat); return m; };
+      const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.DECAL_TEX.flash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      flash.visible = false; flash.scale.setScalar(0.13);
+      const knife = new THREE.Group();
+      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.03, 0.17).translate(0, 0, 0.1), SS.std(0xb8bec8, null, 0.2, { metalness: 0.9 }));
+      const kh = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 8).rotateX(Math.PI / 2).translate(0, 0, -0.03), SS.std(0x1a1a1a, null, 0.8));
+      knife.add(kb, kh); knife.visible = false; root.add(knife);
+      this.vm = { root, foreR: fore(o.sleeves === 'short' ? skin : sleeve), foreL: fore(o.sleeves === 'short' ? skin : sleeve), handR: hand(glove), handL: hand(glove), flash, knife, gun: null, flashT: 0 };
+      this.equipViewmodel();
+    }
+    equipViewmodel() {
+      const vm = this.vm, w = this.weapon;
+      if (vm.gun) vm.root.remove(vm.gun);
+      const g = vm.gun = SS.buildGun(w.type, w.rar);
+      g.rotation.y = Math.PI; // barrel points away from the camera
+      g.add(vm.foreR, vm.foreL, vm.handR, vm.handL);
+      g.userData.muzzle.add(vm.flash);
+      vm.root.add(g);
+      // hip and aim positions: when aiming, the sight sits exactly on the screen centre
+      const s = g.userData.sight, long = ['shotgun', 'rifle', 'lmg'].includes(w.type);
+      vm.hip = new V3(long ? 0.15 : 0.13, long ? -0.14 : -0.12, long ? -0.44 : -0.36);
+      vm.adsDist = w.rar >= 2 && w.type !== 'pistol' && w.type !== 'revolver' && w.type !== 'shotgun' ? 0.2 : 0.27;
+      vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
+      vm.grip = new V3(0, -0.03, -0.012); vm.elbowR = new V3(-0.07, -0.28, -0.3);
+      vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
+    }
+    // Point a forearm from the hand toward the elbow
+    vmLimb(mesh, hand, elbow) {
+      const d = elbow.clone().sub(hand), len = d.length();
+      mesh.position.copy(hand);
+      mesh.quaternion.setFromUnitVectors(new V3(0, -1, 0), d.normalize());
+      mesh.scale.set(1, len / 0.34, 1);
+    }
+    setView(v) {
+      this.view = v === 'first' ? 'first' : 'third';
+      SS.settings().view = this.view; SS.Save.save();
+      if (this.onViewChange) this.onViewChange();
+    }
+    get fp() { return this.view === 'first' && !this.isOut(); }
+    updateViewmodel(dt) {
+      const vm = this.vm, p = this.player, C = this.camFx, set = SS.settings();
+      vm.root.visible = this.fp;
+      this.vmCam.aspect = innerWidth / innerHeight; this.vmCam.updateProjectionMatrix();
+      if (!this.fp) return;
+      this.vmHemi.intensity = this.hemi.intensity * 0.85; this.vmHemi.color.copy(this.hemi.color);
+      const g = vm.gun, ads = this.ads, bob = set.bob ? C.amp : 0, ph = p.walkT;
+      // weapon sway follows the mouse with a little lag
+      C.swayX = lerp(C.swayX, clamp(-C.lookDX * 0.0009, -0.05, 0.05), 1 - Math.exp(-12 * dt));
+      C.swayY = lerp(C.swayY, clamp(C.lookDY * 0.0009, -0.05, 0.05), 1 - Math.exp(-12 * dt));
+      C.lookDX = 0; C.lookDY = 0;
+      C.vmKick *= Math.exp(-14 * dt); C.vmKickR *= Math.exp(-12 * dt);
+      const pos = vm.hip.clone().lerp(vm.ads, ads);
+      const rot = new V3(0, 0.03 * (1 - ads), 0);
+      const k = 1 - ads * 0.85;
+      pos.x += (Math.sin(ph) * 0.014 * bob + C.swayX) * k;
+      pos.y += (-Math.abs(Math.cos(ph)) * 0.012 * bob + C.swayY + Math.sin(this.clock * 1.6) * 0.0025) * k;
+      rot.z += (Math.sin(ph) * 0.025 * bob - (this.strafeInput || 0) * 0.07) * k;
+      rot.y += C.swayX * 1.6 * k; rot.x += C.swayY * 1.6 * k;
+      pos.z += C.vmKick; rot.x += C.vmKickR;
+      // sprint: gun swings down and to the side
+      const sp = C.sprint;
+      pos.x += 0.04 * sp; pos.y -= 0.05 * sp; pos.z += 0.03 * sp;
+      rot.x -= 0.45 * sp; rot.y += 0.55 * sp; rot.z += 0.25 * sp;
+      // reload / weapon switch / knife
+      let handL = vm.foreGrip.clone();
+      if (p.reloadT > 0) {
+        const t = 1 - p.reloadT / p.reloadMax, e = Math.sin(t * Math.PI);
+        rot.z += e * 0.6; rot.x += e * 0.3; pos.y -= e * 0.05; pos.x -= e * 0.03;
+        const m = clamp((t - 0.15) / 0.25, 0, 1) * (1 - clamp((t - 0.6) / 0.25, 0, 1)); // hand goes to the magazine and back
+        handL = vm.foreGrip.clone().lerp(vm.magPt.clone().add(new V3(0, -0.06 - Math.sin(t * Math.PI * 2) * 0.04, 0)), m);
+      }
+      if (p.switchT > 0) { const e = p.switchT / 0.45; pos.y -= e * 0.25; rot.x -= e * 0.7; }
+      vm.knife.visible = p.knifeT > 0;
+      if (p.knifeT > 0) {
+        const t = 1 - p.knifeT / 0.35;
+        pos.y -= 0.12; rot.z += 0.4;
+        vm.knife.position.set(lerp(0.22, -0.18, t), lerp(-0.12, -0.04, Math.sin(t * Math.PI)), -0.34);
+        vm.knife.rotation.set(0.2, lerp(0.9, -0.9, t), lerp(-0.6, 0.5, t));
+      }
+      g.position.copy(pos); g.rotation.set(rot.x, Math.PI + rot.y, rot.z);
+      this.vmLimb(vm.foreR, vm.grip, vm.elbowR); vm.handR.position.copy(vm.grip);
+      this.vmLimb(vm.foreL, handL, handL.clone().add(new V3(0.22, -0.2, -0.13))); vm.handL.position.copy(handL);
+      vm.flashT -= dt; vm.flash.visible = vm.flashT > 0; this.vmMuzzleLight.intensity = vm.flashT > 0 ? 2.5 : 0;
+      if (vm.flashT > 0) { g.userData.muzzle.getWorldPosition(this.vmMuzzleLight.position); }
+    }
+    // World position of the muzzle as seen in first person (viewmodel space → world)
+    vmMuzzleWorld() {
+      const v = new V3(); this.vm.gun.userData.muzzle.getWorldPosition(v);
+      v.z *= 0.55; v.x *= 0.7; v.y *= 0.7; // pull the point in a bit (the viewmodel uses its own narrower lens)
+      return v.applyMatrix4(this.camera.matrixWorld);
     }
     get weapon() { return this.player.weapons[this.player.cur]; }
     isOut() { return this.player.down || this.player.dead; }
@@ -613,6 +797,7 @@
       const p = this.player, s = SS.settings();
       const sens = 0.0021 * s.mouseSens * (this.ads > 0.5 ? s.adsSens : 1);
       p.yaw -= dx * sens; p.pitch = clamp(p.pitch - dy * sens * (s.invertY ? -1 : 1), -1.1, 1.0);
+      this.camFx.lookDX += dx * s.mouseSens; this.camFx.lookDY += dy * s.mouseSens * (s.invertY ? -1 : 1); // weapon sway
     }
     setTrigger(on) { this.firing = on; if (on) this.triggerFresh = true; }
     // Touch aim assist: gently pull the aim toward the zombie nearest the crosshair
@@ -693,9 +878,20 @@
       w.mag--; p.fireCd = 60 / d.rpm; p.sprint = false; p.sprintLock = 0.35;
       SS.Audio.shot(d.sound);
       this.pRoot.updateMatrixWorld(true);
-      const mz = new V3(); this.gunMesh.userData.muzzle.getWorldPosition(mz);
-      this.fx.muzzle(mz);
+      let mz = new V3();
+      if (this.fp) { // first person: flash on the viewmodel, tracers start where the barrel appears
+        this.vm.root.updateMatrixWorld(true);
+        mz = this.vmMuzzleWorld(); this.vm.flashT = 0.05; this.vm.flash.material.rotation = rand(0, 6.28);
+        this.fx.flashLight.position.copy(mz); this.fx.flashLight.intensity = 3.5; this.fx.flashT = 0.05;
+      } else { this.gunMesh.userData.muzzle.getWorldPosition(mz); this.fx.muzzle(mz); }
       this.scene.updateMatrixWorld();
+      // spent casing flies out to the right (no casings from the revolver or shotgun until reload/pump)
+      if (d.sound !== 'magnum') {
+        const right = new V3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), ej = new V3();
+        if (this.fp) ej.copy(this.camera.position).addScaledVector(right, 0.12).add(new V3(0, -0.12, 0)).addScaledVector(new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)), 0.35);
+        else this.gunMesh.userData.eject.getWorldPosition(ej);
+        this.fx.shell(ej, right.multiplyScalar(rand(1.5, 2.6)).add(new V3(rand(-0.3, 0.3), rand(1.4, 2.4), rand(-0.3, 0.3))));
+      }
       const cam = this.camera, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
       const spread = d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1);
       const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1);
@@ -735,6 +931,11 @@
       p.yaw += rand(-0.5, 0.5) * d.recoil * 0.4;
       p.kick = Math.min(0.4, p.kick + d.recoil * 2);
       p.bloom = Math.min(2.5, p.bloom + (d.auto ? 0.25 : 0.5));
+      // camera + weapon kick that springs back (felt recoil, on top of the aim recoil above)
+      const C = this.camFx, heavy = d.pellets > 1 || d.sound === 'magnum';
+      C.kickP += d.recoil * (this.fp ? 0.55 : 0.35); C.kickY += rand(-1, 1) * d.recoil * 0.15; C.kickR += rand(-1, 1) * d.recoil * (heavy ? 0.6 : 0.3);
+      C.fovPunch += heavy ? 3 : d.auto ? 0.5 : 1;
+      C.vmKick = Math.min(0.09, C.vmKick + 0.018 + d.recoil * 0.35); C.vmKickR = Math.min(0.35, C.vmKickR + d.recoil * 1.6);
       if (d.pellets > 1 || d.sound === 'magnum') this.shake = Math.max(this.shake, 0.25);
       if (w.mag === 0 && w.reserve > 0) setTimeout(() => this.reload(), 250);
     }
@@ -760,23 +961,71 @@
     }
     // Host: a zombie died. Loot is decided here; points go to whoever killed it.
     onKill(z, head, overkill, by) {
-      this.dropLoot(z.pos.x, z.pos.z);
+      if (z.boss) { // guaranteed good loot
+        this.spawnLoot('weapon', z.pos.x, z.pos.z, { type: pick(SS.WEAPON_LOOT.slice(2)), rar: Math.max(2, rollRarity(this.wave + 6, this.upg.luck)) });
+        this.spawnLoot('medkit', z.pos.x + 0.7, z.pos.z, {}); this.spawnLoot('ammo', z.pos.x - 0.7, z.pos.z, {});
+      } else this.dropLoot(z.pos.x, z.pos.z);
       if (by === this.myId) this.credit(z, head, overkill);
     }
     credit(z, head, overkill) {
       this.kills++; if (head) this.headshots++;
-      this.addPoints(z.t.points * (head ? 1.5 : 1), head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
+      this.addPoints(z.t.points * (head ? 1.5 : 1), z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
       if (z.dist < 2.6) this.screenBlood(head || overkill ? 3 : 1);
     }
-    hurtTarget(id, dmg) {
-      if (id === this.myId) this.hurtPlayer(dmg);
-      else if (this.net) this.net.sendTo(id, { t: 'hurt', dmg });
+
+    // ---------------- bosses ----------------
+    bossIntro(z) {
+      const n = z.t.name.toUpperCase();
+      const sub = { butcher: 'It charges. Sidestep, then shoot it while it is stunned.', screamer: 'Its scream slows you and enrages the horde.', bloater: 'Kill it from a distance. It bursts.' }[z.type];
+      this.message(n, sub, true);
+      SS.Audio.bossRoar(1, this.panOf(z.pos));
+      this.shake = Math.max(this.shake, 0.5);
     }
-    hurtPlayer(dmg) {
+    // A boss ability effect: run it here and on every other client
+    zfx(z, k) { if (this.net) this.net.send({ t: 'zfx', id: z.id, k }); this.playZfx(z, k); }
+    playZfx(z, k) {
+      const near = clamp(1.3 - z.dist / 25, 0.15, 1), pan = this.panOf(z.pos);
+      if (k === 'roar') SS.Audio.bossRoar(near, pan);
+      else if (k === 'charge') SS.Audio.charge(near, pan);
+      else if (k === 'slam') { SS.Audio.slam(near, pan); if (z.dist < 10) this.shake = Math.max(this.shake, 1 - z.dist / 10); }
+      else if (k === 'scream') {
+        SS.Audio.bossScream(near, pan);
+        if (z.dist < 13 && !this.isOut()) { this.screamFx = 3; this.shake = Math.max(this.shake, 0.6); this.message('', 'Your ears are ringing...'); }
+      }
+    }
+    bossScream(z) { // host: enrage nearby zombies and call in runners
+      this.zfx(z, 'scream');
+      for (const o of this.zombies) if (o !== z && o.state !== 'dead' && o.pos.distanceTo(z.pos) < 11) o.buff = 6;
+      for (let i = 0; i < 2; i++) {
+        const a = rand(0, 6.28), at = new V3(z.pos.x + Math.sin(a) * 1.6, 0, z.pos.z + Math.cos(a) * 1.6);
+        if (this.canStand(at.x, at.z, 0.3)) this.spawnZombie('runner', at);
+      }
+    }
+    bloaterBlast(z) { // host: the explosion hurts players and zombies nearby
+      const R = 4.6;
+      for (const t of this.targets()) {
+        const d = Math.hypot(t.pos.x - z.pos.x, t.pos.z - z.pos.z);
+        if (d < R) { const k = 1 - d / R, ux = (t.pos.x - z.pos.x) / (d || 1), uz = (t.pos.z - z.pos.z) / (d || 1); this.hurtTarget(t.id, Math.round(15 + 50 * k), ux * 8 * k, uz * 8 * k); }
+      }
+      const c = new V3();
+      for (const o of this.zombies) {
+        if (o === z || o.state === 'dead') continue;
+        const d = Math.hypot(o.pos.x - z.pos.x, o.pos.z - z.pos.z);
+        if (d < R) { o.J.chest.getWorldPosition(c); o.damage(o.boss ? 250 : 500, 'body', c, new V3(o.pos.x - z.pos.x, 0.5, o.pos.z - z.pos.z).normalize(), d, 'blast'); }
+      }
+    }
+
+    hurtTarget(id, dmg, kx = 0, kz = 0) {
+      if (id === this.myId) this.hurtPlayer(dmg, kx, kz);
+      else if (this.net) this.net.sendTo(id, { t: 'hurt', dmg, kx: r2(kx), kz: r2(kz) });
+    }
+    hurtPlayer(dmg, kx = 0, kz = 0) {
       const p = this.player;
       if (this.isOut() || this.over) return;
       p.hp -= dmg; p.regenT = 0;
-      this.shake = 0.6; this.hurtFx = 1;
+      if (kx || kz) p.knock.set(kx, 0, kz);
+      this.shake = Math.max(0.6, Math.min(1.4, dmg / 40)); this.hurtFx = 1;
+      this.camFx.kickP += 0.05 + dmg * 0.0015; this.camFx.kickR += rand(-0.09, 0.09);
       SS.Audio.hurt(); this.screenBlood(dmg > 30 ? 3 : 2);
       this.fx.bleed(new V3(p.pos.x, 1.3, p.pos.z), new V3(rand(-1, 1), 0.5, rand(-1, 1)), 10, 2);
       if (p.hp <= 0) { p.hp = 0; if (this.net) this.goDown(); else this.die(); }
@@ -925,8 +1174,12 @@
     startWave() {
       this.wave++; this.toSpawn = this.waveCount(this.wave); this.phase = 'wave'; this.spawnT = 1.2;
       this.forceBrute = this.wave % 5 === 0;
-      if (this.net) this.net.send({ t: 'wave', n: this.wave, c: this.toSpawn, b: this.forceBrute });
-      this.waveStarted(this.wave, this.toSpawn, this.forceBrute);
+      // a mini-boss every 3 waves: Butcher, Screamer, Bloater, repeat
+      this.bossPending = this.wave % 3 === 0 ? SS.BOSS_ORDER[(this.wave / 3 - 1) % SS.BOSS_ORDER.length] : null;
+      if (this.bossPending) this.toSpawn++;
+      this.spawnedThisWave = 0;
+      if (this.net) this.net.send({ t: 'wave', n: this.wave, c: this.toSpawn, b: this.forceBrute || !!this.bossPending });
+      this.waveStarted(this.wave, this.toSpawn, this.forceBrute || !!this.bossPending);
     }
     waveStarted(n, count, brute) {
       this.wave = n; this.phase = 'wave';
@@ -942,19 +1195,27 @@
       const p = this.player; // downed or dead players get back up between waves
       if (this.net && (p.down || p.dead) && !this.over) { p.dead = false; p.down = true; this.revived(); }
     }
-    spawnZombie() {
-      const tg = this.targets(), pts = tg.length ? tg.map((t) => t.pos) : [this.player.pos];
-      const far = (s) => Math.min(...pts.map((p) => Math.hypot(s.c * S - p.x, s.r * S - p.z)));
-      let cands = this.spawns.filter((s) => far(s) > 8);
-      if (!cands.length) cands = this.spawns.slice().sort((a, b) => far(b) - far(a)).slice(0, 2);
-      const s = pick(cands);
-      const type = this.forceBrute ? 'brute' : this.pickType(this.wave);
-      this.forceBrute = false;
-      const pos = new V3(s.c * S + rand(-0.4, 0.4), 0, s.r * S + rand(-0.4, 0.4));
+    // Spawn the next zombie of the wave (or an extra one of a given type at a given spot)
+    spawnZombie(forceType, at) {
+      let pos = at, type = forceType;
+      if (!pos) {
+        const tg = this.targets(), pts = tg.length ? tg.map((t) => t.pos) : [this.player.pos];
+        const far = (s) => Math.min(...pts.map((p) => Math.hypot(s.c * S - p.x, s.r * S - p.z)));
+        let cands = this.spawns.filter((s) => far(s) > 8);
+        if (!cands.length) cands = this.spawns.slice().sort((a, b) => far(b) - far(a)).slice(0, 2);
+        const s = pick(cands);
+        pos = new V3(s.c * S + rand(-0.4, 0.4), 0, s.r * S + rand(-0.4, 0.4));
+      }
+      if (!type) {
+        if (this.bossPending && this.spawnedThisWave >= 2) { type = this.bossPending; this.bossPending = null; }
+        else if (this.forceBrute) { type = 'brute'; this.forceBrute = false; }
+        else type = this.pickType(this.wave);
+        this.toSpawn--; this.spawnedThisWave = (this.spawnedThisWave || 0) + 1;
+      }
       const z = new Zombie(this, type, pos, this.wave, { id: this.zid++ });
       this.zombies.push(z); this.zmap[z.id] = z;
       if (this.net) this.net.send({ t: 'zn', id: z.id, ty: type, x: r2(pos.x), z: r2(pos.z), sc: r2(z.scale), au: z.armsUp, tl: r2(z.tilt), f: r2(z.face) });
-      this.toSpawn--;
+      return z;
     }
     updateWaves(dt) {
       if (this.phase === 'break') {
@@ -994,9 +1255,9 @@
         case 'pl': for (const id in m.a) if (id !== this.myId) this.applyRemoteState(id, m.a[id]); break;
         case 'zn': if (!this.zmap[m.id]) { const z = new Zombie(this, m.ty, new V3(m.x, 0, m.z), this.wave, { id: m.id, puppet: true, sc: m.sc, au: m.au, tl: m.tl, f: m.f }); this.zombies.push(z); this.zmap[m.id] = z; } break;
         case 'zs':
-          for (const [id, x, z, f, s] of m.a) {
+          for (const [id, x, z, f, s, hp] of m.a) {
             const zb = this.zmap[id]; if (!zb || zb.state === 'dead') continue;
-            zb.tx = x; zb.tz = z; zb.tf = f;
+            zb.tx = x; zb.tz = z; zb.tf = f; if (hp !== undefined) zb.hpPct = hp;
             const st = STATES[s];
             if (st !== zb.state) { if (zb.state === 'rise') zb.root.position.y = 0; zb.set(st); }
           }
@@ -1010,7 +1271,8 @@
         case 'lr': { const l = this.findLoot(m.id); if (l) { this.removeLoot(l); if (m.by) this.applyLoot(l, m.by); } break; }
         case 'wave': this.waveStarted(m.n, m.c, m.b); break;
         case 'wcl': this.waveCleared(m.n); break;
-        case 'hurt': this.hurtPlayer(m.dmg); break;
+        case 'hurt': this.hurtPlayer(m.dmg, m.kx || 0, m.kz || 0); break;
+        case 'zfx': { const z = this.zmap[m.id]; if (z) this.playZfx(z, m.k); break; }
         case 'over': this.endMatch(); break;
         default: break;
       }
@@ -1024,7 +1286,7 @@
           const a = { [this.myId]: this.myState() };
           for (const id in this.remotes) if (this.remotes[id].last) a[id] = this.remotes[id].last;
           const zs = [];
-          for (const z of this.zombies) if (z.state !== 'dead') zs.push([z.id, r2(z.pos.x), r2(z.pos.z), r2(z.face), Math.max(0, STATES.indexOf(z.state))]);
+          for (const z of this.zombies) if (z.state !== 'dead') { const e = [z.id, r2(z.pos.x), r2(z.pos.z), r2(z.face), Math.max(0, STATES.indexOf(z.state))]; if (z.boss) e.push(r2(z.hpPct)); zs.push(e); }
           this.net.send({ t: 'pl', a });
           this.net.send({ t: 'zs', a: zs, left: zs.length + this.toSpawn, ph: this.phase === 'break' ? 1 : 0, pt: Math.ceil(this.phaseT) });
         } else this.net.send(Object.assign({ t: 'ps' }, this.myState()));
@@ -1075,12 +1337,17 @@
       p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0;
       if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1);
         this.moveCircle(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
         if (Math.floor(p.walkT / Math.PI) !== before) SS.Audio.step(p.sprint ? 0.14 : 0.08);
       } else p.sprint = false;
+      this.strafeInput = lerp(this.strafeInput || 0, ix, Math.min(1, dt * 8));
+      if (p.knock.lengthSq() > 0.01) { // shoved by a boss hit or an explosion
+        this.moveCircle(p.pos, p.knock.x * dt, p.knock.z * dt, 0.3);
+        p.knock.multiplyScalar(Math.exp(-6 * dt));
+      }
       p.dirSign = iz < 0 ? -1 : 1;
       p.move = lerp(p.move, ml > 0 ? 1 : 0, Math.min(1, dt * 10));
       p.stamina = clamp(p.stamina + (p.sprint ? -24 : 16) * dt, 0, 100);
@@ -1122,6 +1389,7 @@
       this.updateRemotes(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
       this.updateCamera(dt);
+      this.updateViewmodel(dt);
       this.fx.update(dt);
       this.updateAtmosphere(dt);
       this.netTick(dt);
@@ -1192,31 +1460,62 @@
       }
     }
 
-    updateCamera() {
-      const p = this.player, cam = this.camera, out = this.isOut();
+    // Realistic camera for both views: head bob, strafe/turn lean, breathing, recoil kick, fov punch,
+    // smoothed third-person follow, first-person eye camera.
+    updateCamera(dt = 1 / 60) {
+      const p = this.player, cam = this.camera, out = this.isOut(), set = SS.settings(), C = this.camFx, fp = this.fp;
+      const ease = (r) => 1 - Math.exp(-r * dt);
+      C.sprint = lerp(C.sprint, p.sprint ? 1 : 0, ease(8));
+      const ampT = set.bob && !out ? p.move * (p.sprint ? 1.7 : this.ads > 0.5 ? 0.35 : 1) : 0;
+      C.amp = lerp(C.amp, ampT, ease(6));
+      const ph = p.walkT;
+      const bobY = (0.5 - Math.abs(Math.cos(ph))) * 0.05 * C.amp;    // dip on every footstep
+      const bobX = Math.sin(ph) * 0.028 * C.amp;                     // sway between feet
+      const turn = clamp(-(p.yaw - C.lastYaw) / Math.max(dt, 1e-3) * 0.01, -0.045, 0.045); C.lastYaw = p.yaw;
+      const rollT = set.bob && !out ? -(this.strafeInput || 0) * 0.022 + turn * (fp ? 1 : 0.4) + Math.sin(ph) * 0.007 * C.amp : 0;
+      C.roll = lerp(C.roll, rollT, ease(7));
+      C.kickP *= Math.exp(-10 * dt); C.kickY *= Math.exp(-10 * dt); C.kickR *= Math.exp(-8 * dt); C.fovPunch *= Math.exp(-9 * dt);
+      this.screamFx = Math.max(0, this.screamFx - dt);
+      const breathe = set.bob ? Math.sin(this.clock * 1.3) * 0.0022 + Math.sin(this.clock * 0.71) * 0.0014 : 0;
+      const wobble = this.screamFx > 0 ? Math.sin(this.clock * 8) * 0.05 * Math.min(1, this.screamFx) : 0;
       let pitch = p.pitch, height = 1.62;
       if (out) { pitch = lerp(-0.3, -1.0, Math.min(1, p.deadT / 2)); height = lerp(1.62, 0.6, Math.min(1, p.deadT / 1.5)); }
       const yaw = p.yaw;
-      const head = new V3(p.pos.x, height, p.pos.z);
       const dir = new V3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
       const right = new V3(Math.cos(yaw), 0, -Math.sin(yaw));
-      const want = lerp(out ? 3.2 : 2.3, 1.1, this.ads);
-      let pivot = head.clone().addScaledVector(right, lerp(0.58, 0.48, this.ads)); pivot.y += 0.08;
-      if (this.camBlocked(pivot.x, pivot.z)) pivot = head.clone();
-      let dist = want;
-      for (let d = 0.2; d <= want; d += 0.08) {
-        const q = pivot.clone().addScaledVector(dir, -d);
-        if (this.camBlocked(q.x, q.z) || q.y < 0.15 || (this.indoor && q.y > WALL_H - 0.12)) { dist = Math.max(0.15, d - 0.25); break; }
+      let head, dist = 0;
+      if (fp) {
+        // eyes: slightly forward of the head centre so you never see inside your own skull
+        head = new V3(p.pos.x, height, p.pos.z);
+        cam.position.copy(head).addScaledVector(new V3(-Math.sin(yaw), 0, -Math.cos(yaw)), 0.08).addScaledVector(right, bobX);
+        cam.position.y += bobY;
+        this.pRoot.visible = false;
+      } else {
+        // third person: the camera trails the body a little (spring), rotation stays instant for aiming
+        C.follow.lerp(p.pos, ease(out ? 3 : 13));
+        head = new V3(C.follow.x, height, C.follow.z);
+        const want = lerp(out ? 3.2 : 2.3, 1.1, this.ads) - C.sprint * 0.25;
+        let pivot = head.clone().addScaledVector(right, lerp(0.58, 0.48, this.ads)); pivot.y += 0.08 - C.sprint * 0.05;
+        if (this.camBlocked(pivot.x, pivot.z)) pivot = head.clone();
+        dist = want;
+        for (let d = 0.2; d <= want; d += 0.08) {
+          const q = pivot.clone().addScaledVector(dir, -d);
+          if (this.camBlocked(q.x, q.z) || q.y < 0.15 || (this.indoor && q.y > WALL_H - 0.12)) { dist = Math.max(0.15, d - 0.25); break; }
+        }
+        cam.position.copy(pivot).addScaledVector(dir, -dist).addScaledVector(right, bobX * 0.4);
+        cam.position.y += bobY * 0.5;
+        this.pRoot.visible = dist > 0.45;
       }
-      const set = SS.settings(), shake = set.shake ? this.shake : 0;
-      cam.position.copy(pivot).addScaledVector(dir, -dist);
-      if (shake > 0) { cam.position.x += rand(-1, 1) * shake * 0.08; cam.position.y += rand(-1, 1) * shake * 0.08; }
-      cam.position.y += p.sprint && set.shake ? Math.sin(p.walkT * 2) * 0.03 : 0;
-      cam.rotation.set(pitch, yaw, shake > 0 ? rand(-1, 1) * shake * 0.02 : 0);
-      cam.fov = lerp(set.fov, set.fov * 0.68, this.ads) + (p.sprint ? 5 : 0);
+      const shake = set.shake ? this.shake : 0;
+      if (shake > 0) { cam.position.x += rand(-1, 1) * shake * 0.06; cam.position.y += rand(-1, 1) * shake * 0.06; }
+      cam.rotation.set(pitch + C.kickP + breathe, yaw + C.kickY, C.roll + C.kickR + wobble + (shake > 0 ? rand(-1, 1) * shake * 0.015 : 0));
+      const zoom = fp ? (this.vm && this.vm.adsDist < 0.25 ? 0.55 : 0.72) : 0.68; // optics zoom more
+      cam.fov = lerp(set.fov, set.fov * zoom, this.ads) + C.sprint * 6 + C.fovPunch;
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      this.pRoot.visible = dist > 0.45;
-      this.flashlight.position.copy(head).addScaledVector(right, 0.25).add(new V3(0, -0.15, 0)).addScaledVector(dir, 0.3);
+      this.vmCam.fov = lerp(54, 54 * (fp ? 0.85 : 1), this.ads); this.vmCam.updateProjectionMatrix();
+      // flashlight: from the chest in third person, from the gun in first person
+      const light = fp ? cam.position.clone().addScaledVector(right, 0.12).add(new V3(0, -0.12, 0)) : head.clone().addScaledVector(right, 0.25).add(new V3(0, -0.15, 0)).addScaledVector(dir, 0.3);
+      this.flashlight.position.copy(light);
       this.flashTarget.position.copy(cam.position).addScaledVector(dir, 14);
       this.fill.position.copy(cam.position).y += 0.3;
     }
@@ -1311,6 +1610,9 @@
       if (this.fury > 0) pu += `<div class="pu fury">☠ BLOOD FURY ${Math.ceil(this.fury)}</div>`;
       if (this.bounty > 0) pu += `<div class="pu bounty">$ BLOOD MONEY ${Math.ceil(this.bounty)}</div>`;
       if (pu !== this._pu) { this._pu = pu; $('powerups').innerHTML = pu; }
+      const boss = this.zombies.find((z) => z.boss && z.state !== 'dead' && z.state !== 'rise');
+      $('bossBar').style.display = boss ? 'block' : 'none';
+      if (boss) { $('bossName').textContent = boss.t.name; $('bossFill').style.width = 100 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct) + '%'; }
       let team = '';
       for (const id in this.remotes) {
         const r = this.remotes[id];
@@ -1319,9 +1621,10 @@
       if (team !== this._team) { this._team = team; $('team').innerHTML = team; }
       const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * 260;
       $('cross').style.setProperty('--gap', gap + 'px');
-      $('cross').style.opacity = p.sprint || this.isOut() ? 0 : 1;
+      $('cross').style.opacity = p.sprint || this.isOut() || (this.fp && this.ads > 0.6) ? 0 : 1;
       $('hurt').style.opacity = Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0);
       document.body.classList.toggle('fury', this.fury > 0);
+      document.body.classList.toggle('scream', this.screamFx > 0);
     }
 
     dispose() {
@@ -1331,7 +1634,8 @@
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = '';
-      document.body.classList.remove('fury');
+      document.body.classList.remove('fury', 'scream');
+      $('bossBar').style.display = 'none';
     }
   }
   SS.Game = Game;

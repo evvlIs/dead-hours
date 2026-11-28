@@ -30,6 +30,7 @@ On Android the game goes fullscreen automatically. On iPhone, tap **Share → Ad
 Open the **⚙** tab in the lobby, or **Settings** in the in-game menu (Esc / ☰). Changes apply right away and are saved in your browser.
 
 - **Graphics:** quality preset (Low, Medium, High, Ultra), resolution, flashlight shadows, brightness, film grain, FPS counter. The preset also sets how many lamps are lit and how many zombies can be on screen at once. Phones start on Low.
+- **Camera:** first or third person (also the **C** key, or 👁 on phones), motion blur (Off, Low, High), head bob and weapon sway.
 - **Controls:** mouse or touch sensitivity, aiming (ADS) sensitivity, field of view, invert look, aim assist (touch).
 - **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, volume, ambience.
 
@@ -48,10 +49,12 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 | E | Pick up a weapon |
 | 1 / 2, Q, mouse wheel | Swap weapons |
 | V | Knife |
+| C | Switch first / third person |
 | Esc | Pause |
 
 ## Gameplay
 - **Waves:** wave 1 has 5 zombies, and each wave adds more (5, 8, 11, 14…). Zombies get more health, damage and speed every wave. Runners appear from wave 3, and a Brute leads every 5th wave.
+- **Mini-bosses every 3 waves:** **The Butcher** (wave 3, 12, …) winds up and charges with a cleaver; sidestep it and shoot it while it is stunned for 1.5× damage. **The Screamer** (wave 6, 15, …) shrieks to slow and disorient you, enrage nearby zombies and call in runners. **The Bloater** (wave 9, 18, …) explodes when it dies, hurting players and zombies nearby, so kill it from range. Every boss has a health bar and drops a guaranteed Tuned-or-better weapon, a medkit and ammo.
 - **Gore:** headshots deal 2.5× damage and pop heads. Big overkill damage blows zombies apart. Shooting arms tears them off, and wrecking the legs turns a zombie into a crawler. Blood sprays onto walls and floors.
 - **Loot:** dead zombies drop glowing loot.
   - Weapons: pistol, revolver, SMG, shotgun, assault rifle and LMG, in 5 rarities from Rusty to Bloodforged (up to 2.4× damage).
@@ -63,7 +66,9 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 ## Files
 - `js/data.js`: outfits, gear, perks, weapons, rarities, zombie types, map grids (ASCII, easy to edit), save file
 - `js/gfx.js`: procedural textures, human and zombie bodies, headgear, guns, synthesized audio
-- `js/fx.js`: blood particles, decals, gibs and severed limbs, tracers, muzzle flash
+- `js/guns.js`: detailed gun models (sights, rails, red dots and scopes, magazines, rarity inlays)
+- `js/post.js`: camera motion blur (post-processing)
+- `js/fx.js`: blood particles, shell casings, bloater gas,, decals, gibs and severed limbs, tracers, muzzle flash
 - `js/touch.js`: touch controls for phones and tablets (stick, look, buttons, fullscreen)
 - `manifest.webmanifest`, `icon-*.png`: "Add to Home Screen" app icon and fullscreen landscape mode
 - `js/net.js`: online rooms over PeerJS (create/join by code, host relays messages)
