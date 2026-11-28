@@ -167,6 +167,39 @@ window.SS = window.SS || {};
         '######################',
       ],
     },
+    {
+      // Original map: an abandoned 1950s atomic test town at dusk
+      id: 'town', name: 'Ashfall Acres', stars: 2, unlock: 0, hpMul: 1.05,
+      desc: 'A 1950s atomic test town at dusk. The sirens stopped. The residents did not.',
+      theme: { style: 'town', wall: 'siding', floor: 'grass', fog: 0x2a1c20, fogNear: 10, fogFar: 64, sky: 0xc08a78, ambient: 0.6, lamp: 0xffc070 },
+      // h/j/k house walls  g gas station  , house floor  = road  - concrete  c/v car  p pump  b sandbags
+      // f picket fence  x debris  w water tower  m test dummy  L street lamp  l ceiling lamp
+      roads: [[1, 11, 28, 12], [14, 1, 15, 10]],
+      grid: [
+        '##############################',
+        '#...T......G.-==-..T........G#',
+        '#.hhhhhhhh...-==-.....gggggg.#',
+        '#.h,,,h,,h...-==-.....g,l,,g.#',
+        '#.h,,,,,,h...-==-.....g,,F,g.#',
+        '#.h,l,,F,h...-==-G....gg,ggg.#',
+        '#.h,,,,,,h...-==-------------#',
+        '#.hhh,hhhh...-==----p--p-vv-H#',
+        '#m..---..T...-==-------------#',
+        '#ffff.fffff..-==-b-----------#',
+        '#---L-----L---==----L-----L--#',
+        '#b=====cc=====P==============#',
+        '#b===================cc======#',
+        '#------L---------L-----------#',
+        '#.fff.fffff-.ffff.ffff.ff.ffG#',
+        '#.jjj,jjjj.v.kkkk,kkk..f...f.#',
+        '#.j,l,,j,j.v.k,,,,k,kT.f.w.f.#',
+        '#Gj,,F,j,j.-.k,l,,kFk..f...f.#',
+        '#.j,,,,,,j...k,,,,,,k.xfffff.#',
+        '#.j,,,,H,jT..k,,,,,,k.xx.Gx..#',
+        '#.jjjjjjjj...kkkkkkkk...x..G.#',
+        '##############################',
+      ],
+    },
   ];
 
   // ---------- Save file ----------

@@ -63,13 +63,14 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
   - Blood Fury (2× damage) and Blood Money (2× points).
 - **Soundtrack:** an original score composed in code that reacts to the game. The lobby has a slow, sad piano piece. In a match, drones and sparse piano play between waves, a bass pulse and industrial drums come in when a wave starts and grow with the crowd, a choir and distorted bass take over for bosses, the music goes muffled when you are nearly dead, and a falling piano melody plays when you die.
 - **Lobby (safe room):** when you die, your kills, headshots and wave reached turn into coins (¢). Spend them on 9 outfits, 7 headgear items and 5 perks with 3 levels each. Then deploy again.
-- **Maps:** Hollow Manor is open from the start. Midnight School unlocks at wave 5, and Whispering Woods unlocks at wave 8.
+- **Maps:** Hollow Manor and **Ashfall Acres** are open from the start. Ashfall Acres is an outdoor 1950s atomic test town at dusk: pastel houses you can walk into, roads, picket fences, a gas station, old cars, a water tower, plaster test dummies, a mushroom cloud on the horizon and falling ash. Midnight School unlocks at wave 5, and Whispering Woods unlocks at wave 8.
 
 ## Files
 - `js/data.js`: outfits, gear, perks, weapons, rarities, zombie types, map grids (ASCII, easy to edit), save file
 - `js/gfx.js`: procedural textures, human and zombie bodies, headgear, guns, synthesized audio
 - `js/guns.js`: detailed gun models (sights, rails, red dots and scopes, magazines, rarity inlays)
 - `js/post.js`: camera motion blur (post-processing)
+- `js/town.js`: the Ashfall Acres town (houses, roofs, roads, props, sunset sky, ash), with static meshes merged for speed
 - `js/music.js`: adaptive original soundtrack (Web Audio synth) and the My music player (IndexedDB)
 - `js/fx.js`: blood particles, shell casings, bloater gas,, decals, gibs and severed limbs, tracers, muzzle flash
 - `js/touch.js`: touch controls for phones and tablets (stick, look, buttons, fullscreen)

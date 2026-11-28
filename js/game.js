@@ -15,6 +15,9 @@
   const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const HITMAT = new THREE.MeshBasicMaterial();
   const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun'];
+  const SOLID = '#hjkg';    // full-height walls: block movement, bullets, line of sight and the camera
+  const LOW = 'dcvpbfxw';   // desks, cars, pumps, sandbags, fences, debris, water tower: block movement only
+  const LOW_H = { d: 0.78, c: 1.25, v: 1.25, p: 1.5, b: 0.85, x: 0.45 }; // ...and stop bullets below this height
   const rarityCss = (r) => SS.css(SS.RARITY[r].color);
   const esc = (s) => String(s).replace(/[<>&"']/g, '');
 
@@ -346,16 +349,34 @@
         const ch = this.grid[r][c];
         if (ch === 'P') this.start = { c, r };
         if (ch === 'G') this.spawns.push({ c, r });
-        if ('FHLSdTG#'.includes(ch)) this.items.push({ ch, c, r });
-        if ('.PG'.includes(ch)) this.floors.push({ c, r });
+        if ('FHLSdTG#hjkgcvpbfxwml'.includes(ch)) this.items.push({ ch, c, r });
+        if ('.PG=-,'.includes(ch)) this.floors.push({ c, r });
       }
+      // Which tiles are under a roof (house and shop interiors)
+      this.interior = new Uint8Array(this.rows * cols);
+      for (let r = 0; r < this.rows; r++) for (let c = 0; c < cols; c++) if (!SOLID.includes(this.grid[r][c]) && this.floorType(c, r) === ',') this.interior[r * cols + c] = 1;
+    }
+    // Ground type of a tile; props and spawns take the ground of their neighbours
+    floorType(c, r) {
+      const ch = this.tile(c, r);
+      if ('.=-,'.includes(ch)) return ch;
+      const w = {};
+      for (const [dc, dr] of DIR4) { const n = this.tile(c + dc, r + dr); if ('.=-,'.includes(n)) w[n] = (w[n] || 0) + (n === '.' ? 1 : 2.1); }
+      let best = '.', bw = 0;
+      for (const k in w) if (w[k] > bw) { bw = w[k]; best = k; }
+      return best;
+    }
+    isRoofed(x, z) {
+      if (this.indoor) return true;
+      const c = Math.round(x / S), r = Math.round(z / S);
+      return r >= 0 && c >= 0 && r < this.rows && c < this.cols && this.interior[r * this.cols + c] === 1;
     }
     tile(c, r) { return r < 0 || c < 0 || r >= this.rows || c >= this.cols ? '#' : this.grid[r][c]; }
     tileAt(x, z) { return this.tile(Math.round(x / S), Math.round(z / S)); }
-    walk(c, r) { const ch = this.tile(c, r); return ch !== '#' && ch !== 'T' && ch !== 'd'; }
-    blocked(x, z) { return '#Td'.includes(this.tileAt(x, z)); }
-    wallAt(x, z) { return this.tileAt(x, z) === '#'; }
-    camBlocked(x, z) { const t = this.tileAt(x, z); return t === '#' || t === 'T'; }
+    walk(c, r) { const ch = this.tile(c, r); return !SOLID.includes(ch) && !LOW.includes(ch) && ch !== 'T'; }
+    blocked(x, z) { const ch = this.tileAt(x, z); return SOLID.includes(ch) || LOW.includes(ch) || ch === 'T'; }
+    wallAt(x, z) { return SOLID.includes(this.tileAt(x, z)); }
+    camBlocked(x, z) { const t = this.tileAt(x, z); return SOLID.includes(t) || t === 'T'; }
     canStand(x, z, r) { return !this.blocked(x - r, z - r) && !this.blocked(x + r, z - r) && !this.blocked(x - r, z + r) && !this.blocked(x + r, z + r); }
     moveCircle(pos, mx, mz, r) {
       if (this.canStand(pos.x + mx, pos.z, r)) pos.x += mx;
@@ -415,15 +436,16 @@
     // March a ray through the grid; returns first wall/floor/ceiling hit
     rayWall(o, d, range) {
       let lc = Math.round(o.x / S), lr = Math.round(o.z / S);
-      let inside = this.tile(lc, lr) === '#'; // camera clipping a wall: ignore that wall until the ray leaves it
+      let inside = SOLID.includes(this.tile(lc, lr)); // camera clipping a wall: ignore that wall until the ray leaves it
       for (let t = 0; t < range; t += 0.05) {
         const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
         if (y <= 0) return { dist: t, point: new V3(x, 0, z), normal: UP, hit: true };
-        if (this.indoor && y >= WALL_H) return { dist: t, point: new V3(x, WALL_H, z), normal: DOWN, hit: true };
+        if (y >= WALL_H && this.isRoofed(x, z)) return { dist: t, point: new V3(x, WALL_H, z), normal: DOWN, hit: true };
         const c = Math.round(x / S), r = Math.round(z / S), ch = this.tile(c, r);
-        if (inside) { if (ch === '#') { lc = c; lr = r; continue; } inside = false; }
-        let solid = ch === '#' && (this.indoor || y < 4);
+        if (inside) { if (SOLID.includes(ch)) { lc = c; lr = r; continue; } inside = false; }
+        let solid = SOLID.includes(ch) && (this.indoor || y < (ch === '#' ? 4 : WALL_H + 1.2));
         if (ch === 'T' && Math.hypot(x - c * S, z - r * S) < 0.25 && y < 1.3) solid = true;
+        if (LOW_H[ch] && y < LOW_H[ch] && Math.abs(x - c * S) < 0.85 && Math.abs(z - r * S) < 0.85) solid = true; // cars, sandbags, debris
         if (solid) {
           const n = c !== lc ? new V3(Math.sign(lc - c) || 1, 0, 0) : new V3(0, 0, Math.sign(lr - r) || 1);
           const back = Math.max(0, t - 0.05);
@@ -454,6 +476,7 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
+      if (th.style === 'town') { this.town = SS.buildTown(this); this.addFlashlight(); return; } // outdoor town has its own builder
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), SS.std(0xffffff, ft, 0.8));
@@ -494,16 +517,27 @@
         this.instanced(new THREE.BoxGeometry(0.45, 0.04, 0.45).translate(0, 0.45, 0.55), wood, desks);
         this.instanced(new THREE.BoxGeometry(0.45, 0.45, 0.04).translate(0, 0.7, 0.78), wood, desks);
       }
+      this.addFlashlight();
+    }
+    addFlashlight() {
+      const sc = this.scene;
       const fl = new THREE.SpotLight(0xfff0d8, 3.4, 30, 0.6, 0.5, 1.1);
       fl.castShadow = SS.settings().shadows; fl.shadow.mapSize.setScalar(SS.qual().shadowSize); fl.shadow.camera.near = 0.4; fl.shadow.camera.far = 26; fl.shadow.bias = -0.0015;
       this.flashlight = fl; this.flashTarget = new THREE.Object3D(); fl.target = this.flashTarget;
       sc.add(fl, this.flashTarget);
       this.fill = new THREE.PointLight(0x9aa0c0, 0.9, 6, 1.5); sc.add(this.fill);
     }
-    addLamp(x, z, th) {
+    addLamp(x, z, th, inside = this.indoor) {
       const g = new THREE.Group(); g.position.set(x, 0, z);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: th.lamp }));
-      if (this.indoor) {
+      if (!inside && th.style === 'town') { // curved street lamp
+        const metal = SS.std(0x2a2c30, null, 0.5, { metalness: 0.6 });
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 4.2, 8), metal); pole.position.y = 2.1; pole.castShadow = true; g.add(pole);
+        const arm = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 6, 12, Math.PI / 2), metal); arm.position.set(0.5, 4.2, 0); arm.rotation.z = Math.PI / 2; g.add(arm);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.22, 12, 1, true), SS.std(0x3a3c40, null, 0.4, { side: THREE.DoubleSide })); head.position.set(1.0, 4.55, 0); g.add(head);
+        bulb.position.set(1.0, 4.45, 0); bulb.scale.setScalar(1.6);
+        g.rotation.y = rand(0, 6.28);
+      } else if (inside) {
         const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 4), SS.std(0x111111)); cord.position.y = WALL_H - 0.45; g.add(cord);
         bulb.position.y = WALL_H - 0.95;
         const shade = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.15, 12, 1, true), SS.std(0x2a2a2a, null, 0.6, { side: THREE.DoubleSide })); shade.position.y = WALL_H - 0.88; g.add(shade);
@@ -514,7 +548,7 @@
       }
       g.add(bulb); this.scene.add(g);
       if (this.lamps.length < SS.qual().lamps) {
-        const l = new THREE.PointLight(th.lamp, 1.6, 10, 1.8); l.position.copy(bulb.position).add(g.position); this.scene.add(l);
+        const l = new THREE.PointLight(th.lamp, 1.6, 10, 1.8); g.updateMatrixWorld(true); bulb.getWorldPosition(l.position); this.scene.add(l);
         this.lamps.push({ l, base: 1.6, bulb, ph: rand(0, 10), off: 0 });
       }
     }
@@ -532,14 +566,14 @@
     buildDecor() {
       const fx = this.fx, faces = [];
       for (const it of this.items) {
-        if (it.ch !== '#') continue;
+        if (!SOLID.includes(it.ch) || (this.town && it.ch === '#')) continue; // blood goes on house walls, not the town's outer fence
         for (const [dc, dr] of DIR4) {
           const nc = it.c + dc, nr = it.r + dr;
           if (nr < 0 || nc < 0 || nr >= this.rows || nc >= this.cols || !this.walk(nc, nr)) continue;
           faces.push({ x: it.c * S + dc * (S / 2), z: it.r * S + dr * (S / 2), n: new V3(dc, 0, dr) });
         }
       }
-      if (this.indoor) {
+      if (this.indoor || this.town) {
         for (let i = 0; i < 26 && faces.length; i++) {
           const f = pick(faces), along = new V3(f.n.z, 0, -f.n.x).multiplyScalar(rand(-0.7, 0.7));
           const key = pick(['splat0', 'splat1', 'splat2', 'drip', 'drip', 'hand', 'hand', 'smear']);
@@ -557,6 +591,7 @@
         const t = pick(this.floors), key = pick(['pool', 'splat0', 'splat1', 'smear', 'splat2']);
         fx.decal(key, new V3(t.c * S + rand(-0.7, 0.7), 0, t.r * S + rand(-0.7, 0.7)), UP, key === 'smear' ? rand(1.5, 2.5) : rand(0.6, 1.6), key === 'smear' ? 0.5 : undefined, rand(0, 6.28), true);
       }
+      const decor = new THREE.Group(); // corpses and gore never move: merged below to save draw calls
       for (let i = 0; i < 6 && pFar.length; i++) {
         const t = pick(pFar), h = SS.buildZombie('walker', true);
         const x = t.c * S + rand(-0.5, 0.5), z = t.r * S + rand(-0.5, 0.5), J = h.J;
@@ -565,14 +600,15 @@
         J.thL.rotation.x = rand(-0.4, 0.2); J.thR.rotation.x = rand(-0.2, 0.4); J.knL.rotation.x = rand(0, 1); J.head.rotation.z = rand(-0.8, 0.8);
         if (Math.random() < 0.4) J.head.visible = false;
         if (Math.random() < 0.3) J.elL.visible = false;
-        this.scene.add(h.root);
+        decor.add(h.root);
         fx.decal('pool', new V3(x, 0, z), UP, rand(1.6, 2.4), undefined, rand(0, 6.28), true);
-        for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(pick(fx.chunkGeo), Math.random() < 0.3 ? fx.bone : fx.meat); m.position.set(x + rand(-0.8, 0.8), 0.03, z + rand(-0.8, 0.8)); m.rotation.set(rand(0, 6), rand(0, 6), 0); this.scene.add(m); }
+        for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(pick(fx.chunkGeo), Math.random() < 0.3 ? fx.bone : fx.meat); m.position.set(x + rand(-0.8, 0.8), 0.03, z + rand(-0.8, 0.8)); m.rotation.set(rand(0, 6), rand(0, 6), 0); decor.add(m); }
       }
+      SS.mergeStatic(decor, this.scene);
       const stone = SS.std(0x4a4a4e, null, 0.95);
       for (const sp of this.spawns) {
         const x = sp.c * S, z = sp.r * S;
-        if (!this.indoor) {
+        if (this.map.theme.style === 'forest') {
           const hs = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.8, 0.14), stone); hs.position.set(x, 0.4, z - 0.7); hs.rotation.set(rand(-0.15, 0.1), rand(-0.3, 0.3), rand(-0.12, 0.12)); hs.castShadow = true; this.scene.add(hs);
         }
         fx.decal('hole', new V3(x, 0, z), UP, 1.5, undefined, rand(0, 6.28), true);
@@ -1390,6 +1426,7 @@
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
       this.updateCamera(dt);
       this.updateViewmodel(dt);
+      if (this.town) this.town.update(dt);
       this.fx.update(dt);
       this.updateAtmosphere(dt);
       this.netTick(dt);
@@ -1500,7 +1537,7 @@
         dist = want;
         for (let d = 0.2; d <= want; d += 0.08) {
           const q = pivot.clone().addScaledVector(dir, -d);
-          if (this.camBlocked(q.x, q.z) || q.y < 0.15 || (this.indoor && q.y > WALL_H - 0.12)) { dist = Math.max(0.15, d - 0.25); break; }
+          if (this.camBlocked(q.x, q.z) || q.y < 0.15 || (this.isRoofed(q.x, q.z) && q.y > WALL_H - 0.12)) { dist = Math.max(0.15, d - 0.25); break; }
         }
         cam.position.copy(pivot).addScaledVector(dir, -dist).addScaledVector(right, bobX * 0.4);
         cam.position.y += bobY * 0.5;

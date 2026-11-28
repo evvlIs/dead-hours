@@ -282,3 +282,4 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 .mm-row { display: flex; gap: 12px; align-items: baseline; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
 .mm-row span { color: #8fd89a; text-transform: none; font-size: 13px; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mymusic .btn.small { margin-top: 0; }
+.thumb.town { background: radial-gradient(circle at 70% 38%, #ffb060 0 4px, rgba(255,140,60,.5) 6px, transparent 14px), linear-gradient(#1c1430 0%, #4a2438 45%, #c0602c 58%, #2a1c18 60%, #1a1210 100%); }
