@@ -1563,7 +1563,7 @@
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
       const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
-      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0;
+      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0;
       if (ml > 0) {
         mv.divideScalar(ml);
         const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1);
@@ -1579,7 +1579,9 @@
       }
       p.dirSign = iz < 0 ? -1 : 1;
       p.move = lerp(p.move, ml > 0 ? 1 : 0, Math.min(1, dt * 10));
-      p.stamina = clamp(p.stamina + (p.sprint ? -24 : 16) * dt, 0, 100);
+      p.stamina = clamp(p.stamina + (p.sprint ? -24 : 34) * dt, 0, 100); // refills fast while you are not sprinting
+      if (p.stamina <= 1) p.winded = true;          // ran dry: no sprinting until the bar is full again
+      else if (p.stamina >= 100) p.winded = false;
       p.regenT += dt;
       if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
@@ -1820,7 +1822,7 @@
       $('zLeft').textContent = this.phase === 'break' ? (this.wave ? `next wave in ${Math.ceil(this.phaseT)}` : `get ready ${Math.ceil(this.phaseT)}`) : `${left} left`;
       $('score').textContent = this.points; $('kills').textContent = this.kills;
       $('hpFill').style.width = (100 * p.hp) / p.maxHp + '%'; $('hpText').textContent = Math.ceil(p.hp);
-      $('stamFill').style.width = p.stamina + '%';
+      $('stamFill').style.width = p.stamina + '%'; $('stamFill').classList.toggle('winded', !!p.winded);
       const wn = $('wName'); wn.textContent = `${SS.RARITY[w.rar].name} ${d.name}`; wn.style.color = rarityCss(w.rar);
       $('wAmmo').textContent = w.mag; $('wAmmo').classList.toggle('low', w.mag <= Math.ceil(d.mag * 0.25));
       $('wReserve').textContent = w.reserve;
