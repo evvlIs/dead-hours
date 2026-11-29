@@ -59,6 +59,8 @@
       plasma: solid(0xd8f0ff), plasmaAdd: add(0x4aa0ff, 0.5), lamp: solid(0xff2a1a),
       bone: std(0xcab994, 0.75, 0.0), boneDark: std(0x9c8a6c, 0.8, 0.0), teeth: std(0xe8dfc8, 0.5, 0.0), obsidian: std(0x150f0e, 0.25, 0.35), horn: std(0x2a1a14, 0.45, 0.1), socket: solid(0x050101),
       lava: solid(0xff7a1a), lavaAdd: add(0xff5a10, 0.55), fire: add(0xff8a20, 0.7),
+      polymer: std(0xd6dce2, 0.42, 0.1), polyDark: std(0x2a3036, 0.5, 0.2), ice: solid(0xd8f6ff), iceAdd: add(0x6adfff, 0.45),
+      frostLabel: std(0xffffff, 0.6, 0.0, { map: new THREE.CanvasTexture(SS.canvas(64, 32, (x, w, h) => { x.fillStyle = '#e8eef2'; x.fillRect(0, 0, w, h); for (let i = -h; i < w; i += 10) { x.fillStyle = '#d0a018'; x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 5, 0); x.lineTo(i + 5 + 8, 8); x.lineTo(i + 8, 8); x.fill(); } x.fillStyle = '#0a2a44'; x.font = 'bold 13px sans-serif'; x.fillText('-196°C', 9, 26); })) }),
     };
     return WM;
   }
@@ -349,6 +351,35 @@
         k.point('muzzle', 0, 0.045, 0.28); k.point('eject', 0.04, 0.06, 0.02);
         break;
       }
+      // ---------- Ravenmoor: a cryogenic lance from the lab under the city ----------
+      case 'cryo': {
+        box(0.05, 0.068, 0.24, 0, 0.05, 0.03, W.polymer);                                              // white lab-grade body
+        box(0.052, 0.012, 0.24, 0, 0.022, 0.03, W.polyDark);
+        for (const s of [-1, 1]) { box(0.002, 0.008, 0.18, s * 0.026, 0.066, 0.03, own(W.iceAdd)); }    // cyan status strips
+        mesh(SS.geo('wgLabel', () => new THREE.PlaneGeometry(0.06, 0.03)), W.frostLabel, 0.0262, 0.04, -0.02, 0, PI / 2, 0); // "-196°C" warning label
+        box(0.032, 0.095, 0.046, 0, -0.03, -0.045, W.polyDark, 0.3); guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.steelDark, 0.3);
+        box(0.008, 0.05, 0.2, 0, 0.04, -0.19, W.polymer); box(0.008, 0.05, 0.2, 0, 0.04, -0.19, W.polymer).position.y = 0.075; box(0.044, 0.08, 0.014, 0, 0.05, -0.29, W.polyDark); // skeletal stock
+        // the cryo canister on the left side: frosted glass, a swirling white core, steel caps and hoses
+        cyl(0.024, 0.13, -0.05, 0.05, 0.05, W.glass, 16);
+        for (const z of [-0.018, 0.118]) cyl(0.027, 0.012, -0.05, 0.05, z, W.steel, 16);
+        const core = cyl(0.014, 0.12, -0.05, 0.05, 0.05, own(W.iceAdd), 10);
+        const swirl = [0, 1, 2].map(() => ball(0.006, 1, 1, 1, -0.05, 0.05, 0.05, W.ice));
+        torus(0.03, 0.004, -0.03, 0.05, 0.13, W.polyDark, 0, PI / 2, 0, PI);                           // coolant hose into the barrel
+        // barrel: steel with frost-rimmed cooling fins, ending in a glowing nozzle
+        cyl(0.012, 0.24, 0, 0.055, 0.27, W.steel, 14);
+        for (let i = 0; i < 6; i++) { cyl(0.024, 0.004, 0, 0.055, 0.17 + i * 0.03, W.steel, 18); torus(0.024, 0.0018, 0, 0.055, 0.17 + i * 0.03, W.ice); }
+        cyl(0.016, 0.03, 0, 0.055, 0.405, W.steelDark, 14, 0.022); const nozzle = torus(0.017, 0.003, 0, 0.055, 0.42, own(W.iceAdd)); const mist = ball(0.02, 1, 1, 1.4, 0, 0.055, 0.43, own(W.iceAdd));
+        box(0.018, 0.04, 0.1, 0, 0.005, 0.18, W.polyDark);                                             // fore grip
+        torus(0.009, 0.0016, 0, 0.11, 0.25, own(W.iceAdd)); cylY(0.002, 0.03, 0, 0.09, 0.25, W.steelDark, 6); // holo ring sight
+        for (const s of [-1, 1]) box(0.004, 0.022, 0.006, s * 0.006, 0.097, -0.06, W.steelDark);
+        anim.push((dt, t) => {
+          swirl.forEach((w, i) => { const a = t * (3 + i) + i * 2.1; w.position.set(-0.05 + Math.cos(a) * 0.012, 0.05 + Math.sin(a) * 0.012, 0.05 + Math.sin(a * 0.7) * 0.05); });
+          core.material.opacity = 0.35 + Math.sin(t * 4) * 0.12; nozzle.material.opacity = 0.4 + Math.sin(t * 7) * 0.2; mist.scale.set(1 + Math.sin(t * 5) * 0.2, 1, 1.4 + Math.random() * 0.3);
+        });
+        sight = [0, 0.11, -0.07]; fore = [0, -0.01, 0.18]; mag = [-0.05, 0.05, 0.05];
+        k.point('muzzle', 0, 0.055, 0.44); k.point('eject', 0.03, 0.06, 0.02);
+        break;
+      }
       // ---------- Hellmouth: a bone-and-obsidian demon gun with a burning skull ----------
       case 'hellfire': {
         box(0.042, 0.06, 0.24, 0, 0.05, 0.03, W.obsidian);
@@ -454,8 +485,9 @@
     saw:   { speed: 23, grav: 0, life: 2.8, r: 0.36, color: 0xffb070, pierce: 8, bounce: 4, dmg: 165 },
     field: { speed: 24, grav: 0.45, life: 2.2, r: 0.18, color: 0x6ab8ff, dmg: 100 },
     skull: { speed: 18, grav: 0, life: 3.0, r: 0.34, color: 0xff6a1a, home: 1.2, dmg: 240, boom: { r: 3.4, dmg: 280, n: 64, light: 7, f: 'burn' } },
+    frost: { speed: 26, grav: 0, life: 2.4, r: 0.22, color: 0x9fe8ff, boom: { r: 3.0, dmg: 190, n: 54, light: 4, f: 'freeze' } },
   };
-  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a };
+  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff };
 
   let PG = null; // projectile geometries and materials
   function pgeo() {
@@ -471,6 +503,9 @@
       ring: new THREE.RingGeometry(0.85, 1, 48).rotateX(-PI / 2),
       orbMat: new THREE.MeshBasicMaterial({ color: 0xd8fff4 }), orbAdd: new THREE.MeshBasicMaterial({ color: 0x5effc8, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }),
       rootMat: new THREE.MeshStandardMaterial({ color: 0x3b2a18, roughness: 0.9 }), W,
+      iceShell: new THREE.CylinderGeometry(0.36, 0.42, 1.95, 9, 1).translate(0, 0, 0), // the block of ice around a frozen zombie
+      iceMat: new THREE.MeshStandardMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.2, emissive: 0x2a6a88, emissiveIntensity: 0.5, depthWrite: false, flatShading: true }),
+      iceThaw: new THREE.MeshStandardMaterial({ color: 0xaee8ff, transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.2, emissive: 0x2a6a88, emissiveIntensity: 0.3, depthWrite: false, flatShading: true }),
     };
     return PG;
   }
@@ -624,6 +659,10 @@
           for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(P.flame, W.fire); f.position.set((i - 1) * 0.05, 0.06, -0.08); f.rotation.x = -1.2; g.add(f); }
           g.add(halo(0xff7a20, 1.1, 0.75)); break;
         }
+        case 'frost': { // a spinning shard of ice
+          const shard = new THREE.Mesh(SS.geo('frostShard', () => new THREE.OctahedronGeometry(0.07, 0).scale(0.7, 0.7, 2.4)), W.ice); g.add(shard);
+          g.add(new THREE.Mesh(SS.geo('frostHalo', () => new THREE.SphereGeometry(0.12, 10, 8).scale(1, 1, 1.8)), W.iceAdd), halo(KIND.frost.color, 0.6, 0.7)); break;
+        }
       }
       return g;
     }
@@ -690,6 +729,11 @@
           G.emit(pos, rndDir().multiplyScalar(0.4), rand(0.15, 0.3), rand(0.1, 0.18), 0x6ab8ff);
           if (Math.random() < 0.3) G.emit(pos, rndDir().multiplyScalar(3), 0.15, 0.04, 0xe8f6ff);
           break;
+        case 'frost':
+          m.quaternion.setFromUnitVectors(FWD, dir); m.children[0].rotation.z = p.t * 14;
+          G.emit(pos, rndDir().multiplyScalar(0.25), rand(0.3, 0.5), rand(0.12, 0.22), pick([0x9fe8ff, 0xe8fbff]), { drag: 2 });
+          if (Math.random() < 0.5) G.emit(pos, new V3(rand(-0.4, 0.4), rand(-0.6, -0.2), rand(-0.4, 0.4)), rand(0.6, 1.0), 0.04, 0xffffff, { g: 0.08, s1: 0.04 }); // frost falling off it
+          break;
         case 'skull':
           m.quaternion.setFromUnitVectors(FWD, dir); if (m.userData.jaw) m.userData.jaw.rotation.x = Math.max(0, Math.sin(p.t * 18)) * 0.5;
           for (let i = 0; i < 3; i++) G.emit(pos.clone().add(rndDir().multiplyScalar(0.08)).addScaledVector(dir, -0.08), new V3(rand(-0.3, 0.3), rand(0.4, 1.2), rand(-0.3, 0.3)).addScaledVector(dir, -2), rand(0.25, 0.45), rand(0.2, 0.36), pick([0xff8a1a, 0xffc040, 0xff4a10]), { drag: 1.5 });
@@ -699,7 +743,7 @@
     onZombie(p, z, pt, dir) {
       const C = p.C, mul = this.mul(), g = this.g;
       switch (p.kind) {
-        case 'orb': this.blast('orb', pt, p.mine); return 'stop';
+        case 'orb': case 'frost': this.blast(p.kind, pt, p.mine); return 'stop';
         case 'thorn': this.blast('thorn', new V3(pt.x, 0.05, pt.z), p.mine); return 'stop';
         case 'skull': if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'burn', null, 2); this.blast('skull', pt, p.mine); return 'stop';
         case 'field': if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'stun'); this.field(new V3(pt.x, 0, pt.z), p.mine); return 'stop';
@@ -720,7 +764,7 @@
     onWall(p, w, dir) {
       const g = this.g, pt = w.point, n = w.normal || UP;
       switch (p.kind) {
-        case 'orb': case 'skull': this.blast(p.kind, pt.clone().addScaledVector(n, 0.15), p.mine); return 'stop';
+        case 'orb': case 'skull': case 'frost': this.blast(p.kind, pt.clone().addScaledVector(n, 0.15), p.mine); return 'stop';
         case 'thorn': { const q = pt.clone().addScaledVector(n, 0.3); this.blast('thorn', new V3(q.x, 0.05, q.z), p.mine); return 'stop'; }
         case 'field': { const q = pt.clone().addScaledVector(n, 0.35); this.field(new V3(q.x, 0, q.z), p.mine); return 'stop'; }
         case 'petal': this.stick(p, pt, n, 1.6); this.burst(pt, KIND.petal.color, 6, 1.5, 0.12, 0.3); return 'stop';
@@ -735,7 +779,7 @@
       return 'stop';
     }
     expire(p) {
-      if (p.kind === 'orb' || p.kind === 'skull') this.blast(p.kind, p.pos, p.mine);
+      if (p.kind === 'orb' || p.kind === 'skull' || p.kind === 'frost') this.blast(p.kind, p.pos, p.mine);
       else if (p.kind === 'thorn') this.blast('thorn', new V3(p.pos.x, 0.05, p.pos.z), p.mine);
       else if (p.kind === 'field') this.field(new V3(p.pos.x, 0, p.pos.z), p.mine);
       else this.burst(p.pos, p.C.color, 8, 1.5, 0.12, 0.3);
@@ -753,6 +797,7 @@
       this.burst(pos, hex, B.n, R * 1.6, kind === 'skull' ? 0.5 : 0.36, 0.7, kind === 'skull' ? -0.08 : 0);
       if (kind === 'skull') { this.burst(pos, 0xffd070, 24, R, 0.3, 0.5); g.fx.dirtBurst(new V3(pos.x, 0.05, pos.z), 40); }
       if (kind === 'orb') for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; this.glow.emit(pos, new V3(Math.cos(a) * 4, rand(0.5, 2.5), Math.sin(a) * 4), 0.9, 0.3, 0xd8fff4, { drag: 2.2 }); }
+      if (kind === 'frost') { this.iceShards(pos, 26, 5); this.burst(pos, 0xffffff, 30, R * 0.8, 0.5, 1.4, -0.02); } // a burst of ice and a cold cloud that hangs in the air
       this.ring(pos, hex, R);
       if (kind === 'thorn') this.roots(pos, R, 16);
       this.flash(pos.clone().add(new V3(0, 0.5, 0)), hex, B.light, 0.16);
@@ -822,9 +867,24 @@
 
     // ---- status effects on zombies (visuals everywhere; the host owns the damage) ----
     mark(z, f) {
-      const w = z.wfx || (z.wfx = { burn: 0, shock: 0, slow: 0 });
+      const w = z.wfx || (z.wfx = { burn: 0, shock: 0, slow: 0, freeze: 0 });
       if (f === 'burn') w.burn = 4; else if (f === 'stun') w.shock = 0.9;
       else if (f === 'slow') { if (w.slow <= 0) this.roots(z.pos, 0.45, 5, 3.4); w.slow = 3.5; }
+      else if (f === 'freeze') { // frozen solid inside a shell of ice
+        w.freeze = z.boss ? 1.2 : 3;
+        if (!z.ice && z.state !== 'dead') {
+          const P = pgeo(), ice = new THREE.Mesh(P.iceShell, P.iceMat); ice.position.y = 0.95; z.root.add(ice); z.ice = ice;
+          if (z.boss) ice.scale.set(1.2, 1, 1.2);
+        }
+      }
+    }
+    iceShards(pos, n, force) { // white and pale blue splinters flying everywhere
+      for (let i = 0; i < n; i++) this.glow.emit(pos, rndDir().multiplyScalar(rand(0.3, 1) * force).add(new V3(0, 1.5, 0)), rand(0.5, 1.1), rand(0.05, 0.12), pick([0xffffff, 0xcff6ff, 0x9fe8ff]), { g: 0.6, s1: 0.04 });
+    }
+    shatter(z) { // a frozen zombie that dies breaks into ice
+      const c = this.center(z); this.iceShards(c, 50, 6); this.burst(c, 0xcff6ff, 20, 2, 0.4, 0.8);
+      if (z.ice) { z.root.remove(z.ice); z.ice = null; }
+      SS.Audio.shatter(this.vol(c), { x: c.x, y: c.y, z: c.z });
     }
 
     update(dt) {
@@ -841,7 +901,12 @@
         }
         if (w.shock > 0) { w.shock -= dt; if (Math.random() < 0.5) this.glow.emit(new V3(z.pos.x + rand(-0.25, 0.25) * s, rand(0.3, 1.8) * s, z.pos.z + rand(-0.25, 0.25) * s), rndDir().multiplyScalar(2), 0.12, rand(0.06, 0.14), pick([0x8fd0ff, 0xffffff])); }
         if (w.slow > 0) w.slow -= dt;
-        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0) z.wfx = null;
+        if (w.freeze > 0) {
+          w.freeze -= dt;
+          if (z.ice) { z.ice.material = w.freeze < 0.6 ? pgeo().iceThaw : pgeo().iceMat; if (Math.random() < 0.15) this.glow.emit(new V3(z.pos.x + rand(-0.3, 0.3) * s, rand(0.2, 1.8) * s, z.pos.z + rand(-0.3, 0.3) * s), new V3(0, rand(-0.3, 0.1), 0), 0.8, 0.06, 0xe8fbff); }
+          if (w.freeze <= 0 && z.ice) { this.iceShards(this.center(z), 12, 2); z.root.remove(z.ice); z.ice = null; } // thawed: the shell cracks off
+        }
+        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0 && !(w.freeze > 0)) z.wfx = null;
       }
       // the guns themselves are alive: spinning blades, flickering arcs, breathing pods
       const t = g.clock;
@@ -900,6 +965,11 @@
           this.tone(70, 0.3, 'sine', 0.32 * vol, 35, 0, out); O('square', 120, 60, 0.4, 0.035 * vol, 0, out);
           for (let i = 0; i < 5; i++) this.noise(0.025, 0.25 * vol, rand(3000, 6000), 'highpass', 0.05 + i * 0.04, out, 0.8);
           break;
+        case 'frost': // a hiss of liquid nitrogen and a crystal ring
+          this.noise(0.45, 0.22 * vol, 6000, 'highpass', 0, out, 0.7, 2500); this.noise(0.12, 0.2 * vol, 1800, 'bandpass', 0, out, 2, 900);
+          for (const [f, d] of [[2637, 0.01], [3951, 0.03], [5274, 0.05]]) O('sine', f, f * 0.98, 0.5, 0.018 * vol, d, out);
+          this.tone(95, 0.18, 'sine', 0.24 * vol, 55, 0, out);
+          break;
         case 'skull': { // a demon screams out of the barrel in a gust of fire
           this.noise(0.6, 0.3 * vol, 300, 'lowpass', 0, out, 0.7, 1800);
           const d = this.dirty(out, 50, 0.32); O('sawtooth', 160, 70, 0.6, 0.07 * vol, 0, d); O('sawtooth', 240, 95, 0.55, 0.045 * vol, 0.02, d);
@@ -922,6 +992,11 @@
           for (let i = 0; i < 6; i++) { this.noise(0.09, rand(0.2, 0.35) * vol, rand(300, 700), 'lowpass', i * 0.05 + rand(0, 0.03), out, 1); this.tone(rand(70, 110), 0.12, 'sine', 0.15 * vol, 45, i * 0.05, out); }
           O('square', 180, 110, 0.3, 0.02 * vol, 0.08, out); this.noise(0.5, 0.08 * vol, 1800, 'bandpass', 0.1, out, 1.5, 600);
           break;
+        case 'frost': // ice cracking outward, a glassy ring, a cold rush of air
+          for (let i = 0; i < 10; i++) this.noise(0.02, rand(0.15, 0.3) * vol, rand(3000, 8000), 'highpass', i * 0.018 + rand(0, 0.01), out, 0.8);
+          for (const f of [1760, 2349, 3136]) O('sine', f * rand(0.98, 1.02), null, 0.9, 0.02 * vol, 0.02, out);
+          this.noise(0.9, 0.12 * vol, 3500, 'bandpass', 0.05, out, 0.8, 800); this.tone(70, 0.4, 'sine', 0.3 * vol, 38, 0, out);
+          break;
         case 'skull': { // a fire explosion with a roar inside
           this.noise(0.9, 0.45 * vol, 1200, 'lowpass', 0, out, 0.7, 140); this.tone(48, 0.7, 'sine', 0.5 * vol, 30, 0, out);
           for (let i = 0; i < 10; i++) this.noise(0.03, rand(0.1, 0.25) * vol, rand(2000, 5000), 'highpass', 0.1 + rand(0, 0.7), out, 0.8);
@@ -941,6 +1016,12 @@
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 * vol, t + 0.2); g.gain.setValueAtTime(0.05 * vol, t + dur - 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       const tr = c.createOscillator(), tg = c.createGain(); tr.frequency.value = 13; tg.gain.value = 0.02 * vol; tr.connect(tg); tg.connect(g.gain);
       o.connect(f); o2.connect(f); f.connect(g); g.connect(out); for (const x of [o, o2, tr]) { x.start(t); x.stop(t + dur + 0.05); }
+    },
+    shatter(vol, pos) { // a frozen body breaking apart like glass
+      if (!this.ctx) return; const out = this.bus(pos, 0.5);
+      for (let i = 0; i < 16; i++) this.noise(rand(0.01, 0.04), rand(0.12, 0.3) * vol, rand(2500, 9000), 'bandpass', rand(0, 0.25), out, rand(1, 4));
+      for (let i = 0; i < 6; i++) this.wosc('sine', rand(2000, 5200), null, rand(0.15, 0.4), 0.012 * vol, rand(0.02, 0.4), out);
+      this.tone(110, 0.2, 'sine', 0.22 * vol, 60, 0, out);
     },
     zap(vol, pos) {
       if (!this.ctx) return; const out = this.bus(pos, 0.3);

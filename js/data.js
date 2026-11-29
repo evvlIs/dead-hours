@@ -111,6 +111,7 @@ window.SS = window.SS || {};
     bonesaw:  { name: 'The Ripper',      wonder: 'saw',   map: 'abattoir',  color: 0xffb070, dmg: 165, rpm: 140, auto: false, mag: 6,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.035, range: 40, pellets: 1, pen: 8, sound: 'w_saw', desc: 'Saw blades that ricochet and take limbs' },
     therapy:  { name: 'Shock Therapy',   wonder: 'field', map: 'asylum',    color: 0x6ab8ff, dmg: 100, rpm: 80,  auto: false, mag: 5,  reserve: 35,  reload: 3.2, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_field', desc: 'An electric field that fries them for seconds' },
     hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
+    cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
   };
   SS.WEAPON_LOOT = ['pistol', 'revolver', 'smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'lmg', 'dbarrel', 'battle'];
   // display helpers: wonder weapons show their own name and color instead of a rarity
@@ -367,6 +368,51 @@ window.SS = window.SS || {};
         '#.........L..---..L..........#',
         '#G...T......x.....T....x....G#',
         '##############################',
+      ],
+    },
+    {
+      // Original map: a dead city at midnight in endless rain. A hospital, a police station, burnt apartments,
+      // a military base, sewers, and the lab under the street where it started.
+      id: 'ravenmoor', name: 'Ravenmoor', stars: 3, unlock: 0, hpMul: 1.2,
+      desc: 'The city fell in one night. Fog, endless rain, a hospital full of the dead, and the lab under the street where it all began.',
+      theme: { style: 'city', wall: 'city', floor: 'asphalt', fog: 0x161a21, fogNear: 3, fogFar: 32, sky: 0x55617e, ambient: 0.62, lamp: 0xffa050, props: 'asylum', tubes: true },
+      // h hospital  j police station  k burnt apartments  g concrete (lab, sewer)  , indoors  = road  - sidewalk
+      // c car (pairs)  v ambulance / police car (pairs)  b sandbags / barrier  f barbed wire fence / cell bars  x barrels, crates, lockers
+      // L lamp (street, red alarm in alleys, tubes indoors)  T dead tree  D crashed helicopter  p specimen tank  w sewer water  n grate
+      // y bed  t surgical table  o morgue drawers  u drain  e electroshock chair  r wheelchair  z strip curtain  d desk
+      grid: [
+        '############################################',
+        '#G..................G==-..................G#',
+        '#.hhhhhhhhhhhhhh...Lb==b....jjjjjjjjjjjjjj.#',
+        '#.hy,,yh,,,h,,eh....-==-...Tj,,,,,,xxf,y,j.#',
+        '#.h,L,,h,d,h,t,h.v..-==-x...j,d,d,,,,f,,,j.#',
+        '#.h,,,,,,,,,,,,,.v..-==-....,,,,,,,,,ffffj.#',
+        '#.hy,,yh,,,hu,,hx...L==-.v..j,,L,,,,,f,,,j.#',
+        '#.hhhzhh,L,hhzhh....-==-.v..j,d,d,,?,,,,,j.#',
+        '#.ho,,,hr,,hy,yh..cc-==-....j,,,,,,,,f,F,j.#',
+        '#.,,,t,,,,,,,,,h....-==L....jjjjj,,jjjjjjj.#',
+        '#.ho,,Hh,,,h,r,hT...-==-..cc...............#',
+        '#.hhhhhh,,,hhhhh....-==-..................G#',
+        '#----L----------L----==----L--T-------bb---#',
+        '#====cc=============-==-====cc==========b==#',
+        '#============cc=====-==-=========cc========#',
+        '#--------L---T-------==-----------L---bb---#',
+        '#G..................-P=-.kkkk.....b..b.....#',
+        '#.kk,kkkkk.kkkkkkk.T-==-.,,,k.fffff..ffffff#',
+        '#.kx,,,Fxk.kx,,,,k..-==-.k,,k.f............#',
+        '#.k,,,,,,k.,,,,,,k..-=b-.kkkk.f.........xx.#',
+        '#Lkkk,kkkkLk,,,,,k...b........f.bb......x..#',
+        '#.k,,,,,,,.k,,,,xkgggg,,ggggggf..........L.#',
+        '#.k,,H,,,k.kkk,kkkgx,,,,,,,,Ggf............#',
+        '#.kkkkkkkk........g,u,,L,,u,,gf......D.....#',
+        '#.........Gcc.T...g,,,,,,,,,,g.............#',
+        '#.ggggggg,gggggggggggggzggggggf............#',
+        '#.,G,,,,L,,,,H,,,,g,,p,,,,,,,gf..H.....b...#',
+        '#.gwwwnwwwwnwwwnw,,p,,,Lu,,,pgf.L..........#',
+        '#.g,,,,,,,,,,,L,,,g,,,t,,t,,,gf........F...#',
+        '#ggggggggggggggggggp,,,e,,?,pgf..x.........#',
+        '#gggggggggggggggggggggggggggggfG..........G#',
+        '############################################',
       ],
     },
   ];

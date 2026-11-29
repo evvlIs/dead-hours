@@ -34,6 +34,7 @@
     town: phrase([[0, 69, 12], [16, 72, 8], [24, 71, 8], [32, 68, 14], [48, 64, 8], [56, 65, 8]]),                                                                                       // a 1950s theremin
     sakura: phrase([[0, 74, 8], [8, 75, 4], [12, 74, 4], [16, 70, 12], [32, 69, 8], [40, 67, 4], [44, 69, 4], [48, 62, 16]]),                                                         // shakuhachi over koto
     asylum: phrase([[0, 72], [4, 71], [8, 67], [12, 68], [16, 67], [20, 63], [24, 65], [28, 67], [32, 72], [36, 71], [40, 68], [44, 67], [48, 63], [56, 60]]),                       // an out-of-tune lullaby
+    ravenmoor: phrase([[0, 64, 8], [8, 63, 8], [16, 60, 12], [32, 64, 6], [38, 67, 2], [40, 66, 8], [48, 63, 16]]),                                                                      // a lonely piano in the rain
     hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
   };
   const KOTO = [62, 63, 67, 69, 70, 74, 75, 79];                       // a Japanese pentatonic on D (koto arpeggios)
@@ -326,6 +327,12 @@
         case 'asylum':
           if (notes) for (const [n] of notes) { this.piano(n, t, 0.07, dst); this.piano(n + 0.35, t + 0.012, 0.04, dst); } // a piano nobody tuned
           if (s === 0 && bar % 4 === 0) this.choir([62, 65, 69], t, sd * 60, 0.015, dst);
+          break;
+        case 'ravenmoor': // the dead city: a lonely piano, a cold high drone, a slow heartbeat, a far-off bell
+          if (notes) for (const [n] of notes) { this.piano(n, t, 0.08, dst); if (chance(0.4)) this.piano(n - 12, t + 0.02, 0.04, dst); }
+          if (s === 0 && bar % 4 === 0) { this.pad([76, 77], t, sd * 60, 0.012, dst, 2600); this.pad([28, 35], t, sd * 60, 0.04, dst, 300); }
+          if (s === 0 || (s === 3 && wave)) this.kick(t, wave ? 0.16 : 0.09, dst, 0.7);
+          if (s === 8 && bar % 8 === 6) this.toll(62, t, 0.02, dst);
           break;
         case 'hellmouth': { // heavy metal: chugging power chords, double kick, backbeat, a screaming lead
           const root = METAL[bar % 4], ch = [root, root + 7, root + 12];

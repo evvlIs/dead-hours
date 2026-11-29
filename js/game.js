@@ -135,6 +135,7 @@
       if (this.state === 'dead') return;
       const g = this.g, fx = g.fx, J = this.J;
       this.set('dead'); this.hit = []; this.hpPct = 0;
+      if (this.wfx && this.wfx.freeze > 0 && g.wonder) { g.wonder.shatter(this); this.wfx.freeze = 0; } // killed while frozen: it shatters
       if (this.type === 'bride') this.root.visible = true;
       this.fallDir = Math.random() < 0.6 ? -1 : 1;
       if (this.boss) g.message(`${this.t.name.toUpperCase()} IS DEAD`, 'It dropped a medkit, ammo and Blood Money.', true);
@@ -217,7 +218,8 @@
         this.pos.x += (this.tx - this.pos.x) * k; this.pos.z += (this.tz - this.pos.z) * k;
         this.face = lerpAngle(this.face, this.tf, k);
         this.anim += Math.hypot(this.pos.x - ox, this.pos.z - oz) * (this.runGait ? 2.0 : 3.4);
-      } else this.think(dt);
+      } else if (this.freezeT > 0) this.freezeT -= dt; // frozen: no thinking, no walking, no biting
+      else this.think(dt);
       this.twT -= dt; this.jawT += dt;
       if (this.twT <= 0) { // a sudden jerk of the head and one arm
         this.twT = rand(0.35, 2.6); this.tw = 1;
@@ -228,7 +230,8 @@
         if (!this.puppet) g.moveCircle(this.pos, this.kb.x * dt, this.kb.z * dt, 0.25);
         this.kb.multiplyScalar(Math.exp(-5 * dt));
       }
-      if (!this.gone) this.pose();
+      const frozen = this.wfx && this.wfx.freeze > 0; // frozen in ice: the body stops dead in its pose
+      if (!this.gone && !frozen) this.pose();
     }
 
     // Zombie AI (solo / host only)
@@ -588,8 +591,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell') { // outdoor maps with their own builders
-        this.town = th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city') { // outdoor maps with their own builders
+        this.town = th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -642,10 +645,33 @@
       sc.add(fl, this.flashTarget);
       this.fill = new THREE.PointLight(0x9aa0c0, 0.9, 6, 1.5); sc.add(this.fill);
     }
-    addLamp(x, z, th, inside = this.indoor) {
+    addLamp(x, z, th, inside = this.indoor, color = th.lamp, kind = '') { // kind (city): 'alarm' red wall light, 'flood' military floodlight
       const g = new THREE.Group(); g.position.set(x, 0, z);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: th.lamp }));
-      if (!inside && th.style === 'town') { // curved street lamp
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color }));
+      let pulse = false;
+      if (!inside && th.style === 'city') { // Ravenmoor: broken street lamps, red alarm lights in the alleys, floodlights at the base
+        const metal = this._lampMetal || (this._lampMetal = SS.std(0x24262a, null, 0.5, { metalness: 0.6 }));
+        if (kind === 'alarm') { // a caged red emergency light bolted to the nearest wall, slowly pulsing
+          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], c = Math.round(x / S), r = Math.round(z / S);
+          const d = dirs.find(([dc, dr]) => SOLID.includes(this.tile(c + dc, r + dr))) || [0, -1];
+          const box = new THREE.Mesh(SS.geo('alarmBox', () => new THREE.BoxGeometry(0.26, 0.2, 0.16)), metal); box.position.set(d[0] * 0.9, 2.55, d[1] * 0.9); g.add(box);
+          bulb.geometry = SS.geo('alarmDome', () => new THREE.SphereGeometry(0.12, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)); bulb.position.set(d[0] * 0.8, 2.47, d[1] * 0.8); bulb.rotation.set(d[1] * -Math.PI / 2, 0, d[0] * Math.PI / 2);
+          const cage = new THREE.Mesh(SS.geo('alarmCage', () => new THREE.TorusGeometry(0.12, 0.012, 4, 12)), metal); cage.position.copy(bulb.position); cage.rotation.set(d[1] ? Math.PI / 2 : 0, d[0] ? Math.PI / 2 : 0, 0); g.add(cage);
+          pulse = true;
+        } else if (kind === 'flood') { // a military floodlight on a tripod mast
+          for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2, leg = new THREE.Mesh(SS.geo('floodLeg', () => new THREE.CylinderGeometry(0.03, 0.04, 3.6, 6)), metal); leg.position.set(Math.cos(a) * 0.35, 1.75, Math.sin(a) * 0.35); leg.rotation.set(Math.sin(a) * 0.1, 0, -Math.cos(a) * 0.1); g.add(leg); }
+          const head = new THREE.Mesh(SS.geo('floodHead', () => new THREE.BoxGeometry(0.7, 0.5, 0.3)), metal); head.position.y = 3.6; head.rotation.x = 0.35; g.add(head);
+          bulb.geometry = SS.geo('floodLens', () => new THREE.PlaneGeometry(0.6, 0.4)); bulb.position.set(0, 3.55, 0.16); bulb.rotation.x = 0.35;
+          g.rotation.y = rand(0, 6.28);
+        } else { // a bent, rusted street lamp
+          const lean = rand(-0.12, 0.12);
+          const pole = new THREE.Mesh(SS.geo('cityPole', () => new THREE.CylinderGeometry(0.06, 0.1, 4.4, 8)), metal); pole.position.y = 2.2; pole.rotation.z = lean; pole.castShadow = true; g.add(pole);
+          const arm = new THREE.Mesh(SS.geo('cityArm', () => new THREE.BoxGeometry(1.2, 0.06, 0.08)), metal); arm.position.set(0.55 - Math.sin(lean) * 4.3, 4.35, 0); arm.rotation.z = -0.12; g.add(arm);
+          const head = new THREE.Mesh(SS.geo('cityHead', () => new THREE.BoxGeometry(0.5, 0.12, 0.26)), metal); head.position.set(1.05 - Math.sin(lean) * 4.3, 4.25, 0); g.add(head);
+          bulb.geometry = SS.geo('cityLens', () => new THREE.BoxGeometry(0.4, 0.03, 0.2)); bulb.position.set(1.05 - Math.sin(lean) * 4.3, 4.18, 0);
+          g.rotation.y = rand(0, 6.28);
+        }
+      } else if (!inside && th.style === 'town') { // curved street lamp
         const metal = SS.std(0x2a2c30, null, 0.5, { metalness: 0.6 });
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 4.2, 8), metal); pole.position.y = 2.1; pole.castShadow = true; g.add(pole);
         const arm = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.04, 6, 12, Math.PI / 2), metal); arm.position.set(0.5, 4.2, 0); arm.rotation.z = Math.PI / 2; g.add(arm);
@@ -695,8 +721,9 @@
       g.add(bulb); this.scene.add(g);
       const lm = SS.settings().lampsMax;
       if (this.lamps.length < (lm && lm !== 'auto' ? +lm : SS.qual().lamps)) {
-        const l = new THREE.PointLight(th.lamp, 1.6, 10, 1.8); g.updateMatrixWorld(true); bulb.getWorldPosition(l.position); this.scene.add(l);
-        this.lamps.push({ l, base: 1.6, bulb, ph: rand(0, 10), off: 0, fire: th.style === 'hell' }); // braziers flicker like fire and never go out
+        const base = kind === 'flood' ? 2.6 : pulse ? 2.2 : 1.6;
+        const l = new THREE.PointLight(color, base, kind === 'flood' ? 16 : 10, 1.8); g.updateMatrixWorld(true); bulb.getWorldPosition(l.position); this.scene.add(l);
+        this.lamps.push({ l, base, bulb, ph: rand(0, 10), off: 0, fire: th.style === 'hell', pulse }); // braziers flicker like fire; alarm lights pulse
       }
     }
     addShrine(x, z) {
@@ -1094,6 +1121,7 @@
       if (f === 'slow') z.slowT = 3.5;
       else if (f === 'stun') { if (!z.boss) { z.stag = Math.max(z.stag, 0.9); if (z.state === 'attack') z.set('chase'); } }
       else if (f === 'burn') { z.burnT = 4; z.burnBy = by; }
+      else if (f === 'freeze') { z.freezeT = z.boss ? 1.2 : 3; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // frozen solid: no moving, no attacking
       if (this.wonder) this.wonder.mark(z, f);
       if (this.net) this.net.send({ t: 'zf', id: z.id, f });
     }
@@ -1887,6 +1915,7 @@
       for (const L of this.lamps) {
         L.ph += dt;
         if (L.fire) { L.l.intensity = L.base * (0.82 + Math.sin(L.ph * 9) * 0.1 + Math.sin(L.ph * 23) * 0.06 + Math.random() * 0.08); continue; }
+        if (L.pulse) { const k = Math.max(0, Math.sin(L.ph * 2.6)); L.l.intensity = L.base * (0.08 + 0.92 * k * k) * (Math.random() < 0.02 ? 0.2 : 1); L.bulb.visible = k > 0.15; continue; } // a slow red alarm pulse
         if (L.off > 0) L.off -= dt; else if (Math.random() < dt * 0.25) L.off = rand(0.05, 0.6);
         const f = L.off > 0 ? 0.03 : 0.75 + 0.25 * Math.sin(L.ph * 17) * Math.sin(L.ph * 5.3);
         L.l.intensity = L.base * f; L.bulb.visible = f > 0.2;
@@ -2007,6 +2036,7 @@
         if (o.isInstancedMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); }
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
+      if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = '';
       document.body.classList.remove('fury', 'scream', 'deathcam');
       $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
