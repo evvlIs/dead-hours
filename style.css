@@ -548,3 +548,24 @@ body.nofx #menuFx .fog, body.nofx #motes { display: none; }
 body.deathcam #c { filter: grayscale(.8) sepia(.25) contrast(1.15) brightness(.85) !important; transition: filter 1.5s; }
 body.deathcam #hud > :not(#screenBlood) { opacity: 0 !important; transition: opacity .8s; }
 body.deathcam #vignette { background: radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(40, 0, 0, .55) 70%, rgba(0, 0, 0, .95) 100%); }
+
+/* ===== A little brighter and bloodier: lighter text, red glow, blood dripping from the panel and HUD ===== */
+.tab { color: #c4b8aa; }
+.tab small { color: #d04040; }
+.tab em { color: #e0242a; text-shadow: 0 0 10px rgba(224, 30, 36, .55); }
+.tab.active span, .tab:hover span { color: #fff2e6; text-shadow: 0 0 14px rgba(220, 20, 30, .6), 0 2px 0 #3a0000; }
+#tabBody, #tabBody > p, #tabBody label { color: #d2c8bc; }
+#tabBody h2 { color: #e8a0a0; }
+.p-head h2 { color: #fff4e8; text-shadow: 0 0 18px rgba(200, 10, 20, .55), 0 2px 0 #2a0000; }
+.panel { box-shadow: inset 0 0 60px rgba(120, 0, 0, .35), 0 0 40px rgba(140, 0, 0, .25); border-color: rgba(180, 20, 24, .55); }
+.panel::after { content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 14px; pointer-events: none;
+  background: radial-gradient(circle at 12% 0, #8a0008 0 5px, transparent 6px), radial-gradient(circle at 37% 0, #a0000a 0 3px, transparent 4px),
+    radial-gradient(circle at 64% 0, #8a0008 0 6px, transparent 7px), radial-gradient(circle at 88% 0, #a0000a 0 4px, transparent 5px); }
+.st b { color: #fff0e2; } .st i { color: #ff3a3a; text-shadow: 0 0 8px rgba(255, 40, 40, .6); }
+.btn.go, .btn.go:hover { box-shadow: 0 0 16px rgba(220, 20, 30, .45); }
+.scorebox b, #wAmmo, #waveNum { text-shadow: 0 0 12px rgba(220, 20, 30, .55), 0 2px 0 #300000; }
+.scorebox span, .wave .wl { color: #e0a8a0; }
+#waveNum { color: #ff2a2a; }
+.hpbar { box-shadow: 0 0 10px rgba(200, 0, 0, .45); }
+#hpFill { background: linear-gradient(90deg, #6a0006, #d0101a 70%, #ff4a3a); }
+#prompt, #msg .sub { color: #f2e6da; }
