@@ -1315,8 +1315,17 @@
 
     // ---------------- menu ----------------
     uiHover() { if (!this.ctx) return; this.tone(rand(205, 225), 0.07, 'sine', 0.05, 150); this.noise(0.015, 0.03, 3400, 'bandpass', 0, 0, 3); },
-    uiClick() { if (!this.ctx) return; const out = this.bus(0, 0.35); this.tone(110, 0.22, 'sine', 0.3, 50, 0, out); this.noise(0.035, 0.22, 1900, 'bandpass', 0, out, 3); this.tone(rand(860, 900), 0.5, 'sine', 0.025, null, 0.02, out); },
-    uiOpen() { if (!this.ctx) return; const out = this.bus(0, 0.3); this.noise(0.32, 0.12, 280, 'bandpass', 0, out, 1.4, 1500); this.tone(82, 0.3, 'sine', 0.18, 55, 0, out); },
+    uiClick() { // a satisfying press: soft thump, crisp tick, a short warm pluck that rises slightly
+      if (!this.ctx) return; const out = this.bus(0, 0.25), n = [523.3, 587.3, 659.3][(Math.random() * 3) | 0];
+      this.tone(140, 0.12, 'sine', 0.32, 70, 0, out);
+      this.noise(0.018, 0.16, 4200, 'bandpass', 0, out, 3);
+      this.tine(n, this.ctx.currentTime + 0.01, 0.07, out, 0.35); this.tine(n * 1.5, this.ctx.currentTime + 0.05, 0.035, out, 0.3);
+    },
+    uiOpen() { // switching menu sections: a deep whoosh and a two-note chime
+      if (!this.ctx) return; const out = this.bus(0, 0.35), t = this.ctx.currentTime;
+      this.noise(0.28, 0.1, 300, 'bandpass', 0, out, 1.2, 1400); this.tone(90, 0.25, 'sine', 0.22, 60, 0, out);
+      this.tine(392, t + 0.02, 0.06, out, 0.5); this.tine(587.3, t + 0.09, 0.05, out, 0.6);
+    },
     click() { this.uiClick(); },
     deny() { this.tone(130, 0.22, 'square', 0.07); this.tone(98, 0.25, 'square', 0.05, null, 0.08); },
     coin() { this.noise(0.04, 0.2, 4000, 'bandpass', 0, 0, 5); this.noise(0.04, 0.2, 5000, 'bandpass', 0.06, 0, 5); },
