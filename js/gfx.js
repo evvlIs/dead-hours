@@ -152,6 +152,85 @@
           for (let i = 0; i < s; i += 8) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(i, 0, 1.5, s); x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(i + 2, 0, 2, s); }
           x.fillStyle = 'rgba(255,255,255,0.5)'; x.fillRect(0, s * 0.9, s, 2);
           break;
+        // ---- new outfits ----
+        case 'varsity': { // letterman jacket: striped collar and waistband, snaps, a big chest letter
+          const cream = '#e8dcc0';
+          x.fillStyle = cream; for (const y of [1, 7, s - 13, s - 7]) x.fillRect(0, y, s, 3);
+          x.fillStyle = '#f4f0e4'; for (let y = 18; y < s - 16; y += 15) { x.beginPath(); x.arc(3, y, 2, 0, 7); x.fill(); x.beginPath(); x.arc(s - 3, y, 2, 0, 7); x.fill(); }
+          x.font = 'bold 34px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+          x.lineWidth = 4; x.strokeStyle = '#141414'; x.strokeText('D', s * 0.16, s * 0.38); x.fillStyle = cream; x.fillText('D', s * 0.16, s * 0.38);
+          break;
+        }
+        case 'overalls': // work coveralls: zip, pockets, name patch, grease
+          x.fillStyle = 'rgba(200,200,200,0.6)'; x.fillRect(0, 0, 2, s); x.fillRect(s - 2, 0, 2, s);
+          x.strokeStyle = 'rgba(0,0,0,0.4)'; x.lineWidth = 2; x.strokeRect(s * 0.6, s * 0.3, 22, 20); x.strokeRect(s * 0.08, s * 0.62, 24, 22);
+          x.fillStyle = '#ece8dc'; x.beginPath(); x.ellipse(s * 0.16, s * 0.3, 14, 7, 0, 0, 7); x.fill();
+          x.strokeStyle = '#b02020'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(s * 0.11, s * 0.3); x.bezierCurveTo(s * 0.14, s * 0.26, s * 0.17, s * 0.34, s * 0.21, s * 0.29); x.stroke();
+          grime(x, s, s, 7, '10,10,12', 0.45);
+          break;
+        case 'priest': // black cassock with the white collar tab and a row of buttons
+          x.fillStyle = '#2a2a2e'; x.fillRect(0, 0, s, 10);
+          x.fillStyle = '#f4f4f0'; x.fillRect(0, 2, 7, 8); x.fillRect(s - 7, 2, 7, 8);
+          x.fillStyle = '#3a3a40'; for (let y = 16; y < s; y += 8) { x.beginPath(); x.arc(3, y, 1.6, 0, 7); x.fill(); x.beginPath(); x.arc(s - 3, y, 1.6, 0, 7); x.fill(); }
+          break;
+        case 'punk': // studded black leather vest with patches and safety pins
+          for (let i = 0; i < 24; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.08)})`; x.lineWidth = rand(1, 3); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s / 3, y + rand(-9, 9), s / 2, y + rand(-9, 9), s, y + rand(-5, 5)); x.stroke(); }
+          x.fillStyle = '#cfd2d6'; for (let i = 0; i < s; i += 7) { x.beginPath(); x.arc(i, 5, 1.8, 0, 7); x.fill(); x.beginPath(); x.arc(i + 3, 11, 1.8, 0, 7); x.fill(); }
+          for (let y = 16; y < s; y += 7) { x.beginPath(); x.arc(4, y, 1.6, 0, 7); x.fill(); x.beginPath(); x.arc(s - 4, y, 1.6, 0, 7); x.fill(); }
+          x.fillStyle = '#c8203a'; x.fillRect(s * 0.3, s * 0.45, 20, 18); x.fillStyle = '#e8d040'; x.fillRect(s * 0.62, s * 0.55, 18, 16);
+          x.strokeStyle = '#111'; x.lineWidth = 2; x.beginPath(); x.moveTo(s * 0.3 + 3, s * 0.45 + 15); x.lineTo(s * 0.3 + 10, s * 0.45 + 3); x.lineTo(s * 0.3 + 17, s * 0.45 + 15); x.stroke();
+          break;
+        case 'ripped': // torn jeans with frayed holes at the knees
+          x.strokeStyle = 'rgba(255,255,255,0.06)'; for (let i = -s; i < s; i += 3) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + s, s); x.stroke(); }
+          for (let i = 0; i < 4; i++) {
+            const cx = rand(s * 0.1, s * 0.9), cy = rand(s * 0.42, s * 0.62);
+            x.fillStyle = 'rgba(210,190,170,0.95)'; x.beginPath(); x.ellipse(cx, cy, rand(7, 12), rand(4, 7), 0, 0, 7); x.fill();
+            x.strokeStyle = 'rgba(240,240,235,0.9)'; x.lineWidth = 1; for (let k = 0; k < 6; k++) { x.beginPath(); x.moveTo(cx - 10, cy - 5 + k * 2); x.lineTo(cx + 10, cy - 5 + k * 2); x.stroke(); }
+          }
+          break;
+        case 'trench': // trench coat: lapels, two rows of buttons, a belt
+          x.fillStyle = 'rgba(60,40,20,0.35)'; x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 0.14, 0); x.lineTo(0, s * 0.4); x.fill(); x.beginPath(); x.moveTo(s, 0); x.lineTo(s - s * 0.14, 0); x.lineTo(s, s * 0.4); x.fill();
+          x.fillStyle = '#3a2a18'; for (let y = s * 0.3; y < s * 0.62; y += 13) for (const bx of [8, 16, s - 8, s - 16]) { x.beginPath(); x.arc(bx, y, 2.4, 0, 7); x.fill(); }
+          x.fillStyle = 'rgba(70,50,28,0.75)'; x.fillRect(0, s * 0.66, s, 9); x.fillStyle = '#8a6a3a'; x.fillRect(0, s * 0.66, 7, 9); x.fillRect(s - 7, s * 0.66, 7, 9);
+          x.fillStyle = 'rgba(70,50,28,0.6)'; x.fillRect(s * 0.22, 0, 14, 5); x.fillRect(s * 0.72, 0, 14, 5);
+          break;
+        case 'tank': // dirty white tank top
+          x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(0, 0, s, 4);
+          gore = Math.max(gore, 1.1); grime(x, s, s, 5, '60,50,40', 0.25);
+          break;
+        case 'nurse': // white uniform with a red cross, buttons and blood
+          x.fillStyle = '#c81a1a'; x.fillRect(s * 0.13, s * 0.27, 4, 14); x.fillRect(s * 0.13 - 5, s * 0.27 + 5, 14, 4);
+          x.fillStyle = '#9aa0a8'; for (let y = 14; y < s; y += 12) { x.beginPath(); x.arc(4, y, 1.8, 0, 7); x.fill(); x.beginPath(); x.arc(s - 4, y, 1.8, 0, 7); x.fill(); }
+          x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(0, s * 0.7, s, 5);
+          gore = Math.max(gore, 0.9);
+          break;
+        case 'ranger': // khaki ranger shirt: flap pockets, a badge, shoulder patches
+          x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 2; x.strokeRect(s * 0.06, s * 0.3, 20, 20); x.strokeRect(s * 0.78, s * 0.3, 20, 20);
+          x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(s * 0.06, s * 0.3, 20, 6); x.fillRect(s * 0.78, s * 0.3, 20, 6);
+          x.fillStyle = '#d8b040'; x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 3 : 7; x.lineTo(s * 0.16 + Math.cos(a) * r, s * 0.22 + Math.sin(a) * r); } x.fill();
+          x.fillStyle = '#3a5a2a'; x.beginPath(); x.ellipse(s * 0.25, s * 0.12, 8, 10, 0, 0, 7); x.fill(); x.beginPath(); x.ellipse(s * 0.75, s * 0.12, 8, 10, 0, 0, 7); x.fill();
+          x.fillStyle = '#5a4a2a'; for (let y = 14; y < s; y += 13) { x.beginPath(); x.arc(3, y, 1.8, 0, 7); x.fill(); }
+          break;
+        case 'witch': // lace-trimmed black dress with a laced corset and a crescent pendant
+          x.strokeStyle = 'rgba(200,180,230,0.5)'; x.lineWidth = 1;
+          for (let i = 0; i < 8; i++) { const y = s * 0.3 + i * 8; x.beginPath(); x.moveTo(0, y); x.lineTo(9, y + 8); x.moveTo(9, y); x.lineTo(0, y + 8); x.moveTo(s, y); x.lineTo(s - 9, y + 8); x.moveTo(s - 9, y); x.lineTo(s, y + 8); x.stroke(); }
+          x.fillStyle = 'rgba(220,210,240,0.55)'; for (let i = 0; i < s; i += 6) { x.beginPath(); x.arc(i + 3, 3, 3, 0, Math.PI); x.fill(); x.beginPath(); x.arc(i + 3, s - 2, 3, Math.PI, 0); x.fill(); }
+          x.fillStyle = '#d8d8e8'; for (const cx of [0, s]) { x.beginPath(); x.arc(cx, s * 0.2, 6, 0, 7); x.fill(); } x.fillStyle = '#1c1424'; for (const cx of [2, s + 2]) { x.beginPath(); x.arc(cx, s * 0.19, 5, 0, 7); x.fill(); }
+          break;
+        case 'gown': { // satin prom gown with sequins, soaked in blood
+          for (let y = 0; y < s; y += 10) { x.fillStyle = `rgba(255,255,255,${0.06 + 0.06 * Math.sin(y * 0.2)})`; x.fillRect(0, y, s, 5); }
+          x.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 120; i++) x.fillRect(rand(0, s), rand(0, s), 1.2, 1.2);
+          gore = Math.max(gore, 1.6);
+          break;
+        }
+        case 'tartan': // red tartan for skirts
+          for (let i = 0; i < s; i += 16) { x.fillStyle = 'rgba(10,30,20,0.45)'; x.fillRect(i, 0, 7, s); x.fillRect(0, i, s, 7); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(i + 10, 0, 2, s); x.fillRect(0, i + 10, s, 2); x.fillStyle = 'rgba(240,210,80,0.5)'; x.fillRect(i + 13, 0, 1, s); x.fillRect(0, i + 13, s, 1); }
+          break;
+        case 'lace': // tattered old wedding lace
+          x.strokeStyle = 'rgba(120,110,100,0.35)'; x.lineWidth = 1;
+          for (let y = 4; y < s; y += 12) for (let i = (y / 12) % 2 ? 6 : 0; i < s; i += 12) { x.beginPath(); x.arc(i, y, 4, 0, 7); x.stroke(); x.beginPath(); x.arc(i, y, 1.5, 0, 7); x.stroke(); }
+          gore = Math.max(gore, 1.2); grime(x, s, s, 8, '70,60,40', 0.35);
+          break;
         default: break;
       }
       const anime = pat === 'sailor' || pat === 'gakuran' || pat === 'ninja' || pat === 'idol' || pat === 'kimono' || pat === 'pleats';
@@ -278,7 +357,8 @@
       x.fillStyle = '#050505'; x.beginPath(); x.arc(s / 2, s / 2, s * 0.09, 0, 7); x.fill();
       x.strokeStyle = 'rgba(0,0,0,0.6)'; for (let i = 0; i < 5; i++) { const a = rand(0, 7); x.beginPath(); x.moveTo(s / 2, s / 2); x.lineTo(s / 2 + Math.cos(a) * s * 0.3, s / 2 + Math.sin(a) * s * 0.3); x.stroke(); }
     });
-    ['HELP US', 'RUN', 'THEY HEAR YOU', 'NOT DEAD', "DON'T LOOK", 'NO ESCAPE'].forEach((txt, i) => {
+    SS.WRITINGS = ['HELP US', 'RUN', 'THEY HEAR YOU', 'NOT DEAD', "DON'T LOOK", 'NO ESCAPE', 'FRESH MEAT', 'LET ME OUT'];
+    SS.WRITINGS.forEach((txt, i) => {
       D['write' + i] = SS.tex(512, 192, (x, w, h) => {
         x.font = 'bold 92px Impact, "Arial Black", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillStyle = 'rgba(115,4,4,0.92)';
@@ -297,6 +377,7 @@
 
   // ---------- Environment ----------
   SS.wallTex = function (style, variant) {
+    if (SS.WALL_STYLES && SS.WALL_STYLES[style]) return SS.WALL_STYLES[style](variant); // extra styles live in js/horror.js
     return SS.tex(256, 256, (x, s) => {
       if (style === 'manor') {
         x.fillStyle = '#4a2424'; x.fillRect(0, 0, s, s * 0.64);
@@ -326,6 +407,7 @@
     });
   };
   SS.floorTex = function (style) {
+    if (SS.FLOOR_STYLES && SS.FLOOR_STYLES[style]) return SS.FLOOR_STYLES[style]();
     return SS.tex(256, 256, (x, s) => {
       if (style === 'wood') {
         for (let i = 0; i < 8; i++) {
@@ -536,6 +618,7 @@
   // ---- faces: 'h' human, 'a' anime, 'z' zombie ----
   const EYE = {
     h: { x: 0.037, y: 0.022, z: 0.088, r: 0.017, sx: 1, sy: 1, sz: 1 },
+    f: { x: 0.037, y: 0.022, z: 0.088, r: 0.0176, sx: 1.04, sy: 1.04, sz: 1 },
     a: { x: 0.039, y: 0.017, z: 0.093, r: 0.017, sx: 1.12, sy: 1.45, sz: 0.75 },
     z: { x: 0.037, y: 0.02, z: 0.083, r: 0.0145, sx: 1, sy: 1, sz: 1 },
   };
@@ -543,11 +626,13 @@
   // Skull, jaw, brow ridge, cheekbones, ears, eyelids and nose as one mesh.
   // Zombie variants: z0 intact, z1 nose rotted away, z2 an ear torn off (zombie jaws are separate so they can move)
   // One smooth sculpted skull for living faces: the lower half narrows into a jaw and comes forward into a chin
-  const faceSkull = (a) => geo('faceSkull' + (a ? 'a' : 'h'), () => {
-    const g = new THREE.SphereGeometry(1, 28, 22), p = g.attributes.position;
+  // k: 'h' boy, 'f' girl (narrower jaw, softer chin), 'a' anime (small pointed chin)
+  const SKULL = { h: [0.28, 0.125, 0.024], f: [0.37, 0.121, 0.019], a: [0.4, 0.122, 0.018] };
+  const faceSkull = (k) => geo('faceSkull' + k, () => {
+    const g = new THREE.SphereGeometry(1, 28, 22), p = g.attributes.position, [narrow, low, fwd] = SKULL[k];
     for (let i = 0; i < p.count; i++) {
       const ux = p.getX(i), uy = p.getY(i), uz = p.getZ(i), t2 = uy < 0 ? uy * uy : 0;
-      p.setXYZ(i, ux * 0.097 * (1 - (a ? 0.4 : 0.28) * t2), 0.02 + uy * (uy < 0 ? (a ? 0.122 : 0.125) : 0.119), uz * 0.108 + (a ? 0.018 : 0.024) * t2);
+      p.setXYZ(i, ux * 0.097 * (1 - narrow * t2), 0.02 + uy * (uy < 0 ? low : 0.119), uz * 0.108 + fwd * t2);
     }
     g.computeVertexNormals();
     return g;
@@ -574,18 +659,20 @@
     return g;
   });
   const headGeo = (k) => mergeParts('head_' + k, () => {
-    const z = k[0] === 'z', a = k === 'a', p = [z ? P(deadSkull()) : P(faceSkull(a))];
+    const z = k[0] === 'z', a = k === 'a', f = k === 'f', p = [z ? P(deadSkull()) : P(faceSkull(k))];
     if (k === 'h') p.push(E(0.026, 0.018, 0.02, 0, -0.088, 0.058)); // chin
+    if (f) p.push(E(0.02, 0.014, 0.017, 0, -0.087, 0.058));
     for (const s of [-1, 1]) {
-      if (!z) p.push(E(0.034, a ? 0.01 : 0.012, 0.02, s * 0.038, a ? 0.044 : 0.046, 0.088)); // brow ridge
+      if (!z) p.push(E(0.034, a || f ? 0.01 : 0.012, 0.02, s * 0.038, a ? 0.044 : 0.046, 0.088)); // brow ridge
       if (!(k === 'z2' && s > 0)) p.push(P(G.ear(), s * 0.098, 0.005, -0.005));
-      if (k === 'h') p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, 0.1)); // upper eyelids
+      if (k === 'h' || f) p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, 0.1)); // upper eyelids
     }
     if (k === 'a') p.push(E(0.005, 0.012, 0.008, 0, -0.004, 0.104, -0.3), E(0.005, 0.004, 0.005, 0, -0.014, 0.109));
     else if (z) { if (k !== 'z1') p.push(E(0.008, 0.026, 0.013, 0, 0.004, 0.099, -0.25), E(0.0105, 0.009, 0.009, 0, -0.016, 0.108)); } // thin, rotting nose
     else {
-      p.push(E(0.0105, 0.028, 0.016, 0, 0.006, 0.1, -0.25), E(0.0135, 0.0115, 0.012, 0, -0.016, 0.112)); // bridge + tip
-      for (const s of [-1, 1]) p.push(E(0.0085, 0.007, 0.0085, s * 0.0115, -0.02, 0.106));                 // nostril wings
+      const n = f ? 0.85 : 1; // a smaller, finer nose for the girls
+      p.push(E(0.0105 * n, 0.028 * n, 0.016 * n, 0, 0.006, 0.1, -0.25), E(0.0135 * n, 0.0115 * n, 0.012 * n, 0, -0.015, 0.11)); // bridge + tip
+      for (const s of [-1, 1]) p.push(E(0.0085 * n, 0.007 * n, 0.0085 * n, s * 0.0112 * n, -0.019, 0.104));                 // nostril wings
     }
     return p;
   });
@@ -602,8 +689,15 @@
     : both((s) => E(0.0017, 0.0017, 0.0009, s * 0.037 + 0.0032, 0.0254, 0.1072)));
   const browsGeo = (k) => mergeParts('brows_' + k, () => k === 'a'
     ? both((s) => P(BOX(0.034, 0.0045, 0.006), s * 0.04, 0.06, 0.095, 0, 0, s * 0.12))
+    : k === 'f' ? both((s) => P(BOX(0.036, 0.0055, 0.008), s * 0.038, 0.053, 0.105, -0.2, 0, s * -0.17)) // thin, arched
     : both((s) => P(BOX(0.04, 0.009, 0.012), s * 0.038, 0.051, 0.106, -0.2, 0, s * -0.08)));
-  const lipsGeo = () => mergeParts('lips_h', () => [E(0.022, 0.0062, 0.009, 0, -0.047, 0.0925), E(0.019, 0.0072, 0.0095, 0, -0.0565, 0.089)]);
+  const lipsGeo = (k) => mergeParts('lips_' + k, () => k === 'f'
+    ? [E(0.021, 0.0068, 0.0095, 0, -0.047, 0.093), E(0.019, 0.0082, 0.0098, 0, -0.0567, 0.0895)] // fuller lips
+    : [E(0.022, 0.0062, 0.009, 0, -0.047, 0.0925), E(0.019, 0.0072, 0.0095, 0, -0.0565, 0.089)]);
+  const lashGeo = () => mergeParts('lash_f', () => [ // a soft lash line with a little flick at the outer corner
+    ...both((s) => P(BOX(0.034, 0.0032, 0.006), s * 0.037, 0.0385, 0.1005, 0.2, 0, s * -0.12)),
+    ...both((s) => P(BOX(0.009, 0.0026, 0.004), s * 0.0545, 0.0365, 0.0965, 0, s * 0.6, s * -0.6)),
+  ]);
   // anime: bold upper lash line, thin brows, small mouth
   const animeLinesGeo = () => mergeParts('lines_a', () => [
     ...both((s) => P(BOX(0.04, 0.0065, 0.008), s * 0.039, 0.0405, 0.1, 0, 0, s * -0.14)),
@@ -661,10 +755,34 @@
       E(0.11, 0.09, 0.06, 0, -0.02, -0.09)],
     ponytail: () => [cap(1.1, -0.55), ...bangs(4), E(0.028, 0.028, 0.028, 0, 0.06, -0.125), E(0.045, 0.17, 0.045, 0, -0.07, -0.175, 0.35), E(0.035, 0.1, 0.04, 0.09, -0.01, -0.02), E(0.035, 0.1, 0.04, -0.09, -0.01, -0.02)],
     longstraight: () => [cap(1.11, -0.5), ...bangs(6, 0.05), E(0.115, 0.28, 0.06, 0, -0.14, -0.08), ...both((s) => E(0.026, 0.17, 0.035, s * 0.094, -0.07, 0.022))],
+    curly: () => { // tight curls over the whole top of the head
+      const p = [cap(1.1, -0.65)];
+      for (let i = 0; i < 28; i++) {
+        const a = i * 2.39996, e = 0.12 + Math.sqrt(i / 28) * 1.25;
+        const d = new THREE.Vector3(Math.sin(a) * Math.sin(e), Math.cos(e), Math.cos(a) * Math.sin(e) - 0.3).normalize();
+        p.push(E(0.034, 0.03, 0.034, d.x * 0.108, 0.03 + d.y * 0.12, -0.01 + d.z * 0.112));
+      }
+      return p;
+    },
+    undercut: () => [cap(1.04, -0.85), E(0.085, 0.045, 0.1, 0.012, 0.125, 0.0, 0.15, 0, -0.12), E(0.06, 0.03, 0.05, 0.03, 0.118, 0.065, 0.5, 0, -0.35)],
+    mohawk: () => { // shaved sides, a crest of spikes from the forehead to the neck
+      const p = [cap(1.02, -0.9)];
+      for (let i = 0; i < 8; i++) { const t = i / 7, a = -0.3 + t * 2.0; p.push(spike(0, 0.02 + Math.cos(a) * 0.112, -Math.sin(a) * 0.105, 0, Math.cos(a), -Math.sin(a) - 0.1, 0.13 - Math.abs(t - 0.4) * 0.07, 0.024)); }
+      return p;
+    },
+    slick: () => [cap(1.08, -0.7), E(0.09, 0.05, 0.11, 0, 0.112, -0.03, -0.25), E(0.07, 0.03, 0.06, 0, 0.12, 0.045, 0.4)],
+    bob: () => [cap(1.1, -0.45), ...bangs(6, 0.042), ...both((s) => E(0.034, 0.1, 0.075, s * 0.096, -0.025, -0.008)), E(0.112, 0.1, 0.06, 0, -0.025, -0.075)],
+    bun: () => [cap(1.08, -0.62), E(0.055, 0.05, 0.055, 0, 0.128, -0.1), E(0.036, 0.012, 0.036, 0, 0.098, -0.098)],
+    braid: () => { const p = [cap(1.1, -0.55), ...bangs(4, 0.05)]; for (let i = 0; i < 6; i++) p.push(E(0.032 - i * 0.002, 0.04, 0.03 - i * 0.002, 0, -0.04 - i * 0.065, -0.125 - i * 0.008, (i % 2 ? 0.2 : -0.2))); return p; },
+    hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...both((s) => E(0.03, 0.22, 0.035, s * 0.095, -0.1, 0.02)), // long black hair hanging over the face
+      ...both((s) => E(0.03, 0.15, 0.014, s * 0.026, -0.035, 0.118, 0.06)), E(0.022, 0.12, 0.012, -0.0, -0.02, 0.122)],
   };
 
   // ---- body parts ----
-  const torsoGeo = () => mergeParts('torsoT', () => [P(G.torso()), E(0.13, 0.045, 0.075, 0, 0.5, -0.012)]); // + trapezius slope
+  const torsoGeo = (f) => mergeParts(f ? 'torsoF' : 'torsoT', () => f
+    ? [P(geo('torsoFL', () => new THREE.LatheGeometry([[0, -0.05], [0.14, -0.03], [0.158, 0.04], [0.138, 0.14], [0.126, 0.21], [0.14, 0.29], [0.158, 0.36], [0.168, 0.42], [0.162, 0.47], [0.12, 0.51], [0.06, 0.53], [0, 0.535]].map(([a, b]) => new THREE.Vector2(a, b)), 16).scale(1, 1, 0.64))),
+      E(0.11, 0.04, 0.068, 0, 0.5, -0.012)] // narrow waist, wider hips, softer shoulders
+    : [P(G.torso()), E(0.13, 0.045, 0.075, 0, 0.5, -0.012)]); // + trapezius slope
   const handGeo = (s) => mergeParts('hand' + s, () => [
     E(0.038, 0.05, 0.021, 0, -0.045, 0),                                  // palm
     E(0.035, 0.036, 0.018, 0, -0.092, 0.006, 0.25),                       // fingers, slightly curled
@@ -683,18 +801,19 @@
   // o: materials { skin, top, sleeve, fore, legs, shoe, hand, hair, eyeWhite, iris, mouth, teeth, skirt, belt },
   //    hairStyle, anime, zombie, faceVar, dummy, gear, wounds
   SS.buildHuman = function (o) {
-    const J = {}, F = faceMats(), face = o.zombie ? 'z' : o.anime ? 'a' : 'h';
+    const J = {}, F = faceMats(), fem = !!o.female, face = o.zombie ? 'z' : o.anime ? 'a' : fem ? 'f' : 'h';
     const root = new THREE.Group(); root.rotation.order = 'YXZ';
     const j = (p, name, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); p.add(g); J[name] = g; return g; };
     const m = (p, g, mat, x = 0, y = 0, z = 0, shadow = true) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.castShadow = shadow; p.add(me); return me; };
     const d = (p, g, mat) => m(p, g, mat, 0, 0, 0, false); // small detail: no shadow pass
 
-    const hips = j(root, 'hips', 0, 0.95, 0); m(hips, G.pelvis(), o.legs);
-    const spine = j(hips, 'spine', 0, 0.04, 0); m(spine, torsoGeo(), o.top);
+    const hips = j(root, 'hips', 0, 0.95, 0); const pelvis = m(hips, G.pelvis(), o.legs);
+    if (fem) pelvis.scale.set(1.1, 1, 1.06); // wider hips
+    const spine = j(hips, 'spine', 0, 0.04, 0); m(spine, torsoGeo(fem), o.top);
     if (o.skirt) { const len = o.skirtLen || 0.27; m(hips, skirtGeo(len), o.skirt, 0, 0.09 - len / 2, 0); }
     else if (o.belt) m(hips, beltGeo(), o.belt, 0, 0.06, 0);
     const chest = j(spine, 'chest', 0, 0.42, 0);
-    const neck = j(chest, 'neck', 0, 0.07, 0); m(neck, SS.limb(0.05, 0.056, 0.09), o.skin, 0, 0.09, 0);
+    const neck = j(chest, 'neck', 0, 0.07, 0); m(neck, fem ? SS.limb(0.043, 0.05, 0.09) : SS.limb(0.05, 0.056, 0.09), o.skin, 0, 0.09, 0);
     const head = j(neck, 'head', 0, 0.14, 0);
     const zv = o.faceVar || 0;
     m(head, headGeo(face === 'z' ? 'z' + zv : face), o.skin);
@@ -713,7 +832,8 @@
       d(head, shineGeo(face), F.shine);
       d(head, browsGeo(face), o.hair);
       if (face === 'a') d(head, animeLinesGeo(), F.line);
-      else d(head, lipsGeo(), o.mouth);
+      else d(head, lipsGeo(face), o.mouth);
+      if (face === 'f') d(head, lashGeo(), F.line);
     }
 
     const hs = o.hairStyle;
@@ -723,13 +843,13 @@
 
     for (const s of [-1, 1]) {
       const n = s < 0 ? 'R' : 'L';
-      const sh = j(chest, 'sh' + n, s * 0.19, -0.02, 0);
-      m(sh, G.ball(), o.top);
-      m(sh, SS.limb(0.058, 0.047, 0.27), o.sleeve);
-      const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, SS.limb(0.046, 0.035, 0.24), o.fore);
-      const hd = j(el, 'hand' + n, 0, -0.25, 0); m(hd, handGeo(s), o.hand);
-      const th = j(hips, 'th' + n, s * 0.095, -0.03, 0); m(th, SS.limb(0.088, 0.062, 0.42), o.legs);
-      const kn = j(th, 'kn' + n, 0, -0.43, 0); m(kn, SS.limb(0.062, 0.045, 0.41), o.legs);
+      const sh = j(chest, 'sh' + n, s * (fem ? 0.172 : 0.19), -0.02, 0); // girls: narrower shoulders, slimmer arms
+      const ball = m(sh, G.ball(), o.shoulder || o.top); if (fem) ball.scale.setScalar(0.86);
+      m(sh, fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeve);
+      const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), o.fore);
+      const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, handGeo(s), o.hand); if (fem) hm.scale.setScalar(0.9);
+      const th = j(hips, 'th' + n, s * (fem ? 0.1 : 0.095), -0.03, 0); m(th, fem ? SS.limb(0.09, 0.058, 0.42) : SS.limb(0.088, 0.062, 0.42), o.legs);
+      const kn = j(th, 'kn' + n, 0, -0.43, 0); m(kn, fem ? SS.limb(0.058, 0.04, 0.41) : SS.limb(0.062, 0.045, 0.41), o.legs);
       const ft = j(kn, 'ft' + n, 0, -0.43, 0); m(ft, shoeGeo(), o.shoe);
     }
     if (o.wounds) for (let i = 0; i < o.wounds; i++) {
@@ -745,15 +865,18 @@
     const top = std(0xffffff, SS.fabricTex(o.top[0], o.top[1]), o.top[1] === 'leather' ? 0.45 : 0.85);
     const legs = std(0xffffff, SS.fabricTex(o.legs[0], o.legs[1]));
     const skin = std(o.skin, SS.skinTex(0xffffff, false), 0.6);
-    const hand = o.gloves ? std(o.gloves, null, 0.6) : skin;
+    const hand = o.gloves ? std(o.gloves, null, 0.6) : skin, female = o.body === 'f';
+    // sleeves: 'none' = bare arms (tank tops, vests), sleeveColor = two-tone jackets
+    const sleeve = o.sleeves === 'none' ? skin : o.sleeveColor ? std(0xffffff, SS.fabricTex(o.sleeveColor, 'plain'), 0.6) : top;
+    const sp = o.skirtPat || 'pleats';
     return SS.buildHuman({
-      skin, top, legs, hand, sleeve: top, fore: o.sleeves === 'short' ? skin : top,
-      shoe: std(o.shoes, null, 0.55), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.85), hairStyle: o.hair[1],
-      eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(o.anime ? 0x3a1a1a : 0xa0544c, null, 0.5),
-      iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || 0x4a3220, null, 0.25),
-      anime: !!o.anime, gear: gearId,
-      skirt: o.skirt ? std(0xffffff, SS.fabricTex(o.skirt, 'pleats'), 0.85, { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen,
-      belt: o.anime ? null : std(0x2a1e16, null, 0.5),
+      skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve,
+      shoe: std(o.shoes, null, 0.55), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1],
+      eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, female ? 0.35 : 0.5),
+      iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
+      anime: !!o.anime, female, gear: gearId,
+      skirt: o.skirt ? std(0xffffff, SS.fabricTex(o.skirt, sp, sp === 'gown' ? 1.4 : 0), sp === 'gown' ? 0.4 : 0.85, { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen,
+      belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' ? null : std(0x2a1e16, null, 0.5),
     });
   };
 
@@ -799,21 +922,52 @@
       blade: std(0x9aa0a8, null, 0.25, { metalness: 0.9 }),
       bloodSteel: std(0x6a1010, null, 0.3, { metalness: 0.6 }),
       handle: std(0x2a1a10, null, 0.8),
+      // The Abomination: patchwork skin sewn together from several bodies
+      stitch: std(0x9a685a, stitchTex(), 0.45),
+      stitch2: std(0x76785a, stitchTex(), 0.45),
+      hook: std(0x6a6a70, null, 0.35, { metalness: 0.8 }),
+      // The Hollow Bride: grey corpse skin, rotten lace, a torn veil
+      corpse: std(0xb8bcc8, SS.skinTex(0xffffff, true), 0.45),
+      lace: std(0xffffff, SS.fabricTex(0xe4dfd2, 'lace', 1.3), 0.9),
+      laceSkirt: std(0xffffff, SS.fabricTex(0xe4dfd2, 'lace', 1.6), 0.9, { side: THREE.DoubleSide }),
+      veil: new THREE.MeshStandardMaterial({ color: 0xf4f0ea, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }),
+      blackHair: std(0x08080a, SS.hairTex(), 0.6),
+      bloodHand: std(0x4a0606, null, 0.3),
+      rose: std(0x2a0408, null, 0.6),
     };
     return BM;
   }
+  // skin with thick surgical seams, staples and mismatched patches
+  function stitchTex() {
+    return SS.tex(256, 256, (x, s) => {
+      const base = SS.skinTex(0xffffff, true).image; x.drawImage(base, 0, 0, s, s);
+      for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(${rand(80, 160) | 0},${rand(50, 90) | 0},${rand(50, 90) | 0},0.3)`; x.fillRect(rand(0, s), rand(0, s), rand(40, 110), rand(40, 110)); }
+      x.lineCap = 'round';
+      for (let i = 0; i < 7; i++) {
+        let px = rand(0, s), py = rand(0, s); const a = rand(0, 6.28), len = rand(60, 160), steps = Math.round(len / 9);
+        const dx = Math.cos(a) * 9, dy = Math.sin(a) * 9, nx = -Math.sin(a) * 5, ny = Math.cos(a) * 5;
+        x.strokeStyle = 'rgba(70,10,10,0.9)'; x.lineWidth = 3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + dx * steps, py + dy * steps); x.stroke();
+        x.strokeStyle = 'rgba(20,12,10,0.95)'; x.lineWidth = 1.6;
+        for (let k = 0; k < steps; k++) { x.beginPath(); x.moveTo(px - nx, py - ny); x.lineTo(px + nx, py + ny); x.stroke(); px += dx; py += dy; }
+      }
+      x.fillStyle = 'rgba(190,190,200,0.85)'; for (let i = 0; i < 14; i++) x.fillRect(rand(0, s), rand(0, s), 6, 2); // staples
+    });
+  }
   SS.buildZombie = function (type, corpse) {
-    const Z = SS.zombieMats(), B = type === 'butcher' || type === 'screamer' || type === 'bloater' ? bossMats() : null;
+    const Z = SS.zombieMats(), B = SS.ZOMBIES[type] && SS.ZOMBIES[type].boss ? bossMats() : null;
     let skin = pick(Z.skins), top = type === 'brute' || type === 'butcher' ? Z.brute : pick(Z.tops), legs = pick(Z.legs);
     let hairStyle = pick(['short', 'long', 'bald', 'long', 'buzz', 'short']), hair = pick(Z.hair), eye = corpse ? Z.mouth : Z.eye, pupil = corpse ? Z.mouth : Z.pupil;
+    let hand = null, skirt = null, skirtLen;
     if (type === 'butcher') { hairStyle = 'bald'; pupil = B.redEye; }
     if (type === 'screamer') { skin = B.paleSkin; top = B.gown; legs = B.gown; hairStyle = 'long'; hair = Z.hair[0]; eye = B.whiteEye; }
     if (type === 'bloater') { skin = B.sickSkin; top = B.sickSkin; hairStyle = 'bald'; pupil = B.redEye; }
-    const shortSleeve = type === 'bloater' || type === 'butcher' || Math.random() < 0.4;
-    const faceVar = type === 'screamer' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
+    if (type === 'abom') { skin = B.stitch; top = B.stitch; hairStyle = 'bald'; pupil = B.redEye; }
+    if (type === 'bride') { skin = B.corpse; top = B.lace; legs = B.lace; hairStyle = 'hag'; hair = B.blackHair; eye = B.whiteEye; pupil = B.whiteEye; hand = B.bloodHand; skirt = B.laceSkirt; skirtLen = 0.95; }
+    const shortSleeve = type === 'bloater' || type === 'butcher' || type === 'abom' || Math.random() < 0.4;
+    const faceVar = type === 'screamer' || type === 'bride' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
     const h = SS.buildHuman({
-      skin, top, sleeve: top, fore: shortSleeve ? skin : top, legs, shoe: pick(Z.shoe), hand: skin,
-      hair, hairStyle, eyeWhite: eye, iris: pupil, mouth: Z.mouth, teeth: Z.teeth, blood: Z.blood, zombie: true, faceVar,
+      skin, top, sleeve: type === 'abom' ? B.stitch2 : top, fore: type === 'abom' ? B.stitch2 : shortSleeve ? skin : top, legs, shoe: pick(Z.shoe), hand: hand || skin,
+      hair, hairStyle, eyeWhite: eye, iris: pupil, mouth: Z.mouth, teeth: Z.teeth, blood: Z.blood, zombie: true, faceVar, skirt, skirtLen,
       wounds: (B ? 4 : 1) + Math.floor(Math.random() * 3),
     });
     const J = h.J, mesh = (g, mat, parent, shadow = false) => { const me = new THREE.Mesh(g, mat); me.castShadow = shadow; parent.add(me); return me; };
@@ -857,6 +1011,40 @@
         p.position.set(Math.sin(a) * 0.27, y, Math.cos(a) * 0.19); p.scale.setScalar(0.6 + Math.random() * 1.1); J.spine.add(p);
       }
       for (const s of ['L', 'R']) J['sh' + s].position.x *= 1.45;
+    }
+    if (type === 'abom') {
+      // a hunched giant sewn together from several bodies: extra arms out of its back, a second head, hooks still in the flesh
+      J.spine.children[0].scale.set(1.45, 1.08, 1.5);
+      for (const s of ['L', 'R']) { J['sh' + s].position.x *= 1.32; J['sh' + s].scale.setScalar(1.22); J['hand' + s].scale.setScalar(1.35); }
+      for (const s of ['L', 'R']) { J['th' + s].scale.set(1.45, 1, 1.45); J['kn' + s].scale.set(0.92, 1, 0.92); }
+      for (const s of [-1, 1]) {
+        const n = s < 0 ? 'R' : 'L';
+        const xa = new THREE.Group(); xa.position.set(s * 0.15, 0.04, -0.13); xa.rotation.set(-0.45, 0, s * 2.0); J.chest.add(xa); J['xa' + n] = xa; // out and up like a spider's legs
+        const up = new THREE.Mesh(SS.limb(0.05, 0.04, 0.34), B.stitch2); up.castShadow = true; xa.add(up);
+        const el = new THREE.Group(); el.position.y = -0.35; el.rotation.z = s * -1.69; xa.add(el); J['xe' + n] = el; // claws hanging down
+        const lo = new THREE.Mesh(SS.limb(0.04, 0.028, 0.32), B.stitch); lo.castShadow = true; el.add(lo);
+        const claw = new THREE.Mesh(handGeo(s), Z.blood); claw.position.y = -0.32; claw.scale.set(1, 1.6, 1); el.add(claw);
+      }
+      const h2 = new THREE.Group(); h2.position.set(0.16, 0.14, 0.03); h2.rotation.set(0.25, 0.7, -0.75); h2.scale.setScalar(0.68); J.chest.add(h2);
+      const hd2 = new THREE.Mesh(headGeo('z1'), B.stitch2); hd2.castShadow = true; h2.add(hd2);
+      h2.add(new THREE.Mesh(eyesGeo('z'), Z.eye), new THREE.Mesh(pupilGeo('z'), B.redEye), new THREE.Mesh(cavityGeo(1), Z.mouth), new THREE.Mesh(teethGeo('up'), Z.teeth));
+      const jaw2 = new THREE.Mesh(G.jaw(), B.stitch2); jaw2.position.set(0, -0.075, 0.03); jaw2.rotation.x = 0.55; h2.add(jaw2);
+      for (let i = 0; i < 3; i++) { // meat hooks stuck in the back, chains dangling
+        const hk = new THREE.Mesh(SS.geo('hookT', () => new THREE.TorusGeometry(0.06, 0.009, 6, 14, Math.PI * 1.4)), B.hook); hk.position.set(rand(-0.15, 0.15), rand(0.15, 0.4), -0.17); hk.rotation.set(0, Math.PI / 2, rand(0, 3)); J.spine.add(hk);
+        const ch = new THREE.Mesh(SS.geo('chainC', () => new THREE.CylinderGeometry(0.008, 0.008, 0.5, 4)), B.hook); ch.position.set(hk.position.x, hk.position.y - 0.3, -0.2); J.spine.add(ch);
+      }
+      for (const side of [-1, 1]) { mesh(ribMeatGeo(), Z.meat, J.spine).scale.set(side * 1.1, 1, 1.4); mesh(ribBoneGeo(), Z.bone, J.spine).scale.set(side * 1.1, 1, 1.4); }
+    }
+    if (type === 'bride') {
+      // a drowned-grey bride floating a little above the floor: lace gown to the ground, a torn veil, hair over her face
+      for (const s of ['L', 'R']) J['el' + s].scale.set(1, 1.28, 1);
+      const veil = new THREE.Mesh(SS.geo('veil', () => new THREE.CylinderGeometry(0.11, 0.42, 1.35, 18, 1, true, Math.PI * 0.55, Math.PI * 0.9)), B.veil);
+      veil.position.set(0, -0.55, -0.05); J.head.add(veil);
+      const crown = new THREE.Mesh(SS.geo('bcrown', () => new THREE.TorusGeometry(0.1, 0.012, 6, 18)), B.veil); crown.rotation.x = Math.PI / 2 - 0.3; crown.position.set(0, 0.11, -0.01); J.head.add(crown);
+      const bq = new THREE.Group(); bq.position.set(0, -0.08, 0.04); J.handL.add(bq); // a bouquet of dead black roses
+      bq.add(new THREE.Mesh(SS.geo('stem', () => new THREE.CylinderGeometry(0.012, 0.01, 0.22, 5)), Z.bone));
+      for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(SS.geo('roseB', () => new THREE.SphereGeometry(0.03, 7, 5)), B.rose); r.position.set(rand(-0.05, 0.05), -0.13 + rand(-0.02, 0.02), rand(-0.05, 0.05)); bq.add(r); }
+      h.floats = true;
     }
     return h;
   };
@@ -1145,6 +1333,70 @@
       this.noise(1.5, 0.45 * v, 2600, 'bandpass', 0, out, 1.5); this.tone(3800, 1.4, 'sine', 0.03 * v, 3500, 0.1, 0); // tinnitus ring
     },
     explode(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.6); this.noise(1.2, 0.95 * v, 500, 'lowpass', 0, out); this.tone(55, 1.2, 'sine', 0.8 * v, 25, 0, out); this.splat(0.9 * v, out); this.boneCrack(0.6 * v, out); this.noise(0.6, 0.4 * v, 1200, 'bandpass', 0.05, out, 1); },
+
+    // ---- mystery box ----
+    tine(f, t, v, out, dur = 0.9) { // one plucked music-box tine: fundamental + bright partials, slightly out of tune
+      const c = this.ctx, d = rand(-14, 14);
+      for (const [mul, a] of [[1, 1], [2, 0.32], [3.02, 0.12], [5.4, 0.05]]) {
+        const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f * mul; o.detune.value = d;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * a, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / mul ** 0.3);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
+      }
+    },
+    boxOpen(pan = 0) { // creaking hinge, heavy latch, a cold shimmer
+      if (!this.ctx) return; const out = this.bus(pan, 0.4);
+      this.noise(0.55, 0.22, 340, 'bandpass', 0, out, 9, 900); this.noise(0.4, 0.12, 1400, 'bandpass', 0.08, out, 12, 700);
+      this.tone(70, 0.3, 'sine', 0.35, 40, 0, out); this.noise(0.03, 0.3, 2200, 'bandpass', 0, out, 4);
+      this.noise(1.2, 0.08, 4000, 'highpass', 0.15, out, 0.7, 9000);
+      [880, 1320, 1760].forEach((f, i) => this.tone(f, 1.2, 'sine', 0.025, f * 1.01, 0.2 + i * 0.07, out));
+    },
+    musicBox(pan = 0) { // an original, slightly warped lullaby in A minor that slows down at the end
+      if (!this.ctx) return; const c = this.ctx, out = this.bus(pan, 0.55), t0 = c.currentTime + 0.05;
+      const N = { A4: 440, B4: 493.9, C5: 523.3, D5: 587.3, E5: 659.3, F5: 698.5, G5: 784, A5: 880, B5: 987.8, C6: 1046.5, E6: 1318.5, Gs5: 830.6 };
+      const tune = ['E5', 'A5', 'C6', 'B5', 'A5', 'E5', 'F5', 'E5', 'D5', 'C5', 'E5', 'A4', 'B4', 'C5', 'Gs5', 'A5'];
+      let t = t0;
+      tune.forEach((n, i) => { this.tine(N[n], t, 0.11, out); if (i % 4 === 0) this.tine(N[n] / 2, t, 0.05, out, 1.4); t += 0.2 + Math.max(0, i - 11) * 0.05; });
+      const drone = c.createOscillator(), dg = c.createGain(); drone.type = 'triangle'; drone.frequency.value = 55; // a low drone under it
+      dg.gain.setValueAtTime(0.0001, t0); dg.gain.exponentialRampToValueAtTime(0.06, t0 + 0.6); dg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      drone.connect(dg); dg.connect(out); drone.start(t0); drone.stop(t + 0.7);
+    },
+    boxTick(pan = 0) { if (!this.ctx) return; this.noise(0.012, 0.05, 3600, 'bandpass', 0, this.bus(pan, 0.1), 5); },
+    boxReveal(pan = 0) { // the weapon lands: a bright chord and a rush of air
+      if (!this.ctx) return; const out = this.bus(pan, 0.5), t = this.ctx.currentTime;
+      [880, 1108.7, 1318.5, 1760].forEach((f, i) => this.tine(f, t + i * 0.03, 0.09, out, 1.6));
+      this.noise(0.6, 0.18, 1800, 'bandpass', 0, out, 0.8, 5000); this.tone(110, 0.5, 'sine', 0.3, 55, 0, out);
+    },
+    dollLaugh(pan = 0) { // a child's giggle from something that is not a child
+      if (!this.ctx) return; const c = this.ctx, out = this.bus(pan, 0.7), sh = this.distort(4);
+      const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 900; f1.Q.value = 3;
+      const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 1700; f2.Q.value = 4;
+      sh.connect(f1); sh.connect(f2); f1.connect(out); f2.connect(out);
+      for (let i = 0; i < 7; i++) {
+        const t = c.currentTime + 0.05 + i * 0.14, o = c.createOscillator(), g = c.createGain(), p = 560 - i * 28;
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(p * 1.15, t); o.frequency.exponentialRampToValueAtTime(p * 0.8, t + 0.11);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        o.connect(g); g.connect(sh); o.start(t); o.stop(t + 0.14);
+        this.noise(0.06, 0.05, 3000, 'bandpass', 0.05 + i * 0.14, out, 2);
+      }
+      this.tone(98, 1.6, 'sawtooth', 0.04, 92, 1.1, out); // and a low hum after
+    },
+    boxGone(pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.7); this.noise(1.4, 0.35, 300, 'bandpass', 0, out, 0.7, 2400); this.tone(55, 2, 'sine', 0.5, 28, 0.2, out); this.noise(2.2, 0.3, 200, 'lowpass', 0.3, out); },
+    boxAppear(pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.6); this.noise(0.08, 0.5, 2500, 'highpass', 0, out); this.noise(1.6, 0.4, 260, 'lowpass', 0.05, out); this.tone(48, 1.4, 'sine', 0.5, 30, 0, out); },
+    // ---- abilities and the new bosses ----
+    pulse() { // Shockwave: a deep blast and a crackling rush
+      if (!this.ctx) return; const out = this.bus(0, 0.5);
+      this.tone(80, 0.7, 'sine', 0.8, 28, 0, out); this.noise(0.8, 0.55, 600, 'lowpass', 0, out, 0.7, 120);
+      this.noise(0.5, 0.25, 900, 'bandpass', 0, out, 0.8, 5200);
+      for (let i = 0; i < 6; i++) this.noise(0.02, 0.12, rand(3000, 6000), 'bandpass', 0.03 + i * 0.05, out, 6);
+    },
+    vanish(v = 1, pan = 0) { if (!this.ctx) return; v *= 0.8; const out = this.bus(pan, 0.8); this.noise(0.9, 0.3 * v, 1800, 'bandpass', 0, out, 2, 300); this.tone(220, 0.8, 'sine', 0.08 * v, 110, 0, out); },
+    appear(v = 1, pan = 0) { // the bride is suddenly right there
+      if (!this.ctx) return; v *= 0.8; const out = this.bus(pan, 0.6), sh = this.distort(40), c = this.ctx, t = c.currentTime;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 1.4; sh.connect(bp); bp.connect(g); g.connect(out);
+      for (const f of [880, 1250, 1720]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.35, t + 0.25); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.9); o.connect(sh); o.start(t); o.stop(t + 0.95); }
+      this.tone(46, 1.2, 'sine', 0.55 * v, 30, 0, out); this.noise(0.4, 0.2 * v, 4200, 'highpass', 0, out);
+    },
     startAmbient(kind) {
       if (!this.ctx || this.amb) return;
       const c = this.ctx, t = c.currentTime;

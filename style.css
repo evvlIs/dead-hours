@@ -329,3 +329,16 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 #chat.ingame:not(.typing) .hint { display: block; opacity: .75; }
 @media (pointer: coarse) { #chat.ingame:not(.typing) .hint { display: none; } }
 @media (max-height: 500px) { #chat .log { max-height: 90px; min-height: 30px; } }
+
+/* Shockwave ability (perk): icon with a cooldown sweep */
+#ability { position: absolute; right: 24px; bottom: 132px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(rgba(0,0,0,.72) calc(var(--cd, 0) * 360deg), rgba(120, 30, 10, .55) 0); border: 2px solid rgba(255, 120, 60, .45); color: #ffd8b0; font-family: 'Oswald', sans-serif; pointer-events: none; }
+#ability i { font-style: normal; font-size: 20px; line-height: 1; opacity: .55; }
+#ability b { position: absolute; bottom: -18px; font-size: 12px; letter-spacing: 1px; }
+#ability.ready { border-color: #ff8a3a; box-shadow: 0 0 14px rgba(255, 110, 40, .55); }
+#ability.ready i { opacity: 1; }
+.tb.ability { right: calc(44vmin + env(safe-area-inset-right)); bottom: 31vmin; width: 12vmin; height: 12vmin; font-size: 5vmin; display: none; border-color: rgba(255, 140, 60, .7); }
+.tb.ability.show { display: grid; }
+@media (pointer: coarse) { #ability { right: calc(44vmin + env(safe-area-inset-right)); bottom: calc(31vmin + 12vmin + 10px); width: 40px; height: 40px; } #ability b { display: none; } }
+#tabBody h2.new-h span { font-size: 9px; letter-spacing: 2px; color: #060404; background: #c8a050; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.thumb.abattoir { background: radial-gradient(circle at 30% 70%, #7a0a0a 0 6px, transparent 12px), radial-gradient(circle at 70% 40%, #5a0606 0 4px, transparent 9px), repeating-linear-gradient(90deg, transparent 0 9px, #3a3430 9px 10px), linear-gradient(#2a1a18 0 20%, #a8a094 20% 80%, #3a0a08 80%); }
+.thumb.asylum { background: radial-gradient(circle at 60% 35%, #e8ffd8 0 2px, rgba(220,255,200,.4) 4px, transparent 10px), linear-gradient(transparent 62%, #1c2c24 62% 66%, transparent 66%), repeating-linear-gradient(45deg, #6a7a5c 0 6px, #8a9a7c 6px 12px); }

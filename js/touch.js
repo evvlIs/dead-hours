@@ -48,6 +48,7 @@
             else if (act === 'reload') g.reload();
             else if (act === 'swap') g.switchWeapon();
             else if (act === 'knife') g.knife();
+            else if (act === 'ability') g.ability();
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }
             else if (act === 'menu') onMenu();
             else if (act === 'view') g.setView(g.view === 'first' ? 'third' : 'first');
@@ -93,10 +94,12 @@
     update(g) {
       if (!this.enabled || !g) return;
       const use = document.querySelector('#touchLayer [data-act="use"]');
-      const show = !!(g.reviveTarget || g.nearLoot) && !g.isOut();
+      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near)) && !g.isOut();
       if (use && use.classList.contains('show') !== show) use.classList.toggle('show', show);
       const aim = document.querySelector('#touchLayer [data-act="aim"]');
       if (aim && aim.classList.contains('on') !== g.adsHeld) aim.classList.toggle('on', g.adsHeld);
+      const ab = document.querySelector('#touchLayer [data-act="ability"]'), has = !!(g.upg && g.upg.pulse);
+      if (ab && ab.classList.contains('show') !== has) ab.classList.toggle('show', has);
     },
     // Fullscreen + landscape lock where the browser allows it (Android; iPhone uses "Add to Home Screen")
     fullscreen() {

@@ -32,22 +32,36 @@ window.SS = window.SS || {};
   // ---------- Outfits (player skins) ----------
   // top/legs: fabric color + pattern; hair: color + style (short, buzz, long, bald, hood)
   SS.OUTFITS = [
-    { id: 'survivor', name: 'Survivor',     price: 0,    top: [0x4f5a36, 'jacket'],  legs: [0x2b3a58, 'jeans'], shoes: 0x3b2a1e, skin: 0xd9a882, hair: [0x3b2718, 'short'], sleeves: 'long' },
-    { id: 'officer',  name: 'Night Officer', price: 150, top: [0x1f2a44, 'uniform'], legs: [0x18203a, 'plain'], shoes: 0x111111, skin: 0xb8805c, hair: [0x111111, 'buzz'],  sleeves: 'short' },
-    { id: 'medic',    name: 'Paramedic',    price: 220,  top: [0x8c2420, 'reflective'], legs: [0x1c1c22, 'plain'], shoes: 0x1a1a1a, skin: 0xf0c8a8, hair: [0x7a4a22, 'long'], sleeves: 'long' },
-    { id: 'hunter',   name: 'Deer Hunter',  price: 300,  top: [0x4a5a2a, 'camo'],    legs: [0x5a4a32, 'plain'], shoes: 0x3b2a1e, skin: 0xe0b090, hair: [0x5a3a1a, 'short'], sleeves: 'long' },
-    { id: 'biker',    name: 'Road Biker',   price: 380,  top: [0x181818, 'leather'], legs: [0x2b3a58, 'jeans'], shoes: 0x111111, skin: 0xe8c0a0, hair: [0xc8a860, 'long'], sleeves: 'long' },
-    { id: 'lab',      name: 'Lab Coat',     price: 450,  top: [0xdedcd2, 'coat'],    legs: [0x44444a, 'plain'], shoes: 0x2a2a2a, skin: 0xf0d0b8, hair: [0x8a8a8a, 'bald'], sleeves: 'long' },
-    { id: 'soldier',  name: 'Soldier',      price: 600,  top: [0x6b6440, 'camo'],    legs: [0x5e5838, 'camo'],  shoes: 0x2a2418, skin: 0x8a5a3a, hair: [0x111111, 'buzz'],  sleeves: 'long' },
-    { id: 'butcher',  name: 'The Butcher',  price: 850,  top: [0xd8d6cc, 'apron'],   legs: [0x2a2a2a, 'plain'], shoes: 0x1a1a1a, skin: 0xe0b8a0, hair: [0x222222, 'bald'], sleeves: 'short' },
-    { id: 'hazmat',   name: 'Hazmat',       price: 1100, top: [0xd8b01c, 'hazmat'],  legs: [0xd8b01c, 'hazmat'], shoes: 0x222222, skin: 0xd9a882, hair: [0xd8b01c, 'hood'], sleeves: 'long', gloves: 0x222222 },
+    // body: 'm' boy / 'f' girl. sleeves: long, short or none (bare arms). sleeveColor: a different colour for the sleeves.
+    // ---- Boys ----
+    { id: 'survivor', name: 'Survivor',     price: 0,    body: 'm', top: [0x4f5a36, 'jacket'],  legs: [0x2b3a58, 'jeans'], shoes: 0x3b2a1e, skin: 0xd9a882, hair: [0x3b2718, 'short'], sleeves: 'long' },
+    { id: 'officer',  name: 'Night Officer', price: 150, body: 'm', top: [0x1f2a44, 'uniform'], legs: [0x18203a, 'plain'], shoes: 0x111111, skin: 0xb8805c, hair: [0x111111, 'buzz'],  sleeves: 'short' },
+    { id: 'hunter',   name: 'Deer Hunter',  price: 300,  body: 'm', top: [0x4a5a2a, 'camo'],    legs: [0x5a4a32, 'plain'], shoes: 0x3b2a1e, skin: 0xe0b090, hair: [0x5a3a1a, 'short'], sleeves: 'long' },
+    { id: 'jock',     name: 'Varsity Jock', price: 350,  body: 'm', top: [0x6a1420, 'varsity'], legs: [0x2b3a58, 'jeans'], shoes: 0xe8e4dc, skin: 0xc8946a, hair: [0x2a1a10, 'curly'], sleeves: 'long', sleeveColor: 0xe8dcc0 },
+    { id: 'biker',    name: 'Road Biker',   price: 380,  body: 'm', top: [0x181818, 'leather'], legs: [0x2b3a58, 'jeans'], shoes: 0x111111, skin: 0xe8c0a0, hair: [0xc8a860, 'long'], sleeves: 'long' },
+    { id: 'mechanic', name: 'Grease Monkey', price: 400, body: 'm', top: [0x2a3a5a, 'overalls'], legs: [0x2a3a5a, 'overalls'], shoes: 0x2a2018, skin: 0x8a5a3a, hair: [0x111111, 'undercut'], sleeves: 'short' },
+    { id: 'lab',      name: 'Lab Coat',     price: 450,  body: 'm', top: [0xdedcd2, 'coat'],    legs: [0x44444a, 'plain'], shoes: 0x2a2a2a, skin: 0xf0d0b8, hair: [0x8a8a8a, 'bald'], sleeves: 'long' },
+    { id: 'punk',     name: 'Gutter Punk',  price: 500,  body: 'm', top: [0x141414, 'punk'],    legs: [0x3a4a6a, 'ripped'], shoes: 0x101010, skin: 0xe8c8b0, hair: [0x5ad040, 'mohawk'], sleeves: 'none' },
+    { id: 'detective', name: 'Night Detective', price: 550, body: 'm', top: [0xa08a64, 'trench'], legs: [0x3a3024, 'plain'], shoes: 0x2a1a10, skin: 0xd8a880, hair: [0x1a1410, 'slick'], sleeves: 'long' },
+    { id: 'soldier',  name: 'Soldier',      price: 600,  body: 'm', top: [0x6b6440, 'camo'],    legs: [0x5e5838, 'camo'],  shoes: 0x2a2418, skin: 0x8a5a3a, hair: [0x111111, 'buzz'],  sleeves: 'long' },
+    { id: 'exorcist', name: 'The Exorcist', price: 700,  body: 'm', top: [0x121214, 'priest'],  legs: [0x121214, 'plain'], shoes: 0x0a0a0a, skin: 0xe0c0a8, hair: [0x9a9a9a, 'slick'], sleeves: 'long' },
+    { id: 'butcher',  name: 'The Butcher',  price: 850,  body: 'm', top: [0xd8d6cc, 'apron'],   legs: [0x2a2a2a, 'plain'], shoes: 0x1a1a1a, skin: 0xe0b8a0, hair: [0x222222, 'bald'], sleeves: 'short' },
+    { id: 'hazmat',   name: 'Hazmat',       price: 1100, body: 'm', top: [0xd8b01c, 'hazmat'],  legs: [0xd8b01c, 'hazmat'], shoes: 0x222222, skin: 0xd9a882, hair: [0xd8b01c, 'hood'], sleeves: 'long', gloves: 0x222222 },
+    // ---- Girls ----
+    { id: 'medic',    name: 'Paramedic',    price: 220,  body: 'f', top: [0x8c2420, 'reflective'], legs: [0x1c1c22, 'plain'], shoes: 0x1a1a1a, skin: 0xf0c8a8, hair: [0x7a4a22, 'ponytail'], sleeves: 'long' },
+    { id: 'ranger',   name: 'Park Ranger',  price: 300,  body: 'f', top: [0x8a7a4a, 'ranger'],  legs: [0x4a4a2a, 'plain'], shoes: 0x4a3020, skin: 0xf2d0b4, hair: [0x9a3a14, 'braid'], sleeves: 'short' },
+    { id: 'finalgirl', name: 'Final Girl',  price: 400,  body: 'f', top: [0xeeeae2, 'tank'],    legs: [0x3a4a70, 'jeans'], shoes: 0xe8e4dc, skin: 0xe8b898, hair: [0x4a2a14, 'long'], sleeves: 'none' },
+    { id: 'nurse',    name: 'Night Nurse',  price: 450,  body: 'f', top: [0xe8eef0, 'nurse'],   legs: [0xe8e4e0, 'plain'], skirt: 0xe8eef0, shoes: 0xe8e4e0, skin: 0xffdcc8, hair: [0xe0c070, 'bun'], sleeves: 'short' },
+    { id: 'rocker',   name: 'Riot Girl',    price: 500,  body: 'f', top: [0x161616, 'leather'], legs: [0x141418, 'plain'], skirt: 0x8a1420, skirtPat: 'tartan', shoes: 0x101010, skin: 0xf4d4c0, hair: [0xff6ab4, 'bob'], sleeves: 'long' },
+    { id: 'witch',    name: 'Hex Witch',    price: 650,  body: 'f', top: [0x1c1424, 'witch'],   legs: [0x1c1424, 'plain'], skirt: 0x1c1424, skirtLen: 0.6, shoes: 0x0a0a0a, skin: 0xe8dcd8, hair: [0x101014, 'longstraight'], sleeves: 'long', eyes: 0x6a2a8a },
+    { id: 'prom',     name: 'Bloody Prom Queen', price: 800, body: 'f', top: [0xe880a8, 'gown'], legs: [0xffd8e0, 'plain'], skirt: 0xe880a8, skirtLen: 0.66, skirtPat: 'gown', shoes: 0xe8c8d0, skin: 0xffe0d0, hair: [0xf0d890, 'long'], sleeves: 'none' },
     // ---- Anime collection (original designs) ----
-    { id: 'sailor',  name: 'Sailor Uniform', price: 450, anime: true, top: [0xf2f0ea, 'sailor'],  legs: [0x1c2440, 'plain'], skirt: 0x1c2a4e, shoes: 0x2a1a14, skin: 0xffe0cc, hair: [0xf2a8c8, 'twintails'], sleeves: 'long', eyes: 0xd0306a },
-    { id: 'gakuran', name: 'Black Gakuran',  price: 450, anime: true, top: [0x15161c, 'gakuran'], legs: [0x15161c, 'plain'], shoes: 0x0e0e10, skin: 0xffdcc4, hair: [0x1e2850, 'spiky'], sleeves: 'long', eyes: 0x3a6ad8 },
-    { id: 'shinobi', name: 'Night Shinobi',  price: 600, anime: true, top: [0x1a1e2c, 'ninja'],   legs: [0x1a1e2c, 'ninja'], shoes: 0x101014, skin: 0xf0cfb4, hair: [0x0e0e12, 'ponytail'], sleeves: 'long', gloves: 0x101014, eyes: 0x8a2030 },
-    { id: 'idol',    name: 'Stage Idol',     price: 700, anime: true, top: [0xc8b0e8, 'idol'],    legs: [0xf4f0fa, 'plain'], skirt: 0xe8a0c8, shoes: 0xf4f0fa, skin: 0xffe6d6, hair: [0xb89ae8, 'longstraight'], sleeves: 'short', eyes: 0x8a4ad8 },
-    { id: 'ronin',   name: 'Wandering Ronin', price: 800, anime: true, top: [0x3a2a4a, 'kimono'], legs: [0x2a2a30, 'plain'], shoes: 0x2a2018, skin: 0xe8c0a0, hair: [0xd8dce4, 'spiky'], sleeves: 'long', eyes: 0xc83030 },
-    { id: 'miko',    name: 'Fox Shrine Maiden', price: 900, anime: true, top: [0xf6f2ea, 'kimono'], legs: [0xc8202a, 'plain'], skirt: 0xc8202a, skirtLen: 0.62, shoes: 0xf6f2ea, skin: 0xffe6d8, hair: [0xe8e4f0, 'longstraight'], sleeves: 'long', eyes: 0xe0a030 },
+    { id: 'sailor',  name: 'Sailor Uniform', price: 450, anime: true, body: 'f', top: [0xf2f0ea, 'sailor'],  legs: [0x1c2440, 'plain'], skirt: 0x1c2a4e, shoes: 0x2a1a14, skin: 0xffe0cc, hair: [0xf2a8c8, 'twintails'], sleeves: 'long', eyes: 0xd0306a },
+    { id: 'gakuran', name: 'Black Gakuran',  price: 450, anime: true, body: 'm', top: [0x15161c, 'gakuran'], legs: [0x15161c, 'plain'], shoes: 0x0e0e10, skin: 0xffdcc4, hair: [0x1e2850, 'spiky'], sleeves: 'long', eyes: 0x3a6ad8 },
+    { id: 'shinobi', name: 'Night Shinobi',  price: 600, anime: true, body: 'f', top: [0x1a1e2c, 'ninja'],   legs: [0x1a1e2c, 'ninja'], shoes: 0x101014, skin: 0xf0cfb4, hair: [0x0e0e12, 'ponytail'], sleeves: 'long', gloves: 0x101014, eyes: 0x8a2030 },
+    { id: 'idol',    name: 'Stage Idol',     price: 700, anime: true, body: 'f', top: [0xc8b0e8, 'idol'],    legs: [0xf4f0fa, 'plain'], skirt: 0xe8a0c8, shoes: 0xf4f0fa, skin: 0xffe6d6, hair: [0xb89ae8, 'longstraight'], sleeves: 'short', eyes: 0x8a4ad8 },
+    { id: 'ronin',   name: 'Wandering Ronin', price: 800, anime: true, body: 'm', top: [0x3a2a4a, 'kimono'], legs: [0x2a2a30, 'plain'], shoes: 0x2a2018, skin: 0xe8c0a0, hair: [0xd8dce4, 'spiky'], sleeves: 'long', eyes: 0xc83030 },
+    { id: 'miko',    name: 'Fox Shrine Maiden', price: 900, anime: true, body: 'f', top: [0xf6f2ea, 'kimono'], legs: [0xc8202a, 'plain'], skirt: 0xc8202a, skirtLen: 0.62, shoes: 0xf6f2ea, skin: 0xffe6d8, hair: [0xe8e4f0, 'longstraight'], sleeves: 'long', eyes: 0xe0a030 },
   ];
 
   // ---------- Headgear ----------
@@ -72,7 +86,7 @@ window.SS = window.SS || {};
     { id: 'health', name: 'Thick Skin',      icon: '❤', desc: '+25 max health per level',                prices: [120, 260, 480] },
     { id: 'reload', name: 'Quick Hands',     icon: '✋', desc: 'Reload 15% faster per level',             prices: [100, 220, 400] },
     { id: 'ammo',   name: 'Ammo Belt',       icon: '▤', desc: '+30% max reserve ammo per level',         prices: [90, 200, 380] },
-    { id: 'luck',   name: 'Scavenger',       icon: '☘', desc: 'More loot drops and rarer weapons',       prices: [150, 320, 600] },
+    { id: 'pulse',  name: 'Shockwave',       icon: '💥', desc: 'Ability: press G (⚡ on phones) to blast nearby zombies away. Bigger, stronger blast and shorter cooldown per level', prices: [150, 320, 600] },
     { id: 'start',  name: 'Starting Arsenal', icon: '✚', desc: 'Spawn with Revolver → SMG → Assault Rifle', prices: [200, 450, 800] },
   ];
 
@@ -105,8 +119,16 @@ window.SS = window.SS || {};
     butcher:  { name: 'The Butcher',  hp: 10, speed: 1.45, dmg: 2.0, scale: 1.45, points: 1000, boss: true },
     screamer: { name: 'The Screamer', hp: 7,  speed: 2.25, dmg: 1.3, scale: 1.12, points: 900,  boss: true },
     bloater:  { name: 'The Bloater',  hp: 7,  speed: 0.9,  dmg: 1.5, scale: 1.5,  points: 900,  boss: true },
+    abom:     { name: 'The Abomination', hp: 13, speed: 1.15, dmg: 2.2, scale: 1.6, points: 1200, boss: true },
+    bride:    { name: 'The Hollow Bride', hp: 7, speed: 1.9, dmg: 1.6, scale: 1.08, points: 1100, boss: true },
   };
-  SS.BOSS_ORDER = ['butcher', 'screamer', 'bloater'];
+  SS.BOSS_ORDER = ['butcher', 'screamer', 'bloater', 'abom', 'bride'];
+
+  // ---------- Mystery box ----------
+  // Pay points for a random weapon. Never gives the gun you already hold; rarer weapons get likelier in later waves.
+  SS.BOX = { cost: 950, pool: { revolver: 3, smg: 3, shotgun: 3, rifle: 3, lmg: 2 } };
+  // Shockwave ability per perk level: blast radius, damage, cooldown
+  SS.PULSE = [null, { r: 4.2, dmg: 70, cd: 40 }, { r: 5.6, dmg: 120, cd: 32 }, { r: 7, dmg: 190, cd: 24 }];
 
   // ---------- Maps ----------
   // # wall   . floor   P player   G zombie spawn grave   F weapon loot   H ammo/medkit
@@ -119,7 +141,7 @@ window.SS = window.SS || {};
       grid: [
         '######################',
         '#P...#.......#..G...F#',
-        '#....#...L...#.......#',
+        '#?...#...L...#.......#',
         '#............#.......#',
         '#....#.......#....G..#',
         '##.###...H...####.####',
@@ -127,7 +149,7 @@ window.SS = window.SS || {};
         '#.G......#....L....H.#',
         '#....................#',
         '####.#####...#####.###',
-        '#F...#.........#.....#',
+        '#F...#.........#....?#',
         '#....#....G..........#',
         '#..L...........#..G..#',
         '#G...#...F.....#....F#',
@@ -142,11 +164,11 @@ window.SS = window.SS || {};
         '##########################',
         '#P.......#......#.......F#',
         '#..d.d.d.#.d.d..#..d.d.d.#',
-        '#........#......#.....G..#',
+        '#?.......#......#.....G..#',
         '#..d.d.d...d.d.....d.d.d.#',
         '#G.......#......#........#',
         '####.#########.######.####',
-        '#....L.......H.....L.....#',
+        '#....L.......H.....L....?#',
         '#.G......................#',
         '####.######.#####.######.#',
         '#F.......#......#........#',
@@ -163,7 +185,7 @@ window.SS = window.SS || {};
       theme: { style: 'forest', wall: 'forest', floor: 'grass', fog: 0x050807, fogNear: 3, fogFar: 19, sky: 0x5a7080, ambient: 0.95, lamp: 0x9fd8ff },
       grid: [
         '######################',
-        '#P.....T......T.....F#',
+        '#P.?...T......T.....F#',
         '#..T.......T.........#',
         '#......T.......T..G..#',
         '#.T..H.....L.....T...#',
@@ -175,7 +197,7 @@ window.SS = window.SS || {};
         '#....F..T.......T...G#',
         '#.T........T.........#',
         '#....T..........G..T.#',
-        '#..L.....T..T........#',
+        '#..L.....T..T.......?#',
         '#.......G.......T...F#',
         '######################',
       ],
@@ -193,7 +215,7 @@ window.SS = window.SS || {};
         '#...T......G.-==-..T........G#',
         '#.hhhhhhhh...-==-.....gggggg.#',
         '#.h,,,h,,h...-==-.....g,l,,g.#',
-        '#.h,,,,,,h...-==-.....g,,F,g.#',
+        '#.h,,,,,,h...-==-.....g?,F,g.#',
         '#.h,l,,F,h...-==-G....gg,ggg.#',
         '#.h,,,,,,h...-==-------------#',
         '#.hhh,hhhh...-==----p--p-vv-H#',
@@ -202,7 +224,7 @@ window.SS = window.SS || {};
         '#---L-----L---==----L-----L--#',
         '#b=====cc=====P==============#',
         '#b===================cc======#',
-        '#------L---------L-----------#',
+        '#------L----?----L-----------#',
         '#.fff.fffff-.ffff.ffff.ff.ffG#',
         '#.jjj,jjjj.v.kkkk,kkk..f...f.#',
         '#.j,l,,j,j.v.k,,,,k,kT.f.w.f.#',
@@ -223,7 +245,7 @@ window.SS = window.SS || {};
       grid: [
         '##############################',
         '#G..T...T...hhhhhhh...T...T.G#',
-        '#..........Lh,,,,,hL.........#',
+        '#..........Lh?,,,,hL.........#',
         '#..T........h,,F,,h......T...#',
         '#...........h,,,,,h..........#',
         '#..jjjjj....hhh,hhh...kkkkk..#',
@@ -238,11 +260,63 @@ window.SS = window.SS || {};
         '#.nnnnn....T..-Y-..T.......T.#',
         '#.wwwww.......---............#',
         '#.wwwww..T.x.L---L.x..T......#',
-        '#....F........-P-.......F....#',
+        '#....F.....?..-P-.......F....#',
         '#..T.....T...-----...T....T..#',
         '#G....T......T...T.......H..G#',
         '#...T....T.........T....T....#',
         '##############################',
+      ],
+    },
+    {
+      // Original map: an abandoned slaughterhouse. Hooks, carcasses, grinders, blood everywhere.
+      id: 'abattoir', name: 'Slaughterhouse 9', stars: 3, unlock: 0, hpMul: 1.15,
+      desc: 'An abandoned meat plant. The hooks were never empty. Something still runs the grinders.',
+      theme: { style: 'indoor', wall: 'abattoir', floor: 'abattoir', fog: 0x0c0606, fogNear: 3, fogFar: 18, sky: 0x9a7878, ambient: 0.9, lamp: 0xd8ecff, props: 'abattoir', tubes: true },
+      // q carcass on a hook  t butcher table  o meat grinder  u blood drain  z plastic strip curtain  ? mystery box spot
+      grid: [
+        '##########################',
+        '#P...L....#.q.q.q.q.q...G#',
+        '#.t...t...z.q.q.q.q.q....#',
+        '#.t...t..?#.....L........#',
+        '#.........#.q.q.q.q.q....#',
+        '#.u.......#.q.q.q.q.q.u..#',
+        '###z#######......F.......#',
+        '#G........##########.#####',
+        '#..o.o.o..#....u........G#',
+        '#.........z..t.t...L.....#',
+        '#..L......#..t.t.........#',
+        '#..o.o.o..#.......u......#',
+        '####.######.q.q.q.q..H...#',
+        '#F.....u..z.q.q.q.q......#',
+        '#...L.....#.............?#',
+        '#G..t..t..#..L......G....#',
+        '##########################',
+      ],
+    },
+    {
+      // Original map: the sealed ward of an abandoned asylum. Beds with restraints, a morgue, an operating room.
+      id: 'asylum', name: 'Ward 13', stars: 3, unlock: 0, hpMul: 1.2,
+      desc: 'The sealed ward of Ravenmoor Asylum. The patients never left their beds.',
+      theme: { style: 'indoor', wall: 'asylum', floor: 'asylum', fog: 0x070a08, fogNear: 3, fogFar: 17, sky: 0x7a8a7a, ambient: 0.9, lamp: 0xe0ffd8, props: 'asylum', tubes: true },
+      // y hospital bed  t surgical / morgue table  o morgue drawers  e electroshock chair  r wheelchair  u drain  z strip curtain
+      grid: [
+        '##########################',
+        '#P..r...#y.y#y.y#..o.o.oG#',
+        '#.......#...#...#........#',
+        '#...L...#y..#..y#..t..t..#',
+        '#?......##.###.##...L....#',
+        '##.#####.................#',
+        '#G.......L............F..#',
+        '####.#####.##.##.#########',
+        '#y.y..#?.........#.....e.#',
+        '#.....z..t...t...z.....e.#',
+        '#y.y..#....L.....#..L....#',
+        '#..H..#...u..u...#.e.....#',
+        '###.###...........##.#####',
+        '#r..r.#..y..y..y..#.....G#',
+        '#..L..z...........z..L...#',
+        '#G..r.#..y..y..y..#..F...#',
+        '##########################',
       ],
     },
   ];
@@ -253,7 +327,7 @@ window.SS = window.SS || {};
     coins: 0, bestWave: 0, best: {}, kills: 0, matches: 0,
     owned: { outfits: ['survivor'], gear: ['none'] },
     equip: { outfit: 'survivor', gear: 'none' },
-    upg: { health: 0, reload: 0, ammo: 0, luck: 0, start: 0 },
+    upg: { health: 0, reload: 0, ammo: 0, pulse: 0, start: 0 },
     settings: SS.defaultSettings(),
   });
   SS.Save = {
@@ -268,6 +342,8 @@ window.SS = window.SS || {};
             upg: Object.assign(d.upg, s.upg), best: Object.assign({}, s.best),
             settings: Object.assign(d.settings, s.settings),
           });
+          if (this.data.upg.luck && !this.data.upg.pulse) this.data.upg.pulse = this.data.upg.luck; // Scavenger perk became Shockwave: keep the level you paid for
+          delete this.data.upg.luck;
         } else {
           const old = JSON.parse(localStorage.getItem(OLD)); // carry coins over from the cartoon version
           if (old && old.coins) { this.data.coins = old.coins; this.save(); }

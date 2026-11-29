@@ -281,7 +281,8 @@
           <div class="pr">${eq ? 'Equipped' : owned ? 'Owned' : `${it.price} ¢`}</div></div>`;
       };
       const grid = (kind, list) => `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>`;
-      body.innerHTML = `<h2>Outfits</h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime))}
+      body.innerHTML = `<h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && o.body !== 'f'))}
+        <h2 class="new-h">Girls <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && o.body === 'f'))}
         <h2 class="anime-h">Anime collection <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => o.anime))}
         <h2>Headgear</h2>${grid('gear', SS.GEAR.filter((g) => !g.anime))}
         <h2 class="anime-h">Anime accessories <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}
@@ -305,13 +306,15 @@
         <ul class="help">
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload</li>
-          <li><kbd>E</kbd> pick up weapon · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
-          <li><kbd>V</kbd> knife · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
+          <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
+          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
         <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
-        <p>Dead zombies drop <b>loot</b>. Weapons glow with their rarity: <span style="color:#9a9a9a">Rusty</span>, <span style="color:#3ccf5a">Sturdy</span>, <span style="color:#2f8cff">Tuned</span>, <span style="color:#a24bff">Wicked</span>, <span style="color:#ff8a00">Bloodforged</span>. You can also find ammo crates, medkits, <span style="color:#ff3030">Blood Fury</span> (2× damage) and <span style="color:#ffc020">Blood Money</span> (2× points).</p>
+        <p><b>Mystery Box:</b> every map has a glowing box. Walk up and press <kbd>E</kbd> to spend <b>950 points</b> on a random weapon (you earn points for every hit and kill). Take it before it sinks back. If a grinning doll pops out, you get your points back and the box moves somewhere else.</p>
+        <p>Zombies no longer drop weapons. They can drop ammo, medkits, <span style="color:#ff3030">Blood Fury</span> (2× damage) and <span style="color:#ffc020">Blood Money</span> (2× points). Bosses always drop a medkit, ammo and Blood Money.</p>
+        <p><b>Shockwave</b> (perk): press <kbd>G</kbd> to blast nearby zombies away and stagger them.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits and perks.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
         <button class="btn small" id="resetSave">Reset save data</button>`;
@@ -447,6 +450,7 @@
     if (e.code === 'Digit2') game.switchWeapon(1);
     if (e.code === 'KeyQ') game.switchWeapon();
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
+    if (e.code === 'KeyG') game.ability();
   });
   addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; });
   addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; } });
