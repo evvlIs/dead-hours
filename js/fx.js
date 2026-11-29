@@ -119,7 +119,7 @@
       this.flashSprite.position.copy(pos); this.flashSprite.visible = true;
       this.flashSprite.material.rotation = rand(0, 6.28);
       this.flashSprite.scale.setScalar(rand(0.25, 0.4));
-      this.flashLight.position.copy(pos); this.flashLight.intensity = 3.5; this.flashT = 0.05;
+      this.flashLight.color.setHex(0xffb060); this.flashLight.position.copy(pos); this.flashLight.intensity = 3.5; this.flashT = 0.05;
     }
     tracer(a, b) {
       const t = this.tracers.find((x) => x.t <= 0) || this.tracers[0];
@@ -179,7 +179,7 @@
         }
         return true;
       });
-      if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) { this.flashSprite.visible = false; this.flashLight.intensity = 0; } }
+      if (this.flashT > 0) { this.flashT -= dt; if (this.flashT <= 0) { this.flashSprite.visible = false; this.flashLight.intensity = 0; this.flashLight.color.setHex(0xffb060); } }
       for (const t of this.tracers) if (t.t > 0) { t.t -= dt; t.l.material.opacity = Math.max(0, t.t / 0.05) * 0.8; if (t.t <= 0) t.l.visible = false; }
       const tmp = new V3();
       this.fountains = this.fountains.filter((f) => {

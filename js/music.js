@@ -1,7 +1,8 @@
 // DEAD HOURS — music
 // 1) An original, adaptive horror score synthesized live with Web Audio (no audio files):
 //    lobby piece, plus in-game layers that fade in and out with the action:
-//    calm (drones, sparse piano) → tension (Phrygian bass pulse) → fight (industrial drums) → boss (choir, distorted bass).
+//    calm (drones, sparse piano) → tension (Phrygian bass pulse) → fight (industrial drums) → boss (choir, distorted bass),
+//    and a demonic ritual layer (tritone chant, ritual drums, bells) under the hell map and the thickest hordes.
 // 2) "My music": plays audio files the player picks from their own device. Files are stored only in
 //    this browser (IndexedDB) and never uploaded.
 (function (SS) {
@@ -22,10 +23,11 @@
   const MINOR = [50, 52, 53, 55, 57, 58, 60, 62];        // D natural minor (piano)
   const BASS = [38, 38, 39, 38, 38, 38, 41, 39];          // D Phrygian ostinato (8ths over 1 bar)
   const CHOIR = [[62, 65, 69], [63, 67, 70], [62, 65, 69], [61, 64, 67]]; // Dm, Eb, Dm, C#dim
+  const CHANT = [[38, 44, 50], [38, 45, 50], [37, 44, 49], [36, 42, 48]];  // low male voices: D–Ab tritone, D–A, C#–Ab, C–F# (ritual layer)
 
   const M = SS.Music = {
     mode: 'off', bus: null, layers: {}, timer: null, nextT: 0, step: 0, lastOver: false,
-    state: { wave: false, intensity: 0, boss: false, low: false, over: false },
+    state: { wave: false, intensity: 0, boss: false, low: false, over: false, hell: false },
 
     // ---------------- engine ----------------
     init() {
@@ -37,7 +39,7 @@
       this.bus.connect(this.lp); this.lp.connect(A().master);
       this.rev = c.createConvolver(); this.rev.buffer = this.impulse(3.4, 2.4);
       const wet = c.createGain(); wet.gain.value = 0.6; this.rev.connect(wet); wet.connect(this.bus);
-      for (const [n, send] of [['lobby', 0.65], ['calm', 0.7], ['tension', 0.35], ['fight', 0.18], ['boss', 0.4]]) {
+      for (const [n, send] of [['lobby', 0.65], ['calm', 0.7], ['tension', 0.35], ['fight', 0.18], ['boss', 0.4], ['ritual', 0.6]]) {
         const g = c.createGain(); g.gain.value = 0; g.connect(this.bus);
         const s = c.createGain(); s.gain.value = send; g.connect(s); s.connect(this.rev);
         this.layers[n] = { g, target: 0 };
@@ -81,9 +83,11 @@
       set('tension', game && s.wave && !s.over ? (s.boss ? 0.5 : 1) : 0, 1.2);
       set('fight', game && s.wave && !s.over ? Math.max(s.boss ? 1 : 0, s.intensity) : 0, 1.0);
       set('boss', game && s.boss && !s.over ? 1 : 0, 0.7);
+      // the ritual: chanting, tolling and drums. Always under the hell map, otherwise when the horde gets thick (and faintly in the lobby)
+      set('ritual', game && !s.over ? (s.hell ? (s.wave ? 1 : 0.75) : s.wave && s.intensity > 0.55 ? 0.65 : 0) : lobby ? 0.55 : 0, 2.2);
       const cut = s.low && game ? 650 : 18000; // nearly dead: everything goes muffled
       if (Math.abs((this._cut || 0) - cut) > 1) { this._cut = cut; this.lp.frequency.setTargetAtTime(cut, now, 0.5); }
-      if (game && s.over && !this.lastOver) { this.lastOver = true; this.deathMotif(now + 0.6); }
+      if (game && s.over && !this.lastOver) { this.lastOver = true; if (!s.quit) this.deathMotif(now + 0.6); } // the sad piece only for a real death
     },
     applyVolume() {
       const s = SS.settings();
@@ -178,11 +182,47 @@
       f.frequency.setValueAtTime(rand(300, 600), t); f.frequency.exponentialRampToValueAtTime(rand(1800, 3200), t + 2.2);
       const g = this.env(t, 0.6, vol, 0.6, 1.2); s.connect(f); f.connect(g); g.connect(dst); s.start(t); s.stop(t + 2.6);
     },
-    deathMotif(t) { // slow falling piano when the run ends
-      const d = this.layers.lobby.g; this.layers.lobby.g.gain.setTargetAtTime(1, t - 0.5, 0.2);
-      [74, 72, 69, 65, 62, 57, 50].forEach((m, i) => this.piano(m, t + i * 0.55, 0.16 - i * 0.012, d));
-      this.pad([38, 45, 50, 53], t, 5, 0.04, d, 500);
-      setTimeout(() => { if (this.mode === 'game') this.layers.lobby.g.gain.setTargetAtTime(0, A().ctx.currentTime, 1.5); }, 4500);
+    deathMotif(t) { // the run is over: a slow, sad piece (~11 s) under the slideshow — strings, a lonely piano melody, a last low chord
+      const d = this.layers.lobby.g; d.gain.setTargetAtTime(1, t - 0.5, 0.3);
+      const B = 1.15; // seconds per beat, very slow
+      const CH = [[38, 50, 53, 57], [34, 46, 50, 53], [31, 43, 46, 50], [33, 45, 49, 52], [26, 38, 45, 50]]; // Dm, Bb, Gm, A, Dm (low)
+      CH.forEach((ch, i) => { this.pad(ch.slice(1), t + i * B * 2, B * 2.7, 0.05, d, 620); this.piano(ch[0], t + i * B * 2, 0.15, d); });
+      const MEL = [[69, 0], [65, 1], [64, 1.5], [62, 2], [61, 3.5], [62, 4], [64, 5], [65, 5.5], [64, 6], [62, 7], [60, 7.5], [57, 8.5]]; // original melody
+      MEL.forEach(([m, b], i) => this.piano(m, t + b * B + 0.02, 0.12 - i * 0.004, d));
+      this.musicBox(81, t + 9.6 * B, 0.04, d); this.musicBox(74, t + 10.1 * B, 0.03, d);
+      setTimeout(() => { if (this.mode === 'game') d.gain.setTargetAtTime(0, A().ctx.currentTime, 2.5); }, 12500);
+    },
+    // ---- demonic instruments ----
+    chant(ms, t, dur, vol, dst) { // a low male choir holding "ohh": wide, slow vibrato, dark formants
+      const c = A().ctx, g = this.env(t, dur * 0.25, vol, dur * 0.5, dur * 0.25); g.connect(dst);
+      const f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), f3 = c.createBiquadFilter();
+      f1.type = f2.type = 'bandpass'; f1.frequency.value = 420; f2.frequency.value = 760; f1.Q.value = 6; f2.Q.value = 7; f3.type = 'lowpass'; f3.frequency.value = 280;
+      for (const f of [f1, f2, f3]) f.connect(g);
+      for (const m of ms) for (const det of [-16, -5, 6, 17]) {
+        const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det;
+        const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = rand(3.6, 4.8); lg.gain.value = 9; lfo.connect(lg); lg.connect(o.detune);
+        o.connect(f1); o.connect(f2); o.connect(f3); o.start(t); lfo.start(t); o.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1);
+      }
+    },
+    tom(t, vol, dst, pitch = 1) { // a huge ritual drum
+      const c = A().ctx, o = c.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(95 * pitch, t); o.frequency.exponentialRampToValueAtTime(42 * pitch, t + 0.45);
+      const g = this.env(t, 0.004, vol, 0.08, 0.7); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.9);
+      this.noiseHit(t, 0.25, vol * 0.4, dst, 'lowpass', 400);
+    },
+    toll(m, t, vol, dst) { // a big, out-of-tune bell
+      const c = A().ctx, f = mtof(m);
+      for (const [h, a, d] of [[0.5, 0.6, 6], [1, 1, 5], [1.19, 0.5, 3.5], [1.56, 0.35, 2.5], [2.01, 0.25, 2], [2.67, 0.15, 1.4]]) {
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * h; o.detune.value = rand(-8, 8);
+        const g = this.env(t, 0.006, vol * a, 0, d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + 0.1);
+      }
+    },
+    roar(t, dur, vol, dst) { // something enormous growling far away
+      const c = A().ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 8; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(120, t + dur);
+      const sh = c.createWaveShaper(); sh.curve = this.curve; const g = this.env(t, dur * 0.3, vol, dur * 0.3, dur * 0.4);
+      lp.connect(sh); sh.connect(g); g.connect(dst);
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 7; lg.gain.value = 60; lfo.connect(lg); lg.connect(lp.frequency); lfo.start(t); lfo.stop(t + dur + 0.1);
+      for (const [f, det] of [[73, 0], [74, 12], [110, -10]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + dur); o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + dur + 0.1); }
     },
 
     // ---------------- the score ----------------
@@ -200,6 +240,14 @@
       const ai = ARP_STEPS.indexOf(s);
       if (ai >= 0 && !chance(0.22)) this.piano(ch.tones[ARP_IDX[ai]], t + rand(0, 0.02), rand(0.07, 0.12), L);
       if ((s === 8 || s === 12) && chance(0.35)) this.musicBox(ch.tones[5] + (chance(0.5) ? 12 : 0), t, 0.05, L);
+      // underneath it all, something is being summoned: a far-off chant, a bell, slow drums in the last bars of each cycle
+      const R = this.layers.ritual;
+      if (R.target > 0.01) {
+        if (s === 0 && bar % 8 === 4) this.chant(CHANT[(bar / 8 | 0) % 4], t, 8.4, 0.03, R.g);
+        if (s === 0 && bar % 4 === 2) this.toll(bar % 8 === 2 ? 50 : 56, t + 0.5, 0.035, R.g);
+        if (bar % 16 >= 12 && (s === 0 || s === 10)) this.tom(t, s === 0 ? 0.13 : 0.07, R.g, s === 0 ? 0.8 : 1);
+        if (s === 6 && bar % 16 === 15) this.roar(t, 3.2, 0.02, R.g);
+      }
     },
     gameStep(step, t) {
       const Ly = this.layers, bar = Math.floor(step / 16), s = step % 16, barDur = this.stepDur() * 16;
@@ -230,6 +278,18 @@
         this.bass(s % 8 < 6 ? 26 : 27, t, this.stepDur() * 0.9, 0.06, B, true);
         if (s % 4 === 0) this.kick(t, 0.26, B, 0.9);
         if (s === 0 && bar % 4 === 0) this.pad([38, 39, 45, 50], t, 0.6, 0.12, B, 2200); // brass-like stab
+      }
+      // ritual: a demonic chant on tritones, huge drums in 3+3+2, tolling bells, and in hell something roaring under the ground
+      if (Ly.ritual.target > 0.01) {
+        const R = Ly.ritual.g;
+        if (s === 0 && bar % 2 === 0) this.chant(CHANT[(bar / 2) % 4], t, barDur * 2.1, 0.034, R);
+        if (s === 0) this.tom(t, 0.2, R, 0.85);
+        if (s === 6) this.tom(t, 0.12, R, 1.05);
+        if (s === 12) this.tom(t, 0.15, R, 0.95);
+        if (bar % 2 === 1 && (s === 14 || s === 15)) this.tom(t, 0.08, R, 1.3);
+        if (s === 0 && bar % 4 === 0) this.toll(50, t, 0.05, R);
+        if (s === 8 && bar % 4 === 2) this.toll(56, t, 0.035, R);
+        if (this.state.hell && s === 4 && bar % 8 === 6 && chance(0.7)) this.roar(t, 2.8, 0.03, R);
       }
     },
 

@@ -1054,7 +1054,7 @@
   // ======================= Synth audio =======================
   SS.Audio = {
     ctx: null, master: null, nb: null, amb: null, vol: 0.8, ambVol: 0.8,
-    zVol: 0.5, // zombie voices sit well under the guns and music
+    zVol: 0.32, // zombie voices sit well under the guns and music: quiet, close, creepy
     setVolume(v, amb) {
       this.vol = v; this.ambVol = amb;
       if (this.master) this.master.gain.value = 0.7 * v;
@@ -1147,6 +1147,9 @@
       smg:     { crack: 0.36, cf: 4300, body: 0.38, bf: 1450, q: 1.1, punch: 0.42, pf: 190, bd: 0.05, tail: 0.14, wet: 0.22, mech: 'none' },
       shotgun: { crack: 0.6,  cf: 2400, body: 0.9,  bf: 520,  q: 0.6, punch: 1.0,  pf: 82,  bd: 0.2,  tail: 0.6,  wet: 0.48, mech: 'pump' },
       rifle:   { crack: 0.62, cf: 4600, body: 0.55, bf: 980,  q: 0.9, punch: 0.62, pf: 135, bd: 0.09, tail: 0.35, wet: 0.38, mech: 'none' },
+      dbarrel: { crack: 0.65, cf: 2200, body: 1.0,  bf: 460,  q: 0.6, punch: 1.1,  pf: 72,  bd: 0.24, tail: 0.75, wet: 0.55, mech: 'none' },
+      sniper:  { crack: 0.8,  cf: 4200, body: 0.75, bf: 820,  q: 0.8, punch: 0.95, pf: 95,  bd: 0.14, tail: 0.8,  wet: 0.6,  mech: 'bolt' },
+      battle:  { crack: 0.7,  cf: 4100, body: 0.65, bf: 860,  q: 0.85, punch: 0.75, pf: 115, bd: 0.11, tail: 0.45, wet: 0.45, mech: 'none' },
     },
     // "Soft" profile (default): suppressed, round and warm with a long gentle tail and a faint chime. Nothing sharp.
     SOFT: {
@@ -1155,6 +1158,9 @@
       smg:     { body: 0.22, lf: 980,  punch: 0.22, pf: 136, d: 0.07, wet: 0.4,  note: 2,   chime: 0.3 },
       shotgun: { body: 0.42, lf: 560,  punch: 0.46, pf: 68,  d: 0.24, wet: 0.65, note: 0.5, chime: 1 },
       rifle:   { body: 0.32, lf: 760,  punch: 0.34, pf: 102, d: 0.12, wet: 0.5,  note: 1,   chime: 0.6 },
+      dbarrel: { body: 0.46, lf: 520,  punch: 0.5,  pf: 60,  d: 0.26, wet: 0.7,  note: 0.5, chime: 1 },
+      sniper:  { body: 0.4,  lf: 700,  punch: 0.45, pf: 78,  d: 0.2,  wet: 0.75, note: 0.5, chime: 1 },
+      battle:  { body: 0.35, lf: 720,  punch: 0.38, pf: 92,  d: 0.13, wet: 0.55, note: 1,   chime: 0.6 },
     },
     PENTA: [220, 261.6, 293.7, 329.6, 392, 440], // A minor pentatonic: any two notes sound fine together
     softGuns() { const s = SS.Save && SS.Save.data && SS.Save.data.settings; return !s || s.gunSound !== 'punchy'; },
@@ -1173,9 +1179,11 @@
       }
       if (kind === 'pistol') this.mech('slide', 0.06, vol * 0.14, out);
       if (kind === 'shotgun') { this.mech('pumpBack', 0.36, vol * 0.28, out); this.mech('pumpFwd', 0.52, vol * 0.28, out); }
+      if (kind === 'sniper') { this.mech('boltOpen', 0.5, vol * 0.25, out); this.mech('boltClose', 0.7, vol * 0.25, out); }
     },
     shot(kind, vol = 1, pan = 0) {
       if (!this.ctx) return;
+      if (kind && kind.startsWith('w_')) return this.wShot && this.wShot(kind.slice(2), vol, pan); // wonder weapons (js/wonder.js)
       if (this.softGuns()) return this.shotSoft(kind, vol, pan);
       const k = this.GUNS[kind] || this.GUNS.pistol, j = rand(0.96, 1.04), out = this.bus(pan, k.wet);
       this.noise(0.016, k.crack * vol, k.cf * j, 'highpass', 0, out, 0.7);                    // supersonic crack
@@ -1184,6 +1192,7 @@
       this.noise(k.tail, k.body * 0.16 * vol, 700, 'lowpass', 0.015, out, 0.7, 250);         // dark tail
       if (k.mech === 'slide') this.mech('slide', 0.055, vol * 0.45, out);
       if (k.mech === 'pump') { this.mech('pumpBack', 0.36, vol * 0.65, out); this.mech('pumpFwd', 0.52, vol * 0.65, out); }
+      if (k.mech === 'bolt') { this.mech('boltOpen', 0.5, vol * 0.6, out); this.mech('boltClose', 0.7, vol * 0.6, out); }
     },
     mech(type, delay = 0, v = 0.5, out = 0) {
       switch (type) {
@@ -1194,6 +1203,10 @@
         case 'magIn': this.noise(0.1, v * 0.16, 1100, 'bandpass', delay, out, 1.5); this.tone(190, 0.07, 'sine', v * 0.45, 95, delay + 0.09, out); this.noise(0.022, v * 0.75, 2700, 'bandpass', delay + 0.09, out, 5); break;
         case 'charge': this.noise(0.05, v * 0.4, 2200, 'bandpass', delay, out, 3, 4500); this.noise(0.02, v * 0.8, 4800, 'bandpass', delay + 0.06, out, 6); this.tone(2600, 0.02, 'square', v * 0.05, null, delay + 0.06, out); break;
         case 'shell': this.noise(0.03, v * 0.5, 2800, 'bandpass', delay, out, 4); this.tone(240, 0.05, 'sine', v * 0.25, 160, delay + 0.02, out); break;
+        case 'boltOpen': this.noise(0.02, v * 0.6, 3600, 'bandpass', delay, out, 5); this.noise(0.08, v * 0.35, 1500, 'bandpass', delay + 0.03, out, 2, 2600); break;
+        case 'boltClose': this.noise(0.07, v * 0.35, 1800, 'bandpass', delay, out, 2, 1000); this.noise(0.02, v * 0.8, 4200, 'bandpass', delay + 0.06, out, 6); this.tone(2400, 0.02, 'square', v * 0.04, null, delay + 0.06, out); break;
+        case 'breakOpen': this.noise(0.03, v * 0.6, 2400, 'bandpass', delay, out, 4); this.noise(0.14, v * 0.25, 900, 'bandpass', delay + 0.02, out, 2, 500); break;
+        case 'snapShut': this.noise(0.025, v * 0.9, 3000, 'bandpass', delay, out, 5); this.tone(160, 0.08, 'sine', v * 0.4, 90, delay, out); break;
         default: break;
       }
     },
@@ -1203,6 +1216,8 @@
       if (this.softGuns()) { const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1900; lp.Q.value = 0.5; const g = this.ctx.createGain(); g.gain.value = 0.6; lp.connect(g); g.connect(this.bus(0, 0.25)); out = lp; } // mellow clicks
       if (kind === 'shotgun') { const n = 4; for (let i = 0; i < n; i++) this.mech('shell', 0.15 + (i * (t - 0.55)) / n, 0.6, out); this.mech('pumpBack', t - 0.32, 0.6, out); this.mech('pumpFwd', t - 0.16, 0.6, out); return; }
       if (kind === 'revolver') { this.mech('magOut', 0, 0.5, out); for (let i = 0; i < 6; i++) this.mech('shell', 0.35 + i * ((t - 0.7) / 6), 0.35, out); this.mech('charge', t - 0.12, 0.5, out); return; }
+      if (kind === 'dbarrel') { this.mech('breakOpen', 0.05, 0.6, out); this.mech('shell', t * 0.45, 0.5, out); this.mech('shell', t * 0.62, 0.5, out); this.mech('snapShut', t - 0.18, 0.6, out); return; }
+      if (kind === 'sniper') { this.mech('boltOpen', 0.05, 0.6, out); for (let i = 0; i < 5; i++) this.mech('shell', 0.4 + i * ((t - 0.9) / 5), 0.4, out); this.mech('boltClose', t - 0.2, 0.6, out); return; }
       this.mech('magOut', 0, 0.6, out); this.mech('magIn', t * 0.5, 0.6, out); this.mech('charge', t * 0.88, 0.55, out);
     },
     dry() { this.noise(0.012, 0.35, 6000, 'highpass'); this.tone(1600, 0.014, 'square', 0.04); },
@@ -1210,21 +1225,39 @@
     knife() { this.noise(0.2, 0.28, 2400, 'bandpass', 0, 0, 1.2, 6500); this.noise(0.03, 0.15, 7000, 'highpass', 0.12); },
 
     // ---------------- blood and gore ----------------
-    fleshHit(v = 0.35, pan = 0) { // bullet into a body: a dull thwack and a wet squish
+    // ---- liquid gore building blocks ----
+    bubble(f, delay, vol, out) { // one wet bubble popping: a sine that chirps up and dies fast
+      const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * rand(1.6, 2.4), t + 0.035);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.07);
+    },
+    gush(dur, vol, out, delay = 0, freq = 650) { // pouring liquid: band-passed noise with a fast, uneven flutter
+      const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(); s.buffer = this.nb; s.playbackRate.value = rand(0.7, 0.9);
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(freq * 1.4, t); f.frequency.exponentialRampToValueAtTime(freq * 0.6, t + dur);
+      const flutter = c.createGain(); flutter.gain.value = 0.55;
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.type = 'square'; lfo.frequency.setValueAtTime(rand(16, 24), t); lfo.frequency.linearRampToValueAtTime(rand(7, 11), t + dur); lg.gain.value = 0.45; lfo.connect(lg); lg.connect(flutter.gain);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.setValueAtTime(vol, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(flutter); flutter.connect(g); g.connect(out); s.start(t, rand(0, 1)); s.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+    },
+    fleshHit(v = 0.35, pan = 0) { // bullet into a body: a dull thwack, a wet squelch and a little spurt
       if (!this.ctx) return;
       const out = this.bus(pan, 0.15);
-      this.noise(0.02, v * 0.8, 1500, 'bandpass', 0, out, 2);
-      this.noise(0.13, v * 0.9, 1200, 'bandpass', 0.005, out, 7, 200);
-      this.tone(120, 0.09, 'sine', v * 0.55, 55, 0, out);
+      this.noise(0.018, v * 0.6, 1400, 'bandpass', 0, out, 2);
+      this.noise(0.11, v * 0.85, 1100, 'bandpass', 0.004, out, 9, 180); // squelch
+      this.tone(110, 0.08, 'sine', v * 0.5, 50, 0, out);
+      this.gush(0.12, v * 0.22, out, 0.01, 900);
+      for (let i = 0; i < 2; i++) this.bubble(rand(380, 700), rand(0.01, 0.08), v * 0.12, out);
     },
-    splat(v = 0.4, pan = 0) { // a heavy wet burst plus drips
+    splat(v = 0.4, pan = 0) { // the kill: a thick wet slap, blood gushing and bubbling out, then dripping and pattering on the floor
       if (!this.ctx) return;
-      const out = this.bus(pan, 0.2);
-      this.noise(0.03, v * 0.7, 1300, 'bandpass', 0, out, 2);
-      this.noise(0.22, v, 900, 'bandpass', 0, out, 6, 160);
-      this.noise(0.3, v * 0.5, 380, 'lowpass', 0.02, out, 1, 120);
-      this.tone(95, 0.16, 'sine', v * 0.6, 45, 0, out);
-      for (let i = 0; i < 3; i++) this.tone(rand(1700, 2600), 0.05, 'sine', v * 0.05, rand(800, 1200), rand(0.18, 0.6), out); // drips
+      const out = this.bus(pan, 0.28);
+      this.noise(0.09, v * 0.85, 850, 'bandpass', 0, out, 4, 220);   // thick wet slap
+      this.noise(0.05, v * 0.4, 2600, 'bandpass', 0, out, 1.4, 1100); // the splashy top of it
+      this.tone(78, 0.2, 'sine', v * 0.55, 38, 0, out);                // body thud
+      this.gush(rand(0.45, 0.7), v * 0.4, out, 0.03, rand(520, 760));  // blood pouring out
+      for (let i = 0; i < 7; i++) this.bubble(rand(220, 650), rand(0.04, 0.55), v * rand(0.08, 0.16), out); // gurgling bubbles
+      for (let i = 0; i < 5; i++) { const d = rand(0.35, 1.1); this.noise(0.03, v * 0.12, rand(1800, 3200), 'bandpass', d, out, 3); this.bubble(rand(900, 1500), d, v * 0.05, out); } // drips hitting the floor
     },
     boneCrack(v = 0.5, pan = 0) {
       if (!this.ctx) return;
@@ -1251,16 +1284,21 @@
     groan(vol = 0.3, pan = 0, pitch = 1) {
       vol *= this.zVol;
       if (!this.ctx || vol < 0.01) return;
-      const c = this.ctx, t = c.currentTime, dur = rand(1.1, 2.3), out = this.bus(pan, 0.3);
+      const c = this.ctx, t = c.currentTime, dur = rand(1.3, 2.6), out0 = this.bus(pan, 0.45);
+      const dark = c.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 900 + Math.min(1, vol / (0.3 * this.zVol)) * 2600; dark.connect(out0); const out = dark; // far away = darker
       const env = c.createGain();
-      env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(vol, t + rand(0.15, 0.4));
-      env.gain.setValueAtTime(vol, t + dur * 0.55); env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(vol, t + rand(0.25, 0.6));
+      if (Math.random() < 0.5) { const k = t + dur * rand(0.3, 0.5); env.gain.setValueAtTime(vol, k); env.gain.exponentialRampToValueAtTime(vol * 0.15, k + 0.04); env.gain.exponentialRampToValueAtTime(vol, k + 0.12); } // a catch in the throat
+      env.gain.setValueAtTime(vol, t + dur * 0.6); env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const fry = c.createGain(); fry.gain.value = 0.5; // vocal fry: the voice breaks into slow creaking pulses
+      const fl = c.createOscillator(); fl.type = 'square'; fl.frequency.setValueAtTime(rand(22, 34), t); fl.frequency.linearRampToValueAtTime(rand(11, 18), t + dur); const fg = c.createGain(); fg.gain.value = 0.5; fl.connect(fg); fg.connect(fry.gain); fl.start(t); fl.stop(t + dur + 0.1);
+      fry.connect(env);
       const gurgle = c.createGain(); gurgle.gain.value = 0.65;
       const gl = c.createOscillator(); gl.frequency.value = rand(13, 26); const gd = c.createGain(); gd.gain.value = 0.35; gl.connect(gd); gd.connect(gurgle.gain);
-      gurgle.connect(env); env.connect(out);
-      const f0 = rand(68, 100) * pitch, crack = Math.random() < 0.4 ? t + dur * rand(0.3, 0.6) : 0;
-      const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 5; f1.frequency.setValueAtTime(rand(300, 380), t); f1.frequency.linearRampToValueAtTime(rand(650, 780), t + dur * 0.7);
-      const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 7; f2.frequency.setValueAtTime(rand(850, 950), t); f2.frequency.linearRampToValueAtTime(rand(1100, 1250), t + dur * 0.7);
+      gurgle.connect(fry); env.connect(out);
+      const f0 = rand(52, 84) * pitch, crack = Math.random() < 0.4 ? t + dur * rand(0.3, 0.6) : 0;
+      const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 6; f1.frequency.setValueAtTime(rand(380, 460), t); f1.frequency.linearRampToValueAtTime(rand(520, 600), t + dur * 0.7); // "ohh" sliding to "uhh"
+      const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 8; f2.frequency.setValueAtTime(rand(760, 860), t); f2.frequency.linearRampToValueAtTime(rand(880, 980), t + dur * 0.7);
       const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320;
       const sh = this.distort(8);
       for (const det of [0, rand(9, 18)]) {
@@ -1272,7 +1310,24 @@
       }
       sh.connect(f1); sh.connect(f2); sh.connect(lp); f1.connect(gurgle); f2.connect(gurgle); lp.connect(gurgle);
       gl.start(t); gl.stop(t + dur + 0.1);
-      this.noise(dur * 0.85, vol * 0.22, 2300, 'bandpass', 0.05, out, 2); // throat rasp
+      this.noise(dur * 0.85, vol * 0.3, 1900, 'bandpass', 0.05, out, 2.5); // throat rasp
+      this.noise(0.5, vol * 0.25, 1200, 'bandpass', 0, out, 3, 2600); // wet inhale before it
+    },
+    whisper(vol = 0.2, pan = 0) { // something breathing words right next to you
+      vol *= this.zVol; if (!this.ctx || vol < 0.01) return;
+      const c = this.ctx, t = c.currentTime, out = this.bus(pan, 0.5), dur = rand(0.9, 1.6);
+      const s = c.createBufferSource(); s.buffer = this.nb; s.playbackRate.value = rand(0.9, 1.1);
+      const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 5; f1.frequency.setValueAtTime(rand(1100, 1500), t); f1.frequency.linearRampToValueAtTime(rand(2000, 2600), t + dur * 0.5); f1.frequency.linearRampToValueAtTime(rand(900, 1300), t + dur);
+      const f2 = c.createBiquadFilter(); f2.type = 'highpass'; f2.frequency.value = 3800;
+      const syl = c.createGain(); syl.gain.value = 0.5; const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = rand(4, 6.5); lg.gain.value = 0.5; lfo.connect(lg); lg.connect(syl.gain);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.9, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f1); s.connect(f2); f1.connect(syl); f2.connect(syl); syl.connect(g); g.connect(out);
+      s.start(t, rand(0, 1)); s.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
+    },
+    clicks(vol = 0.2, pan = 0) { // bony clicking from a throat that is not working any more
+      vol *= this.zVol; if (!this.ctx || vol < 0.01) return;
+      const out = this.bus(pan, 0.3); let d = 0;
+      for (let i = 0, n = 4 + (Math.random() * 6 | 0); i < n; i++) { d += rand(0.04, 0.13); this.noise(0.012, vol * rand(0.5, 1), rand(1700, 3200), 'bandpass', d, out, 9); this.tone(rand(180, 260), 0.02, 'sine', vol * 0.25, null, d, out); }
     },
     breathe(vol = 0.2, pan = 0) { // wet, rattling inhale when one is close
       vol *= this.zVol;
@@ -1343,6 +1398,16 @@
     },
     explode(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.6); this.noise(1.2, 0.95 * v, 500, 'lowpass', 0, out); this.tone(55, 1.2, 'sine', 0.8 * v, 25, 0, out); this.splat(0.9 * v, out); this.boneCrack(0.6 * v, out); this.noise(0.6, 0.4 * v, 1200, 'bandpass', 0.05, out, 1); },
 
+    loadingSting(dur = 5) { // the loading screen: a drone that rises, a heartbeat that speeds up, whispers in the dark
+      if (!this.ctx) return; const c = this.ctx, t = c.currentTime, out = this.bus(0, 0.6);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 4; lp.frequency.setValueAtTime(140, t); lp.frequency.exponentialRampToValueAtTime(900, t + dur);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 1.2); g.gain.setValueAtTime(0.07, t + dur - 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.3);
+      lp.connect(g); g.connect(out);
+      for (const [f, det] of [[41.2, 0], [41.2, 14], [58.3, -9], [61.7, 6]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.06, t + dur); o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + dur + 0.4); }
+      let beat = 0.25; for (let i = 0, gap = 0.95; beat < dur - 0.3; i++) { this.tone(58, 0.14, 'sine', 0.32, 40, beat, out); this.tone(50, 0.16, 'sine', 0.24, 36, beat + 0.17, out); beat += gap; gap = Math.max(0.42, gap * 0.86); }
+      for (let i = 0; i < 3; i++) setTimeout(() => this.whisper(0.6, { x: rand(-3, 3), y: 1.6, z: rand(-3, 3) }), rand(600, dur * 1000 - 800));
+      this.noise(1.6, 0.12, 400, 'bandpass', dur - 1.6, out, 0.8, 4000); // swelling rush into the world
+    },
     stinger() { // the title hit: a deep boom, a metal scrape and a dissonant swell
       if (!this.ctx) return; const out = this.bus(0, 0.7);
       this.tone(52, 2.6, 'sine', 0.85, 28, 0, out); this.noise(1.8, 0.5, 420, 'lowpass', 0, out, 0.7, 70);

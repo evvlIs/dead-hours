@@ -16,7 +16,7 @@
   // Draw one game frame: world (through motion blur), then the first-person arms + gun on top
   function renderGame(g, dt) {
     post.render(g.scene, g.camera, BLUR[SS.settings().blur] || 0, dt);
-    if (g.fp) {
+    if (g.fp && !g.deathCam) { // (no arms during the death slideshow)
       renderer.autoClear = false; renderer.clearDepth();
       renderer.render(g.vmScene, g.vmCam);
       renderer.autoClear = true;
@@ -418,6 +418,7 @@
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
         <p><b>Mystery Box:</b> every map has a glowing box. Walk up and press <kbd>E</kbd> to spend <b>950 points</b> on a random weapon (you earn points for every hit and kill). Take it before it sinks back. If a grinning doll pops out, you get your points back and the box moves somewhere else.</p>
+        <p><b>✦ Wonder weapons:</b> every map hides one in its Mystery Box, and you can only get it there: the Wraith Lantern (Hollow Manor), Detention Coil (Midnight School), Thornmother (Whispering Woods), Atomizer X-9 (Ashfall Acres), Kitsune Fan (Sakura Shrine), The Ripper (Slaughterhouse 9), Shock Therapy (Ward 13) and the Hellfire Skull (Hellmouth). Each one shoots something different.</p>
         <p>Zombies no longer drop weapons. They can drop ammo, medkits, <span style="color:#ff3030">Blood Fury</span> (2× damage) and <span style="color:#ffc020">Blood Money</span> (2× points). Bosses always drop a medkit, ammo and Blood Money.</p>
         <p><b>Shockwave</b> (perk): press <kbd>G</kbd> to blast nearby zombies away and stagger them.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits and perks.</p>
@@ -452,27 +453,69 @@
   // Online: messages that arrive while the match is still loading wait here
   let starting = false, queue = [];
   function startMatch(mapId, fromNet) {
-    if (starting || mode === 'game') return;
+    if (starting || mode === 'game' || mode === 'loading') return;
     if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
     SS.Audio.init();
     const def = SS.MAPS.find((m) => m.id === mapId);
     starting = true; queue = [];
     if (N.active && N.isHost) { N.inGame = true; N.send({ t: 'start', map: mapId }); }
     if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
-    fade(() => {
-      $('menu').classList.add('hidden'); $('result').classList.add('hidden'); $('hud').classList.remove('hidden');
+    // the loading screen covers everything for about 5 seconds while the world is built behind it
+    const t0 = performance.now();
+    showLoading(def);
+    SS.Music.setMode('off'); SS.Audio.stopAmbient();
+    setTimeout(() => {
+      $('menu').classList.add('hidden'); $('result').classList.add('hidden');
       document.body.classList.add('ingame');
-      SS.Audio.stopAmbient();
       game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null });
       game.onViewChange = () => post.reset();
-      post.reset();
-      mode = 'game'; starting = false;
+      post.reset(); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
+      mode = 'loading';
       for (const [m, from] of queue) game.onNet(m, from);
       queue = [];
-      if (fromNet) setPaused(true); // a click is needed to grab the mouse
-      setTimeout(() => SS.Audio.startAmbient('game'), 900);
-      SS.Music.start(); SS.Music.setMode('game');
-    });
+      setTimeout(() => {
+        $('hud').classList.remove('hidden');
+        mode = 'game'; starting = false;
+        hideLoading();
+        if (fromNet) setPaused(true); // a click is needed to grab the mouse
+        setTimeout(() => SS.Audio.startAmbient('game'), 300);
+        SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell' });
+      }, Math.max(300, 5000 - (performance.now() - t0)));
+    }, 650);
+  }
+  // ================= Loading screen =================
+  const TIPS = ['Headshots deal 2.5× damage and pop heads clean off.', 'Shoot their legs off and they have to crawl.', 'The Mystery Box costs 950 points. Every hit earns 10.',
+    'Every map hides its own wonder weapon in the Mystery Box.', 'When your stamina runs out you can only walk until the bar is full again.', 'Bosses come every 3 waves. Listen for them.',
+    'Shockwave (perk) throws back everything around you. Press G.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
+    'Blood Money doubles your points for 20 seconds.', 'Do not stand still in the dark.'];
+  const STATUS = ['Digging up the graves', 'Sharpening the cleavers', 'Lighting the candles', 'Counting the bodies', 'Waking the dead', 'They can smell you'];
+  (function buildSigil() { // runes around the loading circle and a 7-pointed star
+    let s = ''; const R = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; s += `<text x="${(Math.sin(a) * 84).toFixed(1)}" y="${(-Math.cos(a) * 84).toFixed(1)}" transform="rotate(${(i * 15).toFixed(0)} ${(Math.sin(a) * 84).toFixed(1)} ${(-Math.cos(a) * 84).toFixed(1)})">${R[i % R.length]}</text>`; }
+    $('ldRunes').innerHTML = s;
+    let d = ''; for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, r = i % 2 ? 30 : 72; d += (i ? 'L' : 'M') + (Math.sin(a) * r).toFixed(1) + ',' + (-Math.cos(a) * r).toFixed(1); }
+    $('ldStar').setAttribute('d', d + 'Z');
+  })();
+  let ldTimer = 0;
+  function showLoading(def) {
+    const L = $('loading');
+    $('ldArt').className = 'ld-art thumb ' + def.id;
+    $('ldMap').textContent = def.name.toUpperCase(); $('ldMap').dataset.text = def.name.toUpperCase();
+    $('ldTip').textContent = 'TIP: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
+    L.classList.remove('hidden', 'out', 'in'); void L.offsetWidth; L.classList.add('in');
+    SS.Audio.loadingSting(5);
+    const desc = def.desc; let k = 0, st = 0;
+    clearInterval(ldTimer);
+    ldTimer = setInterval(() => { // type the description and cycle the status line
+      if (k <= desc.length) { $('ldDesc').textContent = desc.slice(0, k); k += 2; }
+      if (k % 26 === 0 || k === 2) $('ldStatus').textContent = STATUS[st++ % STATUS.length] + '…';
+    }, 45);
+  }
+  function hideLoading() {
+    const L = $('loading'); clearInterval(ldTimer);
+    $('ldStatus').textContent = 'They are coming';
+    L.classList.add('out'); SS.Audio.stinger();
+    setTimeout(() => { L.classList.add('hidden'); L.classList.remove('in', 'out'); }, 1000);
   }
   N.onGame = (m, from) => {
     if (m.t === 'start') { if (!N.isHost) startMatch(m.map, true); return; }
@@ -619,8 +662,9 @@
       game.update(dt); SS.Touch.update(game); renderGame(game, raw);
       // the score follows the fight: waves, crowd size, bosses, low health, death
       const alive = game.isHost ? game.zombies.filter((z) => z.state !== 'dead').length : game.leftCount;
-      SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss: game.zombies.some((z) => z.boss && z.state !== 'dead'), low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over });
+      SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss: game.zombies.some((z) => z.boss && z.state !== 'dead'), low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over, quit: !!game.quit });
     }
+    else if (mode === 'loading') { /* the loading screen covers everything */ }
     else { updateMenu(dt); renderer.render(menu.scene, menu.cam); drawMotes(dt); }
     requestAnimationFrame(loop);
   }

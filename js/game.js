@@ -18,8 +18,11 @@
   const SOLID = '#hjkg';    // full-height walls: block movement, bullets, line of sight and the camera
   // desks, cars, pumps, sandbags, fences, debris, water tower, carcasses, tables, grinders/drawers, beds, wheelchairs,
   // electroshock chairs and the mystery box: block movement only...
-  const LOW = 'dcvpbfxwqtoyre?';
-  const LOW_H = { d: 0.78, c: 1.25, v: 1.25, p: 1.5, b: 0.85, x: 0.45, q: 1.9, t: 0.9, o: 1.9, y: 0.7, r: 0.6, e: 1.2, '?': 1.0 }; // ...and stop bullets below this height
+  const LOW = 'dcvpbfxwqtoyre?D';
+  // how far from the tile centre each prop really reaches (walking and bullets); props not listed fill the tile
+  const PROP_R = { T: 0.42, q: 0.42, t: 0.6, o: 0.72, y: 0.62, r: 0.42, e: 0.5, x: 0.58, '?': 0.8, d: 0.55, p: 0.5, D: 1.7 };
+  const DEATH_WAIT = 1.6, DEATH_SHOT = 2.5; // death slideshow: wait for the fall, then 4 shots of 2.5 s
+  const LOW_H = { d: 0.78, c: 1.25, v: 1.25, p: 1.5, b: 0.85, x: 0.45, q: 1.9, t: 0.9, o: 1.9, y: 0.7, r: 0.6, e: 1.2, '?': 1.0, D: 3.5 }; // ...and stop bullets below this height
   const rarityCss = (r) => SS.css(SS.RARITY[r].color);
   const esc = (s) => String(s).replace(/[<>&"']/g, '');
 
@@ -75,12 +78,14 @@
     }
 
     // Authoritative damage (solo or host). `by` = id of the shooter.
-    damage(dmg, part, point, dir, dist, by) {
+    damage(dmg, part, point, dir, dist, by, quiet) { // quiet: burn ticks (no blood spray, no hit sound)
       if (this.state === 'dead') return;
       const g = this.g;
       if (this.state === 'stun') dmg *= 1.5; // bosses are vulnerable after slamming into something
-      g.hitFx(point, dir, part);
-      if (g.net) g.net.send({ t: 'zd', id: this.id, pt: part, p: arr(point), d: arr(dir), by });
+      if (!quiet) {
+        g.hitFx(point, dir, part);
+        if (g.net) g.net.send({ t: 'zd', id: this.id, pt: part, p: arr(point), d: arr(dir), by });
+      }
       const before = this.hp;
       this.hp -= dmg; this.hpPct = Math.max(0, this.hp / this.maxHp);
       if (this.partDmg[part] !== undefined) this.partDmg[part] += dmg;
@@ -92,7 +97,7 @@
         g.onKill(this, head, overkill, by);
         return;
       }
-      SS.Audio.fleshHit(0.42, g.sp(this));
+      if (!quiet) SS.Audio.fleshHit(0.42, g.sp(this));
       if (this.shed > 0 && this.hpPct < this.shed / 3) { this.shed--; g.abomShed(this); } // the abomination tears crawlers out of itself
       if (this.boss) return; // bosses don't lose limbs and don't stagger
       if ((part === 'armL' || part === 'armR') && this.limbs[part] && this.partDmg[part] > this.maxHp * 0.3) {
@@ -180,9 +185,16 @@
         }
         if (this.dist < 5 && this.state !== 'rise') { // close enough to hear it breathing
           this.breathT = (this.breathT === undefined ? rand(0.3, 1.5) : this.breathT) - dt;
-          if (this.breathT <= 0) { this.breathT = rand(1.8, 3.4); SS.Audio.breathe(0.3 * (1 - this.dist / 5), g.sp(this)); }
+          if (this.breathT <= 0) { this.breathT = rand(1.8, 3.6); const v = 0.3 * (1 - this.dist / 5), r = Math.random(); if (r < 0.45) SS.Audio.breathe(v, g.sp(this)); else if (r < 0.75) SS.Audio.whisper(v * 1.2, g.sp(this)); else SS.Audio.clicks(v * 1.4, g.sp(this)); }
         }
         if (this.type === 'bloater' && Math.random() < dt * 6) g.fx.gasPuff(this.pos, this.scale); // leaks foul gas
+        if (!this.puppet) { // wonder weapon effects (host): roots hold it, fire eats it
+          if (this.slowT > 0) this.slowT -= dt;
+          if (this.burnT > 0) {
+            this.burnT -= dt; this.burnAcc = (this.burnAcc || 0) + dt;
+            if (this.burnAcc >= 0.5) { this.burnAcc = 0; const c = new V3(); this.J.chest.getWorldPosition(c); this.damage(Math.round(g.zombieHp(g.wave) * 0.12 + 8), 'body', c, UP, 3, this.burnBy, true); }
+          }
+        }
       }
       if (this.state === 'dead') {
         this.deadT += dt;
@@ -240,7 +252,7 @@
           }
           const ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
           this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
-          const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1);
+          const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1); // held by roots
           if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
           if (dist < 1.2 * this.scale && this.stag <= 0) { this.set('attack'); this.attackHit = false; if (Math.random() < 0.5) SS.Audio.screech(0.3, g.sp(this)); }
@@ -405,6 +417,7 @@
       this.camera.rotation.order = 'YXZ';
       this.indoor = map.theme.style === 'indoor';
       this.fx = new SS.FX(this.scene, this);
+      this.wonder = SS.Wonder ? new SS.Wonder(this) : null; // wonder weapon shots and effects
       SS.Audio.setRoom(map.theme.style === 'indoor' ? 'indoor' : 'outdoor');
       this.rc = new THREE.Raycaster();
       this.keys = {}; this.zombies = []; this.zmap = {}; this.loot = []; this.lamps = []; this.remotes = {};
@@ -463,7 +476,12 @@
     tile(c, r) { return r < 0 || c < 0 || r >= this.rows || c >= this.cols ? '#' : this.grid[r][c]; }
     tileAt(x, z) { return this.tile(Math.round(x / S), Math.round(z / S)); }
     walk(c, r) { const ch = this.tile(c, r); return !SOLID.includes(ch) && !LOW.includes(ch) && ch !== 'T'; }
-    blocked(x, z) { const ch = this.tileAt(x, z); return SOLID.includes(ch) || LOW.includes(ch) || ch === 'T'; }
+    blocked(x, z) { // walls block their whole tile; props only block a circle the size of the actual object
+      const c = Math.round(x / S), r = Math.round(z / S), ch = this.tile(c, r);
+      if (SOLID.includes(ch)) return true;
+      if (!LOW.includes(ch) && ch !== 'T') return false;
+      const R = PROP_R[ch]; return R === undefined || Math.hypot(x - c * S, z - r * S) < R;
+    }
     wallAt(x, z) { return SOLID.includes(this.tileAt(x, z)); }
     camBlocked(x, z) { const t = this.tileAt(x, z); return SOLID.includes(t) || t === 'T'; }
     canStand(x, z, r) { return !this.blocked(x - r, z - r) && !this.blocked(x + r, z - r) && !this.blocked(x - r, z + r) && !this.blocked(x + r, z + r); }
@@ -534,7 +552,7 @@
         if (inside) { if (SOLID.includes(ch)) { lc = c; lr = r; continue; } inside = false; }
         let solid = SOLID.includes(ch) && (this.indoor || y < (ch === '#' ? 4 : WALL_H + 1.2));
         if (ch === 'T' && Math.hypot(x - c * S, z - r * S) < 0.25 && y < 1.3) solid = true;
-        if (LOW_H[ch] && y < LOW_H[ch] && Math.abs(x - c * S) < 0.85 && Math.abs(z - r * S) < 0.85) solid = true; // cars, sandbags, debris
+        if (LOW_H[ch] && y < LOW_H[ch] && Math.hypot(x - c * S, z - r * S) < (PROP_R[ch] !== undefined ? PROP_R[ch] : 0.85)) solid = true; // props stop bullets only where they really are
         if (solid) {
           const n = c !== lc ? new V3(Math.sign(lc - c) || 1, 0, 0) : new V3(0, 0, Math.sign(lr - r) || 1);
           const back = Math.max(0, t - 0.05);
@@ -567,8 +585,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura') { // outdoor maps with their own builders
-        this.town = th.style === 'sakura' ? SS.buildSakura(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell') { // outdoor maps with their own builders
+        this.town = th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -643,6 +661,20 @@
         const st = new THREE.Mesh(toro, this.toroMat); st.castShadow = true; st.receiveShadow = true; g.add(st);
         const glow = new THREE.Mesh(SS.geo('toroGlow', () => new THREE.BoxGeometry(0.28, 0.28, 0.28)), this.toroGlow || (this.toroGlow = new THREE.MeshBasicMaterial({ color: 0xffd8a0 }))); glow.position.y = 1.21; g.add(glow);
         bulb.position.y = 1.21; g.rotation.y = rand(0, 6.28);
+      } else if (!inside && th.style === 'hell') { // an iron brazier on a tripod, burning
+        const iron = this._iron || (this._iron = SS.std(0x1a1614, null, 0.5, { metalness: 0.6, side: THREE.DoubleSide }));
+        const fm = this._fireMats || (this._fireMats = [0xffc040, 0xff7a1a].map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })));
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI * 2, leg = new THREE.Mesh(SS.geo('brzLeg', () => new THREE.CylinderGeometry(0.03, 0.035, 1.2, 6)), iron);
+          leg.position.set(Math.cos(a) * 0.2, 0.58, Math.sin(a) * 0.2); leg.rotation.set(Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22); leg.castShadow = true; g.add(leg);
+        }
+        const bowl = new THREE.Mesh(SS.geo('brzBowl', () => new THREE.CylinderGeometry(0.42, 0.24, 0.3, 14, 1, true)), iron); bowl.position.y = 1.18; bowl.castShadow = true; g.add(bowl);
+        const coals = new THREE.Mesh(SS.geo('brzCoal', () => new THREE.CylinderGeometry(0.37, 0.37, 0.06, 14)), this._coal || (this._coal = new THREE.MeshBasicMaterial({ color: 0xff3a08 }))); coals.position.y = 1.26; g.add(coals);
+        for (let i = 0; i < 3; i++) {
+          const fl = new THREE.Mesh(SS.geo('brzFlame', () => new THREE.ConeGeometry(0.17, 0.65, 8).translate(0, 0.32, 0)), fm[i ? 1 : 0]);
+          fl.position.set(rand(-0.1, 0.1), 1.26, rand(-0.1, 0.1)); fl.scale.setScalar(i ? 0.8 : 1); g.add(fl); (this.fires || (this.fires = [])).push(fl);
+        }
+        bulb.position.y = 1.6; bulb.scale.setScalar(0.01);
       } else if (inside && th.tubes) { // a grimy fluorescent tube hanging on two chains
         const housing = new THREE.Mesh(SS.geo('tubeH', () => new THREE.BoxGeometry(1.3, 0.07, 0.22)), SS.std(0x5a5c58, null, 0.6, { metalness: 0.4 })); housing.position.y = WALL_H - 0.42; g.add(housing);
         bulb.geometry = SS.geo('tubeB', () => new THREE.CylinderGeometry(0.035, 0.035, 1.2, 8).rotateZ(Math.PI / 2)); bulb.position.y = WALL_H - 0.48;
@@ -661,7 +693,7 @@
       const lm = SS.settings().lampsMax;
       if (this.lamps.length < (lm && lm !== 'auto' ? +lm : SS.qual().lamps)) {
         const l = new THREE.PointLight(th.lamp, 1.6, 10, 1.8); g.updateMatrixWorld(true); bulb.getWorldPosition(l.position); this.scene.add(l);
-        this.lamps.push({ l, base: 1.6, bulb, ph: rand(0, 10), off: 0 });
+        this.lamps.push({ l, base: 1.6, bulb, ph: rand(0, 10), off: 0, fire: th.style === 'hell' }); // braziers flicker like fire and never go out
       }
     }
     addShrine(x, z) {
@@ -803,9 +835,10 @@
       g.userData.muzzle.add(vm.flash);
       vm.root.add(g);
       // hip and aim positions: when aiming, the sight sits exactly on the screen centre
-      const s = g.userData.sight, long = ['shotgun', 'rifle', 'lmg'].includes(w.type);
+      const d = SS.WEAPONS[w.type], s = g.userData.sight, long = d.wonder || ['shotgun', 'rifle', 'lmg', 'dbarrel', 'sniper', 'battle'].includes(w.type);
       vm.hip = new V3(long ? 0.15 : 0.13, long ? -0.14 : -0.12, long ? -0.44 : -0.36);
-      vm.adsDist = w.rar >= 2 && w.type !== 'pistol' && w.type !== 'revolver' && w.type !== 'shotgun' ? 0.2 : 0.27;
+      vm.adsDist = g.userData.scope || (w.rar >= 2 && !d.wonder && !['pistol', 'revolver', 'shotgun', 'dbarrel'].includes(w.type)) ? 0.2 : 0.27;
+      vm.flash.material.color.setHex(d.wonder ? d.color : 0xffffff); this.vmMuzzleLight.color.setHex(d.wonder ? d.color : 0xffb060); // wonder weapons flash in their own color
       vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
       vm.grip = new V3(0, -0.03, -0.012); vm.elbowR = new V3(-0.07, -0.28, -0.3);
       vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
@@ -825,7 +858,10 @@
     get fp() { return this.view === 'first' && !this.isOut(); }
     updateViewmodel(dt) {
       const vm = this.vm, p = this.player, C = this.camFx, set = SS.settings();
-      vm.root.visible = this.fp;
+      // scoped guns: when fully aimed, look through the scope (the gun hides, a scope overlay shows)
+      const scoped = this.fp && !this.deathCam && vm.gun && vm.gun.userData.scope && this.ads > 0.82;
+      if (scoped !== this._scoped) { this._scoped = scoped; document.body.classList.toggle('scoped', scoped); if (scoped) SS.Audio.scopeIn && SS.Audio.scopeIn(); }
+      vm.root.visible = this.fp && !scoped;
       this.vmCam.aspect = innerWidth / innerHeight; this.vmCam.updateProjectionMatrix();
       if (!this.fp) return;
       this.vmHemi.intensity = this.hemi.intensity * 0.85; this.vmHemi.color.copy(this.hemi.color);
@@ -1046,10 +1082,20 @@
       }
     }
     // Send damage to the authority (or apply it directly when we are the authority)
-    dealDamage(z, dmg, part, point, dir, dist) {
-      if (this.isHost) { z.damage(dmg, part, point, dir, dist, this.myId); return; }
+    dealDamage(z, dmg, part, point, dir, dist, f) { // f: wonder weapon effect ('burn' | 'slow' | 'stun')
+      if (this.isHost) { z.damage(dmg, part, point, dir, dist, this.myId); if (f) this.applyWfx(z, f, this.myId); return; }
       this.hitFx(point, dir, part);
-      this.net.send({ t: 'hit', id: z.id, dmg: Math.round(dmg), pt: part, p: arr(point), d: arr(dir), ds: r2(dist) });
+      const m = { t: 'hit', id: z.id, dmg: Math.round(dmg), pt: part, p: arr(point), d: arr(dir), ds: r2(dist) };
+      if (f) m.f = f;
+      this.net.send(m);
+    }
+    applyWfx(z, f, by) { // host: the effect itself, plus its visuals on every client
+      if (!z || z.state === 'dead') return;
+      if (f === 'slow') z.slowT = 3.5;
+      else if (f === 'stun') { if (!z.boss) { z.stag = Math.max(z.stag, 0.9); if (z.state === 'attack') z.set('chase'); } }
+      else if (f === 'burn') { z.burnT = 4; z.burnBy = by; }
+      if (this.wonder) this.wonder.mark(z, f);
+      if (this.net) this.net.send({ t: 'zf', id: z.id, f });
     }
     hitFx(point, dir, part) {
       this.fx.bleed(point, dir, part === 'head' ? 14 : 9, 3.5);
@@ -1076,18 +1122,22 @@
       if (this.fp) { // first person: flash on the viewmodel, tracers start where the barrel appears
         this.vm.root.updateMatrixWorld(true);
         mz = this.vmMuzzleWorld(); this.vm.flashT = 0.05; this.vm.flash.material.rotation = rand(0, 6.28);
+        this.fx.flashLight.color.setHex(d.wonder ? d.color : 0xffb060);
         this.fx.flashLight.position.copy(mz); this.fx.flashLight.intensity = 3.5; this.fx.flashT = 0.05;
-      } else { this.gunMesh.userData.muzzle.getWorldPosition(mz); this.fx.muzzle(mz); }
+      } else { this.gunMesh.userData.muzzle.getWorldPosition(mz); if (!d.wonder) this.fx.muzzle(mz); }
       this.scene.updateMatrixWorld();
-      // spent casing flies out to the right (no casings from the revolver or shotgun until reload/pump)
-      if (d.sound !== 'magnum') {
+      // spent casing flies out to the right (no casings from the revolver, the double barrel or a wonder weapon)
+      if (d.sound !== 'magnum' && !d.noEject && !d.wonder) {
         const right = new V3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)), ej = new V3();
         if (this.fp) ej.copy(this.camera.position).addScaledVector(right, 0.12).add(new V3(0, -0.12, 0)).addScaledVector(new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)), 0.35);
         else this.gunMesh.userData.eject.getWorldPosition(ej);
         this.fx.shell(ej, right.multiplyScalar(rand(1.5, 2.6)).add(new V3(rand(-0.3, 0.3), rand(1.4, 2.4), rand(-0.3, 0.3))));
       }
+      if (d.wonder && this.wonder) this.wonder.fire(d, mz); // wonder weapons: their own projectiles and beams (js/wonder.js)
+      else {
       const cam = this.camera, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
-      const spread = d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1);
+      const base = d.hip && this.ads < 0.5 ? d.hip : d.spread; // the marksman rifle is only precise when aiming
+      const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1);
       const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1);
       const hitboxes = []; for (const z of this.zombies) if (z.state !== 'dead' && z.state !== 'blink') hitboxes.push(...z.hit);
       const hits = new Map(), ends = [];
@@ -1120,7 +1170,8 @@
         if (z.state === 'dead') killed = true;
         this.addPoints(10);
       }
-      if (hits.size) { this.hitmark(killed); SS.Audio.hitmark(); this.points += hits.size * (this.bounty > 0 ? 20 : 10); } // +10 points a hit, like the classic zombie modes
+      if (hits.size) { this.hitmark(killed); SS.Audio.hitmark(); }
+      }
       p.pitch = clamp(p.pitch + d.recoil * rand(0.7, 1.2) * (this.ads > 0.5 ? 0.6 : 1), -1.1, 1.0);
       p.yaw += rand(-0.5, 0.5) * d.recoil * 0.4;
       p.kick = Math.min(0.4, p.kick + d.recoil * 2);
@@ -1309,8 +1360,8 @@
       const item = new THREE.Group(); item.position.y = 0.45; g.add(item);
       let color;
       if (kind === 'weapon') {
-        const gun = SS.buildGun(o.type, o.rar); gun.rotation.z = Math.PI / 2; gun.scale.setScalar(1.5); item.add(gun);
-        color = SS.RARITY[o.rar].color;
+        const gun = SS.buildGun(o.type, o.rar); gun.rotation.z = Math.PI / 2; gun.scale.setScalar(1.5); item.add(gun); item.userData.gun = gun;
+        color = SS.wcolor(o.type, o.rar);
       } else if (kind === 'ammo') {
         item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.26), SS.std(0x3a4228, null, 0.8)));
         item.add(new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.05, 0.27), new THREE.MeshBasicMaterial({ color: 0xc8a030 })));
@@ -1469,7 +1520,9 @@
       switch (m.t) {
         // --- guest → host ---
         case 'ps': if (host) this.applyRemoteState(from, m); break;
-        case 'hit': if (host) { const z = this.zmap[m.id]; if (z) z.damage(m.dmg, m.pt, vec(m.p), vec(m.d), m.ds, from); } break;
+        case 'hit': if (host) { const z = this.zmap[m.id]; if (z) { z.damage(m.dmg, m.pt, vec(m.p), vec(m.d), m.ds, from); if (m.f) this.applyWfx(z, m.f, from); } } break;
+        case 'wf': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.wonder) this.wonder.remote(m); break; // a wonder weapon shot
+        case 'zf': { const z = this.zmap[m.id]; if (z && this.wonder && !host) this.wonder.mark(z, m.f); } break;
         case 'take': if (host) this.takeLoot(m.id, from); break;
         case 'box': if (host) this.net.sendExcept(from, m); if (this.box) this.box.onNet(m); break;
         case 'pulse': if (host) { this.net.sendExcept(from, m); this.applyPulse(m); } if (m.by !== this.myId) this.pulseFx(m.x, m.z, m.r, false); break;
@@ -1625,15 +1678,17 @@
       this.updatePulses(dt);
       this.updateRemotes(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
-      this.updateCamera(dt);
+      if (this.deathCam) this.updateDeathCam(dt); else this.updateCamera(dt);
       this.updateViewmodel(dt);
       if (this.town) this.town.update(dt);
       this.fx.update(dt);
+      if (this.wonder) this.wonder.update(dt);
       this.updateAtmosphere(dt);
       this.netTick(dt);
-      if (this.over) {
+      if (this.over) { // after a death: the body falls, then ~10 s of slideshow; ending the run yourself skips it
         this.endT += dt;
-        if (this.endT > 4.5 && !this.reported) { this.reported = true; this.opts.onEnd && this.opts.onEnd(this.result); }
+        if (!this.quit && !this.deathCam && this.endT > DEATH_WAIT) this.startDeathCam();
+        if (this.endT > (this.quit ? 4.5 : DEATH_WAIT + DEATH_SHOT * 4 + 0.15) && !this.reported) { this.reported = true; this.opts.onEnd && this.opts.onEnd(this.result); }
       }
       this.updateHud();
     }
@@ -1747,7 +1802,8 @@
       const shake = set.shake ? this.shake : 0;
       if (shake > 0) { cam.position.x += rand(-1, 1) * shake * 0.06; cam.position.y += rand(-1, 1) * shake * 0.06; }
       cam.rotation.set(pitch + C.kickP + breathe, yaw + C.kickY, C.roll + C.kickR + wobble + (shake > 0 ? rand(-1, 1) * shake * 0.015 : 0));
-      const zoom = fp ? (this.vm && this.vm.adsDist < 0.25 ? 0.55 : 0.72) : 0.68; // optics zoom more
+      const wd = SS.WEAPONS[this.weapon.type], scope = this.vm && this.vm.gun && this.vm.gun.userData.scope;
+      const zoom = fp ? (scope ? wd.zoom || 0.42 : this.vm && this.vm.adsDist < 0.25 ? 0.55 : 0.72) : wd.zoom ? 0.5 : 0.68; // optics zoom more, scopes most
       cam.fov = lerp(set.fov, set.fov * zoom, this.ads) + C.sprint * 6 + C.fovPunch;
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       this.vmCam.fov = lerp(54, 54 * (fp ? 0.85 : 1), this.ads); this.vmCam.updateProjectionMatrix();
@@ -1759,9 +1815,78 @@
       SS.Audio.setListener(cam); // 3D sound follows the camera
     }
 
+    // ---------------- death slideshow: ~10 s of slow, sad shots around the map ----------------
+    startDeathCam() {
+      const p = this.player, corpse = new V3(p.pos.x, 0.35, p.pos.z), shots = [];
+      shots.push({ kind: 'orbit', c: corpse, a0: rand(0, Math.PI * 2), r: 2.4, h: 2.3 }); // your body first
+      for (let n = 0; n < 3; n++) { const s = this.pickShot(shots); if (s) shots.push(s); }
+      while (shots.length < 4) shots.push({ kind: 'orbit', c: corpse, a0: rand(0, Math.PI * 2), r: 4.2, h: 3.1 });
+      this.deathCam = { shots, i: -1, t: 0, dur: DEATH_SHOT };
+      this.pRoot.visible = true; this.firing = false;
+      document.body.classList.add('deathcam');
+      $('dfTitle').textContent = this.net ? 'EVERYONE IS DEAD' : 'YOU DIED';
+      $('dfSub').textContent = `${this.map.name}  ·  wave ${this.wave}  ·  ${this.kills} kills`;
+      $('dfFade').style.opacity = 1; $('deathFx').classList.remove('hidden');
+    }
+    pickShot(prev) { // a random spot with a view: a zombie in sight if there is one, otherwise the longest open line
+      const alive = this.zombies.filter((z) => z.state !== 'dead' && z.state !== 'rise');
+      for (let k = 0; k < 50 && this.floors.length; k++) {
+        const f = this.floors[Math.floor(Math.random() * this.floors.length)];
+        const x = f.c * S + rand(-0.4, 0.4), z = f.r * S + rand(-0.4, 0.4);
+        if (this.blocked(x, z) || this.camBlocked(x, z)) continue;
+        if (prev.some((s) => Math.hypot((s.p || s.c).x - x, (s.p || s.c).z - z) < 6)) continue;
+        const pos = new V3(x, this.isRoofed(x, z) ? rand(1.5, 2.2) : rand(1.7, 3.2), z);
+        let look = null, zb = null;
+        for (const q of alive) {
+          const L = Math.hypot(q.pos.x - x, q.pos.z - z); if (L < 3 || L > 15) continue;
+          const tg = new V3(q.pos.x, 1.1 * (q.scale || 1), q.pos.z), dir = tg.clone().sub(pos).normalize();
+          if (this.rayWall(pos, dir, L).dist >= L - 0.5) { look = tg; zb = q; break; }
+        }
+        if (!look) {
+          let best = 0;
+          for (let a = 0; a < 8; a++) {
+            const ang = rand(0, Math.PI * 2), dir = new V3(Math.sin(ang), -0.1, Math.cos(ang)).normalize(), r = this.rayWall(pos, dir, 18);
+            if (r.dist > best) { best = r.dist; look = pos.clone().addScaledVector(dir, r.dist * 0.7); }
+          }
+          if (best < 5) continue; // too cramped to be a nice shot
+        }
+        const side = new V3(look.z - z, 0, -(look.x - x)).normalize().multiplyScalar((Math.random() < 0.5 ? -1 : 1) * rand(0.16, 0.3));
+        const end = pos.clone().addScaledVector(side, DEATH_SHOT);
+        if (this.camBlocked(end.x, end.z)) side.multiplyScalar(-1);
+        if (this.camBlocked(pos.x + side.x * DEATH_SHOT, pos.z + side.z * DEATH_SHOT)) side.set(0, 0, 0);
+        return { kind: 'drift', p: pos, look, zb, v: side, vy: rand(-0.06, 0.05) };
+      }
+      return null;
+    }
+    updateDeathCam(dt) {
+      const D = this.deathCam, cam = this.camera, set = SS.settings(); D.t += dt;
+      const i = Math.min(D.shots.length - 1, Math.floor(D.t / D.dur)), e = D.t - i * D.dur, k = Math.min(1, e / D.dur);
+      if (i !== D.i) { D.i = i; this.onViewChange && this.onViewChange(); } // a hard cut: no motion blur across it
+      const s = D.shots[i]; let pos, look;
+      if (s.kind === 'orbit') {
+        const a = s.a0 + k * 0.6;
+        pos = new V3(s.c.x + Math.sin(a) * s.r, s.h - k * 0.4, s.c.z + Math.cos(a) * s.r);
+        for (let j = 0; j < 10 && this.camBlocked(pos.x, pos.z); j++) { pos.x = lerp(pos.x, s.c.x, 0.25); pos.z = lerp(pos.z, s.c.z, 0.25); }
+        if (this.isRoofed(pos.x, pos.z)) pos.y = Math.min(pos.y, WALL_H - 0.35);
+        look = s.c;
+      } else {
+        pos = s.p.clone().addScaledVector(s.v, e); pos.y += s.vy * e;
+        if (s.zb && s.zb.state !== 'dead') s.look.lerp(new V3(s.zb.pos.x, 1.1 * (s.zb.scale || 1), s.zb.pos.z), 1 - Math.exp(-2.5 * dt));
+        look = s.look;
+      }
+      cam.position.copy(pos); cam.lookAt(look);
+      cam.fov = set.fov * lerp(0.9, 0.78, k); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      // black dips between the shots (and a slow fade to black at the very end)
+      const dip = Math.max(i === 0 ? 1 - e / 0.8 : 1 - e / 0.45, (e - (D.dur - 0.45)) / 0.45, 0);
+      if (Math.abs(dip - (D.dip || 0)) > 0.004) { D.dip = dip; $('dfFade').style.opacity = Math.min(1, dip).toFixed(3); }
+      this.flashlight.position.copy(pos); this.flashTarget.position.copy(look); this.fill.position.copy(pos);
+      SS.Audio.setListener(cam);
+    }
+
     updateAtmosphere(dt) {
       for (const L of this.lamps) {
         L.ph += dt;
+        if (L.fire) { L.l.intensity = L.base * (0.82 + Math.sin(L.ph * 9) * 0.1 + Math.sin(L.ph * 23) * 0.06 + Math.random() * 0.08); continue; }
         if (L.off > 0) L.off -= dt; else if (Math.random() < dt * 0.25) L.off = rand(0.05, 0.6);
         const f = L.off > 0 ? 0.03 : 0.75 + 0.25 * Math.sin(L.ph * 17) * Math.sin(L.ph * 5.3);
         L.l.intensity = L.base * f; L.bulb.visible = f > 0.2;
@@ -1797,7 +1922,7 @@
         this.net.send(Object.assign({ t: 'ps' }, this.myState()));
       }
       if (this.net && this.isHost) this.net.send({ t: 'over' });
-      this.endMatch(); this.endT = 3.5;
+      this.quit = true; this.endMatch(); this.endT = 3.5;
     }
     finish() {
       const sv = this.sv, prevBest = sv.bestWave;
@@ -1827,14 +1952,14 @@
       $('score').textContent = this.points; $('kills').textContent = this.kills;
       $('hpFill').style.width = (100 * p.hp) / p.maxHp + '%'; $('hpText').textContent = Math.ceil(p.hp);
       $('stamFill').style.width = p.stamina + '%'; $('stamFill').classList.toggle('winded', !!p.winded);
-      const wn = $('wName'); wn.textContent = `${SS.RARITY[w.rar].name} ${d.name}`; wn.style.color = rarityCss(w.rar);
+      const wn = $('wName'); wn.textContent = (d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar); wn.style.color = SS.css(SS.wcolor(w.type, w.rar));
       $('wAmmo').textContent = w.mag; $('wAmmo').classList.toggle('low', w.mag <= Math.ceil(d.mag * 0.25));
       $('wReserve').textContent = w.reserve;
       $('reloadBar').style.width = p.reloadT > 0 ? (100 * (1 - p.reloadT / p.reloadMax)) + '%' : '0%';
       for (let i = 0; i < 2; i++) {
         const sw = p.weapons[i], el = $('slot' + i);
         el.textContent = sw ? `${i + 1}  ${SS.WEAPONS[sw.type].name}` : `${i + 1}  —`;
-        el.style.borderColor = sw ? rarityCss(sw.rar) : '#444'; el.classList.toggle('on', i === p.cur);
+        el.style.borderColor = sw ? SS.css(SS.wcolor(sw.type, sw.rar)) : '#444'; el.classList.toggle('on', i === p.cur);
       }
       let prompt = '';
       if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / 3) * 100) + '%' : ''}</span>`;
@@ -1843,7 +1968,7 @@
       else if (this.box && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
         const l = this.nearLoot, ld = SS.WEAPONS[l.type];
-        prompt = `<kbd>E</kbd> Take <b style="color:${rarityCss(l.rar)}">${SS.RARITY[l.rar].name} ${ld.name}</b> <span>DMG ${Math.round(ld.dmg * SS.RARITY[l.rar].mult)}${ld.pellets > 1 ? '×' + ld.pellets : ''}</span>`;
+        prompt = `<kbd>E</kbd> Take <b style="color:${SS.css(SS.wcolor(l.type, l.rar))}">${ld.wonder ? "✦ " : ""}${SS.wname(l.type, l.rar)}</b> <span>${ld.wonder ? "WONDER WEAPON" : "DMG " + Math.round(ld.dmg * SS.RARITY[l.rar].mult) + (ld.pellets > 1 ? "×" + ld.pellets : "")}</span>`;
       }
       if (prompt !== this._prompt) { this._prompt = prompt; $('prompt').innerHTML = prompt; $('prompt').style.display = prompt ? 'block' : 'none'; }
       let pu = '';
@@ -1883,7 +2008,8 @@
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = '';
-      document.body.classList.remove('fury', 'scream');
+      document.body.classList.remove('fury', 'scream', 'deathcam', 'scoped');
+      $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
       $('bossBar').style.display = 'none';
     }
   }

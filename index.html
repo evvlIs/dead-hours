@@ -41,6 +41,30 @@
     <div class="t-foot"><span>Headphones recommended</span><span>Contains graphic violence and gore</span></div>
   </div>
 
+  <!-- ===== Loading screen between the menu and a map (about 5 seconds) ===== -->
+  <div id="loading" class="screen hidden" aria-hidden="true">
+    <div class="ld-art" id="ldArt"></div>
+    <div class="ld-veil"></div>
+    <svg class="ld-sigil" viewBox="-100 -100 200 200">
+      <circle class="s1" r="92"/><circle class="s2" r="76"/><circle class="s3" r="40"/>
+      <g class="runes" id="ldRunes"></g>
+      <path class="star" id="ldStar"/>
+    </svg>
+    <div class="ld-center">
+      <div class="ld-kicker">ENTERING</div>
+      <h1 class="ld-map" id="ldMap" data-text=""></h1>
+      <div class="ld-desc" id="ldDesc"></div>
+    </div>
+    <div class="ld-bottom">
+      <div class="ld-status"><span id="ldStatus"></span><i class="caret"></i></div>
+      <div class="ld-bar"><i id="ldFill"></i></div>
+      <div class="ld-tip" id="ldTip"></div>
+    </div>
+  </div>
+
+  <!-- ===== Death slideshow overlay ===== -->
+  <div id="deathFx" class="hidden" aria-hidden="true"><div class="df-fade" id="dfFade"></div><div class="df-cap"><b id="dfTitle">YOU DIED</b><span id="dfSub"></span></div></div>
+
   <!-- ===== Lobby ===== -->
   <div id="menu" class="screen">
     <div class="m-logo"><svg class="clock mini" viewBox="-100 -100 200 200" aria-hidden="true"><circle class="rim" r="94"/><circle class="face" r="86" fill="#0a0202"/><g class="ticks"></g><line class="hand hr" x1="0" y1="10" x2="0" y2="-44"/><line class="hand mn" x1="0" y1="14" x2="0" y2="-72"/><circle class="pin" r="6"/></svg>
@@ -74,6 +98,7 @@
 
   <!-- ===== In-game HUD ===== -->
   <div id="hud" class="screen hidden">
+    <div id="scope"><i></i></div>
     <div id="screenBlood"></div>
     <div id="hurt"></div>
     <div class="wave"><div class="wl">WAVE</div><div id="waveNum">—</div><div id="zLeft"></div><div id="team"></div></div>
@@ -158,6 +183,8 @@
   <script src="js/sakura.js"></script>
   <script src="js/horror.js"></script>
   <script src="js/box.js"></script>
+  <script src="js/wonder.js"></script>
+  <script src="js/hell.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>

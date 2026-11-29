@@ -99,8 +99,24 @@ window.SS = window.SS || {};
     shotgun:  { name: 'Pump Shotgun',   dmg: 24,  rpm: 75,  auto: false, mag: 6,  reserve: 42,  reload: 2.6, spread: 0.085, recoil: 0.09,  range: 22, pellets: 9, pen: 1, sound: 'shotgun' },
     rifle:    { name: 'Assault Rifle',  dmg: 46,  rpm: 620, auto: true,  mag: 30, reserve: 210, reload: 2.1, spread: 0.016, recoil: 0.02,  range: 60, pellets: 1, pen: 2, sound: 'rifle' },
     lmg:      { name: 'Heavy LMG',      dmg: 54,  rpm: 720, auto: true,  mag: 80, reserve: 320, reload: 4.0, spread: 0.034, recoil: 0.022, range: 55, pellets: 1, pen: 2, sound: 'rifle', slow: 0.85 },
+    dbarrel:  { name: 'Double Barrel',  dmg: 30,  rpm: 170, auto: false, mag: 2,  reserve: 34,  reload: 2.3, spread: 0.105, recoil: 0.12,  range: 20, pellets: 12, pen: 1, sound: 'dbarrel', noEject: true },
+    sniper:   { name: 'Marksman Rifle', dmg: 240, rpm: 52,  auto: false, mag: 5,  reserve: 40,  reload: 2.9, spread: 0.0015, hip: 0.03, recoil: 0.085, range: 95, pellets: 1, pen: 6, sound: 'sniper', zoom: 0.36, slow: 0.92 },
+    battle:   { name: 'Battle Rifle',   dmg: 72,  rpm: 460, auto: true,  mag: 20, reserve: 160, reload: 2.4, spread: 0.014, recoil: 0.03,  range: 70, pellets: 1, pen: 3, sound: 'battle' },
+    // Wonder weapons: one per map, only from that map's Mystery Box. Damage grows with the wave.
+    wraith:   { name: 'Wraith Lantern',  wonder: 'orb',   map: 'mansion',   color: 0x7affd4, dmg: 260, rpm: 110, auto: false, mag: 8,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_orb',   desc: 'Ghost orbs that hunt the dead and burst' },
+    coil:     { name: 'Detention Coil',  wonder: 'chain', map: 'school',    color: 0x8fd0ff, dmg: 320, rpm: 150, auto: false, mag: 12, reserve: 72,  reload: 3.0, spread: 0, recoil: 0.025, range: 32, pellets: 1, pen: 1, sound: 'w_chain', desc: 'Lightning that jumps through six zombies' },
+    thorn:    { name: 'Thornmother',     wonder: 'thorn', map: 'forest',    color: 0x9dff5a, dmg: 210, rpm: 120, auto: false, mag: 6,  reserve: 42,  reload: 2.8, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_thorn', desc: 'Seeds that burst into roots and hold them' },
+    atomizer: { name: 'Atomizer X-9',    wonder: 'ray',   map: 'town',      color: 0x6aff4a, dmg: 380, rpm: 130, auto: false, mag: 20, reserve: 120, reload: 2.5, spread: 0, recoil: 0.03,  range: 45, pellets: 1, pen: 99, sound: 'w_ray', desc: 'A ray that tears through everything in line' },
+    kitsune:  { name: 'Kitsune Fan',     wonder: 'petal', map: 'sakura',    color: 0xff8fc8, dmg: 135, rpm: 160, auto: false, mag: 10, reserve: 70,  reload: 2.2, spread: 0, recoil: 0.025, range: 34, pellets: 5, pen: 3, sound: 'w_petal', desc: 'A fan of blossom blades that cut through' },
+    bonesaw:  { name: 'The Ripper',      wonder: 'saw',   map: 'abattoir',  color: 0xffb070, dmg: 165, rpm: 140, auto: false, mag: 6,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.035, range: 40, pellets: 1, pen: 8, sound: 'w_saw', desc: 'Saw blades that ricochet and take limbs' },
+    therapy:  { name: 'Shock Therapy',   wonder: 'field', map: 'asylum',    color: 0x6ab8ff, dmg: 100, rpm: 80,  auto: false, mag: 5,  reserve: 35,  reload: 3.2, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_field', desc: 'An electric field that fries them for seconds' },
+    hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
   };
-  SS.WEAPON_LOOT = ['pistol', 'revolver', 'smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'lmg'];
+  SS.WEAPON_LOOT = ['pistol', 'revolver', 'smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'lmg', 'dbarrel', 'battle'];
+  // display helpers: wonder weapons show their own name and color instead of a rarity
+  SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
+  SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder ? d.color : SS.RARITY[rar || 0].color; };
+  SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => SS.WEAPONS[t].wonder && SS.WEAPONS[t].map === mapId);
 
   // Rarity: damage multiplier and beam color
   SS.RARITY = [
@@ -127,7 +143,8 @@ window.SS = window.SS || {};
 
   // ---------- Mystery box ----------
   // Pay points for a random weapon. Never gives the gun you already hold; rarer weapons get likelier in later waves.
-  SS.BOX = { cost: 950, pool: { revolver: 3, smg: 3, shotgun: 3, rifle: 3, lmg: 2 } };
+  // `wonder` = the weight of the map's wonder weapon (about 1 roll in 15)
+  SS.BOX = { cost: 950, pool: { revolver: 3, smg: 3, shotgun: 3, rifle: 3, lmg: 2, dbarrel: 3, sniper: 2, battle: 2 }, wonder: 1.5 };
   // Shockwave ability per perk level: blast radius, damage, cooldown
   SS.PULSE = [null, { r: 4.2, dmg: 70, cd: 40 }, { r: 5.6, dmg: 120, cd: 32 }, { r: 7, dmg: 190, cd: 24 }];
 
@@ -318,6 +335,38 @@ window.SS = window.SS || {};
         '#..L..z...........z..L...#',
         '#G..r.#..y..y..y..#..F...#',
         '##########################',
+      ],
+    },
+    {
+      // Original map: an open wasteland in hell. Blood-red sky, a river of lava, a ruined black temple with a demon idol.
+      id: 'hellmouth', name: 'Hellmouth', stars: 3, unlock: 0, hpMul: 1.25,
+      desc: 'Where the ground split open. A burning river, a temple to something with horns, and the dead keep climbing out.',
+      theme: { style: 'hell', wall: 'hell', floor: 'ash', fog: 0x2a0604, fogNear: 9, fogFar: 56, sky: 0xff6040, ambient: 0.6, lamp: 0xff6a20 },
+      // h ruined temple wall  - obsidian path  w lava  n stone bridge  T dead tree  q impaled body  o obelisk  x bone pile
+      // L brazier  D demon idol  u ritual circle
+      grid: [
+        '##############################',
+        '#G..T..x...q......q....x..T.G#',
+        '#.......hhh.hhhhh.hhh........#',
+        '#.T.....h-o---D---o-h.....T..#',
+        '#...q...hL---------Lh...q....#',
+        '#G......------u-----h........#',
+        '#...T...h------------....x...#',
+        '#.......h-o-------o-h........#',
+        '#..q....hhh-------hhh....q...#',
+        '#.T.........L.--.L.......T...#',
+        '#G.....?.www..--........x...G#',
+        '#wwwnnwwwwwwwwnnwwwwwwwwnnwww#',
+        '#wwwnnwwwwwwwwnnwwwwwwwwnnwww#',
+        '#.....T.......--..www....T...#',
+        '#..q.......L..--..L.......q..#',
+        '#G...o........--........o...G#',
+        '#......T.F....--....H..T.....#',
+        '#..x.....-------------..?....#',
+        '#.T....q.....-P-....q....T...#',
+        '#.........L..---..L..........#',
+        '#G...T......x.....T....x....G#',
+        '##############################',
       ],
     },
   ];

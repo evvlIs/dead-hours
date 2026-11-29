@@ -8,6 +8,8 @@
   const ease = (t) => 1 - Math.pow(1 - clamp01(t), 3);
   const OPEN = 0.55, CYCLE = 4.2, READY = 12, CLOSE = 0.6, DOLL = 6.2;
   const BW = 1.5, BH = 0.62, BD = 0.72;
+  // what this box can give: the standard pool plus the wonder weapon of the current map (only ever found here)
+  SS.boxPool = (g) => { const p = Object.assign({}, SS.BOX.pool), w = SS.wonderFor(g.map.id); if (w) p[w] = SS.BOX.wonder; return p; };
 
   // dark weathered planks, iron bands, rivets, old blood and two painted question marks (glowing in the emissive copy)
   function chestTex(glow) {
@@ -76,7 +78,7 @@
       // what floats out of the box: every possible gun (for the spin) and a doll
       this.disp = new THREE.Group(); this.disp.position.y = 0.6; this.disp.visible = false; root.add(this.disp);
       this.models = {};
-      for (const type of Object.keys(SS.BOX.pool)) {
+      for (const type of Object.keys(SS.boxPool(g))) { // every gun it can give, including this map's wonder weapon
         const m = SS.buildGun(type, 0); m.rotation.y = Math.PI / 2; m.scale.setScalar(1.45); m.visible = false; this.disp.add(m); this.models[type] = m;
       }
       this.doll = this.buildDoll(); this.doll.visible = false; this.disp.add(this.doll);
@@ -114,6 +116,7 @@
       if (this.state === 'idle') return g.points >= cost ? `<kbd>E</kbd> Mystery Box <b>${cost}</b> <span>points — random weapon</span>` : `Mystery Box <b style="color:#ff5a5a">${cost}</b> <span>points needed · you have ${g.points}</span>`;
       if (this.state === 'ready' && this.owner === g.myId) {
         const r = this.res, d = SS.WEAPONS[r.w], rar = SS.RARITY[r.r];
+        if (d.wonder) return `<kbd>E</kbd> Take <b style="color:${SS.css(d.color)}">✦ ${d.name} ✦</b> <span>WONDER WEAPON · ${Math.ceil(READY - this.t)}s</span>`;
         return `<kbd>E</kbd> Take <b style="color:${SS.css(rar.color)}">${rar.name} ${d.name}</b> <span>DMG ${Math.round(d.dmg * rar.mult)}${d.pellets > 1 ? '×' + d.pellets : ''} · ${Math.ceil(READY - this.t)}s</span>`;
       }
       if (this.state === 'open') return '<span>The box is choosing…</span>';
@@ -131,11 +134,11 @@
     }
     roll() {
       const g = this.g, have = g.player.weapons.filter(Boolean).map((w) => w.type);
-      let pool = Object.entries(SS.BOX.pool).filter(([t]) => !have.includes(t)); // never the gun you already carry
-      if (!pool.length) pool = Object.entries(SS.BOX.pool);
+      let pool = Object.entries(SS.boxPool(g)).filter(([t]) => !have.includes(t)); // never the gun you already carry
+      if (!pool.length) pool = Object.entries(SS.boxPool(g));
       let x = Math.random() * pool.reduce((a, [, w]) => a + w, 0), w = pool[0][0];
       for (const [t, wt] of pool) { x -= wt; if (x <= 0) { w = t; break; } }
-      const r = Math.min(4, Math.max(1, SS.rollRarity(g.wave + 4, 1)));
+      const r = SS.WEAPONS[w].wonder ? 0 : Math.min(4, Math.max(1, SS.rollRarity(g.wave + 4, 1)));
       const doll = this.spots.length > 1 && this.uses >= 3 && Math.random() < 0.2;
       let mv = this.spot;
       if (doll) { do { mv = Math.floor(Math.random() * this.spots.length); } while (mv === this.spot); }
@@ -144,7 +147,7 @@
     take() {
       const g = this.g, r = this.res;
       g.giveWeapon({ type: r.w, rar: r.r });
-      g.toast(`${SS.RARITY[r.r].name} ${SS.WEAPONS[r.w].name}`);
+      g.toast(SS.wname(r.w, r.r));
       if (g.net) g.net.send({ t: 'box', a: 't', by: g.myId });
       this.close();
     }
@@ -158,7 +161,7 @@
       const g = this.g;
       this.res = m; this.owner = m.by; this.state = 'open'; this.t = 0; this.uses++; this.swapT = 0; this.cur = null;
       if (this.final) { this.disp.remove(this.final); this.final = null; }
-      if (!m.d) { this.final = SS.buildGun(m.w, m.r); this.final.rotation.y = Math.PI / 2; this.final.scale.setScalar(1.45); this.final.visible = false; this.disp.add(this.final); this.ringMat.color.setHex(SS.RARITY[m.r].color); }
+      if (!m.d) { this.final = SS.buildGun(m.w, m.r); this.final.rotation.y = Math.PI / 2; this.final.scale.setScalar(1.45); this.final.visible = false; this.disp.add(this.final); this.ringMat.color.setHex(SS.wcolor(m.w, m.r)); }
       this.disp.visible = false; this.disp.position.y = 0.55; this.doll.visible = false; this.doll.scale.setScalar(0.01); this.ringMat.opacity = 0;
       SS.Audio.boxOpen(this.sound()); SS.Audio.musicBox(this.sound());
       const top = new V3(this.pos.x, BH + 0.1, this.pos.z);
@@ -182,12 +185,19 @@
       }
       this.state = 'ready'; this.t = 0; this.final.visible = true;
       SS.Audio.boxReveal(this.sound());
+      const wd = SS.WEAPONS[m.w];
+      if (wd.wonder) { // the jackpot: a choir, a burst of its color, and everyone hears about it
+        if (SS.Audio.wonderReveal) SS.Audio.wonderReveal(this.sound());
+        if (g.wonder) g.wonder.burst(new V3(this.pos.x, this.disp.position.y + 0.2, this.pos.z), wd.color, 50, 3.5, 0.3, 1.1);
+        g.message('✦ WONDER WEAPON ✦', m.by === g.myId ? `${wd.name} — ${wd.desc}` : `Someone found the ${wd.name}`, true);
+      }
       for (let i = 0; i < 14; i++) g.fx.sparks.emit(new V3(this.pos.x, this.disp.position.y + 0.1, this.pos.z), new V3(rand(-2, 2), rand(1, 3.5), rand(-2, 2)), rand(0.3, 0.7), 0.02, 0.4);
     }
     close() { this.state = 'close'; this.t = 0; if (this.final) this.final.visible = false; this.disp.visible = false; }
 
     update(dt) {
       const g = this.g; this.t += dt; this.clock += dt;
+      for (const m of [this.cur, this.final]) if (m && m.visible && m.userData.tick) m.userData.tick(dt, this.clock); // animated wonder models
       for (const f of this.flames) { f.ph += dt * 9; f.fl.scale.set(1, 0.8 + Math.sin(f.ph) * 0.2 + Math.random() * 0.1, 1); }
       const st = this.state;
       let lid = 0, glow = 0.12 + Math.sin(this.clock * 2.2) * 0.05;
