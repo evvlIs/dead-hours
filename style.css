@@ -317,3 +317,15 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 #chat.ingame:not(.typing) p.old { opacity: 0; }
 #chat.ingame:not(.typing) .open { display: inline-block; }
 @media (pointer: fine) { #chat.ingame:not(.typing) .open { display: none; } }
+/* make the chat easy to spot */
+#chat { width: min(380px, calc(100vw - 32px)); font-size: 14px; }
+#chat .head { pointer-events: auto; background: #7a1418; color: #fff; font-family: 'Oswald', sans-serif; letter-spacing: 3px; font-size: 12px; padding: 5px 10px; }
+#chat .log { max-height: 190px; min-height: 60px; background: rgba(6,4,4,.82); border: 1px solid #7a1418; border-top: 0; }
+#chat .log:empty { display: block; }
+#chat .log:empty::before { content: 'No messages yet — say hi!'; color: #6a6058; font-style: italic; }
+#chat .hint { display: none; color: #e8d8c8; font-size: 12px; text-shadow: 0 1px 2px #000; margin-bottom: 4px; }
+#chat input { padding: 9px 10px; font-size: 14px; }
+#chat.ingame:not(.typing) .head, #chat.ingame:not(.typing) .log:empty { display: none; }
+#chat.ingame:not(.typing) .hint { display: block; opacity: .75; }
+@media (pointer: coarse) { #chat.ingame:not(.typing) .hint { display: none; } }
+@media (max-height: 500px) { #chat .log { max-height: 90px; min-height: 30px; } }

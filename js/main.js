@@ -239,7 +239,7 @@
       if (!N.active) {
         body.innerHTML = `<h2>Play online with friends — free</h2>
           <label class="fld">Your name <input id="pname" maxlength="14" placeholder="Survivor" value="${esc(s.name)}"></label>
-          <div class="obox"><button class="btn go" id="mkRoom">Create room</button><p>You become the host and get a 5-letter code. Send it to up to 3 friends.</p></div>
+          <div class="obox"><button class="btn go" id="mkRoom">Create room</button><p>You become the host and get a 5-letter code. Send it to up to 3 friends. A 💬 chat box opens at the bottom left once you are in a room.</p></div>
           <div class="obox"><div class="join"><input id="jcode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn go" id="jRoom">Join</button></div><p>Type the code your friend sent you.</p></div>
           <p class="netmsg" id="netMsg">${esc(netMsg)}</p>`;
         $('pname').addEventListener('input', (e) => { s.name = e.target.value.trim(); SS.Save.save(); });

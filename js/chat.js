@@ -7,7 +7,7 @@
     typing: false, lines: [],
     init() {
       const box = this.box = document.createElement('div'); box.id = 'chat'; box.className = 'hidden';
-      box.innerHTML = '<div class="log"></div><div class="row"><input maxlength="' + MAX + '" placeholder="Say something… (Enter)" autocomplete="off" enterkeyhint="send"><button title="Send">➤</button></div><button class="open" title="Chat">💬</button>';
+      box.innerHTML = '<div class="head">💬 ROOM CHAT</div><div class="hint">Press Enter or T to chat</div><div class="log"></div><div class="row"><input maxlength="' + MAX + '" placeholder="Say something… (Enter)" autocomplete="off" enterkeyhint="send"><button title="Send">➤</button></div><button class="open" title="Chat">💬</button>';
       document.body.appendChild(box);
       this.log = box.querySelector('.log'); this.input = box.querySelector('input');
       const send = () => { const t = clean(this.input.value); this.input.value = ''; if (t) this.send(t); if (this.inGame()) this.close(); };
