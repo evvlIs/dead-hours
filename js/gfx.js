@@ -1334,6 +1334,13 @@
     },
     explode(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.6); this.noise(1.2, 0.95 * v, 500, 'lowpass', 0, out); this.tone(55, 1.2, 'sine', 0.8 * v, 25, 0, out); this.splat(0.9 * v, out); this.boneCrack(0.6 * v, out); this.noise(0.6, 0.4 * v, 1200, 'bandpass', 0.05, out, 1); },
 
+    stinger() { // the title hit: a deep boom, a metal scrape and a dissonant swell
+      if (!this.ctx) return; const out = this.bus(0, 0.7);
+      this.tone(52, 2.6, 'sine', 0.85, 28, 0, out); this.noise(1.8, 0.5, 420, 'lowpass', 0, out, 0.7, 70);
+      this.noise(1.3, 0.16, 2600, 'bandpass', 0.05, out, 7, 700);
+      [110, 116.5, 164.8, 233].forEach((f, i) => this.tone(f, 3, 'sawtooth', 0.045, f * 0.96, 0.04 + i * 0.03, out));
+      this.tone(1760, 2.4, 'sine', 0.018, 1690, 0.1, out);
+    },
     // ---- mystery box ----
     tine(f, t, v, out, dur = 0.9) { // one plucked music-box tine: fundamental + bright partials, slightly out of tune
       const c = this.ctx, d = rand(-14, 14);

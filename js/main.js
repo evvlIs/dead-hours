@@ -107,13 +107,86 @@
     Z.thL.rotation.x = s * 0.15; Z.thR.rotation.x = -s * 0.15;
     if (Z.jaw) Z.jaw.rotation.x = 0.12 + Math.max(0, Math.sin(t * 6.5)) * 0.32; // teeth snapping behind the fence
     menu.zombie.root.position.x = 3.0 + Math.sin(t * 0.3) * 0.6;
-    const flick = Math.random() < 0.02 ? 0.05 : 0.85 + Math.sin(t * 23) * Math.sin(t * 7) * 0.15;
+    // every so often the lights die, the screen stutters and something screams far away
+    menu.scare -= dt; menu.dark = Math.max(0, menu.dark - dt);
+    if (menu.scare <= 0) {
+      menu.scare = rand(16, 30); menu.dark = 0.7;
+      for (const el of [$('menu'), $('title')]) { el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick'); }
+      if (SS.Audio.ctx && Math.random() < 0.6) SS.Audio.scream();
+    }
+    const flick = menu.dark > 0 ? (Math.random() < 0.15 ? 0.6 : 0.02) : Math.random() < 0.02 ? 0.05 : 0.85 + Math.sin(t * 23) * Math.sin(t * 7) * 0.15;
     menu.spot.intensity = 3.2 * flick; menu.bulb.visible = flick > 0.3;
     if (SS.Audio.buzz) SS.Audio.buzz.gain.value = flick > 0.3 ? 0.008 : 0;
-    menu.red.intensity = 0.8 + Math.sin(t * 2) * 0.4;
+    menu.red.intensity = (0.8 + Math.sin(t * 2) * 0.4) * (titleUp ? 2.6 : 1);
+    // the camera glides between shots (title, lobby, close on your character in the wardrobe) and leans with the mouse
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
-    menu.cam.position.set(narrow ? 0 : 0.3, narrow ? 2.0 : 1.5, narrow ? 6.2 : 3.9);
-    menu.cam.lookAt(narrow ? 0.2 : 0.42, narrow ? 0.7 : 1.05, 0);
+    const shot = titleUp ? SHOTS.title : narrow ? SHOTS.narrow : tab === 'wardrobe' ? SHOTS.wardrobe : SHOTS.lobby;
+    menu.swoop = Math.max(0, menu.swoop - dt);
+    const k = 1 - Math.exp(-dt * (menu.swoop > 0 ? 1.5 : 2.4)), lean = titleUp ? 0.5 : 1;
+    const px = shot.p[0] + menu.mx * 0.35 * lean + (titleUp ? Math.sin(t * 0.17) * 0.25 : 0), py = shot.p[1] - menu.my * 0.16 * lean, pz = shot.p[2] + (titleUp ? Math.sin(t * 0.11) * 0.2 : 0);
+    menu.camP.x += (px - menu.camP.x) * k; menu.camP.y += (py - menu.camP.y) * k; menu.camP.z += (pz - menu.camP.z) * k;
+    menu.camL.x += (shot.l[0] + menu.mx * 0.12 - menu.camL.x) * k; menu.camL.y += (shot.l[1] - menu.my * 0.06 - menu.camL.y) * k; menu.camL.z += (shot.l[2] - menu.camL.z) * k;
+    menu.cam.position.copy(menu.camP); menu.cam.lookAt(menu.camL);
+  }
+  const SHOTS = {
+    title: { p: [1.6, 1.55, 2.9], l: [1.4, 1.35, -2.2] },   // low and close on the zombie rattling the fence
+    lobby: { p: [0.3, 1.5, 3.9], l: [0.42, 1.05, 0] },
+    wardrobe: { p: [0.22, 1.32, 2.8], l: [0.34, 0.98, 0] }, // closer on your character
+    narrow: { p: [0, 2.0, 6.2], l: [0.2, 0.7, 0] },
+  };
+  Object.assign(menu, { camP: new THREE.Vector3(...SHOTS.title.p), camL: new THREE.Vector3(...SHOTS.title.l), mx: 0, my: 0, swoop: 0, scare: rand(12, 20), dark: 0 });
+  addEventListener('mousemove', (e) => { if (mode === 'menu') { menu.mx = e.clientX / innerWidth - 0.5; menu.my = e.clientY / innerHeight - 0.5; } });
+
+  // ================= Title screen: the logo, the clock, "press any key" =================
+  let titleUp = document.body.classList.contains('at-title');
+  (function buildTitle() {
+    document.querySelectorAll('.clock .ticks').forEach((g) => { // 60 ticks, every fifth one heavy
+      let s = '';
+      for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, big = i % 5 === 0, r1 = big ? 68 : 77; s += `<line class="${big ? 'big' : ''}" x1="${(Math.sin(a) * r1).toFixed(1)}" y1="${(-Math.cos(a) * r1).toFixed(1)}" x2="${(Math.sin(a) * 84).toFixed(1)}" y2="${(-Math.cos(a) * 84).toFixed(1)}"/>`; }
+      g.innerHTML = s;
+    });
+    const logo = document.querySelector('#title .logo'); // blood oozing off the letters, dripping down the screen
+    for (let i = 0; i < 9; i++) {
+      const d = document.createElement('i'); d.className = 'drip';
+      d.style.left = (5 + i * 10.6 + rand(-3, 3)).toFixed(1) + '%';
+      d.style.setProperty('--h', rand(16, 64).toFixed(0) + 'px'); d.style.setProperty('--d', rand(4.5, 9).toFixed(1) + 's'); d.style.setProperty('--delay', rand(0.5, 7).toFixed(1) + 's');
+      logo.appendChild(d);
+    }
+    $('press').textContent = SS.mobile ? 'TAP TO BEGIN' : 'PRESS ANY KEY';
+    const tag = 'how long can you last?'; let n = 0;
+    menu.startTitle = () => setTimeout(function type() { document.getElementById('tTag').textContent = tag.slice(0, n); if (n++ < tag.length) setTimeout(type, rand(55, 170)); }, 1700); // starts with the first frame
+  })();
+  function enterMenu() {
+    if (!titleUp) return;
+    titleUp = false;
+    SS.Audio.init(); SS.Audio.stinger(); SS.Audio.startAmbient('lobby'); SS.Music.start(); SS.Music.setMode('lobby');
+    const t = $('title'), m = $('menu');
+    t.classList.add('out'); setTimeout(() => t.classList.add('hidden'), 1200);
+    document.body.classList.remove('at-title');
+    m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter');
+    setTimeout(() => m.classList.remove('enter'), 2200);
+    menu.swoop = 1.6;
+    ['coins', 'bestWave', 'totalKills'].forEach((id) => { $(id).dataset.v = 0; }); refreshTop(); // the numbers count up
+    setHead(tab, true);
+  }
+  addEventListener('keydown', (e) => { if (titleUp && !e.repeat && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); enterMenu(); } });
+  $('title').addEventListener('pointerdown', () => enterMenu());
+
+  // ================= Dust and embers drifting up through the light =================
+  const motes = { c: $('motes'), x: null, p: [] };
+  function drawMotes(dt) {
+    const c = motes.c;
+    if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
+    const x = motes.x || (motes.x = c.getContext('2d'));
+    if (!motes.p.length) for (let i = 0; i < (SS.mobile ? 28 : 70); i++) motes.p.push({ x: Math.random(), y: Math.random(), s: rand(0.6, 2.2), v: rand(0.006, 0.024), w: rand(0, 6.28), a: rand(0.15, 0.55), ember: Math.random() < 0.22 });
+    x.clearRect(0, 0, c.width, c.height);
+    for (const m of motes.p) {
+      m.y -= m.v * dt; m.w += dt * 0.7; m.x += Math.sin(m.w) * 0.00035;
+      if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+      const a = m.a * (0.55 + 0.45 * Math.sin(m.w * 2.3));
+      x.fillStyle = m.ember ? `rgba(255, ${90 + (m.s * 30) | 0}, 50, ${a})` : `rgba(225, 205, 190, ${a * 0.8})`;
+      x.beginPath(); x.arc(m.x * c.width, m.y * c.height, m.s, 0, 7); x.fill();
+    }
   }
 
   // ================= Settings =================
@@ -212,14 +285,38 @@
   const N = SS.Net;
   const hexs = (c) => '#' + c.toString(16).padStart(6, '0');
   const esc = (s) => String(s || '').replace(/[<>&"']/g, '');
+  // numbers tick up to their new value instead of jumping
+  function countTo(el, v) {
+    const from = +el.dataset.v || 0; el.dataset.v = v;
+    if (from === v) { el.textContent = v; return; }
+    const t0 = performance.now(), dur = Math.min(1400, 500 + Math.abs(v - from) * 2);
+    (function step(now) { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (v - from) * e); if (k < 1) requestAnimationFrame(step); })(t0);
+  }
   function refreshTop() {
-    $('coins').textContent = sv().coins; $('bestWave').textContent = sv().bestWave; $('totalKills').textContent = sv().kills;
+    countTo($('coins'), sv().coins); countTo($('bestWave'), sv().bestWave); countTo($('totalKills'), sv().kills);
     const rp = $('roomPill');
     rp.classList.toggle('hidden', !N.active);
     if (N.active) rp.innerHTML = `Room <b>${N.code}</b> · ${N.count()}/4`;
   }
+  // panel header: a roman numeral, a blackletter title and a typed subtitle; the panel wipes in when the section changes
+  const TAB_INFO = {
+    play: ['I', 'Deploy', 'pick a map. survive the night.'], online: ['II', 'Online', 'bring friends into the dark'],
+    wardrobe: ['III', 'Wardrobe', 'dress for your funeral'], upgrades: ['IV', 'Perks', 'scars that keep you alive'],
+    settings: ['V', 'Settings', 'tune the nightmare'], help: ['VI', 'Help', 'read this before you die'],
+  };
+  let headTab = null, subTimer = 0;
+  function setHead(t, force) {
+    if (t === headTab && !force) return;
+    headTab = t;
+    const [num, title, sub] = TAB_INFO[t] || TAB_INFO.play, el = $('pSub');
+    $('pNum').textContent = num; $('pTitle').textContent = title;
+    clearTimeout(subTimer); let k = 0;
+    (function type() { el.textContent = sub.slice(0, k); if (k++ < sub.length) subTimer = setTimeout(type, 26); })();
+    const p = document.querySelector('.panel'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
+  }
   function renderTab() {
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    setHead(tab);
     const s = sv(), body = $('tabBody');
     if (tab === 'play') {
       const guest = N.active && !N.isHost;
@@ -392,6 +489,7 @@
       if (document.pointerLockElement) document.exitPointerLock();
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
       resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; renderTab();
+      { const mm = $('menu'); mm.classList.remove('enter'); void mm.offsetWidth; mm.classList.add('enter'); setTimeout(() => mm.classList.remove('enter'), 2200); setHead(tab, true); } // the menu builds itself in again
       showResult(result);
     });
   }
@@ -501,7 +599,9 @@
 
   // ================= Loop =================
   let last = performance.now(), fpsN = 0, fpsT = 0;
+  let booted = false;
   function loop(now) {
+    if (!booted) { booted = true; document.body.classList.add('ready'); menu.startTitle(); } // the title intro starts once the scene is on screen
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
@@ -511,7 +611,7 @@
       const alive = game.isHost ? game.zombies.filter((z) => z.state !== 'dead').length : game.leftCount;
       SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss: game.zombies.some((z) => z.boss && z.state !== 'dead'), low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over });
     }
-    else { updateMenu(dt); renderer.render(menu.scene, menu.cam); }
+    else { updateMenu(dt); renderer.render(menu.scene, menu.cam); drawMotes(dt); }
     requestAnimationFrame(loop);
   }
   applySettings(); resetPreview(); refreshTop(); renderTab();

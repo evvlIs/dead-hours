@@ -13,35 +13,60 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Nosifer&family=Oswald:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nosifer&family=Oswald:wght@300;400;500;600;700&family=Pirata+One&family=Special+Elite&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="at-title">
   <canvas id="c"></canvas>
+
+  <!-- ===== Atmosphere over the lobby scene: drifting fog and dust (title + menu only) ===== -->
+  <div id="menuFx" aria-hidden="true"><div class="fog f1"></div><div class="fog f2"></div><canvas id="motes"></canvas><div class="pulse"></div></div>
+
+  <!-- ===== Title screen: logo, background, press any key ===== -->
+  <div id="title" class="screen">
+    <div class="t-center">
+      <svg class="clock" viewBox="-100 -100 200 200" aria-hidden="true">
+        <defs><radialGradient id="cg" r="1"><stop offset="0" stop-color="#2a0606" stop-opacity=".9"/><stop offset="1" stop-color="#050101" stop-opacity=".95"/></radialGradient></defs>
+        <circle class="rim" r="94"/><circle class="face" r="86" fill="url(#cg)"/>
+        <g class="ticks"></g>
+        <path class="crack" d="M-24 -85 L-10 -48 L-31 -20 L4 14 L-9 46 L12 86 M-10 -48 L18 -36 M4 14 L34 22"/>
+        <line class="hand hr" x1="0" y1="10" x2="0" y2="-44"/><line class="hand mn" x1="0" y1="14" x2="0" y2="-72"/>
+        <circle class="pin" r="5"/>
+      </svg>
+      <h1 class="logo" data-text="DEAD HOURS">DEAD HOURS</h1>
+      <div class="drips"></div>
+      <div class="t-tag"><span id="tTag"></span><i class="caret"></i></div>
+    </div>
+    <div class="press" id="press">PRESS ANY KEY</div>
+    <div class="t-foot"><span>Headphones recommended</span><span>Contains graphic violence and gore</span></div>
+  </div>
 
   <!-- ===== Lobby ===== -->
   <div id="menu" class="screen">
-    <div class="side">
-      <div class="brand">
-        <h1>DEAD HOURS</h1>
-        <div class="tag">how long can you last?</div>
-      </div>
-      <nav class="tabs">
-        <button class="tab active" data-tab="play"><span>Play</span></button>
-        <button class="tab" data-tab="online"><span>Online</span></button>
-        <button class="tab" data-tab="wardrobe"><span>Wardrobe</span></button>
-        <button class="tab" data-tab="upgrades"><span>Perks</span></button>
-        <button class="tab" data-tab="settings"><span>Settings</span></button>
-        <button class="tab" data-tab="help"><span>Help</span></button>
-      </nav>
-      <div class="stats">
-        <span>¢ <b id="coins">0</b></span>
-        <span>Best wave <b id="bestWave">0</b></span>
-        <span>Kills <b id="totalKills">0</b></span>
-        <span class="room hidden" id="roomPill"></span>
-      </div>
+    <div class="m-logo"><svg class="clock mini" viewBox="-100 -100 200 200" aria-hidden="true"><circle class="rim" r="94"/><circle class="face" r="86" fill="#0a0202"/><g class="ticks"></g><line class="hand hr" x1="0" y1="10" x2="0" y2="-44"/><line class="hand mn" x1="0" y1="14" x2="0" y2="-72"/><circle class="pin" r="6"/></svg>
+      <div><h1 class="logo small" data-text="DEAD HOURS">DEAD HOURS</h1><div class="m-tag">how long can you last?</div></div></div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="play" style="--i:0"><em>I</em><span>Play</span><small>choose where to die</small></button>
+      <button class="tab" data-tab="online" style="--i:1"><em>II</em><span>Online</span><small>bring friends into the dark</small></button>
+      <button class="tab" data-tab="wardrobe" style="--i:2"><em>III</em><span>Wardrobe</span><small>dress for your funeral</small></button>
+      <button class="tab" data-tab="upgrades" style="--i:3"><em>IV</em><span>Perks</span><small>scars that keep you alive</small></button>
+      <button class="tab" data-tab="settings" style="--i:4"><em>V</em><span>Settings</span><small>tune the nightmare</small></button>
+      <button class="tab" data-tab="help" style="--i:5"><em>VI</em><span>Help</span><small>read this before you die</small></button>
+    </nav>
+    <div class="stats">
+      <span class="st"><i>¢</i><b id="coins">0</b><small>coins</small></span>
+      <span class="st"><i>☠</i><b id="bestWave">0</b><small>best wave</small></span>
+      <span class="st"><i>✖</i><b id="totalKills">0</b><small>kills</small></span>
+      <span class="room hidden" id="roomPill"></span>
     </div>
-    <div class="panel"><div id="tabBody"></div></div>
+    <div class="panel">
+      <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+      <div class="p-drips"><i></i><i></i><i></i><i></i></div>
+      <div class="p-head"><em id="pNum">I</em><div><h2 id="pTitle">Deploy</h2><div class="p-sub" id="pSub"></div></div></div>
+      <div class="p-line"></div>
+      <div id="tabBody"></div>
+      <div class="scan"></div>
+    </div>
     <div class="warn">Contains graphic violence and gore</div>
   </div>
 
