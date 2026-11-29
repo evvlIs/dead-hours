@@ -313,7 +313,7 @@
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
         <p>Dead zombies drop <b>loot</b>. Weapons glow with their rarity: <span style="color:#9a9a9a">Rusty</span>, <span style="color:#3ccf5a">Sturdy</span>, <span style="color:#2f8cff">Tuned</span>, <span style="color:#a24bff">Wicked</span>, <span style="color:#ff8a00">Bloodforged</span>. You can also find ammo crates, medkits, <span style="color:#ff3030">Blood Fury</span> (2× damage) and <span style="color:#ffc020">Blood Money</span> (2× points).</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits and perks.</p>
-        <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. The match ends when the whole squad is down.</p>
+        <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
         <button class="btn small" id="resetSave">Reset save data</button>`;
       $('resetSave').addEventListener('click', () => { if (confirm('Erase all coins, items and progress?')) { SS.Save.reset(); resetPreview(); refreshTop(); renderTab(); } });
     }

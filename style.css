@@ -297,3 +297,23 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 .mymusic .btn.small { margin-top: 0; }
 .thumb.town { background: radial-gradient(circle at 70% 38%, #ffb060 0 4px, rgba(255,140,60,.5) 6px, transparent 14px), linear-gradient(#1c1430 0%, #4a2438 45%, #c0602c 58%, #2a1c18 60%, #1a1210 100%); }
 .thumb.sakura { background: radial-gradient(circle at 30% 34%, #fff 0 2px, #ffb8d0 3px 7px, transparent 8px), radial-gradient(circle at 72% 30%, #ffd0e0 0 6px, transparent 9px), radial-gradient(circle at 56% 62%, #ff9ac0 0 5px, transparent 8px), linear-gradient(transparent 70%, #c8341e 70% 74%, transparent 74%), linear-gradient(#a888c8 0%, #f0a8c8 50%, #ffd8b8 78%, #6a8a4a 80%); }
+
+/* Online chat */
+#chat { position: fixed; left: 16px; bottom: 16px; width: min(340px, calc(100vw - 32px)); z-index: 60; font-family: 'Special Elite', monospace; font-size: 13px; pointer-events: none; }
+#chat.hidden { display: none; }
+#chat .log { max-height: 160px; overflow-y: auto; padding: 6px 8px; background: rgba(6,4,4,.55); border-left: 2px solid #7a1418; pointer-events: auto; }
+#chat .log:empty { display: none; }
+#chat p { margin: 2px 0; color: #d8d0c4; text-shadow: 0 1px 2px #000; word-wrap: break-word; transition: opacity .6s; }
+#chat p b { color: #e23a3a; font-weight: normal; } #chat p.me b { color: #c8a050; } #chat p.sys { color: #8a8070; font-style: italic; }
+#chat .row { display: flex; margin-top: 4px; pointer-events: auto; }
+#chat input { flex: 1; min-width: 0; background: rgba(10,6,6,.85); border: 1px solid #3a1416; color: #eee; padding: 7px 8px; font: inherit; outline: none; }
+#chat input:focus { border-color: #a82020; }
+#chat .row button, #chat .open { background: #3a0c0e; color: #eee; border: 0; padding: 0 12px; cursor: pointer; font-size: 14px; }
+#chat .open { display: none; pointer-events: auto; padding: 6px 10px; margin-top: 4px; }
+/* in a match: no input until Enter / T (or the 💬 button on phones), old lines fade out */
+#chat.ingame { bottom: 120px; }
+#chat.ingame:not(.typing) .row { display: none; }
+#chat.ingame:not(.typing) .log { background: transparent; border-color: transparent; pointer-events: none; }
+#chat.ingame:not(.typing) p.old { opacity: 0; }
+#chat.ingame:not(.typing) .open { display: inline-block; }
+@media (pointer: fine) { #chat.ingame:not(.typing) .open { display: none; } }

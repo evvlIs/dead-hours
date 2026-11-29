@@ -50,7 +50,9 @@
       });
       conn.on('data', (m) => {
         const id = conn.pid; if (!id || !m) return;
+        if (m.t === 'chat') { SS.Chat.fromGuest(id, m.text); return; }
         if (m.t === 'hello' || m.t === 'upd') {
+          if (m.t === 'hello') { const t = { t: 'chat', sys: 1, text: clean(m.name) + ' joined the room' }; SS.Chat.system(t.text); this.send(t); }
           this.players[id] = { id, name: clean(m.name), outfit: m.outfit, gear: m.gear };
           this.emitLobby(); return;
         }
@@ -58,7 +60,7 @@
       });
       conn.on('close', () => {
         const id = conn.pid; if (!id || !this.conns[id]) return;
-        delete this.conns[id]; delete this.players[id];
+        delete this.conns[id]; const who = this.players[id]; if (who) { const t = { t: 'chat', sys: 1, text: who.name + ' left' }; SS.Chat.system(t.text); this.send(t); } delete this.players[id];
         this.emitLobby();
         if (this.onGame) this.onGame({ t: 'left' }, id);
       });
@@ -87,6 +89,7 @@
               resolve(m); return;
             }
             if (m.t === 'full') { fail('That room is full (max ' + MAX_PLAYERS + ')'); return; }
+            if (m.t === 'chat') { if (m.sys) SS.Chat.system(m.text); else SS.Chat.show(m.from, m.text); return; }
             if (m.t === 'lobby') { this.players = m.players; if (this.onLobby) this.onLobby(); return; }
             if (this.onGame) this.onGame(m, 'h');
           });

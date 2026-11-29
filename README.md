@@ -26,6 +26,9 @@ Open the link in Safari or Chrome and hold the phone sideways.
 
 On Android the game goes fullscreen automatically. On iPhone, tap **Share → Add to Home Screen** and start it from the icon to get fullscreen. Phones run with lower resolution, no real-time shadows and fewer zombies on screen at once, so the game stays smooth.
 
+## 💬 Chat
+When you are in an online room, a chat box shows in the lobby. In a match, press **Enter** or **T** to type, **Enter** to send and **Esc** to cancel; on phones tap **💬**. Messages fade after a few seconds. Joins and leaves are announced.
+
 ## ⚙ Settings
 Open the **⚙** tab in the lobby, or **Settings** in the in-game menu (Esc / ☰). Changes apply right away and are saved in your browser.
 
