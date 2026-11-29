@@ -1266,13 +1266,67 @@
       this.tone(320, 0.06, 'square', v * 0.08, 110, 0.01, out);
       this.noise(0.18, v * 0.6, 800, 'bandpass', 0.03, out, 5, 180);
     },
-    headPop(pan = 0) {
+    grain(t0, dur, vol, f0, f1, q, out, type = 'bandpass', atk = 0.002, rate = 1) { // one short burst of filtered noise: soft attack, optional sweep
+      const c = this.ctx, t = c.currentTime + t0, s = c.createBufferSource(); s.buffer = this.nb; s.playbackRate.value = rate;
+      const f = c.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = c.createGain(), a = Math.min(atk, dur * 0.4);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(out); s.start(t, rand(0, 1.8 - Math.min(1.5, dur * rate))); s.stop(t + dur + 0.02);
+    },
+    // A realistic headshot kill: the bullet cracks the skull, the bone crunches, the head bursts wet like a split
+    // melon, a mist of blood sprays, the neck pumps a few more times and the gore rains back down. Every one is different.
+    headPop(pan = 0, v = 1, spurts = true) {
       if (!this.ctx) return;
-      const out = this.bus(pan, 0.25);
-      this.noise(0.02, 0.7, 2600, 'bandpass', 0, out, 2);
-      this.tone(420, 0.09, 'sine', 0.55, 70, 0, out);                       // skull pop
-      this.noise(0.5, 0.28, 3200, 'highpass', 0.03, out, 0.7, 900);           // spray
-      this.boneCrack(0.4, out); this.splat(0.6, out);
+      const c = this.ctx, now = c.currentTime, out = this.bus(pan, 0.3);
+      this._heads = (this._heads || []).filter((t) => now - t < 0.3); this._heads.push(now);
+      const full = this._heads.length <= 3; // a shotgun or a wonder weapon taking out a crowd: skip the long tails
+      // the crack of the skull
+      this.grain(0, 0.014, 0.7 * v, rand(3000, 3800), 2000, 1.2, out, 'bandpass', 0.0008);
+      this.grain(0, 0.007, 0.45 * v, 6000, null, 0.7, out, 'highpass', 0.0005);
+      // the bone gives way: a fast burst of tiny cracks like snapping celery, and the dense knock of the skull
+      const n = 8 + Math.floor(Math.random() * 7); let tc = 0.003;
+      for (let i = 0; i < n; i++) { tc += rand(0.002, 0.011); this.grain(tc, rand(0.003, 0.008), v * rand(0.22, 0.5) * (1 - (i / n) * 0.6), rand(1300, 4800), null, rand(2, 5), out, 'bandpass', 0.0005); }
+      this.grain(0.005, 0.03, 0.42 * v, rand(550, 850), 300, 2.5, out, 'bandpass', 0.001);
+      // the head bursts: a swept, fluttering wet splash with a meaty low end
+      const t = now + 0.008, s = c.createBufferSource(); s.buffer = this.nb; s.playbackRate.value = rand(0.85, 1.05);
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1; bp.frequency.setValueAtTime(rand(2000, 2600), t); bp.frequency.exponentialRampToValueAtTime(rand(300, 420), t + 0.16);
+      const am = c.createGain(); am.gain.value = 0.6;
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.type = 'triangle'; lfo.frequency.value = rand(26, 42); lg.gain.value = 0.42; lfo.connect(lg); lg.connect(am.gain);
+      const env = c.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.8 * v), t + 0.004); env.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.21 * v), t + 0.07); env.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+      s.connect(bp); bp.connect(am); am.connect(env); env.connect(out); s.start(t, rand(0, 1.6)); s.stop(t + 0.27); lfo.start(t); lfo.stop(t + 0.27);
+      this.grain(0.006, 0.17, 0.5 * v, 700, 200, 0.7, out, 'lowpass', 0.003);
+      for (let i = 0; i < 12; i++) { const d = rand(0.004, 0.2), f = rand(350, 1500); this.grain(d, rand(0.015, 0.045), v * rand(0.12, 0.28) * (1 - d * 2.5), f, f * rand(0.5, 0.75), rand(4, 9), out, 'bandpass', 0.003); } // squelch
+      this.tone(rand(85, 100), 0.12, 'sine', 0.32 * v, 42, 0, out); // weight you feel more than hear
+      // a mist of blood
+      this.grain(0.02, 0.38, 0.2 * v, 6500, 2400, 0.9, out, 'bandpass', 0.02);
+      this.grain(0.05, 0.25, 0.11 * v, 3800, 1600, 1.4, out, 'bandpass', 0.015);
+      if (!full) return;
+      if (spurts) { // the neck keeps pumping in time with the fountain, weaker every beat
+        let ts = rand(0.28, 0.36), k = 1;
+        for (let i = 0; i < 5; i++) {
+          this.grain(ts, rand(0.14, 0.2), 0.3 * v * k, rand(1300, 1700), rand(650, 800), 1.8, out, 'bandpass', 0.012);
+          this.gush(rand(0.18, 0.26), 0.22 * v * k, out, ts + 0.01, rand(700, 950));
+          if (Math.random() < 0.8) this.bubble(rand(260, 520), ts + rand(0.05, 0.15), 0.08 * v * k, out);
+          ts += rand(0.36, 0.46) + i * 0.03; k *= 0.72;
+        }
+      }
+      for (let i = 0; i < 16; i++) { // gore raining back down: wet chunks slapping the floor, droplets pattering
+        const d = 0.16 + Math.pow(Math.random(), 1.6) * 1.2, w = v * rand(0.5, 1) * (1.2 - d * 0.6);
+        if (Math.random() < 0.4) { this.grain(d, rand(0.03, 0.06), 0.26 * w, rand(500, 900), rand(220, 320), 3, out, 'bandpass', 0.001); this.tone(rand(120, 170), 0.05, 'sine', 0.09 * w, 60, d, out); }
+        else { this.grain(d, rand(0.008, 0.02), 0.15 * w, rand(1500, 3200), null, 3, out, 'bandpass', 0.0008); if (Math.random() < 0.6) this.bubble(rand(900, 1700), d + 0.004, 0.045 * w, out); }
+      }
+    },
+    // A headshot that does not kill: a crack, a short crunch, a wet spit of blood and a few drops
+    headHit(pan = 0, v = 0.5) {
+      if (!this.ctx) return;
+      const out = this.bus(pan, 0.2);
+      this.grain(0, 0.011, 0.6 * v, rand(2900, 3600), 2000, 1.2, out, 'bandpass', 0.0008);
+      let tc = 0.003; for (let i = 0; i < 4; i++) { tc += rand(0.003, 0.01); this.grain(tc, rand(0.003, 0.007), v * rand(0.2, 0.4), rand(1500, 4500), null, 3, out, 'bandpass', 0.0005); }
+      this.grain(0.006, 0.1, 0.5 * v, rand(1700, 2200), rand(350, 450), 1.3, out, 'bandpass', 0.003);
+      for (let i = 0; i < 5; i++) { const d = rand(0.005, 0.1), f = rand(400, 1300); this.grain(d, rand(0.015, 0.035), v * rand(0.1, 0.22), f, f * 0.6, rand(4, 8), out, 'bandpass', 0.003); }
+      this.tone(rand(90, 110), 0.08, 'sine', 0.22 * v, 50, 0, out);
+      this.grain(0.02, 0.2, 0.12 * v, 6000, 2600, 0.9, out, 'bandpass', 0.015);
+      for (let i = 0; i < 3; i++) { const d = rand(0.18, 0.6); this.grain(d, 0.012, 0.06 * v, rand(1500, 3000), null, 3, out, 'bandpass', 0.0008); this.bubble(rand(900, 1600), d, 0.025 * v, out); }
     },
     gibSlap(v = 0.3, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.1); this.noise(0.09, v, 650, 'bandpass', 0, out, 4, 180); this.tone(140, 0.06, 'sine', v * 0.3, 70, 0, out); },
     hitmark() { if (this.softGuns()) { this.tone(rand(870, 890), 0.12, 'sine', 0.035); return; } this.tone(2200, 0.03, 'triangle', 0.06); this.noise(0.012, 0.08, 6000, 'highpass'); },

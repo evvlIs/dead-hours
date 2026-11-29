@@ -97,7 +97,10 @@
         g.onKill(this, head, overkill, by);
         return;
       }
-      if (!quiet) SS.Audio.fleshHit(0.42, g.sp(this));
+      if (!quiet) { // a headshot cracks and spits blood; anything else is a wet thwack
+        if (part === 'head') SS.Audio.headHit(g.sp(this), 0.7 * clamp(1.2 - this.dist / 24, 0.15, 1));
+        else SS.Audio.fleshHit(0.42, g.sp(this));
+      }
       if (this.shed > 0 && this.hpPct < this.shed / 3) { this.shed--; g.abomShed(this); } // the abomination tears crawlers out of itself
       if (this.boss) return; // bosses don't lose limbs and don't stagger
       if ((part === 'armL' || part === 'armR') && this.limbs[part] && this.partDmg[part] > this.maxHp * 0.3) {
@@ -157,7 +160,7 @@
         }
         this.root.visible = false; this.gone = true;
         fx.floorSplat(this.pos.x, this.pos.z, 2.2, 'pool');
-        SS.Audio.headPop(g.sp(this)); SS.Audio.splat(0.9, g.sp(this));
+        { const hv = clamp(1.25 - this.dist / 26, 0.15, 1); SS.Audio.headPop(g.sp(this), hv, false); SS.Audio.splat(0.9 * hv, g.sp(this)); } // the whole body bursts: no neck left to pump
         return;
       }
       if (head) {
@@ -165,7 +168,7 @@
         J.head.visible = false;
         fx.chunks(hp, 12, 3.5); fx.bleed(hp, UP, 36, 4, 0.025);
         fx.fountain(J.neck, 2.2);
-        SS.Audio.headPop(g.sp(this));
+        SS.Audio.headPop(g.sp(this), clamp(1.25 - this.dist / 26, 0.15, 1)); // quieter the further away it happens
       } else SS.Audio.splat(0.5, g.sp(this));
       this.pool = fx.floorSplat(this.pos.x, this.pos.z, this.boss ? 0.6 : 0.3, 'pool');
     }
