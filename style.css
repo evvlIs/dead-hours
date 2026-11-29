@@ -282,14 +282,6 @@ body.touch #fps { top: auto; bottom: 4px; }
 #hud { z-index: 30; text-shadow: 0 2px 4px #000; }
 #hud > * { pointer-events: none; }
 #screenBlood { position: absolute; inset: 0; overflow: hidden; }
-/* looking through a scope (Marksman Rifle, scoped rifles): black outside the glass, thin crosshair, red dot */
-#scope { position: absolute; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s;
-  background: radial-gradient(circle at 50% 50%, rgba(20, 40, 50, .06) 0, rgba(0, 0, 0, .12) 29vmin, rgba(0, 0, 0, .75) 31.5vmin, #000 32.5vmin); }
-#scope::before, #scope::after { content: ''; position: absolute; left: 50%; top: 50%; background: rgba(6, 6, 6, .85); transform: translate(-50%, -50%); }
-#scope::before { width: 64vmin; height: 1.5px; }
-#scope::after { width: 1.5px; height: 64vmin; }
-#scope i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #e01818; box-shadow: 0 0 6px #ff2a2a; z-index: 1; }
-body.scoped #scope { opacity: 1; visibility: visible; transition: opacity .12s; }
 .sb { position: absolute; opacity: 0; animation: sb 4.2s ease-out forwards; mix-blend-mode: multiply; }
 @keyframes sb { 0% { opacity: .95; } 60% { opacity: .75; } 100% { opacity: 0; transform: translateY(40px); } }
 #hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 30%, rgba(140, 0, 0, .9) 100%); }

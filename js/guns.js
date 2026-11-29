@@ -26,6 +26,7 @@
       brass: std(0xb08d3c, null, 0.3, 0.9),
       shellRed: std(0x8a1a14, null, 0.5, 0.1),
       glass: std(0x10202a, null, 0.05, 0.9, { emissive: 0x020608 }),
+      lens: std(0x6a9ab8, null, 0.05, 0.5, { transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), // scope glass you can see through
       dot: new THREE.MeshBasicMaterial({ color: 0xff2020 }),
       tritium: new THREE.MeshBasicMaterial({ color: 0x9cff7a }),
     };
@@ -66,13 +67,13 @@
         return lens;
       },
       scope: (x, y, z) => {
-        g.userData.scope = true; // aiming looks through it (scope overlay)
+        g.userData.scope = true; // marks a scoped gun (keeps the crosshair as reticle)
         for (const dz of [-0.035, 0.035]) add(new THREE.Mesh(geo('scRing', () => new THREE.BoxGeometry(0.03, 0.03, 0.012)), m.park), x, y + 0.012, z + dz);
-        add(new THREE.Mesh(geo('scTube', () => new THREE.CylinderGeometry(0.013, 0.013, 0.16, 18).rotateX(PI / 2)), m.steel), x, y + 0.032, z);
-        add(new THREE.Mesh(geo('scObj', () => new THREE.CylinderGeometry(0.021, 0.014, 0.05, 18).rotateX(PI / 2)), m.steel), x, y + 0.032, z + 0.1);
-        add(new THREE.Mesh(geo('scEye', () => new THREE.CylinderGeometry(0.014, 0.018, 0.04, 18).rotateX(PI / 2)), m.steel), x, y + 0.032, z - 0.095);
-        add(new THREE.Mesh(geo('scLensF', () => new THREE.CircleGeometry(0.019, 18)), m.glass), x, y + 0.032, z + 0.126);
-        add(new THREE.Mesh(geo('scLensB', () => new THREE.CircleGeometry(0.016, 18)), m.glass), x, y + 0.032, z - 0.116, 0, PI, 0);
+        add(new THREE.Mesh(geo('scTubeO', () => new THREE.CylinderGeometry(0.013, 0.013, 0.16, 18, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z);
+        add(new THREE.Mesh(geo('scObjO', () => new THREE.CylinderGeometry(0.021, 0.014, 0.05, 18, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z + 0.1);
+        add(new THREE.Mesh(geo('scEyeO', () => new THREE.CylinderGeometry(0.014, 0.018, 0.04, 18, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z - 0.095);
+        add(new THREE.Mesh(geo('scLensF', () => new THREE.CircleGeometry(0.019, 18)), m.lens), x, y + 0.032, z + 0.126);
+        add(new THREE.Mesh(geo('scLensB', () => new THREE.CircleGeometry(0.016, 18)), m.lens), x, y + 0.032, z - 0.116, 0, PI, 0);
         add(new THREE.Mesh(geo('scTur', () => new THREE.CylinderGeometry(0.008, 0.008, 0.016, 12)), m.steel), x, y + 0.05, z);
         add(new THREE.Mesh(geo('scTurS', () => new THREE.CylinderGeometry(0.008, 0.008, 0.016, 12).rotateZ(PI / 2)), m.steel), x + 0.018, y + 0.032, z);
       },
@@ -278,11 +279,12 @@
         guard(0.018, 0, 0.008, 0.03); box(0.004, 0.017, 0.004, 0, 0.008, 0.026, m.park, 0.3);
         for (const s of [-1, 1]) { const leg = cyl(0.004, 0.18, s * 0.012, 0.0, 0.36, m.steel, 8); leg.rotation.x = 0.05; } // folded bipod
         for (const dz of [-0.06, 0.06]) box(0.03, 0.03, 0.014, 0, 0.098, 0.03 + dz, m.park);  // scope rings
-        cyl(0.016, 0.26, 0, 0.122, 0.03, m.steel, 18);                                     // long scope
-        cyl(0.017, 0.07, 0, 0.122, 0.19, m.steel, 18, 0.027); cyl(0.027, 0.03, 0, 0.122, 0.235, m.steel, 18);
-        cyl(0.02, 0.05, 0, 0.122, -0.115, m.steel, 18, 0.016);
-        const lensF = new THREE.Mesh(SS.geo('snLensF', () => new THREE.CircleGeometry(0.025, 18)), m.glass); lensF.position.set(0, 0.122, 0.251); g.add(lensF);
-        const lensB = new THREE.Mesh(SS.geo('snLensB', () => new THREE.CircleGeometry(0.018, 18)), m.glass); lensB.position.set(0, 0.122, -0.141); lensB.rotation.y = PI; g.add(lensB);
+        const tube = (r, len, x, y, z, r2 = r) => { const t = new THREE.Mesh(SS.geo(`tb${r}_${r2}_${len}`, () => new THREE.CylinderGeometry(r2, r, len, 18, 1, true).rotateX(PI / 2)), m.steel); t.position.set(x, y, z); g.add(t); return t; }; // open tubes: aiming looks straight through
+        tube(0.016, 0.26, 0, 0.122, 0.03);                                                 // long scope
+        tube(0.017, 0.07, 0, 0.122, 0.19, 0.027); tube(0.027, 0.03, 0, 0.122, 0.235);
+        tube(0.02, 0.05, 0, 0.122, -0.115, 0.016);
+        const lensF = new THREE.Mesh(SS.geo('snLensF', () => new THREE.CircleGeometry(0.025, 18)), m.lens); lensF.position.set(0, 0.122, 0.251); g.add(lensF);
+        const lensB = new THREE.Mesh(SS.geo('snLensB', () => new THREE.CircleGeometry(0.018, 18)), m.lens); lensB.position.set(0, 0.122, -0.141); lensB.rotation.y = PI; g.add(lensB);
         cylY(0.009, 0.02, 0, 0.145, 0.03, m.steel); cylX(0.009, 0.02, 0.022, 0.122, 0.03, m.steel); // turrets
         g.userData.scope = true;
         sight = [0, 0.122, -0.04]; fore = [0, 0.01, 0.2]; mag = [0, -0.01, 0.08];

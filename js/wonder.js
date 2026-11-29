@@ -961,7 +961,6 @@
       if (!this.ctx) return; const out = this.bus(pos, 0.4);
       this.noise(0.12, 0.2 * vol, 3000, 'bandpass', 0, out, 2, 8000); this.wosc('sine', 3100, 2800, 0.25, 0.02 * vol, 0, out); this.splat(0.2 * vol, pos);
     },
-    scopeIn() { if (!this.ctx) return; this.noise(0.08, 0.05, 1800, 'bandpass', 0, 0, 2, 900); this.tone(1100, 0.03, 'sine', 0.015); },
     wonderReveal(pos) { // the box gives you a wonder weapon: a choir swell and a bright chime
       if (!this.ctx) return; const out = this.bus(pos, 0.7);
       for (const [f, d] of [[220, 0], [261.6, 0.05], [329.6, 0.1], [440, 0.15], [523.3, 0.22], [659.3, 0.3]]) this.wosc('triangle', f, null, 2.2, 0.03, d, out);

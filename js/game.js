@@ -855,19 +855,13 @@
     }
     setView(v) {
       this.view = v === 'first' ? 'first' : 'third';
-      // switching view (C) drops you out of a scope: no overlay and no scope zoom until you aim again
-      if (this.vm && this.vm.gun && this.vm.gun.userData.scope) this.ads = 0;
-      if (this._scoped) { this._scoped = false; document.body.classList.remove('scoped'); }
       SS.settings().view = this.view; SS.Save.save();
       if (this.onViewChange) this.onViewChange();
     }
     get fp() { return this.view === 'first' && !this.isOut(); }
     updateViewmodel(dt) {
       const vm = this.vm, p = this.player, C = this.camFx, set = SS.settings();
-      // scoped guns: when fully aimed, look through the scope (the gun hides, a scope overlay shows)
-      const scoped = this.fp && !this.deathCam && vm.gun && vm.gun.userData.scope && this.ads > 0.82;
-      if (scoped !== this._scoped) { this._scoped = scoped; document.body.classList.toggle('scoped', scoped); if (scoped) SS.Audio.scopeIn && SS.Audio.scopeIn(); }
-      vm.root.visible = this.fp && !scoped;
+      vm.root.visible = this.fp;
       this.vmCam.aspect = innerWidth / innerHeight; this.vmCam.updateProjectionMatrix();
       if (!this.fp) return;
       this.vmHemi.intensity = this.hemi.intensity * 0.85; this.vmHemi.color.copy(this.hemi.color);
@@ -2001,7 +1995,7 @@
       if (team !== this._team) { this._team = team; $('team').innerHTML = team; }
       const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * 260;
       $('cross').style.setProperty('--gap', gap + 'px');
-      $('cross').style.opacity = p.sprint || this.isOut() || (this.fp && this.ads > 0.6) ? 0 : 1;
+      $('cross').style.opacity = p.sprint || this.isOut() || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? 0 : 1; // scoped guns keep the crosshair as their reticle
       $('hurt').style.opacity = Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0);
       document.body.classList.toggle('fury', this.fury > 0);
       document.body.classList.toggle('scream', this.screamFx > 0);
@@ -2014,7 +2008,7 @@
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = '';
-      document.body.classList.remove('fury', 'scream', 'deathcam', 'scoped');
+      document.body.classList.remove('fury', 'scream', 'deathcam');
       $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
       $('bossBar').style.display = 'none';
     }
