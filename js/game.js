@@ -1580,7 +1580,10 @@
       p.dirSign = iz < 0 ? -1 : 1;
       p.move = lerp(p.move, ml > 0 ? 1 : 0, Math.min(1, dt * 10));
       p.stamina = clamp(p.stamina + (p.sprint ? -24 : 34) * dt, 0, 100); // refills fast while you are not sprinting
-      if (p.stamina <= 1) p.winded = true;          // ran dry: no sprinting until the bar is full again
+      if (p.stamina <= 1 && !p.winded) { // ran dry: drop straight to walking, no sprinting until the bar is full again
+        p.winded = true; p.sprint = false; this.camFx.sprint = 0;
+        this.toast('OUT OF BREATH'); SS.Audio.breathe(0.5, 0);
+      }
       else if (p.stamina >= 100) p.winded = false;
       p.regenT += dt;
       if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
