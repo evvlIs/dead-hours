@@ -77,7 +77,8 @@
       this.scene.add(m);
       if (!permanent) {
         this.decals.push(m);
-        if (this.decals.length > 120) this.scene.remove(this.decals.shift());
+        const keep = ({ low: 40, normal: 120, high: 260 })[SS.settings().decals] || 120;
+        while (this.decals.length > keep) this.scene.remove(this.decals.shift());
       }
       return m;
     }

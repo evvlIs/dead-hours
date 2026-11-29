@@ -23,6 +23,7 @@ window.SS = window.SS || {};
       gore: 'normal', shake: true, volume: 0.8, ambience: 0.8,
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
       music: 0.6, soundtrack: 'original', gunSound: 'soft',
+      fpsCap: 'off', crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
     };
   };
   SS.settings = () => SS.Save.data.settings;

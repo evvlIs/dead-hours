@@ -197,6 +197,7 @@
     document.documentElement.style.setProperty('--bright', s.brightness);
     $('grain').style.display = s.grain ? '' : 'none';
     $('fps').style.display = s.fps ? 'block' : 'none';
+    document.body.classList.toggle('nofx', s.menuFx === false);
     SS.Audio.setVolume(s.volume, s.ambience);
     SS.Music.applyVolume(); SS.Music.refresh();
     for (const l of [menu.spot, game && game.flashlight]) {
@@ -222,6 +223,13 @@
       ${slider('brightness', 'Brightness', 0.6, 1.6, 0.05)}
       ${toggle('grain', 'Film grain')}
       ${toggle('fps', 'Show FPS')}
+      <h2>Performance</h2>
+      ${seg('fpsCap', 'Frame rate limit', [['off', 'Unlimited'], ['60', '60 FPS'], ['30', '30 FPS (battery saver)']])}
+      ${seg('crowdCap', 'Max zombies on screen', [['auto', 'Auto'], ['12', '12'], ['18', '18'], ['24', '24']])}
+      ${seg('lampsMax', 'Real-time lamp lights', [['auto', 'Auto'], ['0', 'None'], ['2', '2'], ['4', '4']])}
+      ${seg('decals', 'Blood stains kept', [['low', 'Few'], ['normal', 'Normal'], ['high', 'Many']])}
+      ${toggle('menuFx', 'Menu fog & dust effects')}
+      <p class="tip">Lower these if the game stutters. Zombie count and lamp lights apply from the next match.</p>
       <p class="tip">Quality also changes how many lamps are lit and how many zombies can be on screen at once (applies from the next match).</p>
       <h2>Camera</h2>
       ${seg('view', 'View', [['first', 'First person'], ['third', 'Third person']])}
@@ -602,6 +610,8 @@
   let booted = false;
   function loop(now) {
     if (!booted) { booted = true; document.body.classList.add('ready'); menu.startTitle(); } // the title intro starts once the scene is on screen
+    const capS = SS.settings().fpsCap, minDt = capS === '30' ? 1 / 31 : capS === '60' ? 1 / 61 : 0; // frame rate limit
+    if (minDt && (now - last) / 1000 < minDt) { requestAnimationFrame(loop); return; }
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }

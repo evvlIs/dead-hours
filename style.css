@@ -496,3 +496,4 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 .upg:hover { background: linear-gradient(90deg, rgba(80, 10, 14, .45), transparent); box-shadow: inset 2px 0 0 #e0262d; }
 .upg .ic { font-size: 20px; text-shadow: 0 0 10px rgba(200, 0, 0, .5); }
 #stamFill.winded { background: #b8141a; animation: windPulse .6s ease-in-out infinite; } @keyframes windPulse { 50% { opacity: .45; } }
+body.nofx #menuFx .fog, body.nofx #motes { display: none; }

@@ -658,7 +658,8 @@
         bulb.position.y = 1.15;
       }
       g.add(bulb); this.scene.add(g);
-      if (this.lamps.length < SS.qual().lamps) {
+      const lm = SS.settings().lampsMax;
+      if (this.lamps.length < (lm && lm !== 'auto' ? +lm : SS.qual().lamps)) {
         const l = new THREE.PointLight(th.lamp, 1.6, 10, 1.8); g.updateMatrixWorld(true); bulb.getWorldPosition(l.position); this.scene.add(l);
         this.lamps.push({ l, base: 1.6, bulb, ph: rand(0, 10), off: 0 });
       }
@@ -1452,7 +1453,7 @@
       }
       const alive = this.zombies.filter((z) => z.state !== 'dead').length;
       this.spawnT -= dt;
-      const cap = Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * SS.qual().crowd); // lower quality: fewer bodies on screen
+      const cc = SS.settings().crowdCap, cap = cc && cc !== 'auto' ? +cc : Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * SS.qual().crowd); // lower quality: fewer bodies on screen
       if (this.toSpawn > 0 && alive < cap && this.spawnT <= 0) {
         this.spawnZombie(); this.spawnT = Math.max(0.35, 2.0 - this.wave * 0.12) * rand(0.6, 1.3) / Math.sqrt(this.players);
       }
