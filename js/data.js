@@ -22,7 +22,7 @@ window.SS = window.SS || {};
       mouseSens: 1, adsSens: 0.6, touchSens: 1, invertY: false, aimAssist: true, fov: 68,
       gore: 'normal', shake: true, volume: 0.8, ambience: 0.8,
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
-      music: 0.6, soundtrack: 'original', gunSound: 'soft',
+      music: 0.6, soundtrack: 'original', gunSound: 'soft', zombieSounds: true,
       fpsCap: 'off', crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
     };
   };

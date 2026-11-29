@@ -35,7 +35,7 @@ Open the **⚙** tab in the lobby, or **Settings** in the in-game menu (Esc / �
 - **Graphics:** quality preset (Low, Medium, High, Ultra), resolution, flashlight shadows, brightness, film grain, FPS counter. The preset also sets how many lamps are lit and how many zombies can be on screen at once. Phones start on Low.
 - **Camera:** first or third person (also the **C** key, or 👁 on phones), motion blur (Off, Low, High), head bob and weapon sway.
 - **Controls:** mouse or touch sensitivity, aiming (ADS) sensitivity, field of view, invert look, aim assist (touch).
-- **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, gun sounds (**Soft & relaxing**: muffled, warm shots with a quiet chime, the default; or **Punchy**: loud, sharp shots), volume, ambience.
+- **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, gun sounds (**Soft & relaxing**: muffled, warm shots with a quiet chime, the default; or **Punchy**: loud, sharp shots), **Zombie sounds** on or off (turns off their groans, breathing, whispers, screeches, screams and boss roars; gunshots, hits and gore stay), volume, ambience.
 - **Music:** the built-in Dead Hours score, **My music**, or Off, plus a music volume slider. My music plays audio files you choose from your own device (for example a soundtrack you own). They are saved only in your browser and never uploaded.
 
 ## Run it locally

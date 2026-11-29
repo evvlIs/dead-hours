@@ -245,6 +245,7 @@
       ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']])}
       ${toggle('shake', 'Screen shake')}
       ${seg('gunSound', 'Gun sounds', [['soft', 'Soft &amp; relaxing'], ['punchy', 'Punchy']])}
+      ${toggle('zombieSounds', 'Zombie sounds (groans, screams, whispers)')}
       ${slider('volume', 'Volume', 0, 1, 0.05)}
       ${slider('ambience', 'Ambience', 0, 1, 0.05)}
       <h2>Music</h2>
@@ -275,7 +276,10 @@
       el.addEventListener('input', () => { const k = el.dataset.k; s[k] = parseFloat(el.value); box.querySelector(`[data-of="${k}"]`).textContent = fmts[k](s[k]); applySettings(); });
       el.addEventListener('change', () => SS.Save.save());
     });
-    box.querySelectorAll('input[type=checkbox]').forEach((el) => el.addEventListener('change', () => { s[el.dataset.k] = el.checked; applySettings(); SS.Save.save(); }));
+    box.querySelectorAll('input[type=checkbox]').forEach((el) => el.addEventListener('change', () => {
+      s[el.dataset.k] = el.checked; applySettings(); SS.Save.save();
+      if (el.dataset.k === 'zombieSounds' && el.checked) { SS.Audio.init(); setTimeout(() => SS.Audio.groan(0.45, 0), 60); } // a taste of what you turned back on
+    }));
     box.querySelectorAll('.seg button').forEach((el) => el.addEventListener('click', () => {
       const k = el.dataset.k, v = el.dataset.v; s[k] = v;
       if (k === 'quality') { s.res = SS.QUALITY[v].res; s.shadows = SS.QUALITY[v].shadows; }

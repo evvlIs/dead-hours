@@ -1164,6 +1164,7 @@
     },
     PENTA: [220, 261.6, 293.7, 329.6, 392, 440], // A minor pentatonic: any two notes sound fine together
     softGuns() { const s = SS.Save && SS.Save.data && SS.Save.data.settings; return !s || s.gunSound !== 'punchy'; },
+    zOn() { const s = SS.Save && SS.Save.data && SS.Save.data.settings; return !s || s.zombieSounds !== false; }, // Settings → Zombie sounds
     shotSoft(kind, vol, pan) {
       const c = this.ctx, k = this.SOFT[kind] || this.SOFT.pistol, j = rand(0.97, 1.03), out = this.bus(pan, k.wet), t = c.currentTime;
       // muffled "thup": low-passed air with a 4 ms fade-in so there is no click
@@ -1337,7 +1338,7 @@
     // Two rough voices through vowel formants that slide from "oo" to "aah", with a wet throat gurgle
     groan(vol = 0.3, pan = 0, pitch = 1) {
       vol *= this.zVol;
-      if (!this.ctx || vol < 0.01) return;
+      if (!this.ctx || vol < 0.01 || !this.zOn()) return;
       const c = this.ctx, t = c.currentTime, dur = rand(1.3, 2.6), out0 = this.bus(pan, 0.45);
       const dark = c.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 900 + Math.min(1, vol / (0.3 * this.zVol)) * 2600; dark.connect(out0); const out = dark; // far away = darker
       const env = c.createGain();
@@ -1368,7 +1369,7 @@
       this.noise(0.5, vol * 0.25, 1200, 'bandpass', 0, out, 3, 2600); // wet inhale before it
     },
     whisper(vol = 0.2, pan = 0) { // something breathing words right next to you
-      vol *= this.zVol; if (!this.ctx || vol < 0.01) return;
+      vol *= this.zVol; if (!this.ctx || vol < 0.01 || !this.zOn()) return;
       const c = this.ctx, t = c.currentTime, out = this.bus(pan, 0.5), dur = rand(0.9, 1.6);
       const s = c.createBufferSource(); s.buffer = this.nb; s.playbackRate.value = rand(0.9, 1.1);
       const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 5; f1.frequency.setValueAtTime(rand(1100, 1500), t); f1.frequency.linearRampToValueAtTime(rand(2000, 2600), t + dur * 0.5); f1.frequency.linearRampToValueAtTime(rand(900, 1300), t + dur);
@@ -1379,13 +1380,13 @@
       s.start(t, rand(0, 1)); s.stop(t + dur + 0.05); lfo.start(t); lfo.stop(t + dur + 0.05);
     },
     clicks(vol = 0.2, pan = 0) { // bony clicking from a throat that is not working any more
-      vol *= this.zVol; if (!this.ctx || vol < 0.01) return;
+      vol *= this.zVol; if (!this.ctx || vol < 0.01 || !this.zOn()) return;
       const out = this.bus(pan, 0.3); let d = 0;
       for (let i = 0, n = 4 + (Math.random() * 6 | 0); i < n; i++) { d += rand(0.04, 0.13); this.noise(0.012, vol * rand(0.5, 1), rand(1700, 3200), 'bandpass', d, out, 9); this.tone(rand(180, 260), 0.02, 'sine', vol * 0.25, null, d, out); }
     },
     breathe(vol = 0.2, pan = 0) { // wet, rattling inhale when one is close
       vol *= this.zVol;
-      if (!this.ctx || vol < 0.01) return;
+      if (!this.ctx || vol < 0.01 || !this.zOn()) return;
       const out = this.bus(pan, 0.15);
       this.noise(0.8, vol, 800, 'bandpass', 0, out, 3, 2100);
       this.noise(0.6, vol * 0.5, 300, 'lowpass', 0.15, out, 1);
@@ -1393,7 +1394,7 @@
     },
     screech(vol = 0.3, pan = 0) { // the lunge: a distorted shriek that climbs and breaks
       vol *= this.zVol;
-      if (!this.ctx) return;
+      if (!this.ctx || vol < 0.01 || !this.zOn()) return;
       const c = this.ctx, t = c.currentTime, out = this.bus(pan, 0.35), sh = this.distort(60);
       const env = c.createGain(); env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(vol * 0.35, t + 0.04); env.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
       const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.2;
@@ -1407,13 +1408,13 @@
     },
     shriek(vol = 0.3, pan = 0) { // runners announce themselves
       vol *= this.zVol;
-      if (!this.ctx) return;
+      if (!this.ctx || vol < 0.01 || !this.zOn()) return;
       const out = this.bus(pan, 0.4);
       this.tone(rand(900, 1100), 0.9, 'sawtooth', vol * 0.12, rand(1700, 2000), 0, out);
       this.tone(rand(1300, 1500), 0.8, 'sawtooth', vol * 0.08, rand(2300, 2600), 0.05, out);
       this.noise(0.8, vol * 0.4, 3000, 'bandpass', 0, out, 2, 1400);
     },
-    scream() { if (!this.ctx) return; const out = this.bus({ x: rand(-40, 40), y: 2, z: rand(-40, 40) }, 0.8); this.tone(rand(700, 900), 1.4, 'sawtooth', 0.025, 380, 0, out); this.noise(1.2, 0.05, 1800, 'bandpass', 0, out, 3); },
+    scream() { if (!this.ctx || !this.zOn()) return; const out = this.bus({ x: rand(-40, 40), y: 2, z: rand(-40, 40) }, 0.8); this.tone(rand(700, 900), 1.4, 'sawtooth', 0.025, 380, 0, out); this.noise(1.2, 0.05, 1800, 'bandpass', 0, out, 3); },
     bell() { if (!this.ctx) return; const out = this.bus(0, 0.6); [110, 221, 331.5, 452, 587].forEach((f, i) => this.tone(f, 4 - i * 0.5, 'sine', 0.22 / (i + 1), null, 0, out)); this.tone(55, 2.5, 'sine', 0.5, 35, 0, out); this.noise(1.5, 0.2, 200, 'lowpass', 0, out); },
     waveEnd() { if (!this.ctx) return; const out = this.bus(0, 0.6); [98, 147, 196].forEach((f, i) => this.tone(f, 3, 'sine', 0.12, null, i * 0.25, out)); },
     pickup() { this.noise(0.04, 0.3, 2600, 'bandpass', 0, 0, 4); this.noise(0.05, 0.35, 1800, 'bandpass', 0.09, 0, 4); this.tone(300, 0.06, 'sine', 0.15, 200, 0.09); },
@@ -1440,15 +1441,18 @@
     coin() { this.noise(0.04, 0.2, 4000, 'bandpass', 0, 0, 5); this.noise(0.04, 0.2, 5000, 'bandpass', 0.06, 0, 5); },
     tink() { this.tone(rand(3200, 4600), 0.05, 'triangle', 0.025); },
     // ---- mini-boss sounds ----
-    bossRoar(v = 1, pan = 0) { if (!this.ctx) return; v *= 0.75; const out = this.bus(pan, 0.5); this.groan(0.55 * v, out, 0.45); this.tone(62, 1.6, 'sawtooth', 0.2 * v, 38, 0, out); this.noise(1.3, 0.3 * v, 260, 'lowpass', 0, out); this.tone(48, 2.2, 'sine', 0.45 * v, 30, 0.1, out); },
+    bossRoar(v = 1, pan = 0) { if (!this.ctx || !this.zOn()) return; v *= 0.75; const out = this.bus(pan, 0.5); this.groan(0.55 * v, out, 0.45); this.tone(62, 1.6, 'sawtooth', 0.2 * v, 38, 0, out); this.noise(1.3, 0.3 * v, 260, 'lowpass', 0, out); this.tone(48, 2.2, 'sine', 0.45 * v, 30, 0.1, out); },
     charge(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.3); this.noise(0.9, 0.35 * v, 600, 'bandpass', 0, out, 0.8, 1400); this.tone(90, 0.8, 'sawtooth', 0.12 * v, 160, 0, out); },
     slam(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.4); this.tone(70, 0.5, 'sine', 0.7 * v, 30, 0, out); this.noise(0.5, 0.6 * v, 300, 'lowpass', 0, out); this.noise(0.15, 0.3 * v, 2000, 'bandpass', 0, out, 2); },
     bossScream(v = 1, pan = 0) {
       if (!this.ctx) return;
       v *= 0.75;
       const out = this.bus(pan, 0.6);
-      [620, 870, 1310].forEach((f, i) => this.tone(f, 1.6, 'sawtooth', 0.06 * v, f * 1.6, i * 0.04, out));
-      this.noise(1.5, 0.45 * v, 2600, 'bandpass', 0, out, 1.5); this.tone(3800, 1.4, 'sine', 0.03 * v, 3500, 0.1, 0); // tinnitus ring
+      if (this.zOn()) { // the scream itself (Zombie sounds setting); the ringing in your ears always stays
+        [620, 870, 1310].forEach((f, i) => this.tone(f, 1.6, 'sawtooth', 0.06 * v, f * 1.6, i * 0.04, out));
+        this.noise(1.5, 0.45 * v, 2600, 'bandpass', 0, out, 1.5);
+      }
+      this.tone(3800, 1.4, 'sine', 0.03 * v, 3500, 0.1, 0); // tinnitus ring
     },
     explode(v = 1, pan = 0) { if (!this.ctx) return; const out = this.bus(pan, 0.6); this.noise(1.2, 0.95 * v, 500, 'lowpass', 0, out); this.tone(55, 1.2, 'sine', 0.8 * v, 25, 0, out); this.splat(0.9 * v, out); this.boneCrack(0.6 * v, out); this.noise(0.6, 0.4 * v, 1200, 'bandpass', 0.05, out, 1); },
 
