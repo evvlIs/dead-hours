@@ -1581,10 +1581,10 @@
       p.move = lerp(p.move, ml > 0 ? 1 : 0, Math.min(1, dt * 10));
       p.stamina = clamp(p.stamina + (p.sprint ? -24 : 34) * dt, 0, 100); // refills fast while you are not sprinting
       if (p.stamina <= 1 && !p.winded) { // ran dry: drop straight to walking, no sprinting until the bar is full again
-        p.winded = true; p.sprint = false; this.camFx.sprint = 0;
+        p.winded = true; p.sprint = false; // the arms and camera ease back into the walking pose
         this.toast('OUT OF BREATH'); SS.Audio.breathe(0.5, 0);
       }
-      else if (p.stamina >= 100) p.winded = false;
+      else if (p.stamina >= 100 && p.winded) { p.winded = false; p.sprintLock = Math.max(p.sprintLock, 0.25); } // a short beat before you can run again
       p.regenT += dt;
       if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
@@ -1702,7 +1702,7 @@
     updateCamera(dt = 1 / 60) {
       const p = this.player, cam = this.camera, out = this.isOut(), set = SS.settings(), C = this.camFx, fp = this.fp;
       const ease = (r) => 1 - Math.exp(-r * dt);
-      C.sprint = lerp(C.sprint, p.sprint ? 1 : 0, ease(8));
+      C.sprint = lerp(C.sprint, p.sprint ? 1 : 0, ease(p.sprint ? 6 : 3.5)); // smooth in and out of the sprint pose
       const ampT = set.bob && !out ? p.move * (p.sprint ? 1.7 : this.ads > 0.5 ? 0.35 : 1) : 0;
       C.amp = lerp(C.amp, ampT, ease(6));
       const ph = p.walkT;
