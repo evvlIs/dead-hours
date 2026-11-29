@@ -132,7 +132,7 @@ body.at-title #menu { visibility: hidden; }
 .stats .room { padding: 6px 12px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #6fae78; box-shadow: inset 0 0 0 1px rgba(110, 174, 120, .35); } .stats .room b { color: #b8f0c0; letter-spacing: 3px; }
 .warn { position: absolute; right: calc(3.5vw + env(safe-area-inset-right)); bottom: calc(1.6vh + env(safe-area-inset-bottom)); font-family: 'Special Elite', monospace; font-size: 10px; color: #3e3832; pointer-events: none; z-index: 41; letter-spacing: 1px; }
 
-.panel { position: absolute; right: calc(3.5vw + env(safe-area-inset-right)); top: 12vh; bottom: 12vh; width: min(460px, 34vw); display: flex; flex-direction: column; z-index: 41; padding: 26px 26px 16px 30px; overflow: hidden;
+.panel { position: absolute; right: calc(3.5vw + env(safe-area-inset-right)); top: 12vh; bottom: 12vh; width: clamp(360px, 34vw, 460px); display: flex; flex-direction: column; z-index: 41; padding: 26px 26px 16px 30px; overflow: hidden;
   background: linear-gradient(165deg, rgba(26, 8, 8, .45), rgba(7, 3, 3, .5) 42%, rgba(12, 4, 4, .56)); backdrop-filter: blur(3px); box-shadow: 0 30px 80px rgba(0, 0, 0, .85), inset 0 0 90px rgba(90, 0, 0, .2), inset 0 0 0 1px rgba(160, 20, 26, .3);
   clip-path: polygon(0 20px, 20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); }
 .panel .corner { position: absolute; width: 16px; height: 16px; border: 0 solid #c4161c; opacity: .85; pointer-events: none; }
