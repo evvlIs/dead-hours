@@ -852,6 +852,9 @@
     }
     setView(v) {
       this.view = v === 'first' ? 'first' : 'third';
+      // switching view (C) drops you out of a scope: no overlay and no scope zoom until you aim again
+      if (this.vm && this.vm.gun && this.vm.gun.userData.scope) this.ads = 0;
+      if (this._scoped) { this._scoped = false; document.body.classList.remove('scoped'); }
       SS.settings().view = this.view; SS.Save.save();
       if (this.onViewChange) this.onViewChange();
     }
@@ -1803,7 +1806,7 @@
       if (shake > 0) { cam.position.x += rand(-1, 1) * shake * 0.06; cam.position.y += rand(-1, 1) * shake * 0.06; }
       cam.rotation.set(pitch + C.kickP + breathe, yaw + C.kickY, C.roll + C.kickR + wobble + (shake > 0 ? rand(-1, 1) * shake * 0.015 : 0));
       const wd = SS.WEAPONS[this.weapon.type], scope = this.vm && this.vm.gun && this.vm.gun.userData.scope;
-      const zoom = fp ? (scope ? wd.zoom || 0.42 : this.vm && this.vm.adsDist < 0.25 ? 0.55 : 0.72) : wd.zoom ? 0.5 : 0.68; // optics zoom more, scopes most
+      const zoom = fp ? (scope ? wd.zoom || 0.42 : this.vm && this.vm.adsDist < 0.25 ? 0.55 : 0.72) : 0.68; // optics zoom more, scopes most (first person only: third person aims like any gun)
       cam.fov = lerp(set.fov, set.fov * zoom, this.ads) + C.sprint * 6 + C.fovPunch;
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       this.vmCam.fov = lerp(54, 54 * (fp ? 0.85 : 1), this.ads); this.vmCam.updateProjectionMatrix();
