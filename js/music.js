@@ -25,9 +25,30 @@
   const CHOIR = [[62, 65, 69], [63, 67, 70], [62, 65, 69], [61, 64, 67]]; // Dm, Eb, Dm, C#dim
   const CHANT = [[38, 44, 50], [38, 45, 50], [37, 44, 49], [36, 42, 48]];  // low male voices: D–Ab tritone, D–A, C#–Ab, C–F# (ritual layer)
 
+  // ---------- original melodies: [step in a 4-bar phrase (0–63), midi note, length in steps] ----------
+  const phrase = (arr) => { const m = {}; for (const [s, n, l] of arr) (m[s] = m[s] || []).push([n, l || 4]); return m; };
+  const THEMES = {
+    mansion: phrase([[0, 74], [4, 77], [8, 76], [12, 74], [16, 73], [20, 74], [24, 69], [32, 70], [36, 74], [40, 72], [44, 70], [48, 69], [52, 67], [56, 69], [60, 65]]),            // a broken music box waltz
+    school: phrase([[0, 76], [2, 76], [4, 79], [8, 76], [12, 74], [16, 72], [18, 72], [20, 74], [24, 72], [28, 71], [32, 69], [36, 72], [40, 71], [44, 69], [48, 68], [56, 69]]),   // a nursery tune on a cracked celesta
+    forest: phrase([[0, 62, 8], [8, 65, 4], [12, 67, 10], [24, 65, 4], [28, 64, 4], [32, 62, 12], [48, 60, 6], [56, 57, 8]]),                                                          // a lonely wooden flute
+    town: phrase([[0, 69, 12], [16, 72, 8], [24, 71, 8], [32, 68, 14], [48, 64, 8], [56, 65, 8]]),                                                                                       // a 1950s theremin
+    sakura: phrase([[0, 74, 8], [8, 75, 4], [12, 74, 4], [16, 70, 12], [32, 69, 8], [40, 67, 4], [44, 69, 4], [48, 62, 16]]),                                                         // shakuhachi over koto
+    asylum: phrase([[0, 72], [4, 71], [8, 67], [12, 68], [16, 67], [20, 63], [24, 65], [28, 67], [32, 72], [36, 71], [40, 68], [44, 67], [48, 63], [56, 60]]),                       // an out-of-tune lullaby
+    hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
+  };
+  const KOTO = [62, 63, 67, 69, 70, 74, 75, 79];                       // a Japanese pentatonic on D (koto arpeggios)
+  const METAL = [38, 38, 46, 45], CHUG = [1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0]; // D D Bb A power chords, palm-muted 16ths
+  const BOSS_RIFF = [50, 51, 50, 0, 53, 51, 50, 0, 50, 51, 53, 55, 56, 55, 53, 51]; // the boss theme's organ riff (D Phrygian)
+  const BOSS_MEL = phrase([[0, 62, 6], [6, 63, 2], [8, 65, 8], [16, 63, 4], [20, 62, 4], [24, 61, 8], [32, 62, 6], [38, 63, 2], [40, 67, 8], [48, 68, 4], [52, 67, 4], [56, 63, 8]]);
+  // menu songs that take turns: the old piano piece, a music box lullaby and rain at the window
+  const LULLABY = phrase([[0, 76], [4, 72], [8, 69], [12, 71], [16, 72], [20, 71], [24, 69], [28, 68], [32, 69, 8], [40, 64, 8], [48, 65], [52, 64], [56, 62], [60, 64]]);
+  const RAIN = phrase([[0, 71, 8], [8, 72, 8], [16, 71, 6], [22, 67, 10], [32, 64, 16], [48, 65, 8], [56, 64, 8]]);
+  const RAIN_CH = [[40, 52, 55, 59, 64], [41, 53, 57, 60, 65], [38, 50, 53, 57, 62], [40, 52, 55, 59, 64]]; // E Phrygian
+  const LUL_BASS = [45, 41, 43, 40];
+
   const M = SS.Music = {
     mode: 'off', bus: null, layers: {}, timer: null, nextT: 0, step: 0, lastOver: false,
-    state: { wave: false, intensity: 0, boss: false, low: false, over: false, hell: false },
+    state: { wave: false, intensity: 0, boss: false, low: false, over: false, hell: false, map: '' },
 
     // ---------------- engine ----------------
     init() {
@@ -39,7 +60,7 @@
       this.bus.connect(this.lp); this.lp.connect(A().master);
       this.rev = c.createConvolver(); this.rev.buffer = this.impulse(3.4, 2.4);
       const wet = c.createGain(); wet.gain.value = 0.6; this.rev.connect(wet); wet.connect(this.bus);
-      for (const [n, send] of [['lobby', 0.65], ['calm', 0.7], ['tension', 0.35], ['fight', 0.18], ['boss', 0.4], ['ritual', 0.6]]) {
+      for (const [n, send] of [['lobby', 0.65], ['calm', 0.7], ['tension', 0.35], ['fight', 0.18], ['boss', 0.4], ['ritual', 0.6], ['theme', 0.45]]) {
         const g = c.createGain(); g.gain.value = 0; g.connect(this.bus);
         const s = c.createGain(); s.gain.value = send; g.connect(s); s.connect(this.rev);
         this.layers[n] = { g, target: 0 };
@@ -84,7 +105,11 @@
       set('fight', game && s.wave && !s.over ? Math.max(s.boss ? 1 : 0, s.intensity) : 0, 1.0);
       set('boss', game && s.boss && !s.over ? 1 : 0, 0.7);
       // the ritual: chanting, tolling and drums. Always under the hell map, otherwise when the horde gets thick (and faintly in the lobby)
-      set('ritual', game && !s.over ? (s.hell ? (s.wave ? 1 : 0.75) : s.wave && s.intensity > 0.55 ? 0.65 : 0) : lobby ? 0.55 : 0, 2.2);
+      set('ritual', game && !s.over ? (s.hell ? (s.wave ? 0.55 : 0.6) : s.wave && s.intensity > 0.55 ? 0.65 : 0) : lobby ? 0.55 : 0, 2.2);
+      // each map's own theme: softer under a wave (Hellmouth's metal gets louder instead), gone for the boss song
+      set('theme', game && !s.over && !s.boss ? (s.hell ? (s.wave ? 1 : 0.6) : s.wave ? 0.55 : 1) : 0, 1.8);
+      if (game && s.boss && !this.lastBoss && !s.over) this.bossSting(now + 0.05); // a boss arrives: a huge hit before its song
+      this.lastBoss = game && s.boss;
       const cut = s.low && game ? 650 : 18000; // nearly dead: everything goes muffled
       if (Math.abs((this._cut || 0) - cut) > 1) { this._cut = cut; this.lp.frequency.setTargetAtTime(cut, now, 0.5); }
       if (game && s.over && !this.lastOver) { this.lastOver = true; if (!s.quit) this.deathMotif(now + 0.6); } // the sad piece only for a real death
@@ -225,6 +250,98 @@
       for (const [f, det] of [[73, 0], [74, 12], [110, -10]]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + dur); o.detune.value = det; o.connect(lp); o.start(t); o.stop(t + dur + 0.1); }
     },
 
+    // ---- more instruments for the map themes ----
+    koto(m, t, vel, dst) { // plucked silk string: bright attack, pitch settles, long ring
+      const c = A().ctx, f = mtof(m);
+      for (const [h, type, a, d] of [[1, 'triangle', 1, 1.4], [2, 'sine', 0.35, 0.6], [3, 'sine', 0.12, 0.3]]) {
+        const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f * h * 1.015, t); o.frequency.exponentialRampToValueAtTime(f * h, t + 0.06);
+        const g = this.env(t, 0.003, vel * a, 0, d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + 0.1);
+      }
+      this.noiseHit(t, 0.02, vel * 0.3, dst, 'bandpass', 3000, 2);
+    },
+    flute(m, t, dur, vol, dst, breath = 0.5) { // shakuhachi / wooden flute: breathy, slow vibrato that grows
+      const c = A().ctx, f = mtof(m), o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * 0.985, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.12);
+      const v = c.createOscillator(), vg = c.createGain(); v.frequency.value = 5; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * 0.012, t + dur * 0.7); v.connect(vg); vg.connect(o.frequency);
+      const g = this.env(t, 0.09, vol, dur * 0.6, dur * 0.4); o.connect(g); g.connect(dst); o.start(t); v.start(t); o.stop(t + dur + 0.1); v.stop(t + dur + 0.1);
+      const s = c.createBufferSource(); s.buffer = A().nb; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 3;
+      const bg = this.env(t, 0.05, vol * breath, dur * 0.4, dur * 0.5); s.connect(bp); bp.connect(bg); bg.connect(dst); s.start(t, rand(0, 1)); s.stop(t + dur + 0.1);
+    },
+    theremin(m, t, dur, vol, dst) { // a wavering sine, sliding in from below
+      const c = A().ctx, f = mtof(m), o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.18);
+      const v = c.createOscillator(), vg = c.createGain(); v.frequency.value = 6.2; vg.gain.value = f * 0.018; v.connect(vg); vg.connect(o.frequency);
+      const g = this.env(t, 0.15, vol, dur * 0.55, dur * 0.4); o.connect(g); g.connect(dst); o.start(t); v.start(t); o.stop(t + dur + 0.1); v.stop(t + dur + 0.1);
+    },
+    guitar(ms, t, dur, vol, dst, bright = 2200) { // distorted electric guitar power chord
+      const c = A().ctx, sh = c.createWaveShaper(); sh.curve = this.curve;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = bright; lp.Q.value = 1;
+      const g = this.env(t, 0.004, vol, dur * 0.5, dur * 0.5); sh.connect(lp); lp.connect(g); g.connect(dst);
+      for (const m of ms) for (const det of [-7, 6]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; const og = c.createGain(); og.gain.value = 0.5; o.connect(og); og.connect(sh); o.start(t); o.stop(t + dur + 0.05); }
+    },
+    snare(t, vol, dst) { this.noiseHit(t, 0.16, vol, dst, 'bandpass', 1900, 0.8); this.noiseHit(t, 0.06, vol * 0.5, dst, 'highpass', 5000); const c = A().ctx, o = c.createOscillator(); o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.08); const g = this.env(t, 0.002, vol * 0.6, 0, 0.1); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.15); },
+    organ(ms, t, dur, vol, dst) { // church organ: stacked harmonics, slow swell
+      const c = A().ctx, g = this.env(t, Math.min(0.06, dur * 0.2), vol, dur * 0.6, dur * 0.3); g.connect(dst);
+      for (const m of ms) for (const [h, a] of [[0.5, 0.5], [1, 1], [2, 0.5], [3, 0.25], [4, 0.15]]) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = mtof(m) * h; const og = c.createGain(); og.gain.value = a; o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.1); }
+    },
+    bossSting(t) { // a boss arrives: drums, a low bell and a brass wall
+      const B = this.layers.boss.g;
+      this.tom(t, 0.4, B, 0.7); this.tom(t + 0.18, 0.3, B, 0.6); this.toll(38, t, 0.08, B);
+      this.pad([26, 38, 44, 50], t, 2.2, 0.12, B, 1800); this.noiseHit(t, 1.2, 0.08, B, 'lowpass', 900);
+    },
+
+    // map themes: each map has its own instrument and melody on top of the shared score
+    themeStep(map, step, t, dst, wave) {
+      const bar = Math.floor(step / 16), s = step % 16, p = step % 64, mel = THEMES[map], sd = this.stepDur();
+      const notes = mel && mel[p];
+      switch (map) {
+        case 'mansion':
+          if (notes) for (const [n] of notes) { this.musicBox(n, t + rand(0, 0.015), 0.06, dst); if (chance(0.3)) this.musicBox(n - 12, t + 0.02, 0.025, dst); }
+          if (s === 0) this.piano([38, 34, 31, 33][bar % 4], t, 0.1, dst);
+          break;
+        case 'school':
+          if (notes) for (const [n] of notes) { this.musicBox(n, t, 0.05, dst); this.musicBox(n - 11.7, t + 0.01, 0.025, dst); } // a second, out-of-tune voice
+          if (s % 4 === 0) this.hat(t, 0.012, dst);                                                                   // the classroom clock
+          if (s === 0 && bar % 8 === 7) this.toll(84, t, 0.02, dst);                                                  // a far-off school bell
+          break;
+        case 'forest':
+          if (notes) for (const [n, l] of notes) this.flute(n, t, l * sd * 1.1, 0.035, dst);
+          if (s === 0 && bar % 4 === 0) this.pad([38, 45], t, sd * 64, 0.03, dst, 380);
+          if (s === 8 && bar % 4 === 2 && chance(0.6)) { this.flute(81, t, 0.25, 0.012, dst, 0.2); this.flute(77, t + 0.32, 0.4, 0.01, dst, 0.2); } // an owl
+          break;
+        case 'town':
+          if (notes) for (const [n, l] of notes) this.theremin(n, t, l * sd * 1.05, 0.03, dst);
+          if (s % 4 === 0) this.bass([45, 48, 52, 51][s / 4], t, sd * 1.5, 0.05, dst, false);                       // a walking bass
+          if (s === 4 || s === 12) this.hat(t, 0.014, dst);
+          break;
+        case 'sakura':
+          if (s % 2 === 0 && !(s === 6 || s === 14) && chance(0.85)) this.koto(KOTO[(bar * 3 + s / 2 * (bar % 2 ? 2 : 3)) % KOTO.length] - (s % 8 === 0 ? 12 : 0), t, 0.07, dst);
+          if (notes && bar % 8 >= 4) for (const [n, l] of notes) this.flute(n, t, l * sd * 1.1, 0.03, dst, 0.8);
+          if (s === 0 || (s === 10 && bar % 2)) this.tom(t, 0.09, dst, 1.2);                                          // taiko
+          break;
+        case 'abattoir': // industrial: hooks and chains clanking, a meat grinder droning
+          if (s === 0 || s === 6 || s === 10) this.clank(t, s ? 0.05 : 0.08, dst);
+          if (s % 4 === 0) this.bass(26, t, sd * 1.2, 0.035, dst, true);
+          if (s % 2 === 1 && chance(0.25)) this.hat(t, 0.02, dst);
+          if (s === 0 && bar % 8 === 3) this.scrape(t, 0.05, dst);
+          break;
+        case 'asylum':
+          if (notes) for (const [n] of notes) { this.piano(n, t, 0.07, dst); this.piano(n + 0.35, t + 0.012, 0.04, dst); } // a piano nobody tuned
+          if (s === 0 && bar % 4 === 0) this.choir([62, 65, 69], t, sd * 60, 0.015, dst);
+          break;
+        case 'hellmouth': { // heavy metal: chugging power chords, double kick, backbeat, a screaming lead
+          const root = METAL[bar % 4], ch = [root, root + 7, root + 12];
+          if (wave) {
+            if (s === 0 || s === 8) this.guitar(ch, t, sd * (s ? 1.8 : 3.6), 0.05, dst, 2600);
+            else if (CHUG[s]) this.guitar(ch.slice(0, 2), t, sd * 0.55, 0.04, dst, 1300);
+            this.kick(t, 0.2, dst, 0.95);
+            if (s === 4 || s === 12) this.snare(t, 0.12, dst);
+            if (s % 2 === 0) this.hat(t, 0.015, dst);
+            if (notes && bar % 8 >= 4) for (const [n, l] of notes) this.guitar([n], t, l * sd, 0.025, dst, 3400);
+          } else if (s === 0 && bar % 2 === 0) this.guitar(ch, t, sd * 30, 0.035, dst, 1800); // between waves: slow open chords ringing out
+          break;
+        }
+      }
+    },
+
     // ---------------- the score ----------------
     schedule(step, t) {
       if (this.mode === 'lobby') this.lobbyStep(step, t);
@@ -232,14 +349,26 @@
     },
     lobbyStep(step, t) {
       const L = this.layers.lobby.g, bar = Math.floor(step / 16), s = step % 16, ch = LOBBY[bar % 4];
-      if (s === 0) {
+      const song = Math.floor(bar / 16) % 3, p = step % 64; // three menu songs take turns, about a minute each
+      if (song === 1) { // a music box lullaby over soft strings
+        const n = LULLABY[p]; if (n) for (const [m] of n) this.musicBox(m, t, 0.055, L);
+        if (s === 0) { this.piano(LUL_BASS[bar % 4] - 12, t, 0.12, L); if (bar % 2 === 0) this.pad([57, 60, 64], t, 8.2, 0.025, L, 600); }
+        if (s === 8 && chance(0.5)) this.piano(LUL_BASS[bar % 4] + 12, t, 0.05, L);
+      } else if (song === 2) { // rain at the window: Phrygian piano arpeggios and a distant theremin
+        const c2 = RAIN_CH[bar % 4];
+        if (s === 0) this.piano(c2[0], t, 0.14, L);
+        if (s % 2 === 0) this.piano(c2[1 + ((s / 2) % 4)] + (s >= 8 ? 12 : 0), t + rand(0, 0.015), rand(0.05, 0.08), L);
+        const n = RAIN[p]; if (n && bar % 8 >= 4) for (const [m, l] of n) this.theremin(m, t, l * 0.25, 0.022, L);
+        if (s === 0 && bar % 4 === 0) this.pad([40, 47, 52], t, 16, 0.025, L, 500);
+      }
+      if (song === 0 && s === 0) {
         this.piano(ch.root, t, 0.2, L);
         if (bar % 2 === 0) this.pad(ch.tones.slice(1, 4), t, 8.2, 0.035, L, 700);
         if (bar % 8 === 7) this.scrape(t + 1.5, 0.05, L);
       }
       const ai = ARP_STEPS.indexOf(s);
-      if (ai >= 0 && !chance(0.22)) this.piano(ch.tones[ARP_IDX[ai]], t + rand(0, 0.02), rand(0.07, 0.12), L);
-      if ((s === 8 || s === 12) && chance(0.35)) this.musicBox(ch.tones[5] + (chance(0.5) ? 12 : 0), t, 0.05, L);
+      if (song === 0 && ai >= 0 && !chance(0.22)) this.piano(ch.tones[ARP_IDX[ai]], t + rand(0, 0.02), rand(0.07, 0.12), L);
+      if (song === 0 && (s === 8 || s === 12) && chance(0.35)) this.musicBox(ch.tones[5] + (chance(0.5) ? 12 : 0), t, 0.05, L);
       // underneath it all, something is being summoned: a far-off chant, a bell, slow drums in the last bars of each cycle
       const R = this.layers.ritual;
       if (R.target > 0.01) {
@@ -271,12 +400,20 @@
         if (s % 2 === 0) this.hat(t, s % 4 === 0 ? 0.018 : 0.03, F);
         if (bar % 4 === 3 && s >= 12) this.kick(t, 0.18, F, 1.8 - (s - 12) * 0.15); // tom fill
       }
-      // boss: choir, dirty 16th bass, double-time kicks, stabs
+      // the map's own theme
+      if (Ly.theme.target > 0.01 && this.state.map) this.themeStep(this.state.map, step, t, Ly.theme.g, this.state.wave);
+      // boss song: choir, an organ riff, a doom melody, taiko and double kicks (with guitars in hell)
       if (Ly.boss.target > 0.01) {
-        const B = Ly.boss.g;
+        const B = Ly.boss.g, sd = this.stepDur(), p = step % 64;
         if (s === 0 && bar % 2 === 0) this.choir(CHOIR[(bar / 2) % 4], t, barDur * 2.05, 0.06, B);
-        this.bass(s % 8 < 6 ? 26 : 27, t, this.stepDur() * 0.9, 0.06, B, true);
+        this.bass(s % 8 < 6 ? 26 : 27, t, sd * 0.9, 0.05, B, true);
         if (s % 4 === 0) this.kick(t, 0.26, B, 0.9);
+        if (s % 2 === 1) this.kick(t, 0.12, B, 1.1);
+        if (s === 0 || s === 3 || s === 6 || s === 10) this.tom(t, s ? 0.12 : 0.2, B, s ? 1.1 : 0.85);
+        if (s === 4 || s === 12) this.snare(t, 0.1, B);
+        if (BOSS_RIFF[s]) this.organ([BOSS_RIFF[s] - 12], t, sd * 0.8, 0.02, B);
+        const n = BOSS_MEL[p]; if (n && bar % 8 >= 2) for (const [m, l] of n) this.organ([m + 12, m + 19], t, l * sd, 0.022, B);
+        if (this.state.hell && (s === 0 || s === 8)) this.guitar([38, 45, 50], t, sd * 3, 0.04, B, 2400);
         if (s === 0 && bar % 4 === 0) this.pad([38, 39, 45, 50], t, 0.6, 0.12, B, 2200); // brass-like stab
       }
       // ritual: a demonic chant on tritones, huge drums in 3+3+2, tolling bells, and in hell something roaring under the ground

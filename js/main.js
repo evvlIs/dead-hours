@@ -483,7 +483,7 @@
         hideLoading();
         if (fromNet) setPaused(true); // a click is needed to grab the mouse
         setTimeout(() => SS.Audio.startAmbient('game'), 300);
-        SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell' });
+        SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell', map: def.id });
       }, Math.max(300, 5000 - (performance.now() - t0)));
     }, 650);
   }
