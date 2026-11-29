@@ -112,11 +112,24 @@ window.SS = window.SS || {};
     therapy:  { name: 'Shock Therapy',   wonder: 'field', map: 'asylum',    color: 0x6ab8ff, dmg: 100, rpm: 80,  auto: false, mag: 5,  reserve: 35,  reload: 3.2, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_field', desc: 'An electric field that fries them for seconds' },
     hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
     cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
+    // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
+    // dmg grows with the wave; swing = seconds per swing; reach in meters; arc = how wide (lower = wider);
+    // hits = how many zombies one swing cuts through; kb = knockback; head/limbs = chance to hit the head or take a limb
+    machete:  { name: 'Machete',        melee: true, color: 0xb8c0c8, price: 500,  dmg: 115, swing: 0.42, reach: 2.0,  arc: 0.45, hits: 2, kb: 1.5, head: 0.15, limbs: 0.4,  slow: 1.06, rpm: 140, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade' },
+    bat:      { name: 'Nail Bat',       melee: true, color: 0xb07a4a, price: 550,  dmg: 130, swing: 0.52, reach: 2.1,  arc: 0.4,  hits: 2, kb: 6,   head: 0.25, limbs: 0,    slow: 1.02, rpm: 115, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blunt', stun: true },
+    crowbar:  { name: 'Crowbar',        melee: true, color: 0xa83a24, price: 600,  dmg: 125, swing: 0.46, reach: 1.95, arc: 0.45, hits: 1, kb: 3,   head: 0.3,  limbs: 0.1,  slow: 1.04, rpm: 130, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blunt', stun: true },
+    cleaver:  { name: "Butcher's Cleaver", melee: true, color: 0xd0d4d8, price: 750, dmg: 165, swing: 0.5, reach: 1.9, arc: 0.45, hits: 2, kb: 1,  head: 0.2,  limbs: 0.5,  slow: 1.03, rpm: 120, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade' },
+    axe:      { name: 'Fire Axe',       melee: true, color: 0xd8382a, price: 950,  dmg: 215, swing: 0.68, reach: 2.2,  arc: 0.42, hits: 2, kb: 4,   head: 0.35, limbs: 0.3,  slow: 0.98, rpm: 90,  auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_heavy', heavy: true },
+    katana:   { name: 'Katana',         melee: true, color: 0xe8e2f2, price: 1150, dmg: 175, swing: 0.38, reach: 2.45, arc: 0.35, hits: 3, kb: 1,   head: 0.25, limbs: 0.45, slow: 1.08, rpm: 155, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade' },
+    sledge:   { name: 'Sledgehammer',   melee: true, color: 0x9aa0a8, price: 1300, dmg: 320, swing: 1.0,  reach: 2.3,  arc: 0.4,  hits: 3, kb: 9,   head: 0.3,  limbs: 0,    slow: 0.9,  rpm: 60,  auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_heavy', heavy: true, stun: true },
+    scythe:   { name: 'Reaper Scythe',  melee: true, color: 0xff3a2a, price: 1600, dmg: 265, swing: 0.78, reach: 2.9,  arc: 0.15, hits: 5, kb: 3,   head: 0.25, limbs: 0.5,  slow: 0.95, rpm: 77,  auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 3, pellets: 1, pen: 1, sound: 'm_heavy', heavy: true },
   };
   SS.WEAPON_LOOT = ['pistol', 'revolver', 'smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'lmg', 'dbarrel', 'battle'];
   // display helpers: wonder weapons show their own name and color instead of a rarity
-  SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
-  SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder ? d.color : SS.RARITY[rar || 0].color; };
+  SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
+  SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
+  // the two melee weapons hanging on each map's walls
+  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], ravenmoor: ['axe', 'crowbar'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => SS.WEAPONS[t].wonder && SS.WEAPONS[t].map === mapId);
 
   // Rarity: damage multiplier and beam color
@@ -133,12 +146,17 @@ window.SS = window.SS || {};
     walker: { hp: 1.0, speed: 1.05, dmg: 1.0, scale: 1.0,  points: 60 },
     runner: { hp: 0.8, speed: 3.3,  dmg: 0.8, scale: 0.97, points: 80 },
     brute:  { hp: 4.0, speed: 1.55, dmg: 1.8, scale: 1.28, points: 250 },
+    // new species (intro = the hint shown the first time one appears in a match)
+    spitter: { name: 'Spitter', hp: 0.75, speed: 1.15, dmg: 0.8, scale: 0.98, points: 90,  intro: 'SPITTER — it keeps its distance and spits acid. Do not stand in the puddles.' },
+    stalker: { name: 'Stalker', hp: 0.65, speed: 2.7,  dmg: 0.9, scale: 0.96, points: 95,  intro: 'STALKER — it runs on all fours and pounces from a few meters away.' },
+    bomber:  { name: 'Bomber',  hp: 0.9,  speed: 2.0,  dmg: 0,   scale: 1.0,  points: 100, intro: 'BOMBER — it explodes when it gets close, or when it dies. Shoot it from afar.' },
+    riot:    { name: 'Riot',    hp: 2.2,  speed: 0.95, dmg: 1.3, scale: 1.08, points: 160, intro: 'RIOT — body armor shrugs off bullets. Aim for the head.' },
     // Mini-bosses (one every 3 waves)
-    butcher:  { name: 'The Butcher',  hp: 10, speed: 1.45, dmg: 2.0, scale: 1.45, points: 1000, boss: true },
-    screamer: { name: 'The Screamer', hp: 7,  speed: 2.25, dmg: 1.3, scale: 1.12, points: 900,  boss: true },
-    bloater:  { name: 'The Bloater',  hp: 7,  speed: 0.9,  dmg: 1.5, scale: 1.5,  points: 900,  boss: true },
-    abom:     { name: 'The Abomination', hp: 13, speed: 1.15, dmg: 2.2, scale: 1.6, points: 1200, boss: true },
-    bride:    { name: 'The Hollow Bride', hp: 7, speed: 1.9, dmg: 1.6, scale: 1.08, points: 1100, boss: true },
+    butcher:  { name: 'The Butcher',  hp: 17, speed: 1.55, dmg: 2.4, scale: 1.45, points: 1500, boss: true },
+    screamer: { name: 'The Screamer', hp: 12, speed: 2.35, dmg: 1.5, scale: 1.12, points: 1300, boss: true },
+    bloater:  { name: 'The Bloater',  hp: 12, speed: 1.0,  dmg: 1.7, scale: 1.5,  points: 1300, boss: true },
+    abom:     { name: 'The Abomination', hp: 22, speed: 1.2, dmg: 2.6, scale: 1.6, points: 1800, boss: true },
+    bride:    { name: 'The Hollow Bride', hp: 12, speed: 2.0, dmg: 1.8, scale: 1.08, points: 1600, boss: true },
   };
   SS.BOSS_ORDER = ['butcher', 'screamer', 'bloater', 'abom', 'bride'];
 

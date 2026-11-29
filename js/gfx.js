@@ -963,7 +963,12 @@
     if (type === 'bloater') { skin = B.sickSkin; top = B.sickSkin; hairStyle = 'bald'; pupil = B.redEye; }
     if (type === 'abom') { skin = B.stitch; top = B.stitch; hairStyle = 'bald'; pupil = B.redEye; }
     if (type === 'bride') { skin = B.corpse; top = B.lace; legs = B.lace; hairStyle = 'hag'; hair = B.blackHair; eye = B.whiteEye; pupil = B.whiteEye; hand = B.bloodHand; skirt = B.laceSkirt; skirtLen = 0.95; }
-    const shortSleeve = type === 'bloater' || type === 'butcher' || type === 'abom' || Math.random() < 0.4;
+    const SP = ['spitter', 'stalker', 'bomber', 'riot'].includes(type) ? speciesMats() : null; // the new species
+    if (type === 'spitter') { skin = SP.sickGreen; hairStyle = pick(['bald', 'buzz']); pupil = SP.yellowEye; }
+    if (type === 'stalker') { skin = SP.ashBlue; top = SP.ashBlue; hairStyle = 'bald'; eye = Z.mouth; pupil = Z.mouth; }
+    if (type === 'bomber') { skin = SP.burnt; hairStyle = 'bald'; pupil = SP.orangeEye; }
+    if (type === 'riot') { top = SP.navy; legs = SP.navy; hairStyle = 'short'; }
+    const shortSleeve = type === 'bloater' || type === 'butcher' || type === 'abom' || type === 'stalker' || type === 'bomber' || (type !== 'riot' && Math.random() < 0.4);
     const faceVar = type === 'screamer' || type === 'bride' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
     const h = SS.buildHuman({
       skin, top, sleeve: type === 'abom' ? B.stitch2 : top, fore: type === 'abom' ? B.stitch2 : shortSleeve ? skin : top, legs, shoe: pick(Z.shoe), hand: hand || skin,
@@ -1046,8 +1051,45 @@
       for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(SS.geo('roseB', () => new THREE.SphereGeometry(0.03, 7, 5)), B.rose); r.position.set(rand(-0.05, 0.05), -0.13 + rand(-0.02, 0.02), rand(-0.05, 0.05)); bq.add(r); }
       h.floats = true;
     }
+    if (type === 'spitter') { // thin, hunched, a swollen glowing sac in its throat and acid drooling from the jaw
+      J.spine.children[0].scale.x = 0.85;
+      const sac = new THREE.Mesh(SS.geo('spitSac', () => new THREE.SphereGeometry(0.09, 12, 10).scale(1.15, 0.85, 1.1)), SP.sac); sac.position.set(0, -0.12, 0.05); J.head.add(sac);
+      for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(SS.geo('spitPus', () => new THREE.SphereGeometry(0.018, 6, 5)), SP.sac); p.position.set(rand(-0.06, 0.06), -0.08 - rand(0, 0.08), 0.1 + rand(0, 0.03)); J.head.add(p); }
+      const drool = new THREE.Mesh(SS.geo('drool', () => new THREE.CylinderGeometry(0.006, 0.002, 0.22, 5).translate(0, -0.11, 0)), SP.sac); drool.position.set(0.01, -0.03, 0.06); J.jaw.add(drool);
+    }
+    if (type === 'stalker') { // starved and grey, arms too long, claws for fingers
+      for (const s of ['L', 'R']) { J['el' + s].scale.set(1, 1.45, 1); J['sh' + s].scale.set(1, 1.15, 1); }
+      J.spine.children[0].scale.set(0.8, 1.05, 0.85);
+      for (const s of ['L', 'R']) for (let i = 0; i < 4; i++) { const cl = new THREE.Mesh(SS.geo('stalkClaw', () => new THREE.ConeGeometry(0.008, 0.09, 5)), Z.bone); cl.position.set((i - 1.5) * 0.018, -0.1, 0.02); cl.rotation.x = Math.PI; J['hand' + s].add(cl); }
+    }
+    if (type === 'bomber') { // a gut swollen to bursting, burning veins glowing under the skin
+      J.spine.children[0].scale.set(1.5, 1.08, 1.7); J.hips.children[0].scale.set(1.25, 1, 1.35);
+      h.belly = SP.belly.clone(); // its own glow, so it can flash on the fuse
+      for (let i = 0; i < 14; i++) { const a = rand(-1.2, 1.2), y = 0.05 + Math.random() * 0.3, v = new THREE.Mesh(SS.geo('bombVein', () => new THREE.SphereGeometry(0.025, 6, 5).scale(1, 2.2, 0.6)), h.belly); v.position.set(Math.sin(a) * 0.26, y, Math.cos(a) * 0.22); v.rotation.z = rand(-1, 1); J.spine.add(v); }
+    }
+    if (type === 'riot') { // a dead riot officer: helmet and visor, armored vest, shoulder pads
+      const helmet = new THREE.Mesh(SS.geo('riotHelm', () => new THREE.SphereGeometry(0.142, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 1.05, 1.1)), SP.helmet); helmet.position.y = 0.03; helmet.castShadow = true; J.head.add(helmet);
+      const visor = new THREE.Mesh(SS.geo('riotVisor', () => new THREE.SphereGeometry(0.152, 16, 10, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.32, Math.PI * 0.34)), SP.visor); J.head.add(visor);
+      const vest = new THREE.Mesh(SS.geo('riotVest', () => new THREE.BoxGeometry(0.4, 0.42, 0.3)), SP.vest); vest.position.set(0, 0.22, 0); vest.castShadow = true; J.spine.add(vest);
+      const stripe = new THREE.Mesh(SS.geo('riotStripe', () => new THREE.BoxGeometry(0.405, 0.04, 0.305)), SP.reflect); stripe.position.set(0, 0.3, 0); J.spine.add(stripe);
+      for (const s of ['L', 'R']) { const pad = new THREE.Mesh(SS.geo('riotPad', () => new THREE.SphereGeometry(0.09, 10, 8).scale(1, 0.7, 1)), SP.helmet); pad.position.y = -0.02; J['sh' + s].add(pad); }
+    }
     return h;
   };
+  let SPM = null;
+  function speciesMats() {
+    if (SPM) return SPM;
+    SPM = {
+      sickGreen: std(0x8a9a5a, SS.skinTex(0xffffff, true), 0.5), ashBlue: std(0x6e7c86, SS.skinTex(0xffffff, true), 0.55), burnt: std(0x8a5a44, SS.skinTex(0xffffff, true), 0.6),
+      yellowEye: new THREE.MeshBasicMaterial({ color: 0xd8ff3a }), orangeEye: new THREE.MeshBasicMaterial({ color: 0xff8a1a }),
+      sac: std(0x8aff3a, null, 0.3, { emissive: 0x4aff10, emissiveIntensity: 0.8 }),
+      belly: std(0xff6a1a, null, 0.4, { emissive: 0xff4a08, emissiveIntensity: 1 }),
+      navy: std(0xffffff, SS.fabricTex(0x1a2232, 'plain', 1.0), 0.8), vest: std(0x161c28, null, 0.6, { metalness: 0.2 }), helmet: std(0x0e121a, null, 0.35, { metalness: 0.3 }),
+      visor: new THREE.MeshStandardMaterial({ color: 0x20303c, roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.6, side: THREE.DoubleSide }),
+      reflect: std(0xc8c8b0, null, 0.3, { emissive: 0x404030 }),
+    };
+    return SPM;
+  }
 
   // Guns live in js/guns.js
 

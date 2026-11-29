@@ -85,6 +85,7 @@
 
   SS.buildGun = function (type, rar = 0) {
     if (SS.WEAPONS[type] && SS.WEAPONS[type].wonder && SS.buildWonder) return SS.buildWonder(type); // js/wonder.js
+    if (SS.WEAPONS[type] && SS.WEAPONS[type].melee && SS.buildMelee) return SS.buildMelee(type); // js/melee.js
     const g = new THREE.Group();
     const k = kit(g), m = k.m;
     const { box, cyl, cylY, cylX, sph, guard, rail } = k;

@@ -14,7 +14,7 @@
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const HITMAT = new THREE.MeshBasicMaterial();
-  const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun', 'blink'];
+  const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun', 'blink', 'spit', 'pounce', 'leap', 'wail'];
   const SOLID = '#hjkg';    // full-height walls: block movement, bullets, line of sight and the camera
   // desks, cars, pumps, sandbags, fences, debris, water tower, carcasses, tables, grinders/drawers, beds, wheelchairs,
   // electroshock chairs and the mystery box: block movement only...
@@ -57,6 +57,8 @@
       this.twT = rand(0.4, 2.5); this.tw = 0; this.twx = 0; this.twz = 0; this.twArm = 'L'; this.jawT = rand(0, 9);
       this.kb = new V3(); // knockback (Shockwave)
       this.floats = !!h.floats; this.shed = type === 'abom' ? 2 : 0; // the bride hovers; the abomination tears off crawlers twice
+      this.quad = type === 'stalker'; this.belly = h.belly || null; this.spitCd = rand(1.5, 3); this.pounceCd = rand(1, 2.5); // the new species
+      if (this.t.intro && !g.seenTypes[type]) { g.seenTypes[type] = 1; g.message(this.t.name.toUpperCase(), this.t.intro.split('— ')[1] || this.t.intro); } // the first one you meet
       if (type === 'bride') this.armsUp = true;
       const G = SS.G, J = this.J;
       const hb = (parent, geom, part, y = 0) => { const m = new THREE.Mesh(geom, HITMAT); m.visible = false; m.position.y = y; m.zref = this; m.part = part; parent.add(m); this.hit.push(m); return m; };
@@ -82,9 +84,12 @@
       if (this.state === 'dead') return;
       const g = this.g;
       if (this.state === 'stun') dmg *= 1.5; // bosses are vulnerable after slamming into something
+      const armored = this.type === 'riot' && part !== 'head'; // riot armor: bullets and blades mostly glance off the body
+      if (armored) dmg *= 0.3;
       if (!quiet) {
-        g.hitFx(point, dir, part);
-        if (g.net) g.net.send({ t: 'zd', id: this.id, pt: part, p: arr(point), d: arr(dir), by });
+        if (armored) { g.fx.spark(point, dir.clone().negate()); SS.Audio.meleeWall && SS.Audio.meleeWall(0.35, g.sp(this)); }
+        else g.hitFx(point, dir, part);
+        if (g.net) g.net.send({ t: 'zd', id: this.id, pt: part, p: arr(point), d: arr(dir), by, a: armored ? 1 : 0 });
       }
       const before = this.hp;
       this.hp -= dmg; this.hpPct = Math.max(0, this.hp / this.maxHp);
@@ -99,7 +104,7 @@
       }
       if (!quiet) { // a headshot cracks and spits blood; anything else is a wet thwack
         if (part === 'head') SS.Audio.headHit(g.sp(this), 0.7 * clamp(1.2 - this.dist / 24, 0.15, 1));
-        else SS.Audio.fleshHit(0.42, g.sp(this));
+        else if (!armored) SS.Audio.fleshHit(0.42, g.sp(this));
       }
       if (this.shed > 0 && this.hpPct < this.shed / 3) { this.shed--; g.abomShed(this); } // the abomination tears crawlers out of itself
       if (this.boss) return; // bosses don't lose limbs and don't stagger
@@ -139,6 +144,11 @@
       if (this.type === 'bride') this.root.visible = true;
       this.fallDir = Math.random() < 0.6 ? -1 : 1;
       if (this.boss) g.message(`${this.t.name.toUpperCase()} IS DEAD`, 'It dropped a medkit, ammo and Blood Money.', true);
+      if (this.type === 'bomber') { // it goes off: fire, flesh and blood everywhere, and everyone close gets hurt
+        this.root.visible = false; this.gone = true;
+        if (g.horde) { g.horde.boom(this); if (g.isHost) g.horde.blast(this); }
+        return;
+      }
       if (this.type === 'bloater') { // bursts in a shower of blood and bile
         const c = new V3(); J.chest.getWorldPosition(c);
         fx.chunks(c, 34, 8); fx.bleed(c, UP, 110, 7, 0.035); fx.gasCloud(c, 60);
@@ -192,6 +202,10 @@
           if (this.breathT <= 0) { this.breathT = rand(1.8, 3.6); const v = 0.3 * (1 - this.dist / 5), r = Math.random(); if (r < 0.45) SS.Audio.breathe(v, g.sp(this)); else if (r < 0.75) SS.Audio.whisper(v * 1.2, g.sp(this)); else SS.Audio.clicks(v * 1.4, g.sp(this)); }
         }
         if (this.type === 'bloater' && Math.random() < dt * 6) g.fx.gasPuff(this.pos, this.scale); // leaks foul gas
+        if (this.boss && !this.puppet && !this.enrageApplied && this.hpPct < 0.4) { // host: below 40% a boss turns faster, hits harder and calls help
+          this.enrageApplied = true; this.speed *= 1.3; this.dmg = Math.round(this.dmg * 1.25); this.abT = Math.min(this.abT, 1.5);
+          if (g.horde) g.horde.summon(this, 3, g.wave >= 6 ? 'runner' : 'walker');
+        }
         if (!this.puppet) { // wonder weapon effects (host): roots hold it, fire eats it
           if (this.slowT > 0) this.slowT -= dt;
           if (this.burnT > 0) {
@@ -242,15 +256,31 @@
       const toTarget = Math.atan2(dx, dz);
       switch (this.state) {
         case 'chase': {
+          const los = () => g.clearLine(this.pos.x, this.pos.z, p.x, p.z);
           if (this.boss) {
-            this.abT -= dt;
-            if (this.abT <= 0 && this.type === 'butcher' && dist > 3 && dist < 15 && g.clearLine(this.pos.x, this.pos.z, p.x, p.z)) {
-              this.set('windup'); this.abT = rand(6, 9); g.zfx(this, 'roar'); return;
+            this.abT -= dt * (this.enrageApplied ? 1.7 : 1); // enraged bosses use their tricks far more often
+            if (this.abT <= 0 && this.type === 'butcher' && dist > 3 && dist < 15 && los()) { // a charge, or the meat hook from further away
+              this.ability = dist > 5 && Math.random() < 0.5 ? 'hook' : 'charge';
+              this.set('windup'); this.abT = rand(5, 8); g.zfx(this, 'roar'); return;
             }
-            if (this.abT <= 0 && this.type === 'screamer' && dist < 13) { this.set('windup'); this.abT = rand(8, 11); return; }
-            if (this.abT <= 0 && this.type === 'abom' && dist < 3.6) { this.set('windup'); this.abT = rand(5.5, 7.5); g.zfx(this, 'roar'); return; }
-            if (this.abT <= 0 && this.type === 'bride' && dist > 3.5 && dist < 40) { this.set('blink'); this.abT = rand(5, 8); g.zfx(this, 'vanish'); return; }
-          }
+            if (this.abT <= 0 && this.type === 'screamer' && dist < 13) { this.set('windup'); this.abT = rand(7, 10); return; }
+            if (this.abT <= 0 && this.type === 'bloater' && dist > 3.5 && dist < 14 && los()) { this.set('spit'); this.abT = rand(4.5, 7); return; } // bile from afar
+            if (this.abT <= 0 && this.type === 'abom') {
+              if (dist < 3.6) { this.ability = 'slam'; this.set('windup'); this.abT = rand(5, 7); g.zfx(this, 'roar'); return; }
+              if (dist > 6 && dist < 16 && los()) { this.ability = 'leap'; this.set('windup'); this.abT = rand(6, 9); g.zfx(this, 'roar'); return; } // it jumps at you
+            }
+            if (this.abT <= 0 && this.type === 'bride') {
+              if (dist < 7 && Math.random() < 0.5) { this.set('wail'); this.abT = rand(6, 9); return; } // her wail drains your life
+              if (dist > 3.5 && dist < 40) { this.set('blink'); this.abT = rand(5, 8); g.zfx(this, 'vanish'); return; }
+            }
+          } else if (this.type === 'spitter') {
+            this.spitCd -= dt;
+            if (this.spitCd <= 0 && dist > 3 && dist < 10 && los()) { this.set('spit'); this.spitCd = rand(3, 4.5); return; }
+          } else if (this.type === 'stalker') {
+            this.pounceCd -= dt;
+            if (this.pounceCd <= 0 && dist > 1.8 && dist < 5.5 && los()) { this.set('windup'); this.pounceCd = rand(3, 5); SS.Audio.screech(0.35, g.sp(this)); return; }
+          } else if (this.type === 'bomber' && dist < 1.9) { this.set('windup'); return; } // the fuse
+          const hold = this.type === 'spitter' && dist < 6.5 && dist > 1.5 && los(); // spitters keep their distance
           let tx = p.x, tz = p.z;
           if (!(dist < 7 && g.clearLine(this.pos.x, this.pos.z, p.x, p.z))) {
             const n = g.nextStep(this.pos.x, this.pos.z);
@@ -259,7 +289,8 @@
           const ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
           this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
           const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1); // held by roots
-          if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
+          if (hold) this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-7 * dt));
+          else if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
           if (dist < 1.2 * this.scale && this.stag <= 0) { this.set('attack'); this.attackHit = false; if (Math.random() < 0.5) SS.Audio.screech(0.3, g.sp(this)); }
           break;
@@ -271,10 +302,39 @@
           break;
         case 'windup': // telegraph before a boss ability
           this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-8 * dt));
-          if (this.type === 'butcher' && this.st > 0.9) {
+          if (this.type === 'butcher' && this.ability === 'hook' && this.st > 0.75) { if (g.horde) g.horde.hook(this, tg); this.set('chase'); }
+          else if (this.type === 'butcher' && this.st > 0.9) {
             this.chargeDir.set(Math.sin(this.face), 0, Math.cos(this.face)); this.set('charge'); g.zfx(this, 'charge');
           } else if (this.type === 'screamer' && this.st > 1.1) { g.bossScream(this); this.set('chase'); }
-          else if (this.type === 'abom' && this.st > 1.0) { g.abomSlam(this); this.set('stun'); }
+          else if (this.type === 'abom' && this.ability === 'leap' && this.st > 0.7) { // jump: land right next to the target
+            const lx = p.x - (dx / (dist || 1)) * 1.1, lz = p.z - (dz / (dist || 1)) * 1.1;
+            this.leapFrom = this.pos.clone(); this.leapTo = g.canStand(lx, lz, 0.4) ? new V3(lx, 0, lz) : new V3(p.x, 0, p.z);
+            this.set('leap'); g.zfx(this, 'leap');
+          } else if (this.type === 'abom' && this.st > 1.0) { g.abomSlam(this); this.set('stun'); }
+          else if (this.type === 'stalker' && this.st > 0.35) { this.chargeDir.set(Math.sin(this.face), 0, Math.cos(this.face)); this.set('pounce'); }
+          else if (this.type === 'bomber' && this.st > 0.65) { const c = new V3(); this.J.chest.getWorldPosition(c); this.damage(this.hp + 99999, 'body', c, UP, 1, 'self'); }
+          break;
+        case 'spit': // rear back and spit a glob of acid
+          this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-10 * dt));
+          if (!this.spat && this.st > 0.55) { this.spat = true; if (g.horde) g.horde.spit(this, tg, this.type === 'bloater'); }
+          if (this.st > 0.95) { this.spat = false; this.set('chase'); }
+          break;
+        case 'pounce': { // a short, fast leap at you
+          const sp = 9.5 * dt; g.moveCircle(this.pos, this.chargeDir.x * sp, this.chargeDir.z * sp, 0.25); this.anim += dt * 14;
+          for (const t of g.targets()) if (Math.hypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z) < 1.15) { g.hurtTarget(t.id, Math.round(this.dmg * 1.2), this.chargeDir.x * 4, this.chargeDir.z * 4); this.set('attack'); this.attackHit = true; return; }
+          if (this.st > 0.5) this.set('chase');
+          break;
+        }
+        case 'leap': { // through the air...
+          const k = Math.min(1, this.st / 0.65);
+          this.pos.x = this.leapFrom.x + (this.leapTo.x - this.leapFrom.x) * k; this.pos.z = this.leapFrom.z + (this.leapTo.z - this.leapFrom.z) * k;
+          if (k >= 1) { g.abomSlam(this); this.set('stun'); } // ...and the ground shakes where it lands
+          break;
+        }
+        case 'wail':
+          this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-6 * dt));
+          if (!this.wailed && this.st > 0.7) { this.wailed = true; if (g.horde) g.horde.wail(this); }
+          if (this.st > 2.6) { this.wailed = false; this.set('chase'); }
           break;
         case 'blink': // the bride is gone... and then she is right behind you
           if (this.st > 1.1) {
@@ -321,7 +381,8 @@
         else open += (Math.sin(this.jawT * 1.3) * 0.5 + 0.5) * 0.14;
         J.jaw.rotation.x = open;
       }
-      if (!alive || this.crawler) return;
+      if (!alive || this.crawler || this.quad) return;
+      if (this.type === 'spitter' && this.state !== 'spit') J.spine.rotation.x += 0.3; // hunched over its swollen throat
       const tw = this.tw * this.tw;
       if (tw > 0.001) {
         J.head.rotation.x += this.twx * tw; J.head.rotation.z += this.twz * tw;
@@ -365,6 +426,16 @@
         return;
       }
       if (this.state !== 'rise') r.position.y = 0;
+      if (this.state === 'leap') r.position.y = Math.sin(clamp(this.st / 0.65, 0, 1) * Math.PI) * 2.6; // the abomination's jump
+      if (this.quad && !this.crawler && this.state !== 'rise') { // the stalker: low on all fours, crouching before it pounces
+        const crouch = this.state === 'windup' ? Math.min(1, this.st / 0.3) : 0, lunge = this.state === 'pounce';
+        r.rotation.x = lunge ? 1.15 : 1.35 + crouch * 0.1; r.position.y = (0.22 - crouch * 0.08 + (lunge ? Math.sin(Math.min(1, this.st / 0.5) * Math.PI) * 0.5 : 0)) * this.scale;
+        J.shL.rotation.set(lunge ? -3.0 : -2.5 + s * 0.7, 0, 0.3); J.shR.rotation.set(lunge ? -3.0 : -2.5 - s * 0.7, 0, -0.3);
+        J.elL.rotation.x = -0.3 + Math.max(0, c) * 0.6; J.elR.rotation.x = -0.3 + Math.max(0, -c) * 0.6;
+        J.head.rotation.x = -1.1; J.spine.rotation.x = 0;
+        J.thL.rotation.x = 1.2 + s * 0.5; J.thR.rotation.x = 1.2 - s * 0.5; J.knL.rotation.x = 1.4 - Math.max(0, c) * 0.6; J.knR.rotation.x = 1.4 - Math.max(0, -c) * 0.6;
+        return;
+      }
       if (this.crawler) {
         r.rotation.x = 1.3; r.position.y = 0.2 * this.scale;
         J.shL.rotation.set(-2.6 + s * 0.6, 0, 0.25); J.shR.rotation.set(-2.6 - s * 0.6, 0, -0.25);
@@ -375,7 +446,23 @@
         return;
       }
       r.rotation.x = 0;
-      const run = this.runGait, still = this.state === 'windup' || this.state === 'stun';
+      const run = this.runGait, still = this.state === 'windup' || this.state === 'stun' || this.state === 'spit' || this.state === 'wail';
+      if (this.state === 'spit') { // throat swells, head back... then forward
+        const k = this.st, back = k < 0.5;
+        J.spine.rotation.x = back ? -0.35 * (k / 0.5) : 0.45; J.head.rotation.x = back ? -0.7 : 0.55; J.head.rotation.z = this.tilt;
+        J.shL.rotation.set(0.1, 0, 0.25); J.shR.rotation.set(0.1, 0, -0.25); J.elL.rotation.x = J.elR.rotation.x = -0.3;
+        J.thL.rotation.x = J.thR.rotation.x = 0; J.knL.rotation.x = J.knR.rotation.x = 0.1; return;
+      }
+      if (this.state === 'wail') { // arms flung up, head thrown back, screaming at the ceiling
+        const k = Math.min(1, this.st / 0.5), shiver = Math.sin(this.st * 40) * 0.05;
+        J.shL.rotation.set(-2.5 * k, 0, 0.7 * k); J.shR.rotation.set(-2.5 * k, 0, -0.7 * k); J.elL.rotation.x = J.elR.rotation.x = -0.25;
+        J.spine.rotation.x = -0.3 * k + shiver; J.head.rotation.x = -0.8 * k; J.head.rotation.z = shiver; return;
+      }
+      if (this.state === 'windup' && this.type === 'bomber') { // arms out, shaking, about to go off
+        const k = Math.min(1, this.st / 0.3), shake = Math.sin(this.st * 60) * 0.08;
+        J.shL.rotation.set(-0.7, 0, 1.3 * k); J.shR.rotation.set(-0.7, 0, -1.3 * k); J.elL.rotation.x = J.elR.rotation.x = -0.2;
+        J.spine.rotation.x = -0.25 + shake; J.head.rotation.x = -0.6 + shake; J.thL.rotation.x = J.thR.rotation.x = 0; return;
+      }
       const stride = still ? 0 : run ? (this.state === 'charge' ? 1.15 : 0.95) : 0.42, knee = run ? 1.5 : 0.7;
       J.thL.rotation.x = -s * stride; J.thR.rotation.x = s * stride;
       J.knL.rotation.x = Math.max(0, c) * knee * (still ? 0 : 1) + 0.08; J.knR.rotation.x = Math.max(0, -c) * knee * (still ? 0 : 1) + 0.08;
@@ -427,7 +514,7 @@
       SS.Audio.setRoom(map.theme.style === 'indoor' ? 'indoor' : 'outdoor');
       this.rc = new THREE.Raycaster();
       this.keys = {}; this.zombies = []; this.zmap = {}; this.loot = []; this.lamps = []; this.remotes = {};
-      this.zid = 1; this.lid = 1; this.sendT = 0; this.snapT = 0; this.reviveT = 0;
+      this.seenTypes = {}; this.zid = 1; this.lid = 1; this.sendT = 0; this.snapT = 0; this.reviveT = 0;
       this.wave = 0; this.phase = 'break'; this.phaseT = 7; this.toSpawn = 0; this.spawnT = 0; this.leftCount = 0;
       this.kills = 0; this.headshots = 0; this.points = 0;
       this.fury = 0; this.bounty = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
@@ -439,6 +526,8 @@
       this.pulseCd = 0; this.pulses = [];
       this.parse(); this.buildWorld(); this.buildPlayer(); this.buildDecor(); this.buildViewmodel();
       this.box = this.boxSpots.length && SS.MysteryBox ? new SS.MysteryBox(this) : null; // the Mystery Box
+      this.wallbuys = SS.WallBuys ? new SS.WallBuys(this) : null; // melee weapons on the walls
+      this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
       this.computeFlow();
@@ -872,6 +961,8 @@
       vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
       vm.grip = new V3(0, -0.03, -0.012); vm.elbowR = new V3(-0.07, -0.28, -0.3);
       vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
+      vm.melee = !!d.melee; vm.handL.visible = vm.foreL.visible = !(d.melee && !g.userData.twoHanded); // one-handed blades leave the left hand out of view
+      if (d.melee) { vm.hip = new V3(0.21, -0.27, -0.46); vm.ads = vm.hip.clone(); vm.grip = new V3(0, 0, 0); vm.elbowR = new V3(0.03, -0.05, -0.3); vm.flash.visible = false; }
     }
     // Point a forearm from the hand toward the elbow
     vmLimb(mesh, hand, elbow) {
@@ -926,6 +1017,16 @@
         vm.knife.position.set(lerp(0.22, -0.18, t), lerp(-0.12, -0.04, Math.sin(t * Math.PI)), -0.34);
         vm.knife.rotation.set(0.2, lerp(0.9, -0.9, t), lerp(-0.6, 0.5, t));
       }
+      if (vm.melee) { // first person: held up over the shoulder, then a wind-up and a diagonal chop across the view
+        rot.x += 0.85; let lean = 0.28;
+        if ((p.swingT || 0) > 0) {
+          const t = 1 - p.swingT / p.swingMax, sm = (a, b, x) => { const kk = clamp((x - a) / (b - a), 0, 1); return kk * kk * (3 - 2 * kk); };
+          const up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)), strike = sm(0.22, 0.42, t) * (1 - sm(0.58, 1, t));
+          rot.x += up * 0.55 - strike * 2.0; lean += -up * 0.45 + strike * 1.0;
+          pos.x += up * 0.05 - strike * 0.32; pos.y += up * 0.06 - strike * 0.12; pos.z -= strike * 0.1;
+        }
+        vm.root.rotation.z = lean;
+      } else vm.root.rotation.z = 0;
       g.position.copy(pos); g.rotation.set(rot.x, Math.PI + rot.y, rot.z);
       this.vmLimb(vm.foreR, vm.grip, vm.elbowR); vm.handR.position.copy(vm.grip);
       this.vmLimb(vm.foreL, handL, handL.clone().add(new V3(0.22, -0.2, -0.13))); vm.handL.position.copy(handL);
@@ -972,6 +1073,8 @@
       const r = this.addRemote(id); if (!r) return;
       r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
+      r.wType = s.w; const wd = SS.WEAPONS[s.w];
+      if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); SS.Audio.swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings
       if (s.dn && !r.dn) r.deadT = 0;
       if (s.dd && !r.dd && !r.dn) r.deadT = 0;
       r.dn = !!s.dn; r.dd = !!s.dd; r.hp = s.h;
@@ -985,7 +1088,7 @@
     myState() {
       const p = this.player, w = this.weapon;
       return { x: r2(p.pos.x), z: r2(p.pos.z), y: r2(p.yaw), p: r2(p.pitch), mv: r2(p.move), sp: p.sprint ? 1 : 0, w: w.type, r: w.rar,
-        rl: p.reloadT > 0 ? 1 : 0, kn: p.knifeT > 0 ? 1 : 0, dn: p.down ? 1 : 0, dd: p.dead ? 1 : 0, h: Math.round((100 * p.hp) / p.maxHp) };
+        rl: p.reloadT > 0 ? 1 : 0, kn: p.knifeT > 0 ? 1 : 0, sw: p.swingT > 0 ? 1 : 0, dn: p.down ? 1 : 0, dd: p.dead ? 1 : 0, h: Math.round((100 * p.hp) / p.maxHp) };
     }
     updateRemotes(dt) {
       for (const id in this.remotes) {
@@ -994,7 +1097,7 @@
         const mx = r.pos.x - ox, mz = r.pos.z - oz, moved = Math.hypot(mx, mz);
         r.walkT += moved * 2.3;
         r.dirSign = (mx * -Math.sin(r.yaw) + mz * -Math.cos(r.yaw)) < -0.001 ? -1 : 1;
-        r.knifeT = Math.max(0, r.knifeT - dt);
+        r.knifeT = Math.max(0, r.knifeT - dt); r.swingT = Math.max(0, (r.swingT || 0) - dt);
         r.reloadMax = 1; r.reloadT = r.reloading ? 1 - ((this.clock * 0.7) % 1) : 0;
         if (r.dn || r.dd) r.deadT += dt;
         r.tag.material.color.setHex(r.dn ? 0xff3030 : 0xffffff);
@@ -1062,6 +1165,56 @@
           this.hitmark(false);
         }
       }, 120);
+    }
+    // ---------------- melee weapons (bought from the walls): hold fire to keep swinging ----------------
+    swing(d) {
+      const p = this.player;
+      if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0) return;
+      p.swingT = p.swingMax = d.swing; p.fireCd = d.swing; p.sprint = false; p.sprintLock = 0.3;
+      SS.Audio.swing(d.heavy, 0.8, 0);
+      this.camFx.kickY += (Math.random() < 0.5 ? -1 : 1) * 0.015;
+      setTimeout(() => { if (!this.over && !this.isOut() && SS.WEAPONS[this.weapon.type] === d) this.meleeHit(d); }, d.swing * 330); // the blow lands mid-swing
+    }
+    meleeHit(d) {
+      const p = this.player, fwd = new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+      const mult = (1 + 0.12 * Math.max(0, this.wave - 1)) * (this.fury > 0 ? 2 : 1), cands = [];
+      for (const z of this.zombies) {
+        if (z.state === 'dead' || z.state === 'rise' || z.state === 'blink') continue;
+        const to = new V3(z.pos.x - p.pos.x, 0, z.pos.z - p.pos.z), dist = to.length();
+        if (dist > d.reach + 0.35 * (z.scale || 1) || (dist > 0.45 && to.normalize().dot(fwd) < d.arc)) continue;
+        if (!this.clearLine(p.pos.x, p.pos.z, z.pos.x, z.pos.z)) continue;
+        cands.push({ z, dist });
+      }
+      cands.sort((a, b) => a.dist - b.dist);
+      let killed = false, n = 0;
+      for (const { z } of cands.slice(0, d.hits)) { // one swing cuts through several
+        const c = new V3(), r = Math.random(); let part = 'body', pm = 1;
+        if (p.pitch > 0.2 || r < d.head) { part = 'head'; pm = 1.6; z.J.head.getWorldPosition(c); }
+        else { z.J.chest.getWorldPosition(c); if (d.limbs && r < d.head + d.limbs) part = pick(['armL', 'armR', 'legL', 'legR']); }
+        const dir = new V3(z.pos.x - p.pos.x, 0.25, z.pos.z - p.pos.z).normalize();
+        this.dealDamage(z, Math.round(d.dmg * mult * pm * (n ? 0.8 : 1)), part, c, dir, d.heavy ? 1 : 2.5, d.stun ? 'stun' : null);
+        if (this.isHost && d.kb && !z.boss && z.state !== 'dead') z.kb.add(new V3(dir.x, 0, dir.z).multiplyScalar(d.kb));
+        if (z.state === 'dead') killed = true;
+        this.addPoints(10); n++;
+      }
+      if (n) {
+        this.hitmark(killed); SS.Audio.meleeHit(d.sound, 0.9, 0);
+        this.shake = Math.max(this.shake, d.heavy ? 0.4 : 0.18); this.camFx.kickP += d.heavy ? 0.03 : 0.015;
+      } else { // nothing alive in reach: maybe it hit a wall
+        const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, d.reach + 0.6);
+        if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); SS.Audio.meleeWall(0.7, 0); }
+      }
+    }
+    poseMelee(p, J, type) { // third person: carried low, raised over the shoulder, then brought down across the body
+      const one = ['machete', 'crowbar', 'cleaver'].includes(type);
+      const sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+      let up = 0, strike = 0;
+      if ((p.swingT || 0) > 0) { const t = 1 - p.swingT / (p.swingMax || 0.5); up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)); strike = sm(0.22, 0.42, t) * (1 - sm(0.6, 1, t)); }
+      const L = (a, b, c) => a + (b - a) * up + (c - a) * strike; // idle → wind-up → strike
+      J.shR.rotation.set(L(-0.4, -2.75, -0.75), 0, L(0.2, 0.35, -0.3)); J.elR.rotation.x = L(-0.95, -1.35, -0.15);
+      J.spine.rotation.y = L(0, 0.4, -0.45); J.spine.rotation.x += L(0, -0.1, 0.25);
+      if (one) { J.shL.rotation.set(L(-0.3, -0.6, -0.9), 0, L(-0.25, -0.5, -0.1)); J.elL.rotation.x = -0.5; }
+      else { J.shL.rotation.set(L(-0.55, -2.6, -0.85), 0, L(-0.55, -0.1, 0.25)); J.elL.rotation.x = L(-1.1, -1.5, -0.35); }
     }
     // ---------------- Shockwave ability (perk) ----------------
     ability() {
@@ -1132,6 +1285,7 @@
     }
     interact() {
       if (this.isOut() || this.reviveTarget) return;
+      if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
       if (this.box && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
       if (this.nearLoot) this.requestTake(this.nearLoot);
     }
@@ -1139,6 +1293,7 @@
     // ---------------- shooting ----------------
     fire() {
       const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
+      if (d.melee) { this.swing(d); return; } // a melee weapon swings instead of firing
       if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0) return;
       if (!d.auto && !this.triggerFresh) return;
       this.triggerFresh = false;
@@ -1249,15 +1404,15 @@
     // ---------------- bosses ----------------
     bossIntro(z) {
       const n = z.t.name.toUpperCase();
-      const sub = { butcher: 'It charges. Sidestep, then shoot it while it is stunned.', screamer: 'Its scream slows you and enrages the horde.', bloater: 'Kill it from a distance. It bursts.',
-        abom: 'It smashes the ground around it. Back off, then shoot it while it recovers.', bride: 'She vanishes... and appears right behind you. Keep turning.' }[z.type];
+      const sub = { butcher: 'It charges, and from further away it hooks you and drags you in. Sidestep the charge, shoot it while it is stunned.', screamer: 'Its scream hurts, slows you and calls the horde.', bloater: 'It spits bile from afar, then bursts when it dies. Keep moving.',
+        abom: 'It smashes the ground and leaps at you from far away. Keep your distance, then shoot it while it recovers.', bride: 'She appears right behind you, and her wail drains your life. Keep turning, keep away.' }[z.type];
       this.message(n, sub, true);
       SS.Audio.bossRoar(1, this.sp(z));
       this.shake = Math.max(this.shake, 0.5);
     }
     // A boss ability effect: run it here and on every other client
-    zfx(z, k) { if (this.net) this.net.send({ t: 'zfx', id: z.id, k, x: r2(z.pos.x), z: r2(z.pos.z) }); this.playZfx(z, k); }
-    playZfx(z, k) {
+    zfx(z, k, extra) { if (this.net) this.net.send(Object.assign({ t: 'zfx', id: z.id, k, x: r2(z.pos.x), z: r2(z.pos.z) }, extra || {})); this.playZfx(z, k, extra || {}); }
+    playZfx(z, k, m = {}) {
       const near = clamp(1.3 - z.dist / 25, 0.15, 1), pan = this.sp(z);
       if (k === 'roar') SS.Audio.bossRoar(near, pan);
       else if (k === 'charge') SS.Audio.charge(near, pan);
@@ -1273,7 +1428,10 @@
         const c = new V3(); z.J.chest.getWorldPosition(c);
         this.fx.chunks(c, 22, 5); this.fx.bleed(c, UP, 60, 5, 0.03); this.fx.floorSplat(z.pos.x, z.pos.z, 2.2, 'pool');
         SS.Audio.splat(near, pan); SS.Audio.boneCrack(0.8 * near, pan); SS.Audio.groan(near, pan, 0.5);
-      } else if (k === 'vanish' || k === 'appear') { // the bride blinks out in a mist of blood, then she is right there
+      } else if (k === 'hook') { if (this.horde) this.horde.hookFx(z, m.tx, m.tz); } // the butcher's chain
+      else if (k === 'wail') { if (this.horde) this.horde.wailFx(z); }
+      else if (k === 'leap') { SS.Audio.bossRoar(near, pan); this.fx.dirtBurst(new V3(z.pos.x, 0.05, z.pos.z), 60); if (z.dist < 14) this.shake = Math.max(this.shake, 0.4); }
+      else if (k === 'vanish' || k === 'appear') { // the bride blinks out in a mist of blood, then she is right there
         const c = new V3(z.pos.x, 1.2, z.pos.z);
         this.fx.bleed(c, UP, 40, 2.5, 0.03); this.fx.gasPuff && this.fx.gasPuff(z.pos, 1.2);
         if (k === 'vanish') SS.Audio.vanish(near, pan);
@@ -1475,8 +1633,13 @@
     waveCount(w) { return Math.min(110, Math.round((5 + (w - 1) * 3 + (w > 5 ? (w - 5) * 1.5 : 0)) * (1 + 0.5 * (this.players - 1)))); }
     pickType(w) {
       const r = Math.random();
-      const brute = w >= 5 ? Math.min(0.12, 0.025 * (w - 4)) : 0, run = w >= 3 ? Math.min(0.5, 0.1 * (w - 2)) : 0;
-      return r < brute ? 'brute' : r < brute + run ? 'runner' : 'walker';
+      const t = [ // which zombies show up, by wave: walkers, then runners, brutes and the new species
+        ['brute', w >= 5 ? Math.min(0.12, 0.025 * (w - 4)) : 0], ['riot', w >= 7 ? Math.min(0.1, 0.02 * (w - 6)) : 0],
+        ['bomber', w >= 6 ? Math.min(0.08, 0.02 * (w - 5)) : 0], ['stalker', w >= 5 ? Math.min(0.1, 0.025 * (w - 4)) : 0],
+        ['spitter', w >= 4 ? Math.min(0.1, 0.025 * (w - 3)) : 0], ['runner', w >= 3 ? Math.min(0.35, 0.09 * (w - 2)) : 0],
+      ];
+      let acc = 0; for (const [type, chance] of t) { acc += chance; if (r < acc) return type; }
+      return 'walker';
     }
     startWave() {
       this.wave++; this.toSpawn = this.waveCount(this.wave); this.phase = 'wave'; this.spawnT = 1.2;
@@ -1574,7 +1737,7 @@
           }
           this.leftCount = m.left; this.phase = m.ph ? 'break' : 'wave'; this.phaseT = m.pt;
           break;
-        case 'zd': if (m.by !== this.myId) { const z = this.zmap[m.id]; if (z) this.hitFx(vec(m.p), vec(m.d), m.pt); } break;
+        case 'zd': if (m.by !== this.myId) { const z = this.zmap[m.id]; if (z && m.a) this.fx.spark(vec(m.p), vec(m.d).negate()); else if (z) this.hitFx(vec(m.p), vec(m.d), m.pt); } break;
         case 'zsv': { const z = this.zmap[m.id]; if (z) z.sever(m.s, vec(m.d)); break; }
         case 'zcr': { const z = this.zmap[m.id]; if (z) z.cripple(); break; }
         case 'zk': { const z = this.zmap[m.id]; if (z) { z.kill(m.h, m.o, vec(m.d)); if (m.by === this.myId) this.credit(z, m.h, m.o); } break; }
@@ -1583,7 +1746,8 @@
         case 'wave': this.waveStarted(m.n, m.c, m.b); break;
         case 'wcl': this.waveCleared(m.n); break;
         case 'hurt': this.hurtPlayer(m.dmg, m.kx || 0, m.kz || 0); break;
-        case 'zfx': { const z = this.zmap[m.id]; if (z) { if (m.k === 'appear' && m.x !== undefined) { z.pos.x = z.tx = m.x; z.pos.z = z.tz = m.z; } this.playZfx(z, m.k); } break; }
+        case 'zfx': { const z = this.zmap[m.id]; if (z) { if (m.k === 'appear' && m.x !== undefined) { z.pos.x = z.tx = m.x; z.pos.z = z.tz = m.z; } this.playZfx(z, m.k, m); } break; }
+        case 'spit': if (this.horde && !this.isHost) this.horde.launch(m); break; // acid flying (the host already threw it)
         case 'over': this.endMatch(); break;
         default: break;
       }
@@ -1617,7 +1781,7 @@
       this.shake = Math.max(0, this.shake - dt * 1.6); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.2);
       this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.pulseCd = Math.max(0, this.pulseCd - dt);
       p.fireCd = Math.max(0, p.fireCd - dt); p.switchT = Math.max(0, p.switchT - dt);
-      p.knifeCd = Math.max(0, p.knifeCd - dt); p.knifeT = Math.max(0, p.knifeT - dt);
+      p.knifeCd = Math.max(0, p.knifeCd - dt); p.knifeT = Math.max(0, p.knifeT - dt); p.swingT = Math.max(0, (p.swingT || 0) - dt);
       p.kick = Math.max(0, p.kick - dt * 2); p.bloom = Math.max(0, p.bloom - dt * (this.firing ? 0.8 : 3));
       p.sprintLock = Math.max(0, (p.sprintLock || 0) - dt);
       if (p.reloadT > 0) {
@@ -1640,7 +1804,7 @@
           ix = this.stick.x; iz = this.stick.y; analog = Math.min(1, Math.hypot(ix, iz));
         }
       }
-      this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint ? 1 : 0, Math.min(1, dt * 12));
+      this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, Math.min(1, dt * 12)); // no aiming down a blade
       const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
@@ -1703,6 +1867,8 @@
       else if (!this.isHost && this.phase === 'break') this.phaseT = Math.max(0, this.phaseT - dt);
       this.updateLoot(dt);
       if (this.box) this.box.update(dt);
+      if (this.wallbuys) this.wallbuys.update(dt);
+      if (this.horde) this.horde.update(dt);
       this.updatePulses(dt);
       this.updateRemotes(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
@@ -1767,6 +1933,8 @@
         return;
       }
       J.spine.rotation.set(0.05 + breathe - p.kick * 0.4, 0, 0);
+      const wType = p.weapons ? (p.weapons[p.cur] && p.weapons[p.cur].type) : p.wType, wDef = SS.WEAPONS[wType];
+      if (wDef && wDef.melee && !p.sprint && !(p.switchT > 0)) { this.poseMelee(p, J, wType); return; }
       if (p.sprint) {
         J.spine.rotation.x = 0.25;
         J.shR.rotation.set(-0.75, 0, 0.3); J.elR.rotation.x = -0.9;
@@ -1982,8 +2150,8 @@
       $('hpFill').style.width = (100 * p.hp) / p.maxHp + '%'; $('hpText').textContent = Math.ceil(p.hp);
       $('stamFill').style.width = p.stamina + '%'; $('stamFill').classList.toggle('winded', !!p.winded);
       const wn = $('wName'); wn.textContent = (d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar); wn.style.color = SS.css(SS.wcolor(w.type, w.rar));
-      $('wAmmo').textContent = w.mag; $('wAmmo').classList.toggle('low', w.mag <= Math.ceil(d.mag * 0.25));
-      $('wReserve').textContent = w.reserve;
+      $('wAmmo').textContent = d.melee ? '∞' : w.mag; $('wAmmo').classList.toggle('low', !d.melee && w.mag <= Math.ceil(d.mag * 0.25));
+      $('wReserve').textContent = d.melee ? 'melee' : w.reserve;
       $('reloadBar').style.width = p.reloadT > 0 ? (100 * (1 - p.reloadT / p.reloadMax)) + '%' : '0%';
       for (let i = 0; i < 2; i++) {
         const sw = p.weapons[i], el = $('slot' + i);
@@ -1994,6 +2162,7 @@
       if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / 3) * 100) + '%' : ''}</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
       else if (p.dead && this.net && !this.over) prompt = '<span>You are dead. Your team must survive this wave to bring you back.</span>';
+      else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
       else if (this.box && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
         const l = this.nearLoot, ld = SS.WEAPONS[l.type];
@@ -2015,7 +2184,7 @@
       }
       const boss = this.zombies.find((z) => z.boss && z.state !== 'dead' && z.state !== 'rise');
       $('bossBar').style.display = boss ? 'block' : 'none';
-      if (boss) { $('bossName').textContent = boss.t.name; $('bossFill').style.width = 100 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct) + '%'; }
+      if (boss) { $('bossName').textContent = boss.t.name + (boss.enraged ? '  ·  ENRAGED' : ''); $('bossFill').style.width = 100 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct) + '%'; }
       let team = '';
       for (const id in this.remotes) {
         const r = this.remotes[id];
