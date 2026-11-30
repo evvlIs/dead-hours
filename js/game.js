@@ -3,7 +3,7 @@
 (function (SS) {
   const V3 = THREE.Vector3, rand = SS.rand, pick = SS.pick;
   const S = 2, WALL_H = 3.2;
-  const MELEE_POSE = { pitch: 0.98, lean: 0.4 }; // a melee weapon at rest in first person: held up and across the body, head up and to the left
+  const MELEE_POSE = { pitch: 0.98, lean: 0.3, roll: Math.PI }; // a melee weapon at rest in first person: held up and across the body, the edge facing away from you
   const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1071,7 +1071,7 @@
       vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
       vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
       vm.melee = !!d.melee; vm.handL.visible = vm.foreL.visible = true; // both hands on every weapon
-      if (d.melee) { const hs = g.userData.hands || [0, 0.2]; vm.hip = hs[1] < hs[0] ? new V3(0.16, -0.14, -0.47) : new V3(0.17, -0.2, -0.47); vm.ads = vm.hip.clone(); vm.flash.visible = false; } // low and to the right, both fists in view
+      if (d.melee) { const hs = g.userData.hands || [0, 0.2]; vm.hip = hs[1] < hs[0] ? new V3(0.24, -0.25, -0.56) : new V3(0.25, -0.31, -0.56); vm.ads = vm.hip.clone(); vm.flash.visible = false; } // further out and to the right: the hands keep to the corner
       this.seatHands(g, w.type, !!d.melee);
     }
     // Put the hands on the gun the way you really hold one (gun space: barrel +z, up +y, your right is -x).
@@ -1088,7 +1088,7 @@
         // the lower (right) hand grips with its thumb toward the head; the upper (left) hand grips overhand, its thumb
         // toward the right hand and the back of the hand toward you, the way you hold a long handle across your body
         const [zR, zL] = g.userData.hands || [0, 0.2], MP = MELEE_POSE;
-        const toGun = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, MP.lean)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(MP.pitch, Math.PI, 0))).invert(); // screen → weapon, at rest
+        const toGun = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, MP.lean)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(MP.pitch, Math.PI, MP.roll))).invert(); // screen → weapon, at rest
         const gunDir = (x, y, z) => new V3(x, y, z).normalize().applyQuaternion(toGun);
         const frame = (zs) => { // a fist round the handle (its z, thumb side), the palm side (its x) turned toward the screen
           const z = new V3(0, 0, zs), x = gunDir(0, 0.2, 1);
@@ -1096,10 +1096,10 @@
           return B(x, new V3().crossVectors(z, x), z);
         };
         vm.wristR = place(vm.handR, frame(1), new V3(0.026, -0.08, 0), new V3(0, 0, zR));
-        vm.elbowR = vm.wristR.clone().addScaledVector(gunDir(0.3, -0.8, 0.5), 0.32); // the forearm comes up from the bottom right; the wrist bends
+        vm.elbowR = vm.wristR.clone().addScaledVector(gunDir(0.35, -0.86, 0.36), 0.32); // the forearm comes up from the bottom right; the wrist bends
         vm.lAt = vm.foreGrip = new V3(0, 0, zL);
         vm.wristL = place(vm.handL, frame(zL > zR ? -1 : 1), new V3(-0.026, -0.08, 0), vm.lAt); // below the right hand (a bat grip): both thumbs toward the head
-        vm.elbowLd = gunDir(-0.12, -0.85, 0.5).multiplyScalar(0.32); // from the bottom, left of centre
+        vm.elbowLd = gunDir(0.06, -0.92, 0.38).multiplyScalar(0.32); // straight up from the bottom, right of centre
         return;
       }
       vm.wristR = place(vm.handR, Rgrip, new V3(0.03, -0.066, 0), new V3(0, -0.025, gz));
@@ -1114,7 +1114,7 @@
         vm.lAt = f.clone();
         vm.wristL = new V3(hg.far + 0.09, hg.bottom - 0.0165, f.z); // the knuckles at the far edge, the palm (1.65 cm thick) on the underside
         vm.handL.position.copy(vm.wristL);
-        vm.elbowLd = new V3(0.2, -0.2, -0.14);
+        vm.elbowLd = new V3(0.07, -0.29, -0.1); // the forearm comes up from below, not across the screen
       }
     }
     // Cast a ray at the gun model itself (gun space in and out), ignoring the arms and hands on it
@@ -1203,7 +1203,7 @@
         vm.knife.rotation.set(0.2, lerp(0.9, -0.9, t), lerp(-0.6, 0.5, t));
       }
       if (vm.melee) { // first person: held up over the shoulder, then a wind-up and a diagonal chop across the view
-        rot.x += MELEE_POSE.pitch; let lean = MELEE_POSE.lean;
+        rot.x += MELEE_POSE.pitch; rot.z += MELEE_POSE.roll; let lean = MELEE_POSE.lean; // rolled half a turn: blades and edges face away from you
         if ((p.swingT || 0) > 0) {
           const t = 1 - p.swingT / p.swingMax, sm = (a, b, x) => { const kk = clamp((x - a) / (b - a), 0, 1); return kk * kk * (3 - 2 * kk); };
           const up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)), strike = sm(0.22, 0.42, t) * (1 - sm(0.58, 1, t));

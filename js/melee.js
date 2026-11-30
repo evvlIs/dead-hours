@@ -107,7 +107,7 @@
     g.userData.sight = new V3(0, 0.1, 0); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...fore);
     // where the two hands go on the handle (along it, from the origin): [right, left]. Long handles: the left hand higher
     // up toward the head; the bat and the short blades: the left hand right below the right; the katana: guard and pommel
-    const HANDS = { axe: [0, 0.24], sledge: [0, 0.3], crowbar: [0, 0.2], pipe: [0, 0.2], scythe: [0, 0.32], bat: [0, -0.095], machete: [0, -0.095], cleaver: [0, -0.095], katana: [0.06, -0.06] };
+    const HANDS = { axe: [0, 0.17], sledge: [0, 0.2], crowbar: [0, 0.16], pipe: [0, 0.16], scythe: [0, 0.2], bat: [0, -0.095], machete: [0, -0.095], cleaver: [0, -0.095], katana: [0.06, -0.06] };
     g.userData.hands = HANDS[type] || [0, 0.2]; void two;
     g.userData.type = type; g.userData.melee = true; g.userData.twoHanded = true; // every melee weapon is held with both hands
     return g;
