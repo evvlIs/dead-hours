@@ -647,4 +647,129 @@
       a.nodes.forEach((n) => n.stop(t + 0.9));
     },
   };
+
+  // ======================= Baked sounds (no more stutter) =======================
+  // The sounds that fire many times a second (bullets landing, kills, gunfire, casings, zombie voices) used to build
+  // 20–80 audio nodes each, live, every time: an SMG or a shotgun into a crowd overloaded the audio thread and the sound
+  // stuttered. Now each of them is rendered a few times in the background (off the main thread) into a small sample
+  // and played back as one buffer: 3–4 nodes per sound, with a different take and a little pitch change every time.
+  // Until a sound is ready it is still made live, so nothing is ever missing. Too many copies at once are skipped
+  // (in a crowd nobody hears the 7th wet hit) and repeats closer than a few milliseconds merge.
+  const A = SS.Audio;
+  Object.assign(A, {
+    baked: {}, _act: {}, _last: {}, _queue: [], _bakeT: 0, _baking: false,
+    // can one more copy of this sound play now?
+    allow(key, max, gap) {
+      if (!this.ctx) return false;
+      const now = this.ctx.currentTime;
+      if ((this._act[key] || 0) >= max) return false;
+      if (gap && now - (this._last[key] || -1) < gap) return false;
+      this._last[key] = now; return true;
+    },
+    playBaked(key, vol, pan, rate = 1) {
+      const set = this.baked[key]; if (!set || set.length < set.n) return false;
+      let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === set.prev) i = (i + 1) % set.length; set.prev = i;
+      const s = this.ctx.createBufferSource(); s.buffer = set[i]; s.playbackRate.value = rate * rand(0.965, 1.035);
+      const g = this.bus(pan, set.wet); g.gain.value = vol; s.connect(g);
+      this._act[key] = (this._act[key] || 0) + 1; s.onended = () => { this._act[key]--; };
+      s.start(); return true;
+    },
+    // render `n` takes of a sound into buffers: the sound's own code runs on an offline context, dry (the room is added live)
+    bake(key, n, sec, sr, make) {
+      if (this.baked[key] || !this.ctx || !window.OfflineAudioContext) return;
+      const set = this.baked[key] = []; set.n = n; set.wet = 0;
+      for (let i = 0; i < n; i++) this._queue.push({ key, sec, sr, make, set });
+      this.pump();
+    },
+    pump() { // one take at a time, spread out, so building the graphs never causes a hitch either
+      if (this._bakeT || !this._queue.length) return;
+      this._bakeT = setTimeout(() => {
+        this._bakeT = 0; const job = this._queue.shift(); if (!job) return;
+        try { this.renderJob(job); } catch (e) { job.set.n = 0; }
+        this.pump();
+      }, 30);
+    },
+    renderJob(job) {
+      const off = new OfflineAudioContext(1, Math.ceil(job.sec * job.sr), job.sr);
+      const keep = { ctx: this.ctx, master: this.master, verbIn: this.verbIn, _heads: this._heads, zVol: this.zVol };
+      this.ctx = off; this.master = off.createGain(); this.master.connect(off.destination); this.verbIn = null; this._heads = []; this._baking = true; this._bakeWet = 0;
+      try { job.make.call(this); } finally { job.set.wet = Math.max(job.set.wet, this._bakeWet); Object.assign(this, keep); this._baking = false; this._forceSoft = undefined; }
+      off.startRendering().then((buf) => { // trim the silent end so the samples stay small
+        const d = buf.getChannelData(0); let end = d.length - 1; while (end > 0 && Math.abs(d[end]) < 0.0002) end--;
+        const len = Math.min(d.length, end + 64), out = new AudioBuffer({ length: Math.max(64, len), sampleRate: buf.sampleRate, numberOfChannels: 1 });
+        out.copyToChannel(d.subarray(0, len), 0); job.set.push(out);
+      }).catch(() => { job.set.n = 0; });
+    },
+  });
+  // while baking: no live checks, no room send (it is added at playback), remember how wet the sound wanted to be
+  const bus0 = A.bus;
+  A.bus = function (pan, wet = 0) {
+    if (this._baking) { this._bakeWet = Math.max(this._bakeWet, wet); const g = this.ctx.createGain(); g.connect(this.master); return g; }
+    return bus0.call(this, pan, wet);
+  };
+  const zOn0 = A.zOn, soft0 = A.softGuns;
+  A.zOn = function () { return this._baking || zOn0.call(this); };
+  A.softGuns = function () { return this._forceSoft !== undefined ? this._forceSoft : soft0.call(this); };
+  // 3D panning: equal-power instead of HRTF (HRTF is a convolution per sound, far too heavy for dozens at once)
+  const out0 = A.out;
+  A.out = function (pan) {
+    const p = out0.call(this, pan);
+    if (p && p.panningModel === 'HRTF') p.panningModel = 'equalpower';
+    return p;
+  };
+
+  // wrap(name, cfg): cfg.key(args) → which sample set, cfg.vol(args) → loudness relative to the baked take,
+  // cfg.pan(args), cfg.rate(args), cfg.make → renders one take, cfg.n / sec / sr / max / gap
+  const SR_LO = 32000; // voices and gore have nothing up there that 16 kHz cannot hold; half the memory
+  const WR = {};
+  function wrap(name, cfg) {
+    const live = A['_' + name] = A[name]; WR[name] = cfg;
+    A[name] = function (...args) {
+      if (!this.ctx || this._baking || (cfg.skip && cfg.skip.apply(this, args))) return live.apply(this, args);
+      const key = cfg.key ? cfg.key.apply(this, args) : name, vol = cfg.vol.apply(this, args);
+      if (!(vol > 0.004)) return;
+      if (!this.allow(key, cfg.max || 6, cfg.gap === undefined ? 0.018 : cfg.gap)) return;
+      if (this.playBaked(key, vol, cfg.pan.apply(this, args), cfg.rate ? cfg.rate.apply(this, args) : 1)) return;
+      this.prebake(name, ...args);
+      this._act[key] = (this._act[key] || 0) + 1; setTimeout(() => { this._act[key]--; }, 250); // live copies count too
+      return live.apply(this, args);
+    };
+  }
+  A.prebake = function (name, ...args) { // queue the sample set this call would need (does nothing once it exists)
+    const cfg = WR[name]; if (!cfg || !this.ctx) return;
+    const key = cfg.key ? cfg.key.apply(this, args) : name;
+    if (!this.baked[key]) this.bake(key, cfg.n || 4, cfg.sec, cfg.sr || SR_LO, cfg.make.apply(this, args));
+  };
+  // gore: baked at a typical loudness and scaled at playback
+  wrap('fleshHit', { vol: (v = 0.35) => v / 0.35, pan: (v, pan = 0) => pan, sec: 0.32, n: 6, max: 5, gap: 0.025, make: () => function () { A._fleshHit(0.35, 0); } });
+  wrap('splat', { vol: (v = 0.4) => v / 0.4, pan: (v, pan = 0) => pan, sec: 1.25, n: 5, max: 4, gap: 0.03, make: () => function () { A._splat(0.4, 0); } });
+  wrap('boneCrack', { vol: (v = 0.5) => v / 0.5, pan: (v, pan = 0) => pan, sec: 0.3, n: 4, max: 4, gap: 0.03, make: () => function () { A._boneCrack(0.5, 0); } });
+  wrap('headHit', { vol: (pan, v = 0.5) => v / 0.5, pan: (pan = 0) => pan, sec: 0.75, n: 5, max: 4, gap: 0.03, make: () => function () { A._headHit(0, 0.5); } });
+  wrap('headPop', { key: (pan, v, spurts = true) => (spurts ? 'headPop' : 'headPopDry'), vol: (pan, v = 1) => v, pan: (pan = 0) => pan, sec: 2.6, n: 4, max: 3, gap: 0.04,
+    make: (pan, v, spurts = true) => function () { A._headPop(0, 1, spurts); } });
+  wrap('gibSlap', { vol: (v = 0.3) => v / 0.3, pan: (v, pan = 0) => pan, sec: 0.22, n: 4, max: 4, gap: 0.04, make: () => function () { A._gibSlap(0.3, 0); } });
+  wrap('tink', { vol: () => 1, pan: () => 0, sec: 0.32, n: 5, max: 3, gap: 0.05, sr: 44100, make: () => function () { A._tink(); } });
+  wrap('hitmark', { key: () => 'hitmark' + (A.softGuns() ? 1 : 0), vol: () => 1, pan: () => 0, sec: 0.07, n: 3, max: 2, gap: 0.04, sr: 44100,
+    make: () => { const soft = A.softGuns(); return function () { A._forceSoft = soft; A._hitmark(); }; } });
+  // gunfire: one sample set per gun and per gun sound setting (wonder weapons stay live, they are their own thing)
+  wrap('shot', { skip: (kind) => !!(kind && kind.startsWith('w_')), key: (kind) => 'shot_' + (A.GUN[kind] ? kind : 'pistol') + (A.softGuns() ? 1 : 0),
+    vol: (kind, vol = 1) => vol, pan: (kind, vol, pan = 0) => pan, n: 4, max: 10, gap: 0.012, sr: 44100,
+    sec: 1.75, make: (kind) => { const soft = A.softGuns(); return function () { A._forceSoft = soft; A._shot(A.GUN[kind] ? kind : 'pistol', 1, 0); }; } });
+  // zombie voices: baked at a typical level (zVol × default), pitch through the playback rate
+  const zv = (def) => function (vol = def) { const v = vol * this.zVol; return this.zOn() && v >= 0.01 ? v / (def * 0.32) : 0; };
+  wrap('groan', { vol: zv(0.3), pan: (v, pan = 0) => pan, rate: (v, pan, pitch = 1) => pitch, sec: 2.8, n: 6, max: 5, gap: 0.08, make: () => function () { A.zVol = 0.32; A._groan(0.3, 0, 1); } });
+  wrap('screech', { vol: zv(0.3), pan: (v, pan = 0) => pan, sec: 0.8, n: 4, max: 3, gap: 0.08, make: () => function () { A.zVol = 0.32; A._screech(0.3, 0); } });
+  wrap('shriek', { vol: zv(0.3), pan: (v, pan = 0) => pan, sec: 1.05, n: 3, max: 3, gap: 0.08, make: () => function () { A.zVol = 0.32; A._shriek(0.3, 0); } });
+  wrap('breathe', { vol: zv(0.2), pan: (v, pan = 0) => pan, sec: 0.95, n: 3, max: 3, gap: 0.08, make: () => function () { A.zVol = 0.32; A._breathe(0.2, 0); } });
+  wrap('whisper', { vol: zv(0.2), pan: (v, pan = 0) => pan, sec: 1.7, n: 3, max: 2, gap: 0.1, make: () => function () { A.zVol = 0.32; A._whisper(0.2, 0); } });
+  wrap('clicks', { vol: zv(0.2), pan: (v, pan = 0) => pan, sec: 1.1, n: 3, max: 3, gap: 0.08, make: () => function () { A.zVol = 0.32; A._clicks(0.2, 0); } });
+  // bake the common ones as soon as the sound is switched on, a little at a time
+  const init0 = A.init;
+  A.init = function () {
+    const first = !this.ctx; init0.call(this);
+    if (!first || !this.ctx) return;
+    setTimeout(() => {
+      for (const [n, args] of [['hitmark', []], ['fleshHit', []], ['headHit', [0, 0.5]], ['splat', []], ['headPop', [0, 1, true]], ['boneCrack', []], ['shot', ['pistol']], ['tink', []], ['groan', []], ['breathe', []], ['screech', []], ['headPop', [0, 1, false]], ['gibSlap', []], ['shriek', []]]) this.prebake(n, ...args);
+    }, 800);
+  };
 })(window.SS);

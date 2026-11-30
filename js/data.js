@@ -48,6 +48,11 @@ window.SS = window.SS || {};
     { id: 'exorcist', name: 'The Exorcist', price: 700,  body: 'm', top: [0x121214, 'priest'],  legs: [0x121214, 'plain'], shoes: 0x0a0a0a, skin: 0xe0c0a8, hair: [0x9a9a9a, 'slick'], sleeves: 'long' },
     { id: 'butcher',  name: 'The Butcher',  price: 850,  body: 'm', top: [0xd8d6cc, 'apron'],   legs: [0x2a2a2a, 'plain'], shoes: 0x1a1a1a, skin: 0xe0b8a0, hair: [0x222222, 'bald'], sleeves: 'short' },
     { id: 'hazmat',   name: 'Hazmat',       price: 1100, body: 'm', top: [0xd8b01c, 'hazmat'],  legs: [0xd8b01c, 'hazmat'], shoes: 0x222222, skin: 0xd9a882, hair: [0xd8b01c, 'hood'], sleeves: 'long', gloves: 0x222222 },
+    { id: 'insomniac', name: 'The Insomniac', price: 320, body: 'm', top: [0x2a2e38, 'hoodie'], legs: [0x2b3448, 'jeans'], shoes: 0x2a2a2a, skin: 0xdcb49a, hair: [0x2a1e16, 'short'], sleeves: 'long' },
+    { id: 'guard',    name: 'Night Watchman', price: 420, body: 'm', top: [0x4a5260, 'guard'],  legs: [0x23262c, 'plain'], shoes: 0x121212, skin: 0xc8946a, hair: [0x3a2a1c, 'buzz'], sleeves: 'short' },
+    { id: 'tracksuit', name: 'Corner Boy',   price: 480, body: 'm', top: [0x1c2a4a, 'track'],   legs: [0x1c2a4a, 'track'], shoes: 0xe0ddd4, skin: 0xb07850, hair: [0x111111, 'buzz'], sleeves: 'long' },
+    { id: 'fisher',   name: 'Harbour Fisherman', price: 620, body: 'm', top: [0xc8a020, 'raincoat'], legs: [0x2a2e2a, 'plain'], shoes: 0x1a2a1a, skin: 0xd8a07a, hair: [0x8a6a4a, 'curly'], sleeves: 'long', gloves: 0xc87020 },
+    { id: 'undertaker', name: 'The Undertaker', price: 900, body: 'm', top: [0x16161a, 'suit'], legs: [0x16161a, 'plain'], shoes: 0x0c0c0c, skin: 0xe6d0c0, hair: [0x2a2a2a, 'slick'], sleeves: 'long', gloves: 0x101010 },
     // ---- Girls ----
     { id: 'medic',    name: 'Paramedic',    price: 220,  body: 'f', top: [0x8c2420, 'reflective'], legs: [0x1c1c22, 'plain'], shoes: 0x1a1a1a, skin: 0xf0c8a8, hair: [0x7a4a22, 'ponytail'], sleeves: 'long' },
     { id: 'ranger',   name: 'Park Ranger',  price: 300,  body: 'f', top: [0x8a7a4a, 'ranger'],  legs: [0x4a4a2a, 'plain'], shoes: 0x4a3020, skin: 0xf2d0b4, hair: [0x9a3a14, 'braid'], sleeves: 'short' },
@@ -56,6 +61,10 @@ window.SS = window.SS || {};
     { id: 'rocker',   name: 'Riot Girl',    price: 500,  body: 'f', top: [0x161616, 'leather'], legs: [0x141418, 'plain'], skirt: 0x8a1420, skirtPat: 'tartan', shoes: 0x101010, skin: 0xf4d4c0, hair: [0xff6ab4, 'bob'], sleeves: 'long' },
     { id: 'witch',    name: 'Hex Witch',    price: 650,  body: 'f', top: [0x1c1424, 'witch'],   legs: [0x1c1424, 'plain'], skirt: 0x1c1424, skirtLen: 0.6, shoes: 0x0a0a0a, skin: 0xe8dcd8, hair: [0x101014, 'longstraight'], sleeves: 'long', eyes: 0x6a2a8a },
     { id: 'prom',     name: 'Bloody Prom Queen', price: 800, body: 'f', top: [0xe880a8, 'gown'], legs: [0xffd8e0, 'plain'], skirt: 0xe880a8, skirtLen: 0.66, skirtPat: 'gown', shoes: 0xe8c8d0, skin: 0xffe0d0, hair: [0xf0d890, 'long'], sleeves: 'none' },
+    { id: 'commuter', name: 'Last Train Home', price: 340, body: 'f', top: [0x3a3046, 'peacoat'], legs: [0x1a1a20, 'plain'], skirt: 0x2a2a32, skirtPat: 'tartan', shoes: 0x141414, skin: 0xf0cfb8, hair: [0x2a1a12, 'bob'], sleeves: 'long' },
+    { id: 'jogger',   name: 'Night Jogger',  price: 420, body: 'f', top: [0x2a3a3a, 'windbreaker'], legs: [0x141418, 'leggings'], shoes: 0xd8d4cc, skin: 0xc89070, hair: [0x111111, 'ponytail'], sleeves: 'long' },
+    { id: 'waitress', name: 'Diner Waitress', price: 520, body: 'f', top: [0x7aa8a0, 'diner'], legs: [0xe8d8c8, 'plain'], skirt: 0x7aa8a0, skirtLen: 0.36, skirtPat: 'waistapron', shoes: 0xe8e4dc, skin: 0xf2d2bc, hair: [0xc86a2a, 'bun'], sleeves: 'short' },
+    { id: 'mourner',  name: 'The Mourner',   price: 880, body: 'f', top: [0x111014, 'mourning'], legs: [0x111014, 'plain'], skirt: 0x111014, skirtLen: 0.7, skirtPat: 'lace', shoes: 0x0a0a0a, skin: 0xece0dc, hair: [0x0c0c0e, 'longstraight'], sleeves: 'long', gloves: 0x0e0e10, eyes: 0x5a6a7a },
     // ---- Anime collection (original designs) ----
     { id: 'sailor',  name: 'Sailor Uniform', price: 450, anime: true, body: 'f', top: [0xf2f0ea, 'sailor'],  legs: [0x1c2440, 'plain'], skirt: 0x1c2a4e, shoes: 0x2a1a14, skin: 0xffe0cc, hair: [0xf2a8c8, 'twintails'], sleeves: 'long', eyes: 0xd0306a },
     { id: 'gakuran', name: 'Black Gakuran',  price: 450, anime: true, body: 'm', top: [0x15161c, 'gakuran'], legs: [0x15161c, 'plain'], shoes: 0x0e0e10, skin: 0xffdcc4, hair: [0x1e2850, 'spiky'], sleeves: 'long', eyes: 0x3a6ad8 },
@@ -63,6 +72,14 @@ window.SS = window.SS || {};
     { id: 'idol',    name: 'Stage Idol',     price: 700, anime: true, body: 'f', top: [0xc8b0e8, 'idol'],    legs: [0xf4f0fa, 'plain'], skirt: 0xe8a0c8, shoes: 0xf4f0fa, skin: 0xffe6d6, hair: [0xb89ae8, 'longstraight'], sleeves: 'short', eyes: 0x8a4ad8 },
     { id: 'ronin',   name: 'Wandering Ronin', price: 800, anime: true, body: 'm', top: [0x3a2a4a, 'kimono'], legs: [0x2a2a30, 'plain'], shoes: 0x2a2018, skin: 0xe8c0a0, hair: [0xd8dce4, 'spiky'], sleeves: 'long', eyes: 0xc83030 },
     { id: 'miko',    name: 'Fox Shrine Maiden', price: 900, anime: true, body: 'f', top: [0xf6f2ea, 'kimono'], legs: [0xc8202a, 'plain'], skirt: 0xc8202a, skirtLen: 0.62, shoes: 0xf6f2ea, skin: 0xffe6d8, hair: [0xe8e4f0, 'longstraight'], sleeves: 'long', eyes: 0xe0a030 },
+    { id: 'maid',    name: 'Café Maid',      price: 520, anime: true, body: 'f', top: [0x18161c, 'maid'],    legs: [0xf4f0ec, 'plain'], skirt: 0x18161c, skirtLen: 0.34, skirtPat: 'maidskirt', shoes: 0x141012, skin: 0xffe4d4, hair: [0x6a4a3a, 'bob'], sleeves: 'short', eyes: 0x8a4a2a },
+    { id: 'courier', name: 'Neon Courier',   price: 650, anime: true, body: 'm', top: [0x121418, 'neon'],    legs: [0x121418, 'neon'], shoes: 0x101014, skin: 0xffdcc8, hair: [0xe8ecf4, 'spiky'], sleeves: 'long', gloves: 0x101014, eyes: 0x20d8e8 },
+    { id: 'starlit', name: 'Starlit Witch',  price: 850, anime: true, body: 'f', top: [0x2a1e4a, 'magical'], legs: [0x2a1e4a, 'plain'], skirt: 0x3a2a6a, skirtLen: 0.4, skirtPat: 'stars', shoes: 0x1a1430, skin: 0xffe6dc, hair: [0xd8c8f8, 'twintails'], sleeves: 'short', eyes: 0xb070ff },
+    // ---- Nightmares (a new type: masks and things that should not be walking around) ----
+    { id: 'plague',   name: 'Plague Doctor',  price: 1200, nightmare: true, body: 'm', top: [0x1a1612, 'plague'], legs: [0x1a1612, 'plain'], shoes: 0x0e0c0a, skin: 0xd8c0a8, hair: [0x1a1a1a, 'slick'], sleeves: 'long', gloves: 0x2a2016, mask: 'plague' },
+    { id: 'sackhead', name: 'Sackhead',       price: 1000, nightmare: true, body: 'm', top: [0x4a4a3a, 'overalls'], legs: [0x3a3a2e, 'overalls'], shoes: 0x2a2016, skin: 0xc8a888, hair: [0x2a2016, 'bald'], sleeves: 'short', mask: 'sack' },
+    { id: 'scarecrow', name: 'The Scarecrow', price: 1100, nightmare: true, body: 'm', top: [0x6a4a2a, 'patched'], legs: [0x3a3a4a, 'patched'], shoes: 0x2a1a10, skin: 0xc8a070, hair: [0xc8a040, 'bald'], sleeves: 'long', gloves: 0x6a5a30, mask: 'scarecrow' },
+    { id: 'doll',     name: 'Porcelain Doll', price: 1400, nightmare: true, body: 'f', top: [0x5a1a2a, 'victorian'], legs: [0xf0ece4, 'plain'], skirt: 0x5a1a2a, skirtLen: 0.5, skirtPat: 'lace', shoes: 0x1a1010, skin: 0xf4efe8, hair: [0xd8b070, 'curly'], sleeves: 'long', eyes: 0x3a7ad8, mask: 'porcelain' },
   ];
 
   // ---------- Headgear ----------

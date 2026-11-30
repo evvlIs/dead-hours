@@ -336,7 +336,15 @@
       }
     }
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
+    const GZ = { revolver: -0.04, rifle: -0.045, lmg: -0.045, sniper: -0.045, battle: -0.04, dbarrel: -0.03, shotgun: -0.03 }; // where the hand closes round the grip
+    g.userData.grip = new V3(0, -0.03, GZ[type] !== undefined ? GZ[type] : -0.012);
     g.userData.type = type;
     return g;
+  };
+  // a gun in a body's right hand (third person, teammates, the menu): the grip inside the closed fingers, index on the trigger
+  SS.seatGun = function (gun) {
+    gun.rotation.set(Math.PI / 2, 0, 0);
+    if (gun.userData.melee || !gun.userData.grip) { gun.position.set(0, -0.06, 0.01); return gun; }
+    gun.position.set(0.03, -0.066 + gun.userData.grip.z, 0.025); return gun;
   };
 })(window.SS);

@@ -290,7 +290,7 @@
           }
           const ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
           this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
-          const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1); // held by roots
+          const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
           if (hold) this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-7 * dt));
           else if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
@@ -520,7 +520,7 @@
       this.marks = {}; this.spec = null; this.specT = 0; this._mk = new V3(); this._mk2 = new V3(); // co-op: revive markers, spectating
       this.wave = 0; this.phase = 'break'; this.phaseT = 7; this.toSpawn = 0; this.spawnT = 0; this.leftCount = 0;
       this.kills = 0; this.headshots = 0; this.points = 0;
-      this.fury = 0; this.bounty = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
+      this.fury = 0; this.bounty = 0; this.frozen = 0; this.bottomless = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
       this.shake = 0; this.hurtFx = 0; this.paused = false; this.over = false; this.endT = 0; this.reported = false;
       this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0; this.screamFx = 0;
       this.view = SS.settings().view === 'first' ? 'first' : 'third';
@@ -1026,7 +1026,7 @@
       if (this.gunMesh) this.pJ.handR.remove(this.gunMesh);
       this.gunMesh = SS.buildGun(w.type, w.rar);
       this.gunMesh.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-      this.gunMesh.rotation.x = Math.PI / 2; this.gunMesh.position.set(0, -0.06, 0.01);
+      SS.seatGun(this.gunMesh);
       this.pJ.handR.add(this.gunMesh);
       if (this.vm) this.equipViewmodel();
     }
@@ -1041,17 +1041,17 @@
       const back = new THREE.PointLight(0xc8c0ff, 0.7, 2.5, 1.5); back.position.set(-0.2, 0.1, 0.25); sc.add(back);
       this.vmMuzzleLight = new THREE.PointLight(0xffb060, 0, 2.5, 2); sc.add(this.vmMuzzleLight);
       const root = new THREE.Group(); sc.add(root);
-      const sleeve = SS.std(0xffffff, SS.fabricTex(o.top[0], o.top[1]), 0.85), skin = SS.std(o.skin, SS.skinTex(0xffffff, false), 0.6);
+      const sleeve = SS.std(0xffffff, SS.fabricTex(SS.grit(o, o.top[0]), o.top[1], 0, o.anime ? 0.25 : 1), 0.85), skin = SS.std(o.skin, SS.skinTex(0xffffff, false), 0.6);
       const glove = o.gloves ? SS.std(o.gloves, null, 0.6) : skin;
       const fore = (mat) => { const m = new THREE.Mesh(SS.limb(0.027, 0.038, 0.34, 12), mat); return m; };
-      const hand = (mat) => { const m = new THREE.Mesh(SS.geo('vmHand', () => new THREE.SphereGeometry(1, 12, 10).scale(0.034, 0.05, 0.045)), mat); return m; };
+      const hand = (mat, s) => new THREE.Mesh(SS.handGeo(s, s < 0 ? 'grip' : 'support', true), mat); // real hands: fingers, knuckles, thumbs
       const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.DECAL_TEX.flash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       flash.visible = false; flash.scale.setScalar(0.13);
       const knife = new THREE.Group();
       const kb = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.03, 0.17).translate(0, 0, 0.1), SS.std(0xb8bec8, null, 0.2, { metalness: 0.9 }));
       const kh = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 8).rotateX(Math.PI / 2).translate(0, 0, -0.03), SS.std(0x1a1a1a, null, 0.8));
       knife.add(kb, kh); knife.visible = false; root.add(knife);
-      this.vm = { root, foreR: fore(o.sleeves === 'short' ? skin : sleeve), foreL: fore(o.sleeves === 'short' ? skin : sleeve), handR: hand(glove), handL: hand(glove), flash, knife, gun: null, flashT: 0 };
+      this.vm = { root, foreR: fore(o.sleeves === 'short' ? skin : sleeve), foreL: fore(o.sleeves === 'short' ? skin : sleeve), handR: hand(glove, -1), handL: hand(glove, 1), flash, knife, gun: null, flashT: 0 };
       this.equipViewmodel();
     }
     equipViewmodel() {
@@ -1068,10 +1068,39 @@
       vm.adsDist = g.userData.scope || (w.rar >= 2 && !d.wonder && !['pistol', 'revolver', 'shotgun', 'dbarrel'].includes(w.type)) ? 0.2 : 0.27;
       vm.flash.material.color.setHex(d.wonder ? d.color : 0xffffff); this.vmMuzzleLight.color.setHex(d.wonder ? d.color : 0xffb060); // wonder weapons flash in their own color
       vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
-      vm.grip = new V3(0, -0.03, -0.012); vm.elbowR = new V3(-0.07, -0.28, -0.3);
       vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
       vm.melee = !!d.melee; vm.handL.visible = vm.foreL.visible = !(d.melee && !g.userData.twoHanded); // one-handed blades leave the left hand out of view
-      if (d.melee) { vm.hip = new V3(0.21, -0.27, -0.46); vm.ads = vm.hip.clone(); vm.grip = new V3(0, 0, 0); vm.elbowR = new V3(0.03, -0.05, -0.3); vm.flash.visible = false; }
+      if (d.melee) { vm.hip = new V3(0.21, -0.27, -0.46); vm.ads = vm.hip.clone(); vm.flash.visible = false; }
+      this.seatHands(g, w.type, !!d.melee);
+    }
+    // Put the hands on the gun the way you really hold one (gun space: barrel +z, up +y, your right is -x).
+    // Each hand model has a "closed" point inside its curled fingers; that point goes on the grip, the handguard or the handle.
+    seatHands(g, type, melee) {
+      const vm = this.vm, B = (x, y, z) => new THREE.Matrix4().makeBasis(x, y, z), q = new THREE.Quaternion();
+      const place = (mesh, R, inHand, onGun) => { q.setFromRotationMatrix(R); mesh.quaternion.copy(q); mesh.position.copy(onGun).sub(inHand.clone().applyQuaternion(q)); return mesh.position.clone(); };
+      const tilt = 0.15, Rgrip = B(new V3(1, 0, 0), new V3(0, Math.sin(tilt), -Math.cos(tilt)), new V3(0, Math.cos(tilt), Math.sin(tilt))); // palm on the grip's right side, knuckles forward
+      const Rpole = B(new V3(-1, 0, 0), new V3(0, -1, 0), new V3(0, 0, 1)); // round a handle that points forward, the wrist under it
+      const gz = (g.userData.grip || new V3(0, -0.03, -0.012)).z, pistol = type === 'pistol' || type === 'revolver';
+      vm.handR.geometry = SS.handGeo(-1, melee ? 'fist' : 'grip', true);
+      vm.handL.geometry = SS.handGeo(1, melee ? 'fist' : pistol ? 'cup' : 'support', true);
+      if (melee) {
+        vm.wristR = place(vm.handR, Rpole, new V3(0.027, -0.08, 0), new V3(0, 0, 0));
+        vm.elbowR = vm.wristR.clone().add(new V3(0.02, -0.24, -0.16));
+        vm.lAt = vm.foreGrip.clone(); vm.wristL = place(vm.handL, Rpole, new V3(-0.027, -0.08, 0), vm.lAt); vm.elbowLd = new V3(0.16, -0.22, -0.12);
+        return;
+      }
+      vm.wristR = place(vm.handR, Rgrip, new V3(0.03, -0.066, 0), new V3(0, -0.025, gz));
+      vm.elbowR = vm.wristR.clone().add(new V3(-0.05, -0.13, -0.3));
+      if (pistol) { // the other hand wraps round the shooting hand from the left
+        vm.lAt = new V3(0.006, -0.058, gz + 0.004);
+        vm.wristL = place(vm.handL, Rgrip, new V3(-0.036, -0.08, 0), vm.lAt);
+        vm.elbowLd = new V3(0.17, -0.16, -0.24);
+      } else { // under the handguard, palm up, fingers round the far side, thumb along it
+        const Rfore = B(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1));
+        vm.lAt = vm.foreGrip.clone().add(new V3(0, -0.006, 0));
+        vm.wristL = place(vm.handL, Rfore, new V3(-0.036, -0.08, 0), vm.lAt);
+        vm.elbowLd = new V3(0.2, -0.2, -0.14);
+      }
     }
     // Point a forearm from the hand toward the elbow
     vmLimb(mesh, hand, elbow) {
@@ -1137,8 +1166,9 @@
         vm.root.rotation.z = lean;
       } else vm.root.rotation.z = 0;
       g.position.copy(pos); g.rotation.set(rot.x, Math.PI + rot.y, rot.z);
-      this.vmLimb(vm.foreR, vm.grip, vm.elbowR); vm.handR.position.copy(vm.grip);
-      this.vmLimb(vm.foreL, handL, handL.clone().add(new V3(0.22, -0.2, -0.13))); vm.handL.position.copy(handL);
+      this.vmLimb(vm.foreR, vm.wristR, vm.elbowR); vm.handR.position.copy(vm.wristR);
+      const wl = vm.wristL.clone().add(handL.sub(vm.foreGrip)); // the left hand travels with the reload (to the magazine and back)
+      this.vmLimb(vm.foreL, wl, wl.clone().add(vm.elbowLd)); vm.handL.position.copy(wl);
       vm.flashT -= dt; vm.flash.visible = vm.flashT > 0; this.vmMuzzleLight.intensity = vm.flashT > 0 ? 2.5 : 0;
       if (vm.flashT > 0) { g.userData.muzzle.getWorldPosition(this.vmMuzzleLight.position); }
     }
@@ -1180,7 +1210,7 @@
       if (r.w === type && r.rar === rar) return;
       r.w = type; r.rar = rar;
       if (r.gun) r.J.handR.remove(r.gun);
-      r.gun = SS.buildGun(type, rar); r.gun.rotation.x = Math.PI / 2; r.gun.position.set(0, -0.06, 0.01);
+      r.gun = SS.seatGun(SS.buildGun(type, rar));
       r.J.handR.add(r.gun);
     }
     applyRemoteState(id, s) {
@@ -1534,7 +1564,8 @@
       if (!d.auto && !this.triggerFresh) return;
       this.triggerFresh = false;
       if (w.mag <= 0) { SS.Audio.dry(); p.fireCd = 0.25; if (w.reserve > 0) this.reload(); return; }
-      w.mag--; p.fireCd = 60 / d.rpm; p.sprint = false; p.sprintLock = 0.35;
+      if (!(this.bottomless > 0)) w.mag--; // Bottomless Mag: the magazine never empties
+      p.fireCd = 60 / d.rpm; p.sprint = false; p.sprintLock = 0.35;
       SS.Audio.shot(d.sound);
       this.pRoot.updateMatrixWorld(true);
       let mz = new V3();
@@ -1724,6 +1755,7 @@
     hurtPlayer(dmg, kx = 0, kz = 0) {
       const p = this.player;
       if (this.isOut() || this.over) return;
+      if (p.armor > 0) { const soak = Math.min(p.armor, dmg * 0.7); p.armor -= soak; dmg -= soak; if (p.armor <= 0) { p.armor = 0; this.toast('ARMOR BROKEN'); } } // the vest takes most of it
       p.hp -= dmg; p.regenT = 0;
       if (kx || kz) p.knock.set(kx, 0, kz);
       this.shake = Math.max(0.6, Math.min(1.4, dmg / 40)); this.hurtFx = 1;
@@ -1761,7 +1793,8 @@
     // ---------------- loot (host decides, everyone sees) ----------------
     dropLoot(x, z) {
       const r = Math.random(); // zombies never drop weapons: get those from the Mystery Box
-      const table = [['ammo', 0.08], ['medkit', 0.035], ['fury', 0.014], ['bounty', 0.016]];
+      // drops are rare now (about 3 in 100 kills in all): a full ammo refill is a real find
+      const table = [['ammo', 0.007], ['medkit', 0.006], ['armor', 0.004], ['adren', 0.003], ['fury', 0.003], ['bounty', 0.003], ['clock', 0.002], ['mag', 0.002], ['rites', 0.0015]];
       let acc = 0;
       for (const [kind, ch] of table) {
         acc += ch;
@@ -1797,6 +1830,46 @@
         const sk = new THREE.Mesh(SS.G.skull(), new THREE.MeshBasicMaterial({ color: 0xff1a1a })); sk.scale.setScalar(1.6); item.add(sk);
         for (const s of [-1, 1]) { const e = new THREE.Mesh(SS.G.eye(), new THREE.MeshBasicMaterial({ color: 0x000000 })); e.position.set(s * 0.06, 0.04, 0.15); e.scale.setScalar(1.8); item.add(e); }
         color = 0xff0000;
+      } else if (kind === 'clock') { // Stopped Clock: a brass pocket watch, its hands frozen at the dead hour
+        const brass = SS.std(0xc89a3a, null, 0.3, { metalness: 0.85, emissive: 0x1a1000 });
+        item.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 24).rotateX(Math.PI / 2), brass));
+        const face = new THREE.Mesh(new THREE.CircleGeometry(0.128, 24), new THREE.MeshBasicMaterial({ color: 0xe8e0c8 })); face.position.z = 0.026; item.add(face);
+        const ink = new THREE.MeshBasicMaterial({ color: 0x120c08 });
+        const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.004).translate(0, 0.035, 0), ink); h1.position.z = 0.03; h1.rotation.z = 0.5; item.add(h1);
+        const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.11, 0.004).translate(0, 0.05, 0), ink); h2.position.z = 0.031; h2.rotation.z = -0.05; item.add(h2);
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 10), brass); crown.position.y = 0.17; item.add(crown);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 14), brass); ring.position.y = 0.205; item.add(ring);
+        color = 0x9fd8ff;
+      } else if (kind === 'adren') { // Adrenaline: a glass syringe of green serum
+        const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.3, 14), SS.std(0xdfe8e8, null, 0.1, { transparent: true, opacity: 0.45 }));
+        const serum = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.2, 12), new THREE.MeshBasicMaterial({ color: 0x5aff6a })); serum.position.y = -0.04;
+        const steel = SS.std(0xb8bec8, null, 0.2, { metalness: 0.9 });
+        const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 6), steel); needle.position.y = -0.23;
+        const plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.12, 6), steel); plunger.position.y = 0.2;
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 14), SS.std(0x1a1a1a, null, 0.6)); cap.position.y = 0.26;
+        item.add(glass, serum, needle, plunger, cap); item.rotation.z = 0.5;
+        color = 0x6aff6a;
+      } else if (kind === 'armor') { // Kevlar Vest: a worn police vest with its straps
+        const cloth = SS.std(0x2a3024, null, 0.9);
+        item.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.1), cloth));
+        for (const s of [-1, 1]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.08), cloth); st.position.set(s * 0.11, 0.25, 0); item.add(st); }
+        const strap = SS.std(0x111111, null, 0.8);
+        for (const y of [-0.06, -0.14]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.11), strap); b.position.y = y; item.add(b); }
+        const tag = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.005), new THREE.MeshBasicMaterial({ color: 0xd8d8d0 })); tag.position.set(0, 0.1, 0.052); item.add(tag);
+        color = 0x6a9aff;
+      } else if (kind === 'mag') { // Bottomless Mag: a magazine with a round showing on top, glowing hot
+        const steel = SS.std(0x2a2a2e, null, 0.4, { metalness: 0.7, emissive: 0x2a1000 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 0.06), steel); body.rotation.z = 0.15; item.add(body);
+        const round = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.08, 10).rotateX(Math.PI / 2), SS.std(0xd8a040, null, 0.25, { metalness: 0.9, emissive: 0x3a2000 }));
+        round.position.set(-0.02, 0.17, 0); item.add(round);
+        color = 0xffa040;
+      } else if (kind === 'rites') { // Last Rites: a small wooden cross, burning
+        const wood = SS.std(0x3a2414, null, 0.9, { emissive: 0x4a1200 });
+        item.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), wood));
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.05), wood); bar.position.y = 0.08; item.add(bar);
+        const fire = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+        fire.position.y = 0.29; item.add(fire);
+        color = 0xff5a1a;
       } else {
         item.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.035, 20).rotateX(Math.PI / 2), SS.std(0xd8a020, null, 0.25, { metalness: 0.9, emissive: 0x3a2800 })));
         color = 0xffc020;
@@ -1827,7 +1900,25 @@
       const p = this.player, mine = by === this.myId;
       if (l.kind === 'fury') { this.fury = 15; this.message('BLOOD FURY', 'Double damage for everyone — 15s', true); SS.Audio.power(); return; }
       if (l.kind === 'bounty') { this.bounty = 20; this.message('BLOOD MONEY', 'Double points for everyone — 20s', true); SS.Audio.power(); return; }
+      if (l.kind === 'clock') { this.frozen = 10; this.message('STOPPED CLOCK', 'The dead crawl for everyone — 10s', true); SS.Audio.power(); SS.Audio.bell(); return; }
+      if (l.kind === 'mag') { this.bottomless = 15; this.message('BOTTOMLESS MAG', 'No reloading for everyone — 15s', true); SS.Audio.power(); return; }
+      if (l.kind === 'rites') { // everything around the cross burns
+        this.message('LAST RITES', 'Everything near it burns', true); this.pulseFx(l.x, l.z, 14, mine);
+        if (this.isHost) {
+          const c = new V3();
+          for (const z of this.zombies) {
+            if (z.state === 'dead' || z.state === 'blink' || z.state === 'rise') continue;
+            const dx = z.pos.x - l.x, dz = z.pos.z - l.z, d = Math.hypot(dx, dz); if (d > 14) continue;
+            z.J.chest.getWorldPosition(c);
+            if (this.applyWfx) this.applyWfx(z, 'burn', by);
+            z.damage(z.boss ? Math.round(z.maxHp * 0.25) : z.hp + 50, 'body', c, new V3(dx / (d || 1), 0.4, dz / (d || 1)).normalize(), d, by);
+          }
+        }
+        return;
+      }
       if (!mine) return;
+      if (l.kind === 'armor') { p.armor = Math.min(100, (p.armor || 0) + 60); this.toast('KEVLAR VEST: +60 ARMOR'); SS.Audio.pickup(); return; }
+      if (l.kind === 'adren') { p.adren = 20; p.stamina = 100; p.winded = false; this.message('ADRENALINE', 'Faster, no stamina loss and healing — 20s', true); SS.Audio.power(); SS.Audio.heartbeat(0.5); return; }
       if (l.kind === 'ammo') { p.weapons.forEach((w) => w && (w.reserve = w.max)); this.toast('AMMO REFILLED'); SS.Audio.ammo(); }
       else if (l.kind === 'medkit') { p.hp = Math.min(p.maxHp, p.hp + 50); this.toast('+50 HEALTH'); SS.Audio.pickup(); }
       else if (l.kind === 'weapon') this.giveWeapon(l);
@@ -2021,7 +2112,7 @@
       const p = this.player, k = this.paused ? {} : this.keys;
       this.clock += dt;
       this.shake = Math.max(0, this.shake - dt * 1.6); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.2);
-      this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.pulseCd = Math.max(0, this.pulseCd - dt);
+      this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.frozen = Math.max(0, (this.frozen || 0) - dt); this.bottomless = Math.max(0, (this.bottomless || 0) - dt); p.adren = Math.max(0, (p.adren || 0) - dt); this.pulseCd = Math.max(0, this.pulseCd - dt);
       p.fireCd = Math.max(0, p.fireCd - dt); p.switchT = Math.max(0, p.switchT - dt);
       p.knifeCd = Math.max(0, p.knifeCd - dt); p.knifeT = Math.max(0, p.knifeT - dt); p.swingT = Math.max(0, (p.swingT || 0) - dt);
       p.kick = Math.max(0, p.kick - dt * 2); p.bloom = Math.max(0, p.bloom - dt * (this.firing ? 0.8 : 3));
@@ -2056,7 +2147,7 @@
       p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0;
       if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1);
         this.moveCircle(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
@@ -2073,13 +2164,13 @@
         if (this.stair) this.updateStairs(dt);
         else if (!this.isOut() && !this.over) { const i = Math.round(p.pos.z / S) * this.cols + Math.round(p.pos.x / S); if (this.links[i] !== undefined) this.useStairs(i); }
       }
-      p.stamina = clamp(p.stamina + (p.sprint ? -24 : 34) * dt, 0, 100); // refills fast while you are not sprinting
+      p.stamina = clamp(p.stamina + (p.sprint && !(p.adren > 0) ? -24 : 34) * dt, 0, 100); // refills fast while you are not sprinting
       if (p.stamina <= 1 && !p.winded) { // ran dry: drop straight to walking, no sprinting until the bar is full again
         p.winded = true; p.sprint = false; // the arms and camera ease back into the walking pose
         this.toast('OUT OF BREATH'); SS.Audio.breathe(0.5, 0);
       }
       else if (p.stamina >= 100 && p.winded) { p.winded = false; p.sprintLock = Math.max(p.sprintLock, 0.25); } // a short beat before you can run again
-      p.regenT += dt;
+      p.regenT += dt; if (p.adren > 0 && !this.isOut()) p.hp = Math.min(p.maxHp, p.hp + 4 * dt); // adrenaline: healing while it lasts
       if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
       if (SS.mobile && SS.settings().aimAssist && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
@@ -2425,6 +2516,10 @@
       let pu = '';
       if (this.fury > 0) pu += `<div class="pu fury">☠ BLOOD FURY ${Math.ceil(this.fury)}</div>`;
       if (this.bounty > 0) pu += `<div class="pu bounty">$ BLOOD MONEY ${Math.ceil(this.bounty)}</div>`;
+      if (this.frozen > 0) pu += `<div class="pu clock">⧗ STOPPED CLOCK ${Math.ceil(this.frozen)}</div>`;
+      if (this.bottomless > 0) pu += `<div class="pu mag">∞ BOTTOMLESS MAG ${Math.ceil(this.bottomless)}</div>`;
+      if (p.adren > 0) pu += `<div class="pu adren">✚ ADRENALINE ${Math.ceil(p.adren)}</div>`;
+      if (p.armor > 0) pu += `<div class="pu armor">⛨ ARMOR ${Math.ceil(p.armor)}</div>`;
       if (pu !== this._pu) { this._pu = pu; $('powerups').innerHTML = pu; }
       const ab = $('ability'), lv = this.upg.pulse || 0; // Shockwave cooldown
       if (ab) {
@@ -2456,7 +2551,7 @@
       $('cross').style.setProperty('--gap', gap + 'px');
       $('cross').style.opacity = p.sprint || this.isOut() || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? 0 : 1; // scoped guns keep the crosshair as their reticle
       $('hurt').style.opacity = this.spec ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0);
-      document.body.classList.toggle('fury', this.fury > 0);
+      document.body.classList.toggle('fury', this.fury > 0); document.body.classList.toggle('frozen', this.frozen > 0);
       document.body.classList.toggle('scream', this.screamFx > 0);
     }
 
@@ -2468,7 +2563,7 @@
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = ''; $('marks').innerHTML = ''; $('blackout').style.opacity = 0;
-      document.body.classList.remove('fury', 'scream', 'deathcam', 'spectating');
+      document.body.classList.remove('fury', 'frozen', 'scream', 'deathcam', 'spectating');
       $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
       $('bossBar').style.display = 'none';
     }

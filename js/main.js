@@ -84,7 +84,7 @@
     if (menu.char) menu.scene.remove(menu.char.root);
     menu.char = SS.buildPlayer(outfit, gear);
     const gun = SS.buildGun(sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol', 0);
-    gun.rotation.x = Math.PI / 2; gun.position.set(0, -0.06, 0.01); menu.char.J.handR.add(gun);
+    SS.seatGun(gun); menu.char.J.handR.add(gun);
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
   }
@@ -111,7 +111,7 @@
       if (!c) {
         joined = joined || !crew[p.id];
         const h = SS.buildPlayer(p.outfit, p.gear);
-        const gun = SS.buildGun('pistol', 0); gun.rotation.x = Math.PI / 2; gun.position.set(0, -0.06, 0.01); h.J.handR.add(gun);
+        const gun = SS.buildGun('pistol', 0); SS.seatGun(gun); h.J.handR.add(gun);
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : ''), transparent: true, depthWrite: false, fog: false }));
         tag.scale.set(0.74, 0.37, 1); tag.position.y = 2.12; h.root.add(tag);
         menu.scene.add(h.root);
@@ -389,7 +389,7 @@
     const p = document.querySelector('.panel'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
   }
   function renderTab() {
-    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab && !$('menu').classList.contains('closed')));
     setHead(tab);
     const s = sv(), body = $('tabBody');
     if (tab === 'play') {
@@ -448,13 +448,14 @@
         const icon = kind === 'outfits'
           ? `<div class="swatch"><i style="background:${hexs(it.hair[0])}"></i><i style="background:${hexs(it.top[0])}"></i><i style="background:${hexs(it.legs[0])}"></i></div>`
           : `<div class="emoji">${it.icon}</div>`;
-        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''}" data-kind="${kind}" data-id="${it.id}">${icon}<div class="nm">${it.name}</div>
+        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''}" data-kind="${kind}" data-id="${it.id}">${icon}<div class="nm">${it.name}</div>
           <div class="pr">${eq ? 'Equipped' : owned ? 'Owned' : `${it.price} ¢`}</div></div>`;
       };
       const grid = (kind, list) => `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>`;
-      body.innerHTML = `<h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && o.body !== 'f'))}
-        <h2 class="new-h">Girls <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && o.body === 'f'))}
+      body.innerHTML = `<h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && !o.nightmare && o.body !== 'f'))}
+        <h2 class="new-h">Girls <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && !o.nightmare && o.body === 'f'))}
         <h2 class="anime-h">Anime collection <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => o.anime))}
+        <h2 class="night-h">Nightmares <span>new type</span></h2><p class="tip">Masks and things that should not be walking around. A mask takes the place of headgear.</p>${grid('outfits', SS.OUTFITS.filter((o) => o.nightmare))}
         <h2>Headgear</h2>${grid('gear', SS.GEAR.filter((g) => !g.anime))}
         <h2 class="anime-h">Anime accessories <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}
         <p class="tip">${SS.mobile ? 'Tap to buy or equip.' : 'Hover to preview. Click to buy or equip.'}</p>`;
@@ -488,7 +489,7 @@
         <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Fire Axe, Machete, Nail Bat, Crowbar, Butcher's Cleaver, Katana, Sledgehammer, Reaper Scythe). Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
         <p><b>New zombies:</b> Spitters spit acid from range, Stalkers pounce on all fours, Bombers explode, and Riot zombies' armor shrugs off bullets: aim for the head. Bosses have far more health, new tricks, and below 40% they turn enraged and call for help.</p>
         <p><b>Nattmark:</b> walk onto a staircase, a hatch or a ladder (and the metro stairs on the street) to go to another floor or under the city. Locked doors open for points (stand at the door, press <kbd>E</kbd>): there is always a longer way around. Some walls are cracked: shoot or hit them until they give and find what is hidden behind.</p>
-        <p>Zombies no longer drop weapons. They can drop ammo, medkits, <span style="color:#ff3030">Blood Fury</span> (2× damage) and <span style="color:#ffc020">Blood Money</span> (2× points). Bosses always drop a medkit, ammo and Blood Money.</p>
+        <p>Zombies no longer drop weapons, and drops are rare now (about 3 kills in 100): ammo, medkits, <span style="color:#8ab4ff">Kevlar Vests</span> (armor), <span style="color:#6aff6a">Adrenaline</span> (faster, no stamina loss, healing), <span style="color:#ff3030">Blood Fury</span> (2× damage), <span style="color:#ffc020">Blood Money</span> (2× points), the <span style="color:#9fd8ff">Stopped Clock</span> (the dead crawl), the <span style="color:#ffa040">Bottomless Mag</span> (no reloading) and <span style="color:#ff5a1a">Last Rites</span> (everything near the cross burns). Bosses always drop a medkit, ammo and Blood Money.</p>
         <p><b>Shockwave</b> (perk): press <kbd>G</kbd> to blast nearby zombies away and stagger them.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits and perks.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
@@ -515,7 +516,24 @@
     s.coins -= price; s.upg[id]++; SS.Save.save(); SS.Audio.coin();
     refreshTop(); renderTab(); if (id === 'start') resetPreview();
   }
-  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => { SS.Audio.init(); tab = b.dataset.tab; renderTab(); }));
+  // The right-hand panel can be put away: click the section that is already open (or ✕, or Esc) and only the room is
+  // left, with your character in it. Any section brings it back.
+  function setPanel(open) {
+    const m = $('menu'), was = !m.classList.contains('closed');
+    m.classList.toggle('closed', !open);
+    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', open && b.dataset.tab === tab));
+    if (was !== open && SS.Audio.uiOpen) SS.Audio.uiOpen();
+  }
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+    SS.Audio.init();
+    if (b.dataset.tab === tab && !$('menu').classList.contains('closed')) { setPanel(false); return; }
+    tab = b.dataset.tab; setPanel(true); renderTab();
+  }));
+  $('pClose').addEventListener('click', () => { SS.Audio.init(); setPanel(false); });
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || mode !== 'menu' || $('menu').classList.contains('hidden') || !$('result').classList.contains('hidden')) return;
+    setPanel($('menu').classList.contains('closed'));
+  });
 
   // ================= Match flow =================
   function fade(then) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { then(); f.classList.remove('on'); }, 500); }
@@ -556,7 +574,8 @@
   const TIPS = ['Headshots deal 2.5× damage and pop heads clean off.', 'Shoot their legs off and they have to crawl.', 'The Mystery Box costs 950 points. Every hit earns 10.',
     'Every map hides its own wonder weapon in the Mystery Box.', 'When your stamina runs out you can only walk until the bar is full again.', 'Bosses come every 3 waves. Listen for them.',
     'Shockwave (perk) throws back everything around you. Press G.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
-    'Blood Money doubles your points for 20 seconds.', 'Do not stand still in the dark.'];
+    'Blood Money doubles your points for 20 seconds.', 'Do not stand still in the dark.', 'A Stopped Clock slows every zombie for 10 seconds.',
+    'Last Rites burns everything near the cross. Bosses only lose a quarter of their health.', 'Drops are rare. A Kevlar Vest takes most of the damage until it breaks.'];
   const STATUS = ['Digging up the graves', 'Sharpening the cleavers', 'Lighting the candles', 'Counting the bodies', 'Waking the dead', 'They can smell you'];
   (function buildSigil() { // runes around the loading circle and a 7-pointed star
     let s = ''; const R = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
@@ -608,7 +627,7 @@
       SS.Music.setMode('lobby');
       if (document.pointerLockElement) document.exitPointerLock();
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
-      resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; renderTab();
+      resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; $('menu').classList.remove('closed'); renderTab();
       { const mm = $('menu'); mm.classList.remove('enter'); void mm.offsetWidth; mm.classList.add('enter'); setTimeout(() => mm.classList.remove('enter'), 2200); setHead(tab, true); } // the menu builds itself in again
       showResult(result);
     });
@@ -743,7 +762,7 @@
   requestAnimationFrame(loop);
   // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it
   SS.debug = {
-    get game() { return game; }, startMatch, net: N,
+    get game() { return game; }, startMatch, net: N, menu, SHOTS,
     step(n = 1) { for (let i = 0; i < n && game; i++) game.update(1 / 60); if (game) renderGame(game, 1 / 60); },
   };
 })(window.SS);
