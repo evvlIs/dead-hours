@@ -1080,7 +1080,7 @@
       const place = (mesh, R, inHand, onGun) => { q.setFromRotationMatrix(R); mesh.quaternion.copy(q); mesh.position.copy(onGun).sub(inHand.clone().applyQuaternion(q)); return mesh.position.clone(); };
       const tilt = 0.15, Rgrip = B(new V3(1, 0, 0), new V3(0, Math.sin(tilt), -Math.cos(tilt)), new V3(0, Math.cos(tilt), Math.sin(tilt))); // palm on the grip's right side, knuckles forward
       const Rpole = B(new V3(-1, 0, 0), new V3(0, -1, 0), new V3(0, 0, 1)); // round a handle that points forward, the wrist under it
-      const gz = (g.userData.grip || new V3(0, -0.03, -0.012)).z, pistol = type === 'pistol' || type === 'revolver';
+      const gz = melee ? 0 : this.probeGrip(g, g.userData.grip ? g.userData.grip.z : -0.012), pistol = type === 'pistol' || type === 'revolver';
       vm.handR.geometry = SS.handGeo(-1, melee ? 'fist' : 'grip', true);
       vm.handL.geometry = SS.handGeo(1, melee ? 'fist' : pistol ? 'cup' : 'support', true);
       if (melee) {
@@ -1095,12 +1095,46 @@
         vm.lAt = new V3(0.006, -0.058, gz + 0.004);
         vm.wristL = place(vm.handL, Rgrip, new V3(-0.036, -0.08, 0), vm.lAt);
         vm.elbowLd = new V3(0.17, -0.16, -0.24);
-      } else { // under the handguard, palm up, fingers round the far side, thumb along it
-        const Rfore = B(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1));
-        vm.lAt = vm.foreGrip.clone().add(new V3(0, -0.006, 0));
-        vm.wristL = place(vm.handL, Rfore, new V3(-0.036, -0.08, 0), vm.lAt);
+      } else { // under the handguard: the palm pressed up against its underside, the fingers up the far side and over the top, the thumb along the near side
+        const Rfore = B(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1)), f = vm.foreGrip, hg = this.probeHandguard(g, f);
+        vm.handL.quaternion.setFromRotationMatrix(Rfore);
+        vm.lAt = f.clone();
+        vm.wristL = new V3(hg.far + 0.09, hg.bottom - 0.0165, f.z); // the knuckles at the far edge, the palm (1.65 cm thick) on the underside
+        vm.handL.position.copy(vm.wristL);
         vm.elbowLd = new V3(0.2, -0.2, -0.14);
       }
+    }
+    // Cast a ray at the gun model itself (gun space in and out), ignoring the arms and hands on it
+    gunRay(g) {
+      const vm = this.vm, parts = [], rc = new THREE.Raycaster();
+      g.traverse((o) => { if (o.isMesh && o !== vm.handR && o !== vm.handL && o !== vm.foreR && o !== vm.foreL) parts.push(o); });
+      g.updateMatrixWorld(true);
+      const M = g.matrixWorld, inv = M.clone().invert();
+      return (o, d) => { rc.set(o.clone().applyMatrix4(M), d.clone().transformDirection(M)); rc.far = 1; const h = rc.intersectObjects(parts, false)[0]; return h ? h.point.applyMatrix4(inv) : null; };
+    }
+    // Where the grip really is: scan along the gun at grip height for the solid column closest to where it should be
+    probeGrip(g, guess) {
+      const cast = this.gunRay(g), hits = [];
+      for (let z = -0.14; z <= 0.06; z += 0.004) { const h = cast(new V3(-0.3, -0.05, z), new V3(1, 0, 0)); hits.push(!!(h && h.x < 0.03)); }
+      let best = null;
+      for (let i = 0; i < hits.length;) { // runs of solid samples: the grip is the run nearest the guess
+        if (!hits[i]) { i++; continue; }
+        let j = i; while (j < hits.length && hits[j]) j++;
+        const z0 = -0.14 + i * 0.004, z1 = -0.14 + (j - 1) * 0.004, mid = (z0 + z1) / 2;
+        if (z1 - z0 < 0.12 && (best === null || Math.abs(mid - guess) < Math.abs(best - guess))) best = mid;
+        i = j;
+      }
+      return best !== null && Math.abs(best - guess) < 0.06 ? best : guess;
+    }
+    // Where the handguard really is at the support hand: every gun is built differently, so look (cast rays at the model)
+    // for its underside straight below the hand and for its far side (your right) just above that.
+    probeHandguard(g, f) {
+      const cast = this.gunRay(g);
+      const up = cast(new V3(0, f.y - 0.25, f.z), new V3(0, 1, 0));
+      const bottom = up && Math.abs(up.y - f.y) < 0.04 ? up.y : f.y;
+      const side = cast(new V3(-0.3, bottom + 0.016, f.z), new V3(1, 0, 0));
+      const far = side && side.x < -0.006 && side.x > -0.07 ? side.x : -0.024;
+      return { bottom, far };
     }
     // Point a forearm from the hand toward the elbow
     vmLimb(mesh, hand, elbow) {

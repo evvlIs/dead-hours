@@ -343,8 +343,29 @@
   };
   // a gun in a body's right hand (third person, teammates, the menu): the grip inside the closed fingers, index on the trigger
   SS.seatGun = function (gun) {
+    if (gun.userData.melee) { gun.rotation.set(Math.PI / 2, 0, 0); gun.position.set(0, -0.06, 0.01); return gun; }
+    if (!gun.userData.grip) gun.userData.grip = new V3(0, -0.03, SS.findGripZ(gun)); // the wonder weapons: find it on the model
     gun.rotation.set(Math.PI / 2, 0, 0);
-    if (gun.userData.melee || !gun.userData.grip) { gun.position.set(0, -0.06, 0.01); return gun; }
     gun.position.set(0.03, -0.066 + gun.userData.grip.z, 0.025); return gun;
+  };
+  // Where a gun's grip is, by casting rays at the model across it at grip height: the solid column nearest the guess
+  SS.findGripZ = function (gun, guess = -0.012) {
+    const parts = [], rc = new THREE.Raycaster(), hits = [];
+    gun.traverse((o) => { if (o.isMesh) parts.push(o); });
+    gun.updateMatrixWorld(true);
+    const M = gun.matrixWorld, inv = M.clone().invert();
+    for (let z = -0.14; z <= 0.06; z += 0.004) {
+      rc.set(new V3(-0.3, -0.05, z).applyMatrix4(M), new V3(1, 0, 0).transformDirection(M)); rc.far = 1;
+      const h = rc.intersectObjects(parts, false)[0]; hits.push(!!(h && h.point.applyMatrix4(inv).x < 0.03));
+    }
+    let best = null;
+    for (let i = 0; i < hits.length;) {
+      if (!hits[i]) { i++; continue; }
+      let j = i; while (j < hits.length && hits[j]) j++;
+      const z0 = -0.14 + i * 0.004, z1 = -0.14 + (j - 1) * 0.004, mid = (z0 + z1) / 2;
+      if (z1 - z0 < 0.12 && (best === null || Math.abs(mid - guess) < Math.abs(best - guess))) best = mid;
+      i = j;
+    }
+    return best !== null && Math.abs(best - guess) < 0.06 ? best : guess;
   };
 })(window.SS);
