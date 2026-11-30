@@ -426,6 +426,47 @@
         k.point('muzzle', 0, 0.03, 0.42); k.point('eject', 0.03, 0.06, 0.0);
         break;
       }
+      // ---------- Nattmark: a shortwave radio set that screams static, with a horn speaker bolted on ----------
+      case 'deadair': {
+        const grille = W.grille || (W.grille = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.4, map: SS.tex(64, 64, (x, s) => { x.fillStyle = '#2a2620'; x.fillRect(0, 0, s, s); x.fillStyle = '#0a0908'; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.beginPath(); x.arc(4 + i * 8, 4 + j * 8, 2.4, 0, 7); x.fill(); } }) }));
+        const band = W.band || (W.band = new THREE.MeshBasicMaterial({ map: SS.tex(128, 32, (x, w, h) => { x.fillStyle = '#ffb44a'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a1a00'; x.font = 'bold 9px monospace'; for (let i = 0; i < 9; i++) { x.fillRect(6 + i * 14, 4, 1, i % 2 ? 6 : 10); x.fillText(String(6 + i), 3 + i * 14, 26); } x.fillStyle = '#c00000'; x.fillRect(70, 2, 2, h - 4); }) }));
+        const hornMat = W.hornMat || (W.hornMat = new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide }));
+        box(0.092, 0.1, 0.22, 0, 0.06, 0.05, W.bakelite);                                              // the set: dark bakelite case
+        box(0.094, 0.012, 0.222, 0, 0.115, 0.05, W.cream); box(0.094, 0.01, 0.222, 0, 0.006, 0.05, W.cream); // cream trim
+        mesh(SS.geo('wgGrille', () => new THREE.PlaneGeometry(0.07, 0.07)), grille, 0, 0.06, 0.161);   // speaker grille on the front
+        for (const s of [-1, 1]) { // a tuning dial and two knobs on each side, the left one with the glowing frequency band
+          mesh(SS.geo('wgBand', () => new THREE.PlaneGeometry(0.11, 0.026)), band, s * 0.047, 0.08, 0.05, 0, s * PI / 2, 0);
+          for (const z of [0.0, 0.11]) { cylX(0.012, 0.012, s * 0.052, 0.035, z, W.cream, 14); cylX(0.005, 0.016, s * 0.054, 0.035, z, W.chrome, 8); }
+        }
+        // the valve on top, glowing orange inside a little cage
+        cylY(0.016, 0.006, 0, 0.122, -0.01, W.steelDark, 14);
+        const valve = cylY(0.011, 0.045, 0, 0.145, -0.01, W.glass, 12); valve.scale.set(1, 1, 1);
+        const fil = cylY(0.004, 0.03, 0, 0.142, -0.01, own(W.fire), 6);
+        for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + 0.4; cylY(0.0018, 0.05, Math.cos(a) * 0.017, 0.147, -0.01 + Math.sin(a) * 0.017, W.steelDark, 4); }
+        // carrying handle and the telescopic antenna, bent back
+        for (const z of [-0.04, 0.1]) cylY(0.004, 0.03, 0.03, 0.135, z, W.chrome, 6);
+        cyl(0.005, 0.15, 0.03, 0.15, 0.03, W.rubber, 8);
+        const ant = new THREE.Group(); ant.position.set(-0.035, 0.115, -0.05); ant.rotation.set(-0.75, 0, 0.25); g.add(ant);
+        for (let i = 0; i < 4; i++) { const seg = mesh(SS.geo(`wgAnt${i}`, () => new THREE.CylinderGeometry(0.0035 - i * 0.0006, 0.0038 - i * 0.0006, 0.07, 6)), W.chrome, 0, 0.035 + i * 0.065, 0, 0, 0, 0, ant); seg.castShadow = true; }
+        const tip = ball(0.006, 1, 1, 1, 0, 0.29, 0, own(W.lamp), ant);
+        // the horn speaker: a flared brass bell bolted to the front, static shimmering inside
+        cyl(0.024, 0.03, 0, 0.06, 0.175, W.steelDark, 16);
+        mesh(SS.geo('wgHorn', () => new THREE.CylinderGeometry(0.066, 0.022, 0.14, 22, 1, true).rotateX(PI / 2)), hornMat, 0, 0.06, 0.26);
+        torus(0.066, 0.004, 0, 0.06, 0.33, W.brassDark);
+        const snow = ball(0.05, 1, 1, 0.25, 0, 0.06, 0.3, own(W.ghostAdd)); snow.material.color.setHex(0xffffff);
+        for (const a of [0, PI / 2, PI, PI * 1.5]) box(0.004, 0.004, 0.12, Math.cos(a) * 0.04, 0.06 + Math.sin(a) * 0.04, 0.25, W.steelDark); // brackets
+        // pistol grip with a coiled cord into the set
+        box(0.03, 0.095, 0.044, 0, -0.035, -0.03, W.rubber, 0.3); guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.chrome, 0.3);
+        for (let i = 0; i < 5; i++) torus(0.009, 0.0022, 0.03, -0.01 + i * 0.008, -0.08, W.cord, 0, PI / 2, 0);
+        anim.push((dt, t) => {
+          const hiss = Math.random(); snow.material.opacity = 0.12 + hiss * 0.3; snow.scale.set(0.9 + hiss * 0.2, 0.9 + Math.random() * 0.2, 0.25);
+          fil.material.opacity = 0.55 + Math.sin(t * 9) * 0.15 + Math.random() * 0.1;
+          tip.visible = Math.sin(t * 4) > -0.2;
+        });
+        sight = [0, 0.16, -0.06]; fore = [0, 0.0, 0.15]; mag = [0.05, 0.06, 0.05];
+        k.point('muzzle', 0, 0.06, 0.33); k.point('eject', 0.05, 0.08, 0.0);
+        break;
+      }
     }
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
     g.userData.type = type; g.userData.wonder = true;
@@ -487,7 +528,7 @@
     skull: { speed: 18, grav: 0, life: 3.0, r: 0.34, color: 0xff6a1a, home: 1.2, dmg: 240, boom: { r: 3.4, dmg: 280, n: 64, light: 7, f: 'burn' } },
     frost: { speed: 26, grav: 0, life: 2.4, r: 0.22, color: 0x9fe8ff, boom: { r: 3.0, dmg: 190, n: 54, light: 4, f: 'freeze' } },
   };
-  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff };
+  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8 };
 
   let PG = null; // projectile geometries and materials
   function pgeo() {
@@ -541,6 +582,7 @@
       let x = null;
       if (kind === 'chain') x = this.chain(cam.position, fwd, mz, true).map(arr);
       else if (kind === 'ray') x = arr(this.ray(cam.position, fwd, mz, true));
+      else if (kind === 'wave') { this.wave(mz, fwd, true); g.shake = Math.max(g.shake, 0.3); }
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), true, i);
       else this.spawn(kind, mz, dir, true);
       this.muzzle(mz, dir, COLORS[kind]);
@@ -551,6 +593,7 @@
       SS.Audio.shot('w_' + kind, this.vol(mz), { x: mz.x, y: mz.y, z: mz.z });
       if (kind === 'chain' && m.x) { const pts = m.x.map(vec); for (let i = 1; i < pts.length; i++) { this.bolt(pts[i - 1], pts[i], COLORS.chain); this.zapFx(pts[i]); } }
       else if (kind === 'ray' && m.x) this.beam(mz, vec(m.x), COLORS.ray);
+      else if (kind === 'wave') this.wave(mz, dir, false);
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), false, i);
       else if (KIND[kind]) this.spawn(kind, mz, dir, false);
       this.muzzle(mz, dir, COLORS[kind] || 0xffffff);
@@ -604,6 +647,44 @@
       this.beam(mz, wall.point, COLORS.ray);
       if (wall.hit) { this.burst(wall.point, COLORS.ray, 16, 3, 0.25); g.fx.decal('hole', wall.point, wall.normal, 0.2); }
       return wall.point;
+    }
+    // Dead Air: a wall of static rolls out in a cone; everything it touches convulses (stunned) and comes apart
+    wave(mz, fwd, mine) {
+      const g = this.g, R = 17, half = 0.42, f2 = new V3(fwd.x, 0, fwd.z).normalize(), hit = [];
+      for (const z of this.alive()) {
+        const c = this.center(z), d = c.clone().sub(mz), L = Math.hypot(d.x, d.z);
+        if (L > R) continue;
+        if (L > 1.4 && new V3(d.x, 0, d.z).normalize().dot(f2) < Math.cos(half)) continue;
+        if (g.rayWall(mz, d.clone().normalize(), d.length()).dist < d.length() - 0.6) continue; // walls stop it
+        hit.push([z, c, L]);
+      }
+      for (const [z, c, L] of hit) {
+        if (mine) this.hit(z, 240 * this.mul() * (1 - 0.45 * L / R), c, f2, 'stun', 'body', L);
+        this.staticFx(c, z.scale || 1);
+      }
+      this.waveFx(mz, fwd);
+    }
+    waveFx(mz, fwd) { // rings of distortion racing outward, and a storm of white specks inside the cone
+      const g = this.g, P = pgeo(), dir = fwd.clone().normalize(), q = new THREE.Quaternion().setFromUnitVectors(UP, dir);
+      for (let i = 0; i < 5; i++) {
+        const m = new THREE.Mesh(P.ring, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xffffff : COLORS.wave, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        m.quaternion.copy(q); m.position.copy(mz); g.scene.add(m); let t = -i * 0.045;
+        this.fx.push({ update: (dt) => {
+          t += dt; if (t < 0) return; const k = Math.min(1, t / 0.55), d = 0.3 + k * 15;
+          m.position.copy(mz).addScaledVector(dir, d); m.scale.setScalar(0.15 + d * Math.tan(0.42) * (0.85 + Math.random() * 0.3));
+          m.material.opacity = (1 - k) * (0.5 + Math.random() * 0.35);
+          if (k >= 1) { g.scene.remove(m); m.material.dispose(); return false; }
+        } });
+      }
+      for (let i = 0; i < 90; i++) {
+        const a = rand(0, PI * 2), s = rand(0, 0.42), side = new V3().crossVectors(dir, UP).normalize(), up2 = new V3().crossVectors(side, dir).normalize();
+        const v = dir.clone().addScaledVector(side, Math.cos(a) * Math.tan(s)).addScaledVector(up2, Math.sin(a) * Math.tan(s)).normalize().multiplyScalar(rand(10, 26));
+        this.glow.emit(mz.clone().addScaledVector(dir, rand(0.1, 0.6)), v, rand(0.25, 0.6), rand(0.03, 0.09), Math.random() < 0.7 ? 0xffffff : COLORS.wave, { drag: 1.2 });
+      }
+      this.flash(mz, 0xe8e0ff, 4, 0.08);
+    }
+    staticFx(c, s) { // a body full of static: white sparks crawling over it
+      for (let i = 0; i < 26; i++) this.glow.emit(new V3(c.x + rand(-0.3, 0.3) * s, rand(0.2, 1.8) * s, c.z + rand(-0.3, 0.3) * s), rndDir().multiplyScalar(rand(0.5, 2.5)), rand(0.12, 0.35), rand(0.04, 0.11), Math.random() < 0.8 ? 0xffffff : 0xb8c0d0, { drag: 3 });
     }
     bolt(a, b, hex) { // a jagged flickering lightning line with a glow core
       const g = this.g, n = Math.max(6, Math.round(a.distanceTo(b) * 3)), geo = new THREE.BufferGeometry(), P = new Float32Array((n + 1) * 3);
@@ -970,6 +1051,15 @@
           for (const [f, d] of [[2637, 0.01], [3951, 0.03], [5274, 0.05]]) O('sine', f, f * 0.98, 0.5, 0.018 * vol, d, out);
           this.tone(95, 0.18, 'sine', 0.24 * vol, 55, 0, out);
           break;
+        case 'wave': { // a radio torn between stations: a wall of static, a feedback howl, a voice that is almost there
+          const d = this.dirty(out, 18, 0.55);
+          this.noise(0.55, 0.32 * vol, 2600, 'bandpass', 0, d, 0.5, 700); this.noise(0.4, 0.2 * vol, 6500, 'highpass', 0, out, 0.6);
+          for (let i = 0; i < 6; i++) this.noise(0.035, rand(0.15, 0.3) * vol, rand(800, 4000), 'bandpass', 0.05 + i * rand(0.04, 0.07), out, 3);
+          O('sine', 1200, 3400, 0.45, 0.035 * vol, 0.02, out); O('square', 180, 120, 0.3, 0.02 * vol, 0, d);
+          this.wobble(O('triangle', 300, 260, 0.35, 0.02 * vol, 0.08, out), 9, 40, 0.4); // the voice under the noise
+          this.tone(55, 0.35, 'sine', 0.35 * vol, 35, 0, out);
+          break;
+        }
         case 'skull': { // a demon screams out of the barrel in a gust of fire
           this.noise(0.6, 0.3 * vol, 300, 'lowpass', 0, out, 0.7, 1800);
           const d = this.dirty(out, 50, 0.32); O('sawtooth', 160, 70, 0.6, 0.07 * vol, 0, d); O('sawtooth', 240, 95, 0.55, 0.045 * vol, 0.02, d);

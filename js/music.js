@@ -34,7 +34,8 @@
     town: phrase([[0, 69, 12], [16, 72, 8], [24, 71, 8], [32, 68, 14], [48, 64, 8], [56, 65, 8]]),                                                                                       // a 1950s theremin
     sakura: phrase([[0, 74, 8], [8, 75, 4], [12, 74, 4], [16, 70, 12], [32, 69, 8], [40, 67, 4], [44, 69, 4], [48, 62, 16]]),                                                         // shakuhachi over koto
     asylum: phrase([[0, 72], [4, 71], [8, 67], [12, 68], [16, 67], [20, 63], [24, 65], [28, 67], [32, 72], [36, 71], [40, 68], [44, 67], [48, 63], [56, 60]]),                       // an out-of-tune lullaby
-    ravenmoor: phrase([[0, 64, 8], [8, 63, 8], [16, 60, 12], [32, 64, 6], [38, 67, 2], [40, 66, 8], [48, 63, 16]]),                                                                      // a lonely piano in the rain
+    ravenmoor: phrase([[0, 64, 8], [8, 63, 8], [16, 60, 12], [32, 64, 6], [38, 67, 2], [40, 66, 8], [48, 63, 16]]),
+    nattmark: phrase([[0, 69, 8], [20, 68, 8], [40, 64, 14]]),                                                                                                             // three notes in an empty flat, far apart                                                                      // a lonely piano in the rain
     hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
   };
   const KOTO = [62, 63, 67, 69, 70, 74, 75, 79];                       // a Japanese pentatonic on D (koto arpeggios)
@@ -101,8 +102,9 @@
       const on = this.useOriginal(), game = on && this.mode === 'game', lobby = on && this.mode === 'lobby';
       const set = (n, v, tc = 1.6) => { if (Math.abs(L[n].target - v) > 0.002) { L[n].target = v; L[n].g.gain.setTargetAtTime(v, now, tc); } };
       set('lobby', lobby ? 1 : 0, 2);
-      set('calm', game && !s.over ? (s.boss ? 0.45 : 1) : 0);
-      set('tension', game && s.wave && !s.over ? (s.boss ? 0.5 : 1) : 0, 1.2);
+      const quiet = s.map === 'nattmark'; // Nattmark is almost silent: the score keeps to the background
+      set('calm', game && !s.over ? (s.boss ? 0.45 : quiet ? 0.22 : 1) : 0);
+      set('tension', game && s.wave && !s.over ? (s.boss ? 0.5 : quiet ? 0.6 : 1) : 0, 1.2);
       set('fight', game && s.wave && !s.over ? Math.max(s.boss ? 1 : 0, s.intensity) : 0, 1.0);
       set('boss', game && s.boss && !s.over ? 1 : 0, 0.7);
       // the ritual: chanting, tolling and drums. Always under the hell map, otherwise when the horde gets thick (and faintly in the lobby)
@@ -333,6 +335,12 @@
           if (s === 0 && bar % 4 === 0) { this.pad([76, 77], t, sd * 60, 0.012, dst, 2600); this.pad([28, 35], t, sd * 60, 0.04, dst, 300); }
           if (s === 0 || (s === 3 && wave)) this.kick(t, wave ? 0.16 : 0.09, dst, 0.7);
           if (s === 8 && bar % 8 === 6) this.toll(62, t, 0.02, dst);
+          break;
+        case 'nattmark': // almost nothing: a drone under the street, a bell far away, now and then a piano note in an empty flat
+          if (s === 0 && bar % 4 === 0) this.pad([26, 33], t, sd * 62, 0.035, dst, 260);
+          if (notes && chance(0.7)) for (const [n] of notes) this.piano(n, t + rand(0, 0.03), 0.045, dst);
+          if (s === 0 && bar % 16 === 9) this.toll(50, t, 0.022, dst);
+          if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.05 : 0.08, dst, 0.6); // a slow heartbeat under the waves
           break;
         case 'hellmouth': { // heavy metal: chugging power chords, double kick, backbeat, a screaming lead
           const root = METAL[bar % 4], ch = [root, root + 7, root + 12];

@@ -112,12 +112,14 @@ window.SS = window.SS || {};
     therapy:  { name: 'Shock Therapy',   wonder: 'field', map: 'asylum',    color: 0x6ab8ff, dmg: 100, rpm: 80,  auto: false, mag: 5,  reserve: 35,  reload: 3.2, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_field', desc: 'An electric field that fries them for seconds' },
     hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
     cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
+    deadair:  { name: 'Dead Air',        wonder: 'wave',  map: 'nattmark',  color: 0xe8dcb8, dmg: 240, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_wave', desc: 'A broken shortwave radio that screams a wall of static through everything in front of you' },
     // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
     // dmg grows with the wave; swing = seconds per swing; reach in meters; arc = how wide (lower = wider);
     // hits = how many zombies one swing cuts through; kb = knockback; head/limbs = chance to hit the head or take a limb
     machete:  { name: 'Machete',        melee: true, color: 0xb8c0c8, price: 500,  dmg: 115, swing: 0.42, reach: 2.0,  arc: 0.45, hits: 2, kb: 1.5, head: 0.15, limbs: 0.4,  slow: 1.06, rpm: 140, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade' },
     bat:      { name: 'Nail Bat',       melee: true, color: 0xb07a4a, price: 550,  dmg: 130, swing: 0.52, reach: 2.1,  arc: 0.4,  hits: 2, kb: 6,   head: 0.25, limbs: 0,    slow: 1.02, rpm: 115, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blunt', stun: true },
     crowbar:  { name: 'Crowbar',        melee: true, color: 0xa83a24, price: 600,  dmg: 125, swing: 0.46, reach: 1.95, arc: 0.45, hits: 1, kb: 3,   head: 0.3,  limbs: 0.1,  slow: 1.04, rpm: 130, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blunt', stun: true },
+    pipe:     { name: 'Lead Pipe',      melee: true, color: 0x8a96a0, price: 650,  dmg: 140, swing: 0.5,  reach: 2.15, arc: 0.42, hits: 2, kb: 4,   head: 0.3,  limbs: 0,    slow: 1.03, rpm: 120, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blunt', stun: true },
     cleaver:  { name: "Butcher's Cleaver", melee: true, color: 0xd0d4d8, price: 750, dmg: 165, swing: 0.5, reach: 1.9, arc: 0.45, hits: 2, kb: 1,  head: 0.2,  limbs: 0.5,  slow: 1.03, rpm: 120, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade' },
     axe:      { name: 'Fire Axe',       melee: true, color: 0xd8382a, price: 950,  dmg: 215, swing: 0.68, reach: 2.2,  arc: 0.42, hits: 2, kb: 4,   head: 0.35, limbs: 0.3,  slow: 0.98, rpm: 90,  auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_heavy', heavy: true },
     katana:   { name: 'Katana',         melee: true, color: 0xe8e2f2, price: 1150, dmg: 175, swing: 0.38, reach: 2.45, arc: 0.35, hits: 3, kb: 1,   head: 0.25, limbs: 0.45, slow: 1.08, rpm: 155, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade' },
@@ -129,7 +131,7 @@ window.SS = window.SS || {};
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], ravenmoor: ['axe', 'crowbar'] };
+  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => SS.WEAPONS[t].wonder && SS.WEAPONS[t].map === mapId);
 
   // Rarity: damage multiplier and beam color
@@ -432,6 +434,85 @@ window.SS = window.SS || {};
         '#gggggggggggggggggggggggggggggfG..........G#',
         '############################################',
       ],
+    },
+    {
+      // Original map: a northern city emptied in one night. Tall apartment blocks over narrow streets, a hospital, a school,
+      // the harbour warehouses, and under the street a metro line, the sewers and the hospital morgue. Stairs and ladders (^)
+      // take you between floors and underground, locked doors (O) open for points, cracked walls (Q) hide rooms.
+      id: 'nattmark', name: 'Nattmark', stars: 3, unlock: 0, hpMul: 1.2,
+      desc: 'A northern city emptied in a single night. Dark stairwells, a hospital, a metro line under the streets, and something standing at the end of every corridor.',
+      theme: { style: 'nordic', wall: 'city', floor: 'asphalt', fog: 0x08090c, fogNear: 2, fogFar: 26, sky: 0x39404e, ambient: 0.4, lamp: 0xffa050, props: 'asylum', nearSpawns: true },
+      // k apartment blocks  h hospital  j school  g concrete (warehouse, garage, containers, metro, sewer)  , indoors  = street  - pavement  . cobbles, yards
+      // ^ stairs and ladders (pairs in links)  O locked door  Q cracked wall  a sofa  i TV / cabinet  s wardrobe / shelves  d table / desks  y bed
+      // t workbench / surgery table  o ticket machine / morgue drawers  p pillar / phone box  x clutter  e swing  r pram / wheelchair  z curtain
+      // c car  v tram / bus / metro train  b barrier / turnstiles  f railing / fence  w sewer water  n grate
+      grid: [
+        '############################################################',
+        '#kkkkkkkkkkG.kkkkkkkkkkkkkkk-G=-hhhhhhhhhhhhhhhhhhhhhhhhhhh#',
+        '#k,,i,k,y,k..ky,,Q,Fka,ik,Gk-==-hy,y,y,hy,y,y,hy,,,yhF,y,eh#',
+        '#kaL,,,,,,k.xk,,skH,kdL,k,yk-c=-h,z,L,,h,z,,,,h,,L,,h,,,,,h#',
+        '#k,H,,k,,sk..kk,kkkkkk,kk,kk-c=-h,,,,,,h,,,,,rh,,,,Gh,,,,Gh#',
+        '#kkk,kkkkkk..k^,,,,,L,,,,,^k-==-hhh,hhhhhh,hhhhhh,hhhhh,hhh#',
+        '#k^,,,L,,,,.Lkkkkkkkkkkkkkkk-L=-,,,,,,L,,,,,,,,,,,L,,,,,,,h#',
+        '#kkkkkk,kkk..k...........x^k-==-hhhh,,hhhhh,hhhh,hhhhhOhhhh#',
+        '#ks,Fks,,,k..k...T..L......k-=v-h,,,,,,,,h,,,,h,,,,h,,,L,,h#',
+        '#k,d,k,,,ak..,......e......k-=v-h,d,L,x,,h,,t,h,,,,h,z,,,,h#',
+        '#k,,,,,L,,k..,.........T...k-=v-h,,,,,x,,h,L,,h,,y,h,,,t,xh#',
+        '#k,,,k,,i,k..kG.x..........k-=v-h,?,,,,,,hH,,,hr,,,hF,,,,^h#',
+        '#kk,kkkkkkk..kkkkkkk..kkkkkk-==-hhhh,,hhhhhhhhhhhhhhhhhhhhh#',
+        '#------------------------r---==----------------------------#',
+        '#Gb=========L====cc===P=================L===========cc=====#',
+        '#====vvvv===============L===================cc========L===G#',
+        '#----------------------------==---------r------------------#',
+        '#jjjjjjOjjjjjj..............-==-.fff.ggggOgggggfffff..fffff#',
+        '#j,,,Hj,j,,,Gj..p...fff.....-==-.f^f.g,,,,,,,,g..........x^#',
+        '#jd,d,j,,,,,,j......f^f.L...-==-....Lg,,,,,,x,g..ggg.......#',
+        '#j,,,,,Lj,dLdj....T......?..-=L-.....g,s,,s,,,,.....L......#',
+        '#j,d,,j,j,,,,jL..x........x.-==-.cc..g,s,,s,,,g.......ggg..#',
+        '#jjjjjj,jjjjjj.kkk,kk.kk,kkk-=c-.....g,s,Ls,,,g.x.........G#',
+        '#j,,,,j,j,d,,j.ks,,,k.k,,,,k-=c-.....g,s,,s,,xgggggg,,ggggg#',
+        '#jd,d,j,j,,,,,.k,dL,k.k,,,,k-L=-.....g,s,,s,,,gg,,,,,,,,ccg#',
+        '#j,L,,,,j,d,,j.k,,,ak.kH,,xk-==-...c.g,s,,s,,,gg,,p,L,,p,,g#',
+        '#jd,d,jL,,,,dj.kkkkkk.kkkkkk-c=-...c.g,,,,,,L,gg,,,,cc,,,,g#',
+        '#j,,,,j,j,,F,j...........T..-c=-.....g,,t,,,x,gg,,p,,,,p,,g#',
+        '#jGt,,j,j,,,sj..T.......L...-==-....xgF,,,,,,Gggcc,,,,,,HGg#',
+        '#jjjjjjjjjjjjjG....b^b......-=G-.G...gggggggggggggggggggggg#',
+        '#kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk#',
+        '#gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg#',
+        '#gggggggg^ggggggggggggg,,o,o,o,o,,G,ggggggggggggg^ggggggggg#',
+        '#g,,o,,,,,,,,,o,,,gggggx,,,,,,L,,,,,^ggggg,,o,,,,,,,,,o,,,g#',
+        '#g,,,,L,,,,,,L,H,,ggggg^,,,,t,,,t,,,gggggg,,,,L,,,,,,L,H,,g#',
+        '#g,,,,,,,,,,,,,,,,gg^g^gggggggggggggggg^gg,,,,,,,,,,,,,,,,g#',
+        '#g,bbbbb,,,,bbbbb,gg,,,,,L,,,,,,,,,,,,,,gg,bbbbb,,,,bbbbb,g#',
+        '#g,,,,,,,,,,,,,,,,ggwwwwnwwwwwnwwwwwnwwwgg,,,,,,,,,,,,,,,,g#',
+        '#gggg,gggggggg,gggggG,,,,,,,,,,,,,L,,,G,ggggg,gggggggg,gggg#',
+        '#g,,,,,x,,,x,,,,,,ggggggggg,ggggg,gggggggg,,,,,x,,,,x,,,,,g#',
+        '#g,,,,,,,,,,,,,,,,gg,,,,,x,,,,,,,,g,,H,,gg,,,,,,,,,,,,,,,,g#',
+        '#g,,p,,,,p,,,,p,,,gg,G,,,,L,,,,,,,Q,,LF,gg,,p,,,,p,,,,p,,,g#',
+        '#g,,,,L,,,,,L,,,?,gg,,,,,,,,,,,x,,g,,,,xgg,,,,L,,,,,L,,,,,g#',
+        '#g,,,,,,,,,,,,,,,,ggggggggggggOggggggggggg,,,,,,,,,,,,,,,,g#',
+        '#,,,,,,,,,,,,,,,,,,,,,L,,,,,,,,,,,,,,L,,,,,,,,,,,,,,,,,,,,,#',
+        '#G,,,,,,,,,,,,,,,,,,,,,,,,vvvv,,,,,,,,,,,,,,,,,,,,,,,,,,,,G#',
+        '#,,vvvvvvvvvv,,,,,,,,,,,,,,,,,,,,,,G,,,,,,,,,,,,,,,,,,,,,,,#',
+        '#gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg#',
+        '############################################################',
+      ],
+      // stairs and ladders: [col, row, col, row, 'u' if the first end climbs up / 'd' if it goes down]
+      links: [[2, 6, 14, 5, 'u'], [26, 7, 26, 5, 'u'], [21, 19, 9, 32, 'd'], [34, 18, 49, 32, 'd'], [57, 11, 36, 33, 'd'], [20, 29, 20, 35, 'd'], [58, 18, 39, 35, 'd'], [23, 34, 22, 35, 'd']],
+      doors: [[54, 7, 1000, 'Surgery wing'], [7, 17, 750, 'School'], [41, 17, 750, 'Warehouse'], [30, 43, 1250, 'Tunnel door']], // [col, row, points, name]
+      secrets: [[17, 2], [34, 41]],  // cracked walls: shoot or hit them until they give
+      stash: [[19, 2], [38, 41]],    // the weapons left in the hidden rooms are better than the rest
+      // what each part of the city is (first match wins): picks walls, floors, furniture, lights and how tall the blocks are
+      zones: [
+        ['hidden', 18, 2, 19, 3], ['hidden', 35, 40, 39, 42],
+        ['apt', 1, 1, 10, 12], ['upper', 13, 1, 27, 6], ['court', 13, 7, 27, 12], ['lane', 11, 1, 12, 12],
+        ['hosp', 32, 1, 58, 12], ['school', 1, 17, 13, 29], ['house', 15, 22, 20, 26], ['burnt', 22, 22, 27, 26],
+        ['plaza', 14, 17, 27, 21], ['backyard', 14, 27, 27, 29], ['ware', 37, 17, 46, 29], ['yard', 47, 17, 58, 22], ['garage', 47, 23, 58, 29], ['lot', 32, 17, 36, 29],
+        ['sep', 1, 30, 58, 30], ['station', 1, 31, 18, 43], ['station', 41, 31, 58, 43], ['track', 1, 44, 58, 47],
+        ['morgue', 19, 31, 40, 34], ['sewer', 19, 35, 40, 38], ['maint', 19, 39, 40, 43],
+      ],
+      names: { station: ['CENTRALEN', 'VARVET'] },
+      corridors: [[33, 6, 57, 6], [15, 5, 25, 5], [7, 18, 7, 28], [1, 44, 58, 44], [11, 1, 11, 12], [20, 36, 39, 36], [2, 40, 17, 40], [42, 40, 57, 40]], // long straight halls where something waits at the far end
     },
   ];
 

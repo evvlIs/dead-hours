@@ -17,12 +17,13 @@
   const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun', 'blink', 'spit', 'pounce', 'leap', 'wail'];
   const SOLID = '#hjkg';    // full-height walls: block movement, bullets, line of sight and the camera
   // desks, cars, pumps, sandbags, fences, debris, water tower, carcasses, tables, grinders/drawers, beds, wheelchairs,
-  // electroshock chairs and the mystery box: block movement only...
-  const LOW = 'dcvpbfxwqtoyre?D';
+  // electroshock chairs, the mystery box, sofas, TVs and wardrobes: block movement only...
+  const LOW = 'dcvpbfxwqtoyre?Dais';
   // how far from the tile centre each prop really reaches (walking and bullets); props not listed fill the tile
-  const PROP_R = { T: 0.42, q: 0.42, t: 0.6, o: 0.72, y: 0.62, r: 0.42, e: 0.5, x: 0.58, '?': 0.8, d: 0.55, p: 0.5, D: 1.7 };
+  const PROP_R = { T: 0.42, q: 0.42, t: 0.6, o: 0.72, y: 0.62, r: 0.42, e: 0.5, x: 0.58, '?': 0.8, d: 0.55, p: 0.5, D: 1.7, a: 0.75, i: 0.5, s: 0.6 };
   const DEATH_WAIT = 1.6, DEATH_SHOT = 2.5; // death slideshow: wait for the fall, then 4 shots of 2.5 s
-  const LOW_H = { d: 0.78, c: 1.25, v: 1.25, p: 1.5, b: 0.85, x: 0.45, q: 1.9, t: 0.9, o: 1.9, y: 0.7, r: 0.6, e: 1.2, '?': 1.0, D: 3.5 }; // ...and stop bullets below this height
+  const LOW_H = { d: 0.78, c: 1.25, v: 1.25, p: 1.5, b: 0.85, x: 0.45, q: 1.9, t: 0.9, o: 1.9, y: 0.7, r: 0.6, e: 1.2, '?': 1.0, D: 3.5, a: 0.9, i: 1.1, s: 2.0 }; // ...and stop bullets below this height
+  const STAIR_OUT = 0.32, STAIR_IN = 0.5; // taking the stairs: fade to black, move, fade back in
   const rarityCss = (r) => SS.css(SS.RARITY[r].color);
   const esc = (s) => String(s).replace(/[<>&"']/g, '');
 
@@ -227,13 +228,14 @@
           if (this.st >= 1.5) { this.root.position.y = 0; this.set('chase'); }
         }
       } else if (this.puppet) {
-        // follow the host's snapshots
+        // follow the host's snapshots (a jump of several meters is a staircase: no sliding through walls)
+        if (Math.abs(this.tx - this.pos.x) + Math.abs(this.tz - this.pos.z) > 5) { this.pos.x = this.tx; this.pos.z = this.tz; }
         const k = 1 - Math.exp(-12 * dt), ox = this.pos.x, oz = this.pos.z;
         this.pos.x += (this.tx - this.pos.x) * k; this.pos.z += (this.tz - this.pos.z) * k;
         this.face = lerpAngle(this.face, this.tf, k);
         this.anim += Math.hypot(this.pos.x - ox, this.pos.z - oz) * (this.runGait ? 2.0 : 3.4);
       } else if (this.freezeT > 0) this.freezeT -= dt; // frozen: no thinking, no walking, no biting
-      else this.think(dt);
+      else { this.think(dt); if (g.links && this.state === 'chase') g.zombieStairs(this); }
       this.twT -= dt; this.jawT += dt;
       if (this.twT <= 0) { // a sudden jerk of the head and one arm
         this.twT = rand(0.35, 2.6); this.tw = 1;
@@ -550,9 +552,95 @@
         if ('FHLSdTG#hjkgcvpbfxwml'.includes(ch)) this.items.push({ ch, c, r });
         if ('.PG=-,'.includes(ch)) this.floors.push({ c, r });
       }
+      // locked doors ('O') and cracked walls ('Q') are solid until they are bought open or broken down
+      this.doors = []; this.secrets = [];
+      for (let r = 0; r < this.rows; r++) for (let c = 0; c < cols; c++) {
+        const ch = this.grid[r][c];
+        if (ch === 'O') { const d = (this.map.doors || []).find((x) => x[0] === c && x[1] === r) || [c, r, 750, 'Door']; this.doors.push({ i: this.doors.length, c, r, cost: d[2], name: d[3], open: false }); this.setTile(c, r, '#'); }
+        else if (ch === 'Q') { this.secrets.push({ i: this.secrets.length, c, r, hp: 450, broken: false }); this.setTile(c, r, '#'); }
+      }
       // Which tiles are under a roof (house and shop interiors)
       this.interior = new Uint8Array(this.rows * cols);
       for (let r = 0; r < this.rows; r++) for (let c = 0; c < cols; c++) if (!SOLID.includes(this.grid[r][c]) && this.floorType(c, r) === ',') this.interior[r * cols + c] = 1;
+      // stairs and ladders ('^'): step onto one and you come out at the other end of its pair (another floor, or under the street)
+      this.links = null; this.arrive = {}; this.stairUp = {};
+      if (this.map.links) {
+        this.links = {};
+        for (const [c1, r1, c2, r2, dir] of this.map.links) {
+          const a = r1 * cols + c1, b = r2 * cols + c2;
+          this.links[a] = b; this.links[b] = a; this.stairUp[a] = dir === 'u'; this.stairUp[b] = dir !== 'u';
+        }
+        for (const k in this.links) this.arrive[k] = this.stairExit(k % cols, Math.floor(k / cols));
+      }
+    }
+    setTile(c, r, ch) { this.grid[r] = this.grid[r].slice(0, c) + ch + this.grid[r].slice(c + 1); }
+    // where you step off a staircase, facing away from it (the open tile in front of it)
+    stairExit(c, r) {
+      let best = null;
+      for (const [dc, dr] of DIR4) {
+        const nc = c + dc, nr = r + dr; if (!this.walk(nc, nr) || this.tile(nc, nr) === '^') continue;
+        const back = SOLID.includes(this.tile(c - dc, r - dr)); // the wall the stairs run into
+        if (!best || (back && !best.back)) best = { nc, nr, dc, dr, back };
+      }
+      if (!best) best = { nc: c, nr: r + 1, dc: 0, dr: 1 };
+      return { x: best.nc * S, z: best.nr * S, yaw: Math.atan2(-best.dc, -best.dr), dc: best.dc, dr: best.dr };
+    }
+    // opening a locked door or breaking a cracked wall turns that tile into floor
+    clearTile(c, r) {
+      const roofed = DIR4.some(([dc, dr]) => this.interior[(r + dr) * this.cols + c + dc]);
+      this.setTile(c, r, roofed ? ',' : '.'); this.interior[r * this.cols + c] = roofed ? 1 : 0;
+      if (this.isHost) this.flowT = 0; // the horde finds the new way at once
+    }
+    // taking the stairs: the screen goes black while the view sinks (or rises), then you are on the other floor
+    useStairs(i) {
+      this.stair = { t: 0, from: i, to: this.links[i], up: !!this.stairUp[i], moved: false };
+      this.firing = false; this.adsHeld = false;
+      SS.Audio.stairs(this.stair.up, this.tile(Math.round(this.player.pos.x / S), Math.round(this.player.pos.z / S)) === '^' && !this.isRoofed(this.player.pos.x, this.player.pos.z));
+    }
+    updateStairs(dt) {
+      const s = this.stair, p = this.player; s.t += dt;
+      if (!s.moved && s.t >= STAIR_OUT) {
+        s.moved = true; const a = this.arrive[s.to];
+        p.pos.set(a.x, 0, a.z); p.yaw = a.yaw; p.pitch = 0; p.knock.set(0, 0, 0);
+        this.camFx.follow.copy(p.pos); this.camFx.lastYaw = p.yaw;
+        if (this.onViewChange) this.onViewChange(); // a hard cut: no motion blur across it
+        if (this.isHost) this.flowT = 0;
+      }
+      const k = s.t < STAIR_OUT ? s.t / STAIR_OUT : Math.max(0, 1 - (s.t - STAIR_OUT) / STAIR_IN);
+      $('blackout').style.opacity = k.toFixed(3);
+      if (s.t >= STAIR_OUT + STAIR_IN) { this.stair = null; $('blackout').style.opacity = 0; }
+    }
+    // ---------------- locked doors (pay to open) and cracked walls (break them) ----------------
+    updateDoors() {
+      this.doorNear = null; if (!this.doors.length || this.isOut()) return;
+      const p = this.player; let bd = 2.1; // standing right in front of it, on either side
+      for (const d of this.doors) { if (d.open) continue; const dist = Math.hypot(d.c * S - p.pos.x, d.r * S - p.pos.z); if (dist < bd) { bd = dist; this.doorNear = d; } }
+    }
+    buyDoor(d) {
+      if (this.points < d.cost) { this.toast(`NEED ${d.cost} POINTS`); SS.Audio.dry(); return; }
+      this.points -= d.cost; this.openDoor(d.i);
+      if (this.net) this.net.send({ t: 'door', i: d.i });
+    }
+    openDoor(i) {
+      const d = this.doors[i]; if (!d || d.open) return;
+      d.open = true; this.clearTile(d.c, d.r);
+      if (this.town && this.town.openDoor) this.town.openDoor(d);
+      const p = this.player; SS.Audio.doorOpen(clamp(1.2 - Math.hypot(d.c * S - p.pos.x, d.r * S - p.pos.z) / 30, 0.1, 1), { x: d.c * S, y: 1.4, z: d.r * S });
+    }
+    hitWall(point, normal, dmg) { // bullets, swings and stabs wear a cracked wall down
+      const c = Math.round((point.x - normal.x * 0.35) / S), r = Math.round((point.z - normal.z * 0.35) / S);
+      const s = this.secrets.find((q) => !q.broken && q.c === c && q.r === r); if (!s) return;
+      s.hp -= dmg;
+      if (this.town && this.town.crackSecret) this.town.crackSecret(s, point, normal);
+      if (s.hp <= 0) { this.breakSecret(s.i); if (this.net) this.net.send({ t: 'sec', i: s.i }); }
+    }
+    breakSecret(i) {
+      const s = this.secrets[i]; if (!s || s.broken) return;
+      s.broken = true; this.clearTile(s.c, s.r);
+      if (this.town && this.town.breakSecret) this.town.breakSecret(s);
+      const p = this.player, near = Math.hypot(s.c * S - p.pos.x, s.r * S - p.pos.z) < 14;
+      SS.Audio.crumble(near ? 1 : 0.3, { x: s.c * S, y: 1.4, z: s.r * S });
+      if (near) { this.toast('A HIDDEN ROOM'); this.shake = Math.max(this.shake, 0.35); }
     }
     // Ground type of a tile; props and spawns take the ground of their neighbours
     floorType(c, r) {
@@ -621,7 +709,17 @@
           const ni = nr * this.cols + nc; if (this.flow[ni] >= 0) continue;
           this.flow[ni] = d + 1; this.q[t++] = ni;
         }
+        const L = this.links && this.links[i]; // the far end of a staircase is one step away
+        if (L !== undefined && L !== null && this.flow[L] < 0) { this.flow[L] = d + 1; this.q[t++] = L; }
       }
+    }
+    // a zombie standing on a staircase takes it when that is the shorter way to the living (host)
+    zombieStairs(z) {
+      const c = Math.round(z.pos.x / S), r = Math.round(z.pos.z / S), i = r * this.cols + c, L = this.links[i];
+      if (L === undefined) return;
+      const fi = this.flow[i], fl = this.flow[L];
+      if (fl < 0 || (fi >= 0 && fl >= fi)) return;
+      const a = this.arrive[L]; z.pos.x = a.x + rand(-0.25, 0.25); z.pos.z = a.z + rand(-0.25, 0.25); z.face = a.yaw;
     }
     nextStep(x, z) {
       const c = Math.round(x / S), r = Math.round(z / S);
@@ -681,8 +779,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city') { // outdoor maps with their own builders
-        this.town = th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic') { // outdoor maps with their own builders
+        this.town = th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -878,7 +976,7 @@
         fx.decal('hole', new V3(x, 0, z), UP, 1.5, undefined, rand(0, 6.28), true);
       }
       if (this.isHost) for (const it of this.items) { // starting loot (host decides, guests get it over the network)
-        if (it.ch === 'F') this.spawnLoot('weapon', it.c * S, it.r * S, { type: pick(SS.WEAPON_LOOT.slice(1)), rar: rollRarity(1, 0) });
+        if (it.ch === 'F') { const stash = (this.map.stash || []).some(([c, r]) => c === it.c && r === it.r); this.spawnLoot('weapon', it.c * S, it.r * S, { type: pick(SS.WEAPON_LOOT.slice(stash ? 4 : 1)), rar: stash ? 3 + (Math.random() < 0.35 ? 1 : 0) : rollRarity(1, 0), life: stash ? 9999 : undefined }); } // hidden rooms hold the good stuff
         if (it.ch === 'H') this.spawnLoot(Math.random() < 0.5 ? 'ammo' : 'medkit', it.c * S, it.r * S, { life: 9999 });
       }
     }
@@ -1106,7 +1204,9 @@
     }
     updateRemotes(dt) {
       for (const id in this.remotes) {
-        const r = this.remotes[id], ox = r.pos.x, oz = r.pos.z, k = 1 - Math.exp(-14 * dt);
+        const r = this.remotes[id], k = 1 - Math.exp(-14 * dt);
+        if (Math.abs(r.tx - r.pos.x) + Math.abs(r.tz - r.pos.z) > 5) { r.pos.x = r.tx; r.pos.z = r.tz; } // they took the stairs: no sliding through walls
+        const ox = r.pos.x, oz = r.pos.z;
         r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k;
         const mx = r.pos.x - ox, mz = r.pos.z - oz, moved = Math.hypot(mx, mz);
         r.walkT += moved * 2.3;
@@ -1285,6 +1385,9 @@
           const c = new V3(); best.z.J.chest.getWorldPosition(c);
           this.dealDamage(best.z, 150 * (this.fury > 0 ? 2 : 1), 'body', c, fwd, best.d);
           this.hitmark(false);
+        } else if (this.secrets.length) { // a stab at a cracked wall
+          const w = this.rayWall(this.camera.position, new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), 2.2);
+          if (w.hit && w.normal) { this.fx.spark(w.point, w.normal); this.hitWall(w.point, w.normal, 90); }
         }
       }, 120);
     }
@@ -1324,7 +1427,7 @@
         this.shake = Math.max(this.shake, d.heavy ? 0.4 : 0.18); this.camFx.kickP += d.heavy ? 0.03 : 0.015;
       } else { // nothing alive in reach: maybe it hit a wall
         const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, d.reach + 0.6);
-        if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); SS.Audio.meleeWall(0.7, 0); }
+        if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); SS.Audio.meleeWall(0.7, 0); if (w.normal) this.hitWall(w.point, w.normal, d.dmg); }
       }
     }
     poseMelee(p, J, type) { // third person: carried low, raised over the shoulder, then brought down across the body
@@ -1406,7 +1509,8 @@
       this.splatterBehind(point, dir);
     }
     interact() {
-      if (this.isOut() || this.reviveTarget) return;
+      if (this.isOut() || this.reviveTarget || this.stair) return;
+      if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
       if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
       if (this.box && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
       if (this.nearLoot) this.requestTake(this.nearLoot);
@@ -1465,7 +1569,7 @@
           hits.set(z, h);
           if (--pen <= 0) { end = it.point; break; }
         }
-        if (pen > 0 && wall.hit) { this.fx.decal('hole', wall.point, wall.normal, rand(0.06, 0.1)); this.fx.spark(wall.point, wall.normal); }
+        if (pen > 0 && wall.hit) { this.fx.decal('hole', wall.point, wall.normal, rand(0.06, 0.1)); this.fx.spark(wall.point, wall.normal); if (this.secrets.length) this.hitWall(wall.point, wall.normal, d.dmg * mult); }
         if (i < 3) { this.fx.tracer(mz, end); ends.push(arr(end)); }
       }
       if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound });
@@ -1794,6 +1898,10 @@
         const tg = this.targets(), pts = tg.length ? tg.map((t) => t.pos) : [this.player.pos];
         const far = (s) => Math.min(...pts.map((p) => Math.hypot(s.c * S - p.x, s.r * S - p.z)));
         let cands = this.spawns.filter((s) => far(s) > 8);
+        if (this.map.theme.nearSpawns && this.flow) { // a big map: only where the walk to the living is 10-50 m (stairs included)
+          const near = cands.filter((s) => { const f = this.flow[s.r * this.cols + s.c]; return f >= 5 && f <= 25; });
+          if (near.length) cands = near;
+        }
         if (!cands.length) cands = this.spawns.slice().sort((a, b) => far(b) - far(a)).slice(0, 2);
         const s = pick(cands);
         pos = new V3(s.c * S + rand(-0.4, 0.4), 0, s.r * S + rand(-0.4, 0.4));
@@ -1847,6 +1955,8 @@
           if (m.id === this.myId) this.revived();
           else if (host) this.net.sendTo(m.id, m);
           break;
+        case 'door': if (host && this.net) this.net.sendExcept(from, m); this.openDoor(m.i); break; // someone paid: the door opens for everyone
+        case 'sec': if (host && this.net) this.net.sendExcept(from, m); this.breakSecret(m.i); break; // a cracked wall came down
         // --- host → guests ---
         case 'pl': for (const id in m.a) if (id !== this.myId) this.applyRemoteState(id, m.a[id]); break;
         case 'zn': if (!this.zmap[m.id]) { const z = new Zombie(this, m.ty, new V3(m.x, 0, m.z), this.wave, { id: m.id, puppet: true, sc: m.sc, au: m.au, tl: m.tl, f: m.f }); this.zombies.push(z); this.zmap[m.id] = z; } break;
@@ -1921,7 +2031,7 @@
       // movement
       let ix = 0, iz = 0;
       let analog = 1;
-      if (!this.isOut()) {
+      if (!this.isOut() && !this.stair) {
         ix = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
         iz = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
         if (this.stick && !this.paused && (this.stick.x || this.stick.y)) { // touch stick
@@ -1949,6 +2059,10 @@
       }
       p.dirSign = iz < 0 ? -1 : 1;
       p.move = lerp(p.move, ml > 0 ? 1 : 0, Math.min(1, dt * 10));
+      if (this.links) { // stairs and ladders: step onto one to go up, down or under the street
+        if (this.stair) this.updateStairs(dt);
+        else if (!this.isOut() && !this.over) { const i = Math.round(p.pos.z / S) * this.cols + Math.round(p.pos.x / S); if (this.links[i] !== undefined) this.useStairs(i); }
+      }
       p.stamina = clamp(p.stamina + (p.sprint ? -24 : 34) * dt, 0, 100); // refills fast while you are not sprinting
       if (p.stamina <= 1 && !p.winded) { // ran dry: drop straight to walking, no sprinting until the bar is full again
         p.winded = true; p.sprint = false; // the arms and camera ease back into the walking pose
@@ -1959,8 +2073,9 @@
       if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
       if (SS.mobile && SS.settings().aimAssist && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
-      if (!this.isOut() && this.firing && !this.paused) this.fire();
+      if (!this.isOut() && this.firing && !this.paused && !this.stair) this.fire();
 
+      this.updateDoors();
       // revive a downed teammate by holding E
       this.reviveTarget = null;
       if (this.net && !this.isOut()) {
@@ -2094,6 +2209,7 @@
       const wobble = this.screamFx > 0 ? Math.sin(this.clock * 8) * 0.05 * Math.min(1, this.screamFx) : 0;
       let pitch = p.pitch, height = 1.62;
       if (out) { pitch = lerp(-0.3, -1.0, Math.min(1, p.deadT / 2)); height = lerp(1.62, 0.6, Math.min(1, p.deadT / 1.5)); }
+      if (this.stair) { const s = this.stair, d = s.up ? 1 : -1; height += s.t < STAIR_OUT ? d * (s.t / STAIR_OUT) * 0.8 : -d * Math.max(0, 1 - (s.t - STAIR_OUT) / STAIR_IN) * 0.5; } // climbing or going down
       const yaw = p.yaw;
       const dir = new V3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
       const right = new V3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -2213,7 +2329,7 @@
         const f = L.off > 0 ? 0.03 : 0.75 + 0.25 * Math.sin(L.ph * 17) * Math.sin(L.ph * 5.3);
         L.l.intensity = L.base * f; L.bulb.visible = f > 0.2;
       }
-      this.hemi.intensity = this.map.theme.ambient * (this.fury > 0 ? 1.6 : 1);
+      this.hemi.intensity = this.map.theme.ambient * (this.fury > 0 ? 1.6 : 1) * ((this.town && this.town.amb) || 1); // a map can darken itself (Nattmark, under the street)
       this.hemi.color.setHex(this.fury > 0 ? 0xaa2020 : this.map.theme.sky);
       this.screamT -= dt;
       if (this.screamT <= 0) { this.screamT = rand(25, 55); SS.Audio.scream(); }
@@ -2287,6 +2403,7 @@
       if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / 3) * 100) + '%' : ''}</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
       else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
+      else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
       else if (this.box && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
@@ -2339,7 +2456,7 @@
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
-      $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = ''; $('marks').innerHTML = '';
+      $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = ''; $('marks').innerHTML = ''; $('blackout').style.opacity = 0;
       document.body.classList.remove('fury', 'scream', 'deathcam', 'spectating');
       $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
       $('bossBar').style.display = 'none';

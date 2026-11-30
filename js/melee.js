@@ -61,6 +61,15 @@
         fore = [-0.2, -0.32, -0.1]; two = false;
         break;
       }
+      case 'pipe': { // a length of old water pipe: threaded ends, an elbow joint on the business end, tape for a grip
+        cyl(0.017, 0.62, 0, 0, 0.22, M.iron, 10);
+        for (const z of [-0.08, 0.53]) cyl(0.021, 0.03, 0, 0, z, M.rust, 10);                                    // couplings
+        mesh(SS.geo('mpipeElbow', () => new THREE.TorusGeometry(0.045, 0.019, 8, 12, PI / 2)), M.iron, 0, 0.045, 0.56, 0, PI / 2, -PI / 2); // the elbow
+        cyl(0.021, 0.05, 0, 0.1, 0.605, M.rust, 10).rotation.x = -PI / 2;                                        // a stub of pipe off the elbow
+        for (let i = 0; i < 6; i++) mesh(SS.geo('mpipeTape', () => new THREE.TorusGeometry(0.019, 0.004, 4, 12)), M.black, 0, 0, -0.05 + i * 0.022);
+        box(0.03, 0.02, 0.05, 0, 0.03, 0.52, M.blood);
+        break;
+      }
       case 'cleaver': {
         box(0.024, 0.03, 0.13, 0, 0, -0.02, M.darkWood); for (const z of [-0.05, 0.01]) sph(0.005, 0.013, 0, z, M.brass);
         box(0.006, 0.13, 0.21, 0, 0.05, 0.16, M.bloody); box(0.0065, 0.02, 0.21, 0, 0.11, 0.16, M.bright);
