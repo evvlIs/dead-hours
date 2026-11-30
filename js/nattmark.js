@@ -25,7 +25,7 @@
   // Upper floors of a block: 4 bays x 4 floors on 8 m x 12 m; the few lit windows glow through the emissive map
   function facade(kind, wall) {
     const lit = SS.canvas(256, 256, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); }), lx = lit.getContext('2d');
-    const t = SS.tex(256, 256, (x, s) => {
+    const t = SS.surf('plaster', 256, 256, (x, s) => {
       if (kind === 'school') bricks(x, s, s, 32, 10, ['#5a3022', '#4e2a1e', '#633628', '#46261c'], '#2a1a14');
       else if (kind === 'ware') corrugated(x, s, s, '#2c363c', '#46525a');
       else if (kind === 'house') planks(x, s, s, 16, ['#4a2420', '#42201c', '#52281f'], true);
@@ -176,14 +176,17 @@
     const wallDir = (c, r) => (solid(c, r - 1) ? 0 : solid(c, r + 1) ? PI : solid(c - 1, r) ? PI / 2 : solid(c + 1, r) ? -PI / 2 : rand(0, PI * 2)); // back against a wall
 
     // ---------- materials ----------
+    // what each wall, floor and ceiling is made of, for the weathering and the bump map
+    const MATK = { xWare: 'concrete', xGarage: 'concrete', iHosp: 'tile', iSchool: 'tile', iMorgue: 'tile', iStation: 'tile', iWare: 'concrete', iGarage: 'concrete', iMaint: 'concrete', iSewer: 'brick', iTrack: 'concrete', gApt: 'wood', gUpper: 'wood', gHidden: 'wood', gHouse: 'wood', gBurnt: 'wood', gWare: 'concrete', gGarage: 'concrete', gPlatform: 'concrete', gMaint: 'concrete', gSewer: 'concrete', gTrack: 'ground', gRoad: 'asphalt', gWalk: 'concrete', gCobble: 'stone', gGravel: 'ground', gDirt: 'ground', gYard: 'concrete', cConcrete: 'concrete', cBrick: 'brick', cCorn: 'metal' };
+    const kindOf = (key) => MATK[key] || (key[0] === 'g' ? 'floor' : key[0] === 'c' ? 'ceiling' : key[0] === 'i' ? 'wallpaper' : 'plaster');
     const MAT = {}, facs = ['#6e6a5e', '#5c6258', '#74604e', '#50545a'];
     const mat = (key) => {
       if (MAT[key]) return MAT[key];
       let m;
       if (key[0] === 'f') m = key.startsWith('fApt') ? facade('apt', facs[+key[4]]) : facade(key.slice(1).toLowerCase(), '#8e8c84');
-      else if (EXT[key]) m = std(0xffffff, SS.tex(256, 102, EXT[key]), 0.9);
-      else if (INT[key]) m = std(0xffffff, SS.tex(128, 128, INT[key]), ROUGH[key] || 0.88);
-      else m = std(0xffffff, SS.tex(128, 128, FLOOR[key]), ROUGH[key] || 0.9, key === 'gSewer' ? { metalness: 0.15 } : undefined);
+      else if (EXT[key]) m = std(0xffffff, SS.surf(kindOf(key), 256, 102, EXT[key]), 0.9);
+      else if (INT[key]) m = std(0xffffff, SS.surf(kindOf(key), 128, 128, INT[key]), ROUGH[key] || 0.88);
+      else m = std(0xffffff, SS.surf(kindOf(key), 128, 128, FLOOR[key]), ROUGH[key] || 0.9, key === 'gSewer' ? { metalness: 0.15 } : undefined);
       return (MAT[key] = m);
     };
     // ---------- one merged mesh per material, from quads with world-space UVs ----------
@@ -272,7 +275,7 @@
       }
     }
     // shipping containers in the yard: ribbed steel boxes in faded colours
-    const boxMats = [0x5a2a1e, 0x2a4a5a, 0x3e4a2a, 0x6a5a2a].map((col) => std(col, SS.tex(64, 64, (x, s) => { corrugated(x, s, s, 'rgba(0,0,0,0.35)', 'rgba(255,255,255,0.08)'); }), 0.7, { metalness: 0.3 }));
+    const boxMats = [0x5a2a1e, 0x2a4a5a, 0x3e4a2a, 0x6a5a2a].map((col) => std(col, SS.surf('metal', 64, 64, (x, s) => { corrugated(x, s, s, 'rgba(0,0,0,0.35)', 'rgba(255,255,255,0.08)'); }), 0.7, { metalness: 0.3 }));
     const boxDone = new Set();
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       if (!isBox(c, r) || boxDone.has(c + ',' + r)) continue;
@@ -323,7 +326,7 @@
     const dark = std(0x0e0e10, null, 1), groundG = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2); // dark ground everywhere outside the map
     for (const [x0, x1, z0, z1] of [[-260, W + 260, -260, Tz], [-260, L, Tz, D + 260], [R, W + 260, Tz, D + 260], [L, R, D - S / 2, D + 260]]) { const g = new THREE.Mesh(groundG, dark); g.scale.set(x1 - x0, 1, z1 - z0); g.position.set((x0 + x1) / 2, -0.01, (z0 + z1) / 2); g.receiveShadow = true; sc.add(g); }
     // barricades where the streets leave: concrete blocks and a burnt-out bus
-    const jersey = std(0xffffff, SS.tex(64, 32, (x, w, h) => { x.fillStyle = '#7a7a74'; x.fillRect(0, 0, w, h); speck(x, w, h, 300, 0.2); for (let i = 0; i < w; i += 16) { x.fillStyle = (i / 16) % 2 ? '#a81e1e' : '#d8d8d0'; x.fillRect(i, 4, 16, 6); } }), 0.85);
+    const jersey = std(0xffffff, SS.surf('concrete', 64, 32, (x, w, h) => { x.fillStyle = '#7a7a74'; x.fillRect(0, 0, w, h); speck(x, w, h, 300, 0.2); for (let i = 0; i < w; i += 16) { x.fillStyle = (i / 16) % 2 ? '#a81e1e' : '#d8d8d0'; x.fillRect(i, 4, 16, 6); } }), 0.85);
     const across = (x, z, alongX, n) => { for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 1.95, g = new THREE.Group(); g.position.set(x + (alongX ? o : 0), 0, z + (alongX ? 0 : o)); g.rotation.y = (alongX ? 0 : PI / 2) + rand(-0.2, 0.2); outer.add(g); addB(g, 1.9, 0.35, 0.6, jersey, 0, 0.175, 0); addB(g, 1.9, 0.5, 0.26, jersey, 0, 0.6, 0); } };
     const addB = (parent, w, h, d, m, x, y, z, ry = 0, rx = 0, rz = 0) => { const o = new THREE.Mesh(SS.geo(`nb${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d)), m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
     across(L - 6, (mainZ0 + mainZ1) / 2, false, 4); across(R + 6, (mainZ0 + mainZ1) / 2, false, 4); across((nsX0 + nsX1) / 2, Tz - 6, true, 4);
@@ -343,7 +346,7 @@
       green: std(0x23402e, null, 0.6, { metalness: 0.3 }), red: std(0x7a1612, null, 0.6), glass: std(0x0a0e14, null, 0.1, { metalness: 0.6 }), paper: std(0xd8d0bc, null, 0.9),
       sofa: [fab(0x4a3e30), fab(0x3a4438), fab(0x5a3028)], sheet: fab(0xb8b0a0), blanket: [fab(0x5a2a22, 'plaid'), fab(0x2a3a5a, 'plaid'), fab(0x6a6a5a)], stain: std(0x1e0806, null, 0.4),
       tile: std(0xc8c0a8, null, 0.5), concrete: std(0x5a5a56, null, 0.9), tire: std(0x0c0c0c, null, 0.95), chrome: std(0x8a8e92, null, 0.3, { metalness: 0.8 }), bin: std(0x1e3a26, null, 0.6), binLid: std(0x16281c, null, 0.6),
-      crate: std(0x5a4a32, SS.tex(64, 64, (x, s) => { planks(x, s, s, 4, ['#6a5638', '#5a4a30', '#72603e'], false); x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 3; x.strokeRect(2, 2, s - 4, s - 4); x.beginPath(); x.moveTo(2, 2); x.lineTo(s - 2, s - 2); x.stroke(); }), 0.85),
+      crate: std(0x5a4a32, SS.surf('wood', 64, 64, (x, s) => { planks(x, s, s, 4, ['#6a5638', '#5a4a30', '#72603e'], false); x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 3; x.strokeRect(2, 2, s - 4, s - 4); x.beginPath(); x.moveTo(2, 2); x.lineTo(s - 2, s - 2); x.stroke(); }), 0.85),
     };
     // a TV with nothing on any channel: one animated noise texture shared by every screen in the city
     const tvCanvas = SS.canvas(64, 48, () => {}), tvCtx = tvCanvas.getContext('2d'), tvImg = tvCtx.createImageData(64, 48);
@@ -527,7 +530,7 @@
       const leaves = [], kind = zn === 'ware' ? 'roll' : 'swing';
       const col = zn === 'school' ? std(0x4a3020, null, 0.7) : zn === 'maint' ? std(0x3a3e40, null, 0.5, { metalness: 0.6 }) : std(0x7a7e78, null, 0.5, { metalness: 0.4 });
       box(g, S, 0.7, 0.3, std(0x2e2e2c, null, 0.9), 0, WALL_H - 0.35, 0); // lintel
-      if (kind === 'roll') { const p = box(g, S, 2.5, 0.08, std(0x5a646a, SS.tex(64, 64, (x2, s) => { for (let y = 0; y < s; y += 6) { x2.fillStyle = y % 12 ? '#5a646a' : '#3e464c'; x2.fillRect(0, y, s, 6); } }), 0.6, { metalness: 0.5 }), 0, 1.25, 0); leaves.push(p); }
+      if (kind === 'roll') { const p = box(g, S, 2.5, 0.08, std(0x5a646a, SS.surf('metal', 64, 64, (x2, s) => { for (let y = 0; y < s; y += 6) { x2.fillStyle = y % 12 ? '#5a646a' : '#3e464c'; x2.fillRect(0, y, s, 6); } }), 0.6, { metalness: 0.5 }), 0, 1.25, 0); leaves.push(p); }
       else for (const s of [-1, 1]) {
         const hinge = new THREE.Group(); hinge.position.set(s * 0.98, 0, 0); g.add(hinge);
         box(hinge, 0.96, 2.45, 0.07, col, -s * 0.48, 1.225, 0);

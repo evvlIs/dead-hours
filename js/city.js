@@ -13,23 +13,23 @@
   const blood = (x, cx, cy, r) => { blot(x, cx, cy, r, '72,0,0', 0.8); for (let i = 0; i < 7; i++) { const a = rand(0, PI * 2), d = rand(r * 0.7, r * 1.7); blot(x, cx + Math.cos(a) * d, cy + Math.sin(a) * d, rand(1.5, 3.5), '80,0,0', 0.85); } };
 
   // ---------------- textures ----------------
-  const asphaltTex = () => SS.tex(256, 256, (x, s) => {
+  const asphaltTex = () => SS.surf('asphalt', 256, 256, (x, s) => {
     x.fillStyle = '#1d1e21'; x.fillRect(0, 0, s, s); speck(x, s, 9000, 0.22, 0.45);
     for (let i = 0; i < 16; i++) blot(x, rand(0, s), rand(0, s), rand(14, 44), pick(['8,8,10', '42,42,46', '22,18,16']), rand(0.3, 0.6));
     cracks(x, s, 9, 'rgba(4,4,6,0.85)', 1.6); cracks(x, s, 5, 'rgba(70,70,74,0.25)', 1);
   });
-  const sidewalkTex = () => SS.tex(128, 128, (x, s) => {
+  const sidewalkTex = () => SS.surf('concrete', 128, 128, (x, s) => {
     x.fillStyle = '#3a3a3a'; x.fillRect(0, 0, s, s);
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = pick(['#424241', '#3a3938', '#46443f']); x.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); }
     speck(x, s, 1800, 0.2, 0.45); cracks(x, s, 4, 'rgba(10,10,10,0.7)'); blot(x, rand(0, s), rand(0, s), 30, '10,12,14', 0.4);
   });
-  const rubbleTex = () => SS.tex(256, 256, (x, s) => {
+  const rubbleTex = () => SS.surf('ground', 256, 256, (x, s) => {
     x.fillStyle = '#1f1c19'; x.fillRect(0, 0, s, s);
     for (let i = 0; i < 40; i++) blot(x, rand(0, s), rand(0, s), rand(10, 40), pick(['12,10,8', '45,40,34', '30,26,20', '8,10,12']), rand(0.3, 0.6));
     speck(x, s, 8000, 0.3, 0.4);
     for (let i = 0; i < 90; i++) { x.fillStyle = pick(['#55504a', '#2a2622', '#6a6258']); x.save(); x.translate(rand(0, s), rand(0, s)); x.rotate(rand(0, 6)); x.fillRect(-rand(1, 4), -rand(1, 3), rand(2, 8), rand(2, 5)); x.restore(); } // gravel and debris
   });
-  const floorTex = (kind) => SS.tex(128, 128, (x, s) => {
+  const floorTex = (kind) => SS.surf('floor', 128, 128, (x, s) => {
     if (kind === 'h') { // grimy hospital tiles
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#a8aea6' : '#8e958e'; x.fillRect(i * 16, j * 16, 16, 16); }
       x.strokeStyle = 'rgba(30,30,26,0.6)'; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 16, 0); x.lineTo(i * 16, s); x.moveTo(0, i * 16); x.lineTo(s, i * 16); x.stroke(); }
@@ -51,7 +51,7 @@
     speck(x, s, 800, 0.15);
     if (Math.random() < 0.8) blood(x, rand(20, s - 20), rand(20, s - 20), rand(4, 9));
   });
-  const wallTex = (ch, v) => SS.tex(128, 128, (x, s) => {
+  const wallTex = (ch, v) => SS.surf('plaster', 128, 128, (x, s) => {
     if (ch === 'h') { // off-white tiles, grime rising from the floor
       for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = pick(['#c8ccc4', '#bcc1b8', '#d0d2ca']); x.fillRect(i * 16 + 1, j * 16 + 1, 15, 15); }
       x.fillStyle = '#7a7c76'; for (let i = 0; i <= 8; i++) { x.fillRect(i * 16, 0, 1, s); x.fillRect(0, i * 16, s, 1); }
@@ -77,7 +77,7 @@
   // a facade of 4 bays x 4 floors: dark, broken, boarded and a few dimly lit windows (the lit ones glow through the emissive map)
   function facadeMat(wall, soot) {
     const lit = SS.canvas(256, 256, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); }), lx = lit.getContext('2d');
-    const t = SS.tex(256, 256, (x, s) => {
+    const t = SS.surf('concrete', 256, 256, (x, s) => {
       x.fillStyle = wall; x.fillRect(0, 0, s, s); speck(x, s, 3500, 0.18, 0.4);
       for (let i = 0; i < 4; i++) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(0, i * 64 + 60, s, 4); }
       for (let fy = 0; fy < 4; fy++) for (let bx = 0; bx < 4; bx++) {
@@ -98,7 +98,7 @@
     return std(0xffffff, t, 0.92, { emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0.55 });
   }
   // street level of the outer buildings: rusted shutters, smashed shop windows, boarded doors (8 m wide)
-  const shopMat = () => std(0xffffff, SS.tex(256, 128, (x, w, h) => {
+  const shopMat = () => std(0xffffff, SS.surf('plaster', 256, 128, (x, w, h) => {
     x.fillStyle = '#26241f'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 4; i++) {
       const sx0 = i * 64 + 4, r = Math.random();
@@ -265,7 +265,7 @@
     sign(3.6, 1.0, (x, w, h) => { x.fillStyle = '#e8e4d8'; x.fillRect(0, 0, w, h); x.fillStyle = '#b01010'; x.font = `bold ${h * 0.3}px Oswald, sans-serif`; x.textAlign = 'center'; x.fillText('QUARANTINE ZONE', w / 2, h * 0.42); x.fillStyle = '#1a1a1a'; x.font = `${h * 0.22}px Oswald, sans-serif`; x.fillText('TURN BACK · LETHAL FORCE', w / 2, h * 0.78); x.fillStyle = 'rgba(90,0,0,0.7)'; x.fillRect(w * 0.7, h * 0.5, 4, h * 0.5); }, 68.5, 1.6, 33.9, PI, 0.05).rotation.z = 0.06;
 
     // ---------- cars, ambulances and police cars ----------
-    const rustTex = SS.tex(128, 128, (x, s) => { x.fillStyle = '#fff'; x.fillRect(0, 0, s, s); speck(x, s, 500, 0.1); for (let i = 0; i < 10; i++) blot(x, rand(0, s), rand(0, s), rand(5, 20), '120,60,30', 0.6); });
+    const rustTex = SS.surf('metal', 128, 128, (x, s) => { x.fillStyle = '#fff'; x.fillRect(0, 0, s, s); speck(x, s, 500, 0.1); for (let i = 0; i < 10; i++) blot(x, rand(0, s), rand(0, s), rand(5, 20), '120,60,30', 0.6); });
     const CM = { glass: std(0x0a0e14, null, 0.08, { metalness: 0.7 }), tire: std(0x0c0c0c, null, 0.95), burnt: std(0x141110, null, 1), chrome: std(0x8a8e92, null, 0.3, { metalness: 0.8 }), white: std(0xd8d8d2, rustTex, 0.5, { metalness: 0.3 }), red: std(0x8a1010, null, 0.5) };
     function car(kind, burnt) {
       const g = new THREE.Group(), col = kind === 'police' ? 0x121418 : kind === 'ambulance' ? 0xd8d6ce : pick([0x3a3e44, 0x5a1c18, 0x1c2a40, 0x6a6a62, 0x2a3a2a, 0x4a3a28]);
@@ -303,7 +303,7 @@
     }
 
     // ---------- barricades, sandbags, fences, barrels and crates ----------
-    const sandMat = std(0x6e6248, null, 0.95), jersey = std(0xffffff, SS.tex(64, 32, (x, w, h) => { x.fillStyle = '#7a7a74'; x.fillRect(0, 0, w, h); speck(x, w, 300, 0.2); for (let i = 0; i < w; i += 16) { x.fillStyle = (i / 16) % 2 ? '#c81e1e' : '#e8e8e0'; x.fillRect(i, 4, 16, 6); } }), 0.85);
+    const sandMat = std(0x6e6248, null, 0.95), jersey = std(0xffffff, SS.surf('concrete', 64, 32, (x, w, h) => { x.fillStyle = '#7a7a74'; x.fillRect(0, 0, w, h); speck(x, w, 300, 0.2); for (let i = 0; i < w; i += 16) { x.fillStyle = (i / 16) % 2 ? '#c81e1e' : '#e8e8e0'; x.fillRect(i, 4, 16, 6); } }), 0.85);
     const wireMat = std(0x4a3a2e, null, 0.6, { metalness: 0.5 });
     const chainTex = SS.tex(64, 64, (x, s) => { x.clearRect(0, 0, s, s); x.strokeStyle = 'rgba(120,110,100,1)'; x.lineWidth = 1.4; for (let i = -s; i < s * 2; i += 8) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + s, s); x.moveTo(i, s); x.lineTo(i + s, 0); x.stroke(); } });
     chainTex.repeat.set(2, 2);

@@ -6,6 +6,7 @@
   const V3 = THREE.Vector3, S = 2, WALL_H = 3.2, PI = Math.PI, rand = SS.rand, UP = new V3(0, 1, 0);
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const std = (c, map, rough = 0.85, extra) => SS.std(c, map, rough, extra);
+  const surf = (kind, w, h, draw) => SS.surf(kind, w, h, draw, { sat: 0.9, grade: [1.02, 0.98, 0.96] }); // realistic, keeping hell's reds
   const M4 = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new V3(sx, sy, sz));
   const speck = (x, s, n, a, light = 0.5) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < light ? '255,255,255' : '0,0,0'},${a * Math.random()})`; x.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
   const blot = (x, cx, cy, r, rgb, a) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); };
@@ -27,7 +28,7 @@
     x.stroke();
   }
   // ---------- textures ----------
-  const ashTex = () => SS.tex(256, 256, (x, s) => {
+  const ashTex = () => surf('ground', 256, 256, (x, s) => {
     x.fillStyle = '#2a1c18'; x.fillRect(0, 0, s, s);
     for (let i = 0; i < 50; i++) blot(x, rand(0, s), rand(0, s), rand(10, 50), pick(['20,12,10', '60,30,20', '45,20,16', '10,6,6']), rand(0.25, 0.6));
     speck(x, s, 6000, 0.22, 0.3);
@@ -35,7 +36,7 @@
     crack(x, s, 10, 0.8, 1.6, () => 'rgba(10,4,4,0.8)');
   });
   const glowCrackTex = (n = 7) => SS.tex(256, 256, (x, s) => { x.fillStyle = '#000'; x.fillRect(0, 0, s, s); crack(x, s, n, 1, 2.6, () => `rgba(255,${rand(70, 150) | 0},20,1)`, 'rgba(255,60,0,1)'); });
-  const obsidianTex = () => SS.tex(128, 128, (x, s) => {
+  const obsidianTex = () => surf('stone', 128, 128, (x, s) => {
     x.fillStyle = '#080505'; x.fillRect(0, 0, s, s);
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.fillStyle = pick(['#1a1312', '#130e0e', '#1d1514', '#171111']); x.fillRect((i * s) / 2 + 2, (j * s) / 2 + 2, s / 2 - 4, s / 2 - 4); }
     speck(x, s, 900, 0.15, 0.4);
@@ -53,7 +54,7 @@
     }
     crack(x, s, 14, 1, 2.5, () => 'rgba(255,240,150,0.9)', 'rgba(255,200,60,1)');
   });
-  const basaltTex = () => SS.tex(128, 128, (x, s) => {
+  const basaltTex = () => surf('stone', 128, 128, (x, s) => {
     x.fillStyle = '#0c0808'; x.fillRect(0, 0, s, s);
     const n = 4, h = s / n;
     for (let r = 0; r < n; r++) { const off = r % 2 ? s / 4 : 0; for (let c = -1; c < 3; c++) { x.fillStyle = pick(['#241c1a', '#1a1414', '#2a201d', '#181212']); x.fillRect((c * s) / 2 + off + 2, r * h + 2, s / 2 - 4, h - 4); } }

@@ -43,11 +43,11 @@
         } else if (kind === 2) { x.fillStyle = '#000'; x.fillRect(wx + ww / 2 - 2, wy, 4, wh); x.fillRect(wx, wy + wh / 2 - 2, ww, 4); }
       }
     };
-    const map = SS.tex(256, 256, (x, s) => draw(x, s, false));
+    const map = SS.surf('plaster', 256, 256, (x, s) => draw(x, s, false));
     const emissiveMap = kind === 2 ? SS.tex(256, 256, (x, s) => draw(x, s, true)) : null;
     return std(0xffffff, map, 0.8, emissiveMap ? { emissive: 0xffffff, emissiveMap, emissiveIntensity: 0.9 } : undefined);
   }
-  const asphaltTex = () => SS.tex(256, 256, (x, s) => {
+  const asphaltTex = () => SS.surf('asphalt', 256, 256, (x, s) => {
     x.fillStyle = '#2b2b2d'; x.fillRect(0, 0, s, s); noise(x, s, 5000, 0.18);
     for (let i = 0; i < 3; i++) { x.fillStyle = `rgba(${rand(30, 60) | 0},${rand(30, 60) | 0},${rand(30, 60) | 0},0.6)`; x.fillRect(rand(0, s), rand(0, s), rand(30, 80), rand(20, 60)); } // patches
     for (let i = 0; i < 3; i++) blot(x, rand(0, s), rand(0, s), rand(10, 26), '5,5,5', 0.5); // oil
@@ -56,23 +56,23 @@
     x.fillStyle = 'rgba(220,180,60,0.7)'; for (let y = 0; y < s; y += 64) x.fillRect(s / 2 - 3, y + 8, 6, 36); // dashed centre
     noise(x, s, 1200, 0.15);
   });
-  const concreteTex = () => SS.tex(128, 128, (x, s) => {
+  const concreteTex = () => SS.surf('concrete', 128, 128, (x, s) => {
     x.fillStyle = '#7a7670'; x.fillRect(0, 0, s, s); noise(x, s, 2500, 0.16);
     for (let i = 0; i < 4; i++) blot(x, rand(0, s), rand(0, s), rand(8, 30), '40,36,30', 0.3);
     x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(0, 0, s, 2); x.fillRect(0, s / 2, s, 2); x.fillRect(0, 0, 2, s); x.fillRect(s / 2, 0, 2, s);
     cracks(x, s, 2);
   });
-  const lawnTex = () => SS.tex(256, 256, (x, s) => {
+  const lawnTex = () => SS.surf('ground', 256, 256, (x, s) => {
     x.fillStyle = '#4a4a2a'; x.fillRect(0, 0, s, s);
     for (let i = 0; i < 26; i++) blot(x, rand(0, s), rand(0, s), rand(15, 50), pick(['70,60,35', '40,44,24', '90,78,48', '30,26,18']), 0.5);
     for (let i = 0; i < 2600; i++) { x.fillStyle = pick(['rgba(130,118,70,0.6)', 'rgba(60,64,34,0.6)', 'rgba(30,28,18,0.5)']); x.fillRect(rand(0, s), rand(0, s), 1.2, rand(2, 6)); }
   });
-  const shingleTex = () => SS.tex(128, 128, (x, s) => {
+  const shingleTex = () => SS.surf('roof', 128, 128, (x, s) => {
     x.fillStyle = '#3a3236'; x.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 12) for (let i = -1; i < 8; i++) { x.fillStyle = `rgba(${rand(40, 75) | 0},${rand(36, 60) | 0},${rand(38, 62) | 0},1)`; x.fillRect(i * 18 + ((y / 12) % 2) * 9, y, 17, 11); }
     noise(x, s, 600, 0.2); for (let i = 0; i < 3; i++) blot(x, rand(0, s), rand(0, s), rand(10, 30), '10,8,6', 0.4);
   });
-  const woodFloorTex = () => SS.tex(128, 128, (x, s) => {
+  const woodFloorTex = () => SS.surf('wood', 128, 128, (x, s) => {
     for (let i = 0; i < 8; i++) { x.fillStyle = ['#5a3a22', '#4e321c', '#634028'][i % 3]; x.fillRect(0, i * 16, s, 16); x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, i * 16, s, 1.5); x.fillRect(((i * 37) % 100) + 10, i * 16, 1.5, 16); }
     noise(x, s, 800, 0.12); blot(x, rand(20, 100), rand(20, 100), 30, '20,10,5', 0.4);
   });
@@ -91,7 +91,7 @@
   // A 1950s sedan, length along local z
   function car(color, burnt) {
     const g = new THREE.Group();
-    const paint = burnt ? std(0x1a1614, null, 0.95) : std(color, SS.tex(128, 128, (x, s) => { x.fillStyle = css(color); x.fillRect(0, 0, s, s); noise(x, s, 400, 0.08); for (let i = 0; i < 6; i++) blot(x, rand(0, s), rand(0, s), rand(6, 22), '110,60,30', 0.55); }), 0.45, { metalness: 0.3 });
+    const paint = burnt ? std(0x1a1614, null, 0.95) : std(color, SS.surf('plaster', 128, 128, (x, s) => { x.fillStyle = css(color); x.fillRect(0, 0, s, s); noise(x, s, 400, 0.08); for (let i = 0; i < 6; i++) blot(x, rand(0, s), rand(0, s), rand(6, 22), '110,60,30', 0.55); }), 0.45, { metalness: 0.3 });
     const chrome = std(0xc8ccd0, null, 0.15, { metalness: 1 }), glass = std(0x101820, null, 0.08, { metalness: 0.8 }), tire = std(0x101010, null, 0.95), white = std(0xe8e8e0, null, 0.6);
     box(g, 1.85, 0.55, 4.3, paint, 0, 0.62, 0);                      // body
     box(g, 1.9, 0.2, 4.35, paint, 0, 0.42, 0);                       // lower skirt
@@ -246,7 +246,7 @@
       scene.add(Object.assign(new THREE.Mesh(gG, std(wallColor, null, 0.85, { side: THREE.DoubleSide })), { castShadow: true }));
       // brick chimney
       const cx = along ? A[0] + span * 0.55 : B[0] + 1.2, cz = along ? B[0] + 1.2 : A[0] + span * 0.55;
-      const brick = std(0x7a3a2a, SS.tex(64, 64, (x, s) => { x.fillStyle = '#7a3a2a'; x.fillRect(0, 0, s, s); x.fillStyle = 'rgba(200,190,170,0.5)'; for (let y = 0; y < s; y += 8) { x.fillRect(0, y, s, 1); for (let i = 0; i < 4; i++) x.fillRect(i * 16 + ((y / 8) % 2) * 8, y, 1, 8); } }), 0.9);
+      const brick = std(0x7a3a2a, SS.surf('brick', 64, 64, (x, s) => { x.fillStyle = '#7a3a2a'; x.fillRect(0, 0, s, s); x.fillStyle = 'rgba(200,190,170,0.5)'; for (let y = 0; y < s; y += 8) { x.fillRect(0, y, s, 1); for (let i = 0; i < 4; i++) x.fillRect(i * 16 + ((y / 8) % 2) * 8, y, 1, 8); } }), 0.9);
       box(scene, 0.6, 2.0, 0.6, brick, cx, WALL_H + 0.9, cz);
     }
     function flatRoof(scene, x0, x1, z0, z1) {
@@ -268,7 +268,7 @@
     const lampItems = [];
     const done = new Set();
     const key = (c, r) => r * cols + c;
-    const fenceMat = std(0xe0dccf, SS.tex(64, 64, (x, s) => { x.fillStyle = '#e0dccf'; x.fillRect(0, 0, s, s); noise(x, s, 300, 0.2); blot(x, rand(0, s), s, 30, '60,50,40', 0.5); }), 0.8);
+    const fenceMat = std(0xe0dccf, SS.surf('woodV', 64, 64, (x, s) => { x.fillStyle = '#e0dccf'; x.fillRect(0, 0, s, s); noise(x, s, 300, 0.2); blot(x, rand(0, s), s, 30, '60,50,40', 0.5); }), 0.8);
     const pickets = [], rails = [];
     for (const it of items) {
       const x = it.c * S, z = it.r * S, ch = it.ch;
@@ -366,7 +366,7 @@
         const y = 2 + lv * 2.8;
         for (const [ax, az, len, ry] of [[0, -1.4, 2.8, 0], [0, 1.4, 2.8, 0], [-1.4, 0, 2.8, Math.PI / 2], [1.4, 0, 2.8, Math.PI / 2]]) box(g, len, 0.06, 0.06, steel, ax, y, az, ry);
       }
-      const tank = SS.tex(512, 128, (x2, w2, h2) => {
+      const tank = SS.surf('metal', 512, 128, (x2, w2, h2) => {
         x2.fillStyle = '#c8c2b0'; x2.fillRect(0, 0, w2, h2); noise(x2, w2, 3000, 0.12);
         for (let i = 0; i < 40; i++) { x2.fillStyle = `rgba(120,60,30,${rand(0.1, 0.35)})`; x2.fillRect(rand(0, w2), rand(0, h2 * 0.4), rand(2, 5), rand(20, 90)); } // rust streaks
         // painted radiation trefoil

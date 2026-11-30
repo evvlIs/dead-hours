@@ -26,7 +26,7 @@
   // ======================= walls and floors =======================
   SS.WALL_STYLES = {
     // grimy white tiles, cracked and missing in places, rusty stains, a lot of blood
-    abattoir: (v) => SS.tex(256, 256, (x, s) => {
+    abattoir: (v) => SS.surf('tile', 256, 256, (x, s) => {
       x.fillStyle = '#4a4440'; x.fillRect(0, 0, s, s);
       const T = 32;
       for (let r = 0; r < s * 0.78 / T; r++) for (let c = 0; c < s / T; c++) {
@@ -46,7 +46,7 @@
       noise(x, s, s, 1500, 0.12);
     }),
     // peeling institutional green paint; variant 1 = a padded cell wall; variant 2 = scratches and tally marks
-    asylum: (v) => SS.tex(256, 256, (x, s) => {
+    asylum: (v) => SS.surf('plaster', 256, 256, (x, s) => {
       if (v === 1) { // stained quilted padding with buttons
         x.fillStyle = '#c8c4b4'; x.fillRect(0, 0, s, s);
         for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { blot(x, c * 32 + 16, r * 32 + 16, 18, '255,255,250', 0.35); x.fillStyle = 'rgba(80,70,60,0.6)'; x.beginPath(); x.arc(c * 32, r * 32, 2.5, 0, 7); x.fill(); }
@@ -76,7 +76,7 @@
   };
   SS.FLOOR_STYLES = {
     // red-brown concrete with gutters, dried pools and drag marks
-    abattoir: () => SS.tex(256, 256, (x, s) => {
+    abattoir: () => SS.surf('floor', 256, 256, (x, s) => {
       x.fillStyle = '#4a3a34'; x.fillRect(0, 0, s, s); noise(x, s, s, 4000, 0.18);
       for (let i = 0; i < 8; i++) blot(x, rand(0, s), rand(0, s), rand(20, 60), '60,8,6', 0.55);
       x.fillStyle = 'rgba(20,10,8,0.7)'; x.fillRect(0, s * 0.48, s, 10); x.fillStyle = 'rgba(80,6,6,0.6)'; x.fillRect(0, s * 0.49, s, 6); // a gutter of old blood
@@ -85,7 +85,7 @@
       x.strokeStyle = 'rgba(0,0,0,0.4)'; for (let i = 0; i < 6; i++) { let px = rand(0, s), py = rand(0, s); x.lineWidth = rand(0.6, 1.4); x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 6; k++) { px += rand(-14, 14); py += rand(-14, 14); x.lineTo(px, py); } x.stroke(); }
     }),
     // filthy checkered linoleum, curling and cracked, with drag trails of blood
-    asylum: () => SS.tex(256, 256, (x, s) => {
+    asylum: () => SS.surf('floor', 256, 256, (x, s) => {
       for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { x.fillStyle = (r + c) % 2 ? '#6a7a5c' : '#b8b49c'; x.fillRect(c * 32, r * 32, 32, 32); }
       noise(x, s, s, 3000, 0.16);
       for (let i = 0; i < 10; i++) blot(x, rand(0, s), rand(0, s), rand(20, 50), '40,34,20', 0.45);
@@ -228,7 +228,7 @@
     }
     function morgue(x, z) {
       const c = Math.round(x / S), r = Math.round(z / S), g = grp(x, z, wallDir(c, r));
-      const doors = std(0xffffff, SS.tex(128, 128, (cx, s) => {
+      const doors = std(0xffffff, SS.surf('metal', 128, 128, (cx, s) => {
         cx.fillStyle = '#8a9094'; cx.fillRect(0, 0, s, s);
         for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 2; cc++) { const px = cc * 64 + 4, py = rr * 42 + 4; cx.fillStyle = '#a8aeb2'; cx.fillRect(px, py, 56, 35); cx.fillStyle = '#4a4e52'; cx.fillRect(px + 22, py + 14, 12, 6); cx.fillStyle = '#e8e4d8'; cx.fillRect(px + 4, py + 4, 14, 8); }
         noise(cx, s, s, 800, 0.15); for (let i = 0; i < 3; i++) blot(cx, rand(0, s), rand(0, s), rand(10, 26), '70,20,10', 0.4);
@@ -248,7 +248,7 @@
       add(B(0.62, 0.025, 0.08), M.leather, 0, 0.53, 0.05, 0, 0, 0, g); add(B(0.62, 0.03, 0.06), M.leather, 0, 1.1, -0.22, 0, 0, 0, g);
       add(SS.geo('hcap', () => new THREE.SphereGeometry(0.13, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)), M.copper, 0, 1.42, -0.12, 0, 0, 0, g);
       add(C(0.01, 0.01, 0.5, 4), M.dark, 0, 1.72, -0.12, 0, 0, 0, g);
-      const box = std(0xffffff, SS.tex(64, 64, (cx, s) => { cx.fillStyle = '#3a3428'; cx.fillRect(0, 0, s, s); for (let i = 0; i < 3; i++) { cx.fillStyle = '#e8e0c8'; cx.beginPath(); cx.arc(12 + i * 20, 20, 7, 0, 7); cx.fill(); cx.strokeStyle = '#a01010'; cx.beginPath(); cx.moveTo(12 + i * 20, 20); cx.lineTo(16 + i * 20, 15); cx.stroke(); } cx.fillStyle = '#a01010'; cx.fillRect(10, 40, 12, 12); cx.fillStyle = '#20a040'; cx.fillRect(30, 40, 12, 12); }), 0.5);
+      const box = std(0xffffff, SS.surf('wood', 64, 64, (cx, s) => { cx.fillStyle = '#3a3428'; cx.fillRect(0, 0, s, s); for (let i = 0; i < 3; i++) { cx.fillStyle = '#e8e0c8'; cx.beginPath(); cx.arc(12 + i * 20, 20, 7, 0, 7); cx.fill(); cx.strokeStyle = '#a01010'; cx.beginPath(); cx.moveTo(12 + i * 20, 20); cx.lineTo(16 + i * 20, 15); cx.stroke(); } cx.fillStyle = '#a01010'; cx.fillRect(10, 40, 12, 12); cx.fillStyle = '#20a040'; cx.fillRect(30, 40, 12, 12); }), 0.5);
       add(B(0.5, 0.7, 0.4), box, 0.65, 0.35, -0.2, -0.4, 0, 0, g);
       for (let i = 0; i < 3; i++) add(C(0.008, 0.008, 1.0, 4), M.dark, 0.35, 1.0 - i * 0.05, -0.2, 0, 0, 1.1 + i * 0.2, g);
       pool(x, z, rand(0.6, 1.0));

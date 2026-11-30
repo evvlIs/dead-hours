@@ -5,6 +5,7 @@
 (function (SS) {
   const V3 = THREE.Vector3, rand = SS.rand, pick = SS.pick, S = 2, WALL_H = 3.2;
   const std = (c, map, rough = 0.85, extra) => SS.std(c, map, rough, extra);
+  const surf = (kind, w, h, draw) => SS.surf(kind, w, h, draw, { sat: 0.9, grade: [1, 1, 1], clean: 0.5 }); // realistic, but still a kept, sunny place
   const M4 = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new V3(sx, sy, sz));
   function box(parent, w, h, d, mat, x, y, z, ry = 0, shadow = true) {
     const m = new THREE.Mesh(SS.geo(`sbox${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d)), mat);
@@ -21,13 +22,13 @@
   };
 
   // ---------------- textures ----------------
-  const grassTex = () => SS.tex(256, 256, (x, s) => {
+  const grassTex = () => surf('ground', 256, 256, (x, s) => {
     x.fillStyle = '#6f9a4a'; x.fillRect(0, 0, s, s);
     for (let i = 0; i < 10; i++) blot(x, rand(0, s), rand(0, s), rand(20, 70), pick(['90,140,60', '70,110,45', '120,160,70']), 0.5);
     for (let i = 0; i < 1600; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(150,200,90,0.6)' : 'rgba(50,90,35,0.5)'; x.fillRect(rand(0, s), rand(0, s), 1.2, rand(3, 6)); }
     for (let i = 0; i < 70; i++) petal(x, rand(0, s), rand(0, s), rand(1.6, 2.8), rand(0, 6), pick(['#ffd0e0', '#f8b4cc', '#fff0f4']));
   });
-  const stoneTex = () => SS.tex(128, 128, (x, s) => { // flagstones with moss in the joints
+  const stoneTex = () => surf('stone', 128, 128, (x, s) => { // flagstones with moss in the joints
     x.fillStyle = '#5a5a50'; x.fillRect(0, 0, s, s);
     const cells = [[0, 0, 70, 58], [70, 0, 58, 40], [70, 40, 58, 50], [0, 58, 44, 70], [44, 58, 26, 70], [70, 90, 58, 38]];
     for (const [cx, cy, w, h] of cells) {
@@ -39,20 +40,20 @@
     for (let i = 0; i < 10; i++) blot(x, rand(0, s), rand(0, s), rand(4, 10), '80,120,50', 0.5);
     for (let i = 0; i < 14; i++) petal(x, rand(0, s), rand(0, s), rand(1.4, 2.2), rand(0, 6), pick(['#ffd0e0', '#f8b4cc']));
   });
-  const tatamiTex = () => SS.tex(128, 128, (x, s) => {
+  const tatamiTex = () => surf('fabric', 128, 128, (x, s) => {
     x.fillStyle = '#c8c08a'; x.fillRect(0, 0, s, s);
     for (let y = 0; y < s; y += 3) { x.fillStyle = y % 6 ? 'rgba(90,90,40,0.18)' : 'rgba(255,255,220,0.12)'; x.fillRect(0, y, s, 1.5); }
     x.fillStyle = '#2a2a24'; x.fillRect(0, 0, s, 7); x.fillRect(0, s / 2 - 3, s, 7);
     noise(x, s, 400, 0.08);
   });
-  const roofTex = (base) => SS.tex(128, 128, (x, s) => { // kawara clay tiles: rounded rows and courses
+  const roofTex = (base) => surf('roof', 128, 128, (x, s) => { // kawara clay tiles: rounded rows and courses
     x.fillStyle = base; x.fillRect(0, 0, s, s);
     for (let i = 0; i < s; i += 16) { const g = x.createLinearGradient(i, 0, i + 16, 0); g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.5, 'rgba(255,255,255,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0.35)'); x.fillStyle = g; x.fillRect(i, 0, 16, s); }
     for (let y = 0; y < s; y += 32) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(0, y, s, 3); }
     noise(x, s, 500, 0.1);
     for (let i = 0; i < 10; i++) petal(x, rand(0, s), rand(0, s), rand(1.4, 2.2), rand(0, 6), '#ffc8dc');
   });
-  const barkTex = () => SS.tex(64, 128, (x, w, h) => { // cherry bark: dark with horizontal lenticels
+  const barkTex = () => surf('bark', 64, 128, (x, w, h) => { // cherry bark: dark with horizontal lenticels
     x.fillStyle = '#4a3028'; x.fillRect(0, 0, w, h);
     for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${rand(120, 170) | 0},${rand(90, 120) | 0},${rand(80, 100) | 0},0.6)`; x.fillRect(rand(0, w), rand(0, h), rand(4, 12), 1.5); }
     for (let i = 0; i < 6; i++) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(rand(0, w), 0, 2, h); }
@@ -88,7 +89,7 @@
         for (let i = 0; i <= 5; i++) x.fillRect(wx, wy + (i * wh) / 5 - 1.5, ww, 3);
       }
     };
-    const map = SS.tex(256, 256, (x, s) => draw(x, s, false));
+    const map = surf('wood', 256, 256, (x, s) => draw(x, s, false));
     const em = kind === 2 ? SS.tex(256, 256, (x, s) => draw(x, s, true)) : null;
     return std(0xffffff, map, 0.8, em ? { emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0.85 } : undefined);
   }
@@ -378,7 +379,7 @@
       }
       if (Math.random() < (SS.mobile ? 0.12 : 0.24)) sakura(c * S + (c === 0 ? -3 : c === cols - 1 ? 3 : 0), r * S + (r === 0 ? -3 : r === rows - 1 ? 3 : 0), rand(1.1, 1.4), false);
     }
-    const bambooTex = SS.tex(16, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#5a7a2a'); g.addColorStop(0.5, '#9ab850'); g.addColorStop(1, '#5a7a2a'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(40,50,20,0.7)'; for (let y = 10; y < h; y += 22) x.fillRect(0, y, w, 2); });
+    const bambooTex = surf('woodV', 16, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#5a7a2a'); g.addColorStop(0.5, '#9ab850'); g.addColorStop(1, '#5a7a2a'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(40,50,20,0.7)'; for (let y = 10; y < h; y += 22) x.fillRect(0, y, w, 2); });
     bambooTex.repeat.set(1, 3);
     game.instanced(SS.geo('bamboo', () => new THREE.CylinderGeometry(0.045, 0.05, 1, 7)), std(0xffffff, bambooTex, 0.6), poles);
     game.instanced(SS.geo('btie', () => new THREE.CylinderGeometry(0.03, 0.03, S, 5).rotateX(Math.PI / 2)), std(0x4a3a24, null, 0.9), ties);

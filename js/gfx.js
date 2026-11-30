@@ -17,7 +17,7 @@
     return t;
   };
   function grain(x, w, h, amt) {
-    const id = x.getImageData(0, 0, w, h), d = id.data;
+    const id = x.getImageData(0, 0, x.canvas.width, x.canvas.height), d = id.data; // the whole canvas, even when it is drawn scaled up
     for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * amt; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
     x.putImageData(id, 0, 0);
   }
@@ -510,55 +510,107 @@
   // ---------- Environment ----------
   SS.wallTex = function (style, variant) {
     if (SS.WALL_STYLES && SS.WALL_STYLES[style]) return SS.WALL_STYLES[style](variant); // extra styles live in js/horror.js
-    return SS.tex(256, 256, (x, s) => {
-      if (style === 'manor') {
-        x.fillStyle = '#4a2424'; x.fillRect(0, 0, s, s * 0.64);
-        for (let i = 0; i < s; i += 32) { x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(i, 0, 12, s * 0.64); }
-        for (let y = 16; y < s * 0.64; y += 32) for (let i = 0; i < s; i += 32) {
-          x.fillStyle = 'rgba(160,110,60,0.18)'; x.beginPath(); x.moveTo(i + 22, y - 7); x.lineTo(i + 28, y); x.lineTo(i + 22, y + 7); x.lineTo(i + 16, y); x.fill();
+    return SS.surf(style === 'manor' ? 'wallpaper' : 'plaster', 256, 256, (x, s) => {
+      if (style === 'manor') { // Victorian damask wallpaper over a wood wainscot, torn and stained
+        const top = s * 0.62;
+        x.fillStyle = '#3e1e20'; x.fillRect(0, 0, s, top);
+        const motif = (cx, cy, k) => { // one damask medallion: a lily between curling leaves
+          x.save(); x.translate(cx, cy); x.scale(k, k);
+          x.beginPath(); x.moveTo(0, -15); x.bezierCurveTo(6, -9, 6, -2, 0, 4); x.bezierCurveTo(-6, -2, -6, -9, 0, -15); x.fill();
+          for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(0, 4); x.bezierCurveTo(sd * 10, 0, sd * 13, 8, sd * 6, 13); x.bezierCurveTo(sd * 9, 7, sd * 5, 6, 0, 8); x.fill(); x.beginPath(); x.arc(sd * 9, -6, 2.2, 0, 7); x.fill(); }
+          x.fillRect(-1, 8, 2, 10); x.restore();
+        };
+        x.fillStyle = 'rgba(130,84,62,0.16)'; // tone on tone, as real damask is
+        for (let r = 0, y = 12; y < top; y += 24, r++) for (let cx = (r % 2) * 11; cx < s + 11; cx += 22) motif(cx, y, 0.62);
+        x.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < s; i += 64) x.fillRect(i, 0, 1.5, top); // the seams between strips
+        x.fillStyle = 'rgba(255,220,200,0.08)'; for (let i = 0; i < s; i += 64) x.fillRect(i + 1.5, 0, 1, top);
+        for (let k = 0; k < 3; k++) { // torn: the plaster underneath, a curled edge of paper
+          const tx = rand(10, s - 60), ty = rand(10, top - 50), tw = rand(18, 44), th = rand(22, 50);
+          x.fillStyle = '#5c544a'; x.beginPath(); x.moveTo(tx, ty); for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI * 2; x.lineTo(tx + tw / 2 + Math.cos(a) * tw * rand(0.35, 0.55), ty + th / 2 + Math.sin(a) * th * rand(0.35, 0.55)); } x.fill();
+          x.strokeStyle = 'rgba(230,210,190,0.35)'; x.lineWidth = 1.2; x.stroke();
+          x.fillStyle = 'rgba(60,50,40,0.5)'; for (let i = 0; i < 6; i++) x.fillRect(tx + rand(4, tw - 4), ty + rand(4, th - 4), rand(1, 3), rand(1, 3));
         }
-        x.fillStyle = '#2b1a10'; x.fillRect(0, s * 0.64, s, s * 0.36);
-        for (let i = 0; i < s; i += 42) { x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(i, s * 0.64, 3, s); x.strokeStyle = 'rgba(255,220,180,0.06)'; x.strokeRect(i + 8, s * 0.7, 26, s * 0.24); }
-        x.fillStyle = '#3b2414'; x.fillRect(0, s * 0.62, s, 9);
-        for (let i = 0; i < 4; i++) { x.fillStyle = 'rgba(120,100,80,0.25)'; x.fillRect(rand(0, s), rand(0, s * 0.5), rand(20, 60), rand(20, 70)); } // peeling
-      } else {
-        x.fillStyle = '#56685f'; x.fillRect(0, 0, s, s * 0.6);
-        x.fillStyle = '#7f8a80'; x.fillRect(0, s * 0.6, s, s * 0.4);
-        x.strokeStyle = 'rgba(0,0,0,0.3)'; x.lineWidth = 1;
-        for (let y = s * 0.6; y < s; y += 16) { x.beginPath(); x.moveTo(0, y); x.lineTo(s, y); x.stroke(); }
-        for (let i = 0; i < s; i += 16) { x.beginPath(); x.moveTo(i, s * 0.6); x.lineTo(i, s); x.stroke(); }
-        x.fillStyle = '#2c3a33'; x.fillRect(0, s * 0.58, s, 8);
+        for (let i = 0; i < 2; i++) { const cx = rand(20, s - 20); x.strokeStyle = 'rgba(70,45,20,0.35)'; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, rand(4, 30), rand(20, 40), rand(10, 22), 0, 0, Math.PI); x.stroke(); } // tide marks from a leak
+        // the chair rail
+        x.fillStyle = '#2a1a10'; x.fillRect(0, top - 3, s, 11); x.fillStyle = 'rgba(255,220,180,0.14)'; x.fillRect(0, top - 3, s, 2); x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, top + 7, s, 2);
+        // the wainscot: raised panels with bevelled frames and grain
+        x.fillStyle = '#24160c'; x.fillRect(0, top + 9, s, s - top - 9);
+        for (let i = 0; i < s; i += 4) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '120,80,40'},0.18)`; x.lineWidth = 1; x.beginPath(); x.moveTo(i + rand(-1, 1), top + 9); x.bezierCurveTo(i + rand(-2, 2), top + 40, i + rand(-2, 2), s - 40, i + rand(-1, 1), s); x.stroke(); }
+        for (let i = 6; i < s; i += 64) {
+          const py = top + 20, pw = 52, ph = s - top - 44;
+          x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(i, py, pw, 2); x.fillRect(i, py, 2, ph);
+          x.fillStyle = 'rgba(255,210,160,0.1)'; x.fillRect(i, py + ph - 2, pw, 2); x.fillRect(i + pw - 2, py, 2, ph);
+          x.fillStyle = 'rgba(255,210,160,0.06)'; x.fillRect(i + 6, py + 6, pw - 12, 2); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(i + 6, py + ph - 8, pw - 12, 2);
+        }
+        x.fillStyle = '#140c06'; x.fillRect(0, s - 12, s, 12); x.fillStyle = 'rgba(255,210,160,0.12)'; x.fillRect(0, s - 12, s, 1.5); // skirting board
+      } else { // an institution: pale green paint over cracked glazed tiles, a dark rubber skirting
+        const top = s * 0.58;
+        x.fillStyle = '#5d6e64'; x.fillRect(0, 0, s, top);
+        for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.04)`; x.fillRect(rand(0, s), 0, rand(8, 22), top); } // roller marks
+        for (let k = 0; k < 4; k++) { // paint flaking off the plaster
+          const fx = rand(0, s - 30), fy = rand(0, top - 30);
+          x.fillStyle = '#76705f'; x.beginPath(); for (let i = 0; i <= 9; i++) { const a = (i / 9) * Math.PI * 2, rr = rand(4, 13); x.lineTo(fx + Math.cos(a) * rr, fy + Math.sin(a) * rr); } x.fill();
+          x.strokeStyle = 'rgba(30,40,34,0.6)'; x.lineWidth = 1; x.stroke();
+        }
+        x.strokeStyle = 'rgba(20,24,20,0.55)'; x.lineWidth = 1; for (let k = 0; k < 2; k++) { let cx = rand(0, s), cy = rand(0, top * 0.5); x.beginPath(); x.moveTo(cx, cy); for (let i = 0; i < 9; i++) { cx += rand(-9, 9); cy += rand(4, 12); x.lineTo(cx, cy); } x.stroke(); } // hairline cracks
+        x.fillStyle = '#26332c'; x.fillRect(0, top - 6, s, 8); x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(0, top - 6, s, 1.5);
+        const ts = 16; // glazed tiles with grout
+        for (let y = top + 2; y < s - 10; y += ts) for (let i = 0; i < s; i += ts) {
+          const sh = rand(0.92, 1.06); x.fillStyle = `rgb(${120 * sh | 0},${132 * sh | 0},${124 * sh | 0})`; x.fillRect(i + 1, y + 1, ts - 2, ts - 2);
+          x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(i + 2, y + 2, ts - 6, 2); // the glaze catching the light
+          if (Math.random() < 0.05) { x.fillStyle = '#3a3830'; x.fillRect(i + 1, y + 1, ts - 2, ts - 2); x.fillStyle = 'rgba(120,110,90,0.5)'; for (let d = 0; d < 4; d++) x.fillRect(i + 3 + d * 3, y + 3, 1.5, ts - 6); } // a missing tile, the adhesive combed behind it
+          else if (Math.random() < 0.08) { x.strokeStyle = 'rgba(20,24,20,0.7)'; x.beginPath(); x.moveTo(i + rand(1, ts - 1), y + 1); x.lineTo(i + rand(1, ts - 1), y + ts - 1); x.stroke(); }
+        }
+        x.fillStyle = 'rgba(60,56,46,0.75)'; for (let y = top + 2; y < s - 10; y += ts) x.fillRect(0, y, s, 1); for (let i = 0; i < s; i += ts) x.fillRect(i, top + 2, 1, s - top - 12);
+        x.fillStyle = '#121412'; x.fillRect(0, s - 10, s, 10);
       }
-      grime(x, s, s, 10, '20,16,10', 0.35);
-      const g = x.createLinearGradient(0, 0, 0, s); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,5,0,0.5)');
+      grime(x, s, s, 8, '20,16,10', 0.3);
+      const g = x.createLinearGradient(0, 0, 0, s); g.addColorStop(0, 'rgba(0,0,0,0.4)'); g.addColorStop(0.25, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,5,0,0.4)');
       x.fillStyle = g; x.fillRect(0, 0, s, s);
-      for (let i = 0; i < 3; i++) { const cx = rand(0, s); blob(x, cx, 0, rand(20, 50), '50,40,20', 0.35); x.fillStyle = 'rgba(50,40,20,0.2)'; x.fillRect(cx - 4, 0, 8, rand(40, 140)); } // water stains
       if (variant === 1) stains(x, s, s, 2, 0.1);
       if (variant === 2) { splat(x, rand(60, 190), rand(90, 160), 22, 8); }
-      grain(x, s, s, 20);
     });
   };
   SS.floorTex = function (style) {
     if (SS.FLOOR_STYLES && SS.FLOOR_STYLES[style]) return SS.FLOOR_STYLES[style]();
-    return SS.tex(256, 256, (x, s) => {
-      if (style === 'wood') {
-        for (let i = 0; i < 8; i++) {
-          x.fillStyle = ['#3a2516', '#33200f', '#2c1c10'][i % 3]; x.fillRect(0, i * 32, s, 32);
-          x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, i * 32, s, 2); x.fillRect(((i * 77) % 200) + 20, i * 32, 2, 32);
-          for (let k = 0; k < 6; k++) { x.strokeStyle = 'rgba(0,0,0,0.15)'; x.beginPath(); const y = i * 32 + rand(4, 28); x.moveTo(0, y); x.lineTo(s, y + rand(-3, 3)); x.stroke(); }
+    return SS.surf(style === 'wood' ? 'wood' : style === 'tile' ? 'floor' : 'ground', 256, 256, (x, s) => {
+      if (style === 'wood') { // old floorboards: each its own tone, grain, knots, nail holes, worn pale down the middle of the room
+        const pw = 32;
+        for (let r = 0; r < s / pw; r++) {
+          const y = r * pw, off = (r * 97) % 160 + 20, tone = ['#3e2a18', '#35230f', '#2f1f12', '#43301c'][r % 4];
+          for (const [x0, x1] of [[0, off], [off, s]]) {
+            x.fillStyle = tone; x.fillRect(x0, y, x1 - x0, pw);
+            const sh = rand(-0.06, 0.06); x.fillStyle = sh > 0 ? `rgba(255,220,170,${sh})` : `rgba(0,0,0,${-sh})`; x.fillRect(x0, y, x1 - x0, pw);
+            for (let k = 0; k < 9; k++) { x.strokeStyle = `rgba(${Math.random() < 0.6 ? '0,0,0' : '150,100,55'},${rand(0.1, 0.25)})`; x.lineWidth = rand(0.5, 1.4); const gy = y + rand(2, pw - 2); x.beginPath(); x.moveTo(x0, gy); x.bezierCurveTo(x0 + (x1 - x0) * 0.3, gy + rand(-4, 4), x0 + (x1 - x0) * 0.6, gy + rand(-4, 4), x1, gy + rand(-2, 2)); x.stroke(); }
+            if (Math.random() < 0.5) { const kx = rand(x0 + 10, x1 - 10), ky = y + rand(8, pw - 8); x.fillStyle = '#1c1008'; x.beginPath(); x.ellipse(kx, ky, rand(2.5, 4.5), rand(1.5, 2.5), 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(20,10,4,0.4)'; x.beginPath(); x.ellipse(kx, ky, 8, 4, 0, 0, 7); x.stroke(); } // a knot
+            x.fillStyle = '#0c0806'; for (const nx of [x0 + 5, x1 - 5]) { x.beginPath(); x.arc(nx, y + 8, 1.1, 0, 7); x.arc(nx, y + pw - 8, 1.1, 0, 7); x.fill(); } // nail heads
+          }
+          x.fillStyle = 'rgba(0,0,0,0.7)'; x.fillRect(0, y, s, 2); x.fillRect(off, y, 2, pw); // the gaps
         }
-      } else if (style === 'tile') {
-        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { x.fillStyle = (r + c) % 2 ? '#5a5548' : '#77705f'; x.fillRect(c * 64, r * 64, 64, 64); }
-        x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 2;
+        const wear = x.createLinearGradient(0, 0, 0, s); wear.addColorStop(0, 'rgba(160,120,80,0)'); wear.addColorStop(0.5, 'rgba(160,120,80,0.12)'); wear.addColorStop(1, 'rgba(160,120,80,0)'); x.fillStyle = wear; x.fillRect(0, 0, s, s);
+      } else if (style === 'tile') { // speckled vinyl floor tiles, a checker of two worn colours, scuffed and cracked
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+          const light = (r + c) % 2, base = light ? [122, 116, 100] : [84, 80, 70];
+          x.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`; x.fillRect(c * 64, r * 64, 64, 64);
+          for (let i = 0; i < 160; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '30,28,24' : '200,195,180'},${rand(0.15, 0.4)})`; x.fillRect(c * 64 + rand(0, 63), r * 64 + rand(0, 63), rand(1, 2.5), rand(1, 2.5)); } // the speckle
+          if (Math.random() < 0.15) { x.strokeStyle = 'rgba(20,18,14,0.7)'; x.lineWidth = 1; x.beginPath(); let cx = c * 64 + rand(4, 60), cy = r * 64 + 1; x.moveTo(cx, cy); for (let i = 0; i < 6; i++) { cx += rand(-8, 8); cy += rand(6, 12); x.lineTo(cx, Math.min(cy, r * 64 + 63)); } x.stroke(); }
+        }
+        x.strokeStyle = 'rgba(20,18,12,0.75)'; x.lineWidth = 1.5;
         for (let i = 0; i <= s; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, s); x.moveTo(0, i); x.lineTo(s, i); x.stroke(); }
-      } else {
-        x.fillStyle = '#1f2a18'; x.fillRect(0, 0, s, s);
-        grime(x, s, s, 14, '50,38,22', 0.6);
-        for (let i = 0; i < 900; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(60,80,40,0.7)' : 'rgba(20,28,14,0.7)'; x.fillRect(rand(0, s), rand(0, s), 1.5, rand(3, 7)); }
+        for (let i = 0; i < 14; i++) { x.strokeStyle = `rgba(10,8,6,${rand(0.1, 0.3)})`; x.lineWidth = rand(1, 3); x.beginPath(); const sx = rand(0, s), sy = rand(0, s); x.moveTo(sx, sy); x.quadraticCurveTo(sx + rand(-20, 20), sy + rand(-20, 20), sx + rand(-40, 40), sy + rand(-12, 12)); x.stroke(); } // black heel scuffs
+      } else { // a forest floor: dark earth, dead leaves, twigs, roots and thin grass
+        x.fillStyle = '#231e14'; x.fillRect(0, 0, s, s);
+        grime(x, s, s, 14, '50,40,24', 0.5); grime(x, s, s, 10, '18,24,12', 0.5);
+        for (let i = 0; i < 260; i++) { // dead leaves, curled and lying every way
+          const lx = rand(0, s), ly = rand(0, s), lw = rand(3, 7), a = rand(0, 7), col = ['#5a3a18', '#6a4a20', '#3a2a14', '#7a5a2a', '#4a3a1a'][i % 5];
+          x.save(); x.translate(lx, ly); x.rotate(a); x.fillStyle = col; x.beginPath(); x.ellipse(0, 0, lw, lw * 0.45, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 0.5; x.beginPath(); x.moveTo(-lw, 0); x.lineTo(lw, 0); x.stroke(); x.restore();
+        }
+        x.strokeStyle = 'rgba(40,28,16,0.9)'; for (let i = 0; i < 26; i++) { x.lineWidth = rand(0.8, 2); const tx = rand(0, s), ty = rand(0, s), a = rand(0, 7), l = rand(8, 26); x.beginPath(); x.moveTo(tx, ty); x.lineTo(tx + Math.cos(a) * l, ty + Math.sin(a) * l); x.stroke(); } // twigs
+        x.strokeStyle = 'rgba(30,20,12,0.8)'; x.lineWidth = 3; for (let i = 0; i < 2; i++) { let rx = rand(0, s), ry = rand(0, s); x.beginPath(); x.moveTo(rx, ry); for (let k = 0; k < 6; k++) { rx += rand(-10, 30); ry += rand(-12, 12); x.lineTo(rx, ry); } x.stroke(); } // a root
+        for (let i = 0; i < 700; i++) { x.strokeStyle = Math.random() < 0.5 ? 'rgba(60,78,36,0.7)' : 'rgba(34,46,20,0.7)'; x.lineWidth = 0.8; const gx = rand(0, s), gy = rand(0, s); x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + rand(-2, 2), gy - rand(3, 7)); x.stroke(); } // thin grass
       }
-      grime(x, s, s, 12, '15,10,5', 0.4);
+      grime(x, s, s, 10, '15,10,5', 0.35);
       if (Math.random() < 0.9) stains(x, s, s, 1, 0.08);
-      grain(x, s, s, 24);
     });
   };
 

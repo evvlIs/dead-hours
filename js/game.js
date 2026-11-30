@@ -797,7 +797,7 @@
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W, D), SS.std(0xffffff, ft, 0.8));
       floor.rotation.x = -Math.PI / 2; floor.position.set(W / 2 - S / 2, 0, D / 2 - S / 2); floor.receiveShadow = true; sc.add(floor);
       if (this.indoor) {
-        const ct = SS.tex(128, 128, (x, s) => { x.fillStyle = '#1a1614'; x.fillRect(0, 0, s, s); for (let i = 0; i < 6; i++) { x.fillStyle = `rgba(60,40,20,${rand(0.1, 0.3)})`; x.beginPath(); x.arc(rand(0, s), rand(0, s), rand(8, 30), 0, 7); x.fill(); } });
+        const ct = SS.surf('ceiling', 128, 128, (x, s) => { x.fillStyle = '#1a1614'; x.fillRect(0, 0, s, s); for (let i = 0; i < 6; i++) { x.fillStyle = `rgba(60,40,20,${rand(0.1, 0.3)})`; x.beginPath(); x.arc(rand(0, s), rand(0, s), rand(8, 30), 0, 7); x.fill(); } });
         ct.repeat.set(this.cols / 2, this.rows / 2);
         const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), SS.std(0xffffff, ct, 1));
         ceil.rotation.x = Math.PI / 2; ceil.position.set(W / 2 - S / 2, WALL_H, D / 2 - S / 2); sc.add(ceil);
@@ -820,7 +820,7 @@
         const trunk = new THREE.CylinderGeometry(0.12, 0.24, 2.2, 7); trunk.translate(0, 1.1, 0);
         const c1 = new THREE.ConeGeometry(1.1, 2.4, 8); c1.translate(0, 2.6, 0);
         const c2 = new THREE.ConeGeometry(0.8, 2.0, 8); c2.translate(0, 3.8, 0);
-        const bark = SS.tex(64, 64, (x, s) => { x.fillStyle = '#2a1c12'; x.fillRect(0, 0, s, s); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(rand(0, s), 0, 2, s); } });
+        const bark = SS.surf('bark', 64, 64, (x, s) => { x.fillStyle = '#2a1c12'; x.fillRect(0, 0, s, s); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(rand(0, s), 0, 2, s); } });
         this.instanced(trunk, SS.std(0xffffff, bark, 1), trees);
         this.instanced(c1, SS.std(0x15241a, null, 1), trees);
         this.instanced(c2, SS.std(0x1a2c1e, null, 1), trees);
