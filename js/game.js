@@ -1085,20 +1085,20 @@
       vm.handR.geometry = SS.handGeo(-1, melee ? 'fist' : 'grip', true);
       vm.handL.geometry = SS.handGeo(1, melee ? 'fist' : pistol ? 'cup' : 'support', true);
       if (melee) { // both fists on the handle, held up and across the body, the forearms coming up from below the screen:
-        // the lower (right) hand grips with its thumb toward the head; the upper (left) hand grips overhand, its thumb
-        // toward the right hand and the back of the hand toward you, the way you hold a long handle across your body
+        // both hands grip the same way: the thumb up the handle toward the head and the fingers wrapping round the front
+        // (the left hand is a mirror image, so its x is turned the other way to show the same side of the fist)
         const [zR, zL] = g.userData.hands || [0, 0.2], MP = MELEE_POSE;
         const toGun = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, MP.lean)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(MP.pitch, Math.PI, MP.roll))).invert(); // screen → weapon, at rest
         const gunDir = (x, y, z) => new V3(x, y, z).normalize().applyQuaternion(toGun);
-        const frame = (zs) => { // a fist round the handle (its z, thumb side), the palm side (its x) turned toward the screen
-          const z = new V3(0, 0, zs), x = gunDir(0, 0.2, 1);
+        const frame = (xs) => { // a fist round the handle (its z, thumb side toward the head), its x turned toward (xs = 1) or away from the screen
+          const z = new V3(0, 0, 1), x = gunDir(0, 0.2 * xs, xs);
           x.addScaledVector(z, -x.dot(z)).normalize();
           return B(x, new V3().crossVectors(z, x), z);
         };
         vm.wristR = place(vm.handR, frame(1), new V3(0.026, -0.08, 0), new V3(0, 0, zR));
         vm.elbowR = vm.wristR.clone().addScaledVector(gunDir(0.35, -0.86, 0.36), 0.32); // the forearm comes up from the bottom right; the wrist bends
         vm.lAt = vm.foreGrip = new V3(0, 0, zL);
-        vm.wristL = place(vm.handL, frame(zL > zR ? -1 : 1), new V3(-0.026, -0.08, 0), vm.lAt); // below the right hand (a bat grip): both thumbs toward the head
+        vm.wristL = place(vm.handL, frame(-1), new V3(-0.026, -0.08, 0), vm.lAt); // the same grip as the right hand, mirrored
         vm.elbowLd = gunDir(0.06, -0.92, 0.38).multiplyScalar(0.32); // straight up from the bottom, right of centre
         return;
       }
