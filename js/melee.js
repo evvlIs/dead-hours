@@ -38,7 +38,7 @@
         break;
       }
       case 'machete': {
-        box(0.026, 0.034, 0.13, 0, 0, -0.02, M.rubber); for (let i = 0; i < 3; i++) box(0.028, 0.006, 0.01, 0, 0.012, -0.06 + i * 0.04, M.black);
+        box(0.026, 0.034, 0.2, 0, 0, -0.055, M.rubber); for (let i = 0; i < 5; i++) box(0.028, 0.006, 0.01, 0, 0.012, -0.14 + i * 0.04, M.black); // a long grip: room for both hands
         box(0.03, 0.05, 0.01, 0, 0.01, 0.05, M.steel);                                                         // guard
         box(0.004, 0.052, 0.42, 0, 0.014, 0.27, M.bloody); box(0.0045, 0.012, 0.42, 0, 0.038, 0.27, M.bright); // blade, sharpened edge
         box(0.004, 0.04, 0.06, 0, 0.022, 0.49, M.bloody, -0.55);                                               // the angled tip
@@ -71,7 +71,7 @@
         break;
       }
       case 'cleaver': {
-        box(0.024, 0.03, 0.13, 0, 0, -0.02, M.darkWood); for (const z of [-0.05, 0.01]) sph(0.005, 0.013, 0, z, M.brass);
+        box(0.024, 0.03, 0.2, 0, 0, -0.055, M.darkWood); for (const z of [-0.12, -0.05, 0.01]) sph(0.005, 0.013, 0, z, M.brass); // a long handle: room for both hands
         box(0.006, 0.13, 0.21, 0, 0.05, 0.16, M.bloody); box(0.0065, 0.02, 0.21, 0, 0.11, 0.16, M.bright);
         cyl(0.012, 0.008, 0, 0.0, 0.23, M.black, 10).rotation.y = PI / 2;                                      // the hanging hole
         fore = [-0.2, -0.32, -0.1]; two = false;
@@ -105,7 +105,11 @@
     }
     k.point('muzzle', 0, 0, 0.6); k.point('eject', 0.02, 0, 0);
     g.userData.sight = new V3(0, 0.1, 0); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...fore);
-    g.userData.type = type; g.userData.melee = true; g.userData.twoHanded = two;
+    // where the two hands go on the handle (along it, from the origin): [right, left]. Long handles: the left hand higher
+    // up toward the head; the bat and the short blades: the left hand right below the right; the katana: guard and pommel
+    const HANDS = { axe: [0, 0.24], sledge: [0, 0.3], crowbar: [0, 0.2], pipe: [0, 0.2], scythe: [0, 0.32], bat: [0, -0.095], machete: [0, -0.095], cleaver: [0, -0.095], katana: [0.06, -0.06] };
+    g.userData.hands = HANDS[type] || [0, 0.2]; void two;
+    g.userData.type = type; g.userData.melee = true; g.userData.twoHanded = true; // every melee weapon is held with both hands
     return g;
   };
 
