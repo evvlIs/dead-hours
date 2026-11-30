@@ -306,7 +306,7 @@
       <h2>Gore &amp; sound</h2>
       ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']])}
       ${toggle('shake', 'Screen shake')}
-      ${seg('gunSound', 'Gun sounds', [['soft', 'Soft &amp; relaxing'], ['punchy', 'Punchy']])}
+      ${seg('gunSound', 'Gun sounds', [['soft', 'Suppressed'], ['punchy', 'Loud &amp; real']])}
       ${toggle('zombieSounds', 'Zombie sounds (groans, screams, whispers)')}
       ${slider('volume', 'Volume', 0, 1, 0.05)}
       ${slider('ambience', 'Ambience', 0, 1, 0.05)}

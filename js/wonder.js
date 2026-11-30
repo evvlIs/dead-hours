@@ -1006,7 +1006,11 @@
       const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
       o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(dst); o.start(t); o.stop(t + dur + 0.05); return o;
+      if (type === 'square' || type === 'sawtooth') { // analog warmth: the buzzy top is filtered off and the filter follows the pitch
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.6; lp.frequency.setValueAtTime(Math.min(9000, Math.max(500, f0 * 4.5)), t); if (f1) lp.frequency.exponentialRampToValueAtTime(Math.min(9000, Math.max(400, f1 * 4.5)), t + dur);
+        o.connect(lp); lp.connect(g);
+      } else o.connect(g);
+      g.connect(dst); o.start(t); o.stop(t + dur + 0.05); return o;
     },
     wobble(o, rate, depth, dur) { const c = this.ctx, l = c.createOscillator(), lg = c.createGain(); l.frequency.value = rate; lg.gain.value = depth; l.connect(lg); lg.connect(o.frequency); l.start(); l.stop(c.currentTime + dur); },
     dirty(out, amount = 30, level = 0.5) { const d = this.distort(amount), g = this.ctx.createGain(); g.gain.value = level; d.connect(g); g.connect(out); return d; },

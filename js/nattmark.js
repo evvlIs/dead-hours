@@ -539,6 +539,9 @@
       const light = new THREE.Mesh(SS.geo('ndlamp', () => new THREE.SphereGeometry(0.05, 8, 6)), new THREE.MeshBasicMaterial({ color: 0xff2010 })); light.position.set(0, WALL_H - 0.85, 0.18); g.add(light);
       doorMesh[d.i] = { g, leaves, kind, chain, lock, light, t: -1 };
     }
+    // footsteps: what each part of the city is floored with
+    const SURF = { apt: 'wood', upper: 'wood', house: 'wood', burnt: 'wood', hidden: 'wood', hosp: 'tile', school: 'tile', station: 'tile', morgue: 'tile', sewer: 'wet', court: 'gravel', backyard: 'dirt', yard: 'stone', lot: 'stone', ware: 'stone', garage: 'stone', track: 'gravel', maint: 'stone' };
+    T.surface = (c, r) => SURF[zone(c, r)] || 'stone';
     T.openDoor = (d) => { const m = doorMesh[d.i]; if (!m) return; m.t = 0; m.chain.visible = m.lock.visible = false; m.light.material.color.setHex(0x30ff60); };
 
     // ---------- cracked walls: shoot, stab or hit them until they give way ----------
@@ -743,7 +746,7 @@
       // a phone rings in an empty flat; it stops when you get close
       if (phone) {
         phone.t -= dt;
-        if (Math.hypot(phone.p.x - cam.x, phone.p.z - cam.z) < 3.5) { A.tone(1400, 0.05, 'square', 0.03, null, 0, A.bus(phone.p, 0.6)); phone = null; } // a click, then nothing
+        if (Math.hypot(phone.p.x - cam.x, phone.p.z - cam.z) < 3.5) { A.clink(0, 0.06, A.bus(phone.p, 0.6), 1600, 0.03, [1, 2.3]); phone = null; } // a click (someone picked up), then nothing
         else if (phone.t <= 0) { if (phone.n-- <= 0) phone = null; else { phone.t = 3; A.phone(phone.p); } }
       }
       // now and then, something far away
@@ -803,37 +806,42 @@
 
   // ======================= sounds of the city =======================
   Object.assign(SS.Audio, {
-    stairs(up, ladder) { // footsteps on concrete steps (or rungs of a ladder), going up or down
+    stairs(up, ladder) { // footsteps on concrete steps (or hands and boots on the rungs of a ladder), going up or down
       if (!this.ctx) return; const out = this.bus(0, 0.25);
-      for (let i = 0; i < 4; i++) { const d = i * 0.11; if (ladder) { this.tone(rand(520, 600), 0.05, 'square', 0.025, null, d, out); this.noise(0.03, 0.18, 2400, 'bandpass', d, out, 3); } else { this.noise(0.06, 0.22, up ? 900 + i * 90 : 1100 - i * 90, 'bandpass', d, out, 1.5); this.tone(up ? 90 + i * 6 : 110 - i * 6, 0.07, 'sine', 0.12, 60, d, out); } }
+      for (let i = 0; i < 4; i++) {
+        const d = i * 0.11;
+        if (ladder) { this.clink(d, 0.07, out, rand(900, 1200), 0.1, [1, 2.6, 4.3]); this.thump(d, 0.12, out, 160); }
+        else { this.thump(d, 0.2, out, up ? 110 + i * 8 : 140 - i * 8); this.burst(d, 0.03, 0.1, out, { type: 'bandpass', f0: up ? 1900 + i * 150 : 2400 - i * 150, q: 1.2, atk: 0.001 }); }
+      }
     },
     doorOpen(v = 1, pos) { // the chain drops, the latch clunks, the hinges groan
       if (!this.ctx) return; const out = this.bus(pos, 0.5);
-      this.noise(0.05, 0.35 * v, 2600, 'bandpass', 0, out, 4); for (let i = 0; i < 5; i++) this.noise(0.03, 0.2 * v, rand(3000, 5000), 'bandpass', 0.06 + i * 0.05, out, 6);
-      this.tone(80, 0.25, 'sine', 0.35 * v, 45, 0.15, out); this.wosc && this.wosc('sawtooth', 160, 110, 1.1, 0.025 * v, 0.25, this.dirty ? this.dirty(out, 10, 0.4) : out);
-      this.noise(0.9, 0.08 * v, 700, 'bandpass', 0.25, out, 4, 380);
+      for (let i = 0; i < 6; i++) this.clink(i * rand(0.03, 0.05), rand(0.06, 0.12) * v, out, rand(1800, 3200), 0.07, [1, 2.4, 4.1]);
+      this.clink(0.25, 0.3 * v, out, 1100, 0.12, [1, 2.7, 4.6]); this.thump(0.25, 0.45 * v, out, 90);
+      this.creak(0.35, 0.25 * v, out); this.creak(0.75, 0.18 * v, out);
+      this.burst(0.3, 0.9, 0.06 * v, out, { color: 'pink', type: 'bandpass', f0: 700, f1: 380, q: 3, atk: 0.1 });
     },
     crumble(v = 1, pos) { // a wall gives way: bricks and plaster coming down
       if (!this.ctx) return; const out = this.bus(pos, 0.5);
-      this.noise(1.2, 0.5 * v, 500, 'lowpass', 0, out, 0.7, 120); this.tone(52, 0.8, 'sine', 0.45 * v, 30, 0, out);
-      for (let i = 0; i < 14; i++) this.noise(0.05, rand(0.15, 0.35) * v, rand(600, 2200), 'bandpass', rand(0.05, 1.1), out, 2);
+      this.burst(0, 1.2, 0.5 * v, out, { color: 'brown', type: 'lowpass', f0: 600, f1: 120, q: 0.7, atk: 0.003 }); this.sub(0, 60, 30, 0.8, 0.45 * v, out);
+      for (let i = 0; i < 16; i++) { const d = rand(0.03, 1.1); this.burst(d, rand(0.03, 0.07), rand(0.15, 0.35) * v, out, { color: 'pink', type: 'bandpass', f0: rand(500, 2200), q: 2, atk: 0.001 }); if (Math.random() < 0.4) this.thump(d, 0.15 * v, out, rand(100, 180)); }
     },
-    phone(pos) { // an old telephone bell, two bursts
-      if (!this.ctx) return; const out = this.bus(pos, 0.7), v = 0.05 * SS.settings().ambience;
-      for (const d of [0, 0.5]) for (let i = 0; i < 8; i++) { this.tone(1180, 0.03, 'square', v, null, d + i * 0.045, out); this.tone(1460, 0.03, 'square', v * 0.7, null, d + i * 0.045 + 0.022, out); }
+    phone(pos) { // an old telephone bell: the clapper rattling between two small bells
+      if (!this.ctx) return; const out = this.bus(pos, 0.7), v = 0.05 * SS.settings().ambience * this.farVol(pos, 4, 35);
+      for (const d of [0, 0.5]) for (let i = 0; i < 9; i++) this.clink(d + i * 0.042, v, out, i % 2 ? 1460 : 1180, 0.16, [1, 2.76, 5.4]);
     },
-    slam(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.8), a = SS.settings().ambience; this.noise(0.25, 0.25 * v * a, 400, 'lowpass', 0, out, 0.8, 150); this.tone(70, 0.3, 'sine', 0.25 * v * a, 40, 0, out); },
-    clank(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.8), a = SS.settings().ambience; for (const [f, d] of [[420, 0], [610, 0.01], [880, 0.02]]) this.tone(f * rand(0.95, 1.05), 1.2, 'sine', 0.02 * v * a, f * 0.98, d, out); this.noise(0.05, 0.2 * v * a, 1800, 'bandpass', 0, out, 4); },
+    slam(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.8), a = SS.settings().ambience * this.farVol(pos); this.thump(0, 0.3 * v * a, out, 75); this.burst(0, 0.3, 0.22 * v * a, out, { color: 'brown', type: 'lowpass', f0: 500, f1: 150, q: 0.8, atk: 0.001 }); this.clink(0.01, 0.04 * v * a, out, 900, 0.2, [1, 2.4]); }, // a door slammed somewhere
+    clank(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.8), a = SS.settings().ambience * this.farVol(pos); this.clink(0, 0.06 * v * a, out, rand(380, 520), 1.4, [1, 1.47, 2.09, 2.9]); this.burst(0, 0.05, 0.18 * v * a, out, { type: 'bandpass', f0: 1800, q: 3, atk: 0.0005 }); }, // metal struck far away
     drip(pos) { if (!this.ctx) return; const out = this.bus(pos, 0.6); this.bubble(rand(1100, 1900), 0, 0.05 * SS.settings().ambience, out); },
-    howl() { if (!this.ctx) return; const out = this.bus({ x: rand(-150, 150), y: 10, z: rand(-150, 150) }, 0.95), a = SS.settings().ambience; const o = this.wosc && this.wosc('sine', 420, 300, 2.4, 0.02 * a, 0, out); if (o) this.wobble(o, 5, 14, 2.4); },
-    stepsAbove() { if (!this.ctx) return; const out = this.bus(0, 0.6), a = SS.settings().ambience; for (let i = 0; i < 5; i++) { this.tone(70, 0.12, 'sine', 0.12 * a, 50, i * rand(0.45, 0.6), out); this.noise(0.08, 0.06 * a, 300, 'lowpass', i * rand(0.45, 0.6), out, 0.8); } },
+    howl() { if (!this.ctx) return; const out = this.bus({ x: this.lis.x + rand(-120, 120), y: 10, z: this.lis.z + rand(-120, 120) }, 0.95), a = SS.settings().ambience; this.vox(0, 2.4, 0.05 * a, out, { f0: 420, curve: [[0.35, 470], [1, 300]], form: [[400, 800, 2600], [350, 700, 2400]], bw: [100, 130, 200], breath: 0.5, atk: 0.4, rel: 1.4, bright: 3000, vib: [5, 0.03] }); }, // a dog, or something like one
+    stepsAbove() { if (!this.ctx) return; const out = this.bus(0, 0.6), a = SS.settings().ambience, lp = this.filter('lowpass', 380, 0.7); lp.connect(out); for (let i = 0, d = 0; i < 5; i++, d += rand(0.45, 0.6)) { this.thump(d, 0.22 * a, lp, 70); this.burst(d, 0.08, 0.06 * a, lp, { color: 'brown', type: 'lowpass', f0: 300, q: 0.8, atk: 0.002 }); } }, // someone walking on the floor above
     trainRumble() { // a train that never arrives, somewhere down the tunnel
-      if (!this.ctx) return; const c = this.ctx, t = c.currentTime, a = SS.settings().ambience, s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; s.playbackRate.value = 0.4;
-      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160; const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * a, t + 4); g.gain.exponentialRampToValueAtTime(0.0001, t + 9);
-      s.connect(f); f.connect(g); g.connect(this.bus(0, 0.5)); s.start(t); s.stop(t + 9.2);
-      if (this.wosc) this.wosc('sawtooth', 2600, 2200, 1.4, 0.004 * a, 3.5, this.bus(0, 0.6)); // a faint screech of wheels
+      if (!this.ctx) return; const a = SS.settings().ambience, out = this.bus(0, 0.5);
+      this.burst(0, 9, 0.16 * a, out, { color: 'brown', type: 'lowpass', f0: 140, f1: 220, q: 0.8, atk: 4, rate: 0.5 });
+      this.burst(1.5, 6, 0.03 * a, out, { color: 'pink', type: 'bandpass', f0: 600, q: 1.5, atk: 2.5 });
+      this.burst(3.5, 1.6, 0.012 * a, this.bus(0, 0.6), { type: 'bandpass', f0: 2600, f1: 2200, q: 18, atk: 0.4 }); // the faint screech of wheels
     },
-    presence(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.6), a = SS.settings().ambience; this.tone(55, 2.2, 'sine', 0.08 * v * a, 52, 0, out); this.noise(1.6, 0.03 * v * a, 900, 'bandpass', 0.2, out, 2, 400); },
-    draft(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.5), a = SS.settings().ambience; const o = this.wosc && this.wosc('sine', 760, 820, 1.8, 0.008 * v * a, 0, out); if (o) this.wobble(o, 3, 30, 1.8); this.noise(1.6, 0.03 * v * a, 2400, 'bandpass', 0, out, 3, 1800); },
+    presence(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.6), a = SS.settings().ambience; this.sub(0, 55, 52, 2.2, 0.08 * v * a, out, { atk: 0.6 }); this.burst(0.2, 1.6, 0.03 * v * a, out, { color: 'pink', type: 'bandpass', f0: 900, f1: 400, q: 2, atk: 0.5 }); },
+    draft(v, pos) { if (!this.ctx) return; const out = this.bus(pos, 0.5), a = SS.settings().ambience; this.burst(0, 1.8, 0.18 * v * a, out, { type: 'bandpass', f0: 780, f1: 840, q: 22, atk: 0.6 }); this.burst(0, 1.6, 0.07 * v * a, out, { color: 'pink', type: 'bandpass', f0: 2400, f1: 1800, q: 3, atk: 0.5 }); }, // wind whistling through a crack
   });
 })(window.SS);

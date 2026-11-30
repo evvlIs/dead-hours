@@ -191,20 +191,20 @@
 
   // ---------------- sounds ----------------
   Object.assign(SS.Audio, {
-    swing(heavy, vol = 1, pan = 0) { // the whoosh through the air
+    swing(heavy, vol = 1, pan = 0) { // the whoosh through the air, heavier and lower for the big ones
       if (!this.ctx) return; const out = this.bus(pan, 0.15);
-      this.noise(heavy ? 0.32 : 0.2, (heavy ? 0.3 : 0.22) * vol, heavy ? 700 : 1400, 'bandpass', 0, out, 1.3, heavy ? 2200 : 4200);
-      this.noise(0.1, 0.06 * vol, 5000, 'highpass', heavy ? 0.12 : 0.06, out, 0.7);
+      this.whoosh(0, heavy ? 0.34 : 0.22, (heavy ? 0.34 : 0.26) * vol, out, heavy ? 350 : 700, heavy ? 1800 : 3600, heavy ? 1.6 : 1.3);
+      this.burst(heavy ? 0.12 : 0.07, 0.08, 0.05 * vol, out, { type: 'highpass', f0: 5000, q: 0.7, atk: 0.01 });
     },
     meleeHit(kind, vol = 1, pan = 0) { // into flesh: a heavy chop, a blunt crack, or a slice
       if (!this.ctx) return; const out = this.bus(pan, 0.2);
-      if (kind === 'm_blunt') { this.noise(0.05, 0.45 * vol, 900, 'bandpass', 0, out, 2, 300); this.tone(120, 0.12, 'sine', 0.4 * vol, 55, 0, out); this.boneCrack(0.45 * vol, out); }
-      else if (kind === 'm_heavy') { this.noise(0.07, 0.55 * vol, 650, 'bandpass', 0, out, 2.5, 200); this.tone(85, 0.18, 'sine', 0.5 * vol, 40, 0, out); this.boneCrack(0.55 * vol, out); this.splat(0.35 * vol, out); }
-      else { this.noise(0.04, 0.4 * vol, 3200, 'bandpass', 0, out, 2, 1400); this.noise(0.1, 0.3 * vol, 1100, 'bandpass', 0.01, out, 5, 400); this.splat(0.25 * vol, out); }
+      if (kind === 'm_blunt') { this.thump(0, 0.45 * vol, out, 110); this.burst(0, 0.06, 0.45 * vol, out, { color: 'pink', type: 'bandpass', f0: 900, f1: 300, q: 2 }); this.boneCrack(0.45 * vol, out); }
+      else if (kind === 'm_heavy') { this.thump(0, 0.55 * vol, out, 80); this.sub(0, 90, 40, 0.2, 0.3 * vol, out, { drive: 4 }); this.burst(0, 0.08, 0.55 * vol, out, { color: 'pink', type: 'bandpass', f0: 650, f1: 200, q: 2.5 }); this.boneCrack(0.55 * vol, out); this.splat(0.35 * vol, out); }
+      else { this.burst(0, 0.05, 0.4 * vol, out, { type: 'bandpass', f0: 3200, f1: 1400, q: 2, atk: 0.0005 }); this.burst(0.01, 0.1, 0.3 * vol, out, { color: 'pink', type: 'bandpass', f0: 1100, f1: 400, q: 5 }); this.splat(0.25 * vol, out); }
     },
-    meleeWall(vol = 1, pan = 0) { // hitting stone or metal instead of a body
+    meleeWall(vol = 1, pan = 0) { // hitting stone or metal instead of a body: a bright knock that rings up the handle
       if (!this.ctx) return; const out = this.bus(pan, 0.3);
-      this.noise(0.03, 0.4 * vol, 4200, 'bandpass', 0, out, 3); this.tone(1900 * rand(0.9, 1.1), 0.18, 'sine', 0.03 * vol, null, 0, out); this.tone(140, 0.08, 'sine', 0.2 * vol, 70, 0, out);
+      this.burst(0, 0.03, 0.4 * vol, out, { type: 'bandpass', f0: 4200, q: 3, atk: 0.0003 }); this.clink(0, 0.12 * vol, out, 1900 * rand(0.9, 1.1), 0.25, [1, 2.7, 5.2]); this.thump(0, 0.3 * vol, out, 140);
     },
   });
 })(window.SS);

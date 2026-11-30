@@ -574,6 +574,16 @@
       }
     }
     setTile(c, r, ch) { this.grid[r] = this.grid[r].slice(0, c) + ch + this.grid[r].slice(c + 1); }
+    // what your feet are on, for the sound of your footsteps
+    surfaceAt(x, z) {
+      const c = Math.round(x / S), r = Math.round(z / S), fl = this.map.theme.floor;
+      if (this.tile(c, r) === 'n') return 'metal';
+      const own = this.town && this.town.surface && this.town.surface(c, r); if (own) return own;
+      if (this.isRoofed(x, z)) return fl === 'wood' ? 'wood' : fl === 'abattoir' ? 'wet' : 'tile';
+      const ft = this.floorType(c, r);
+      if (ft === '=' || ft === '-') return 'stone';
+      return fl === 'grass' ? 'dirt' : 'gravel';
+    }
     // where you step off a staircase, facing away from it (the open tile in front of it)
     stairExit(c, r) {
       let best = null;
@@ -1321,7 +1331,7 @@
       this.flashTarget.position.copy(this.flashlight.position).addScaledVector(aim, 14);
       this.fill.position.copy(cam.position).y += 0.3;
       this.pRoot.visible = true; // your own body stays where you fell
-      SS.Audio.setListener(cam);
+      SS.Audio.setListener(cam); if (!this.indoor) SS.Audio.setSpace(this.isRoofed(cam.position.x, cam.position.z));
     }
 
     // ---------------- input ----------------
@@ -2050,7 +2060,7 @@
         this.moveCircle(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
-        if (Math.floor(p.walkT / Math.PI) !== before) SS.Audio.step(p.sprint ? 0.14 : 0.08);
+        if (Math.floor(p.walkT / Math.PI) !== before) SS.Audio.step(p.sprint ? 0.14 : 0.08, this.surfaceAt(p.pos.x, p.pos.z));
       } else p.sprint = false;
       this.strafeInput = lerp(this.strafeInput || 0, ix, Math.min(1, dt * 8));
       if (p.knock.lengthSq() > 0.01) { // shoved by a boss hit or an explosion
@@ -2250,6 +2260,7 @@
       this.flashTarget.position.copy(cam.position).addScaledVector(dir, 14);
       this.fill.position.copy(cam.position).y += 0.3;
       SS.Audio.setListener(cam); // 3D sound follows the camera
+      if (!this.indoor) SS.Audio.setSpace(this.isRoofed(cam.position.x, cam.position.z)); // the room you hear: a closed room or the open street
     }
 
     // ---------------- death slideshow: ~10 s of slow, sad shots around the map ----------------

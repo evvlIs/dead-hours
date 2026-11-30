@@ -142,7 +142,7 @@
         if (z.type === 'bomber') { // its belly glows brighter as it gets close, and it beeps on the fuse
           const fuse = z.state === 'windup', mat = z.belly;
           if (mat) mat.emissiveIntensity = fuse ? (Math.sin(g.clock * 30) > 0 ? 3 : 0.4) : 0.8 + Math.sin(g.clock * 4 + z.id) * 0.3;
-          if (fuse && this.beepT <= 0) { this.beepT = 0.12; SS.Audio.tone(1900, 0.05, 'square', 0.03 * this.vol(z.pos), null, 0, g.sp(z)); }
+          if (fuse && this.beepT <= 0 && SS.Audio.ctx) { this.beepT = 0.12; const A = SS.Audio, b = A.bus(g.sp(z), 0.1), v = this.vol(z.pos); A.thump(0, 0.14 * v, b, 95); A.burst(0, 0.1, 0.05 * v, b, { type: 'highpass', f0: 4500, q: 0.6, atk: 0.003 }); } // the swollen gut throbbing, the fuse hissing
         }
         if (z.boss && z.hpPct < 0.4 && !z.enraged) { z.enraged = true; this.enrageFx(z); } // (the host also sets this, with the stat changes)
         if (z.enraged && G && Math.random() < 0.5) { const s = z.scale || 1; G.emit(new V3(z.pos.x + rand(-0.4, 0.4) * s, rand(0.2, 1.9) * s, z.pos.z + rand(-0.4, 0.4) * s), new V3(rand(-0.3, 0.3), rand(0.8, 1.8), rand(-0.3, 0.3)), rand(0.4, 0.7), rand(0.1, 0.22) * s, Math.random() < 0.5 ? 0xff2a10 : 0x8a0000, { drag: 1 }); }
@@ -158,29 +158,24 @@
   Object.assign(SS.Audio, {
     spit(vol, pos) { // a wet hock (a zombie sound) and the slap of the glob leaving
       if (!this.ctx) return; const out = this.bus(pos, 0.25);
-      if (this.zOn && this.zOn()) { this.noise(0.18, 0.18 * vol, 900, 'bandpass', 0, out, 2, 2400); this.tone(220, 0.12, 'sawtooth', 0.02 * vol, 120, 0, out); }
-      this.noise(0.08, 0.2 * vol, 1500, 'bandpass', 0.12, out, 3, 600);
+      if (this.zOn && this.zOn()) this.vox(0, 0.22, 0.12 * vol, out, { f0: 140, f1: 110, form: [[500, 1500, 2500]], breath: 1.2, rough: 0.8, atk: 0.03, drive: 6, bright: 2500 });
+      this.burst(0.12, 0.08, 0.2 * vol, out, { color: 'pink', type: 'bandpass', f0: 1500, f1: 600, q: 3 }); this.bubble(rand(400, 700), 0.13, 0.08 * vol, out);
     },
-    acid(vol, pos) { // splash, then a fizzing hiss
+    acid(vol, pos) { // a splash, then a fizzing hiss with bubbles popping
       if (!this.ctx) return; const out = this.bus(pos, 0.3);
-      this.noise(0.1, 0.3 * vol, 800, 'bandpass', 0, out, 2, 300);
-      this.noise(1.6, 0.08 * vol, 6000, 'highpass', 0.05, out, 0.7);
-      for (let i = 0; i < 4; i++) this.bubble(rand(500, 1100), rand(0.05, 0.6), 0.04 * vol, out);
+      this.burst(0, 0.1, 0.3 * vol, out, { color: 'pink', type: 'bandpass', f0: 800, f1: 300, q: 2 });
+      this.burst(0.05, 1.6, 0.07 * vol, out, { type: 'highpass', f0: 5500, q: 0.7, atk: 0.05 });
+      for (let i = 0; i < 6; i++) this.bubble(rand(500, 1100), rand(0.05, 0.8), 0.04 * vol, out);
     },
-    hookThrow(vol, pos) { // a chain rattling out and a hook biting
+    hookThrow(vol, pos) { // a chain rattling out and the hook biting
       if (!this.ctx) return; const out = this.bus(pos, 0.3);
-      for (let i = 0; i < 8; i++) this.noise(0.02, rand(0.15, 0.3) * vol, rand(2500, 5000), 'bandpass', i * 0.03, out, 4);
-      this.tone(320, 0.2, 'triangle', 0.05 * vol, 180, 0.25, out); this.noise(0.08, 0.3 * vol, 1200, 'bandpass', 0.25, out, 2);
+      for (let i = 0; i < 9; i++) this.clink(i * rand(0.022, 0.035), rand(0.05, 0.1) * vol, out, rand(1800, 3200), 0.06, [1, 2.4, 4.1]);
+      this.whoosh(0, 0.3, 0.12 * vol, out, 600, 2400, 1.2);
+      this.clink(0.28, 0.25 * vol, out, 900, 0.15, [1, 2.76, 5.4]); this.thump(0.28, 0.3 * vol, out, 120);
     },
     wail(vol, pos) { // a long, sobbing, ghostly cry
-      if (!this.ctx || (this.zOn && !this.zOn())) return; const c = this.ctx, t = c.currentTime, out = this.bus(pos, 0.8);
-      for (const [f, d] of [[660, 0], [990, 0.05], [740, 0.12]]) {
-        const o = c.createOscillator(), g = c.createGain(), bp = c.createBiquadFilter(); o.type = 'sawtooth'; bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 2;
-        o.frequency.setValueAtTime(f, t + d); o.frequency.linearRampToValueAtTime(f * 1.25, t + d + 0.6); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + d + 2.2);
-        const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = f * 0.03; l.connect(lg); lg.connect(o.frequency);
-        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.035 * vol, t + d + 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 2.3);
-        o.connect(bp); bp.connect(g); g.connect(out); o.start(t + d); l.start(t + d); o.stop(t + d + 2.4); l.stop(t + d + 2.4);
-      }
+      if (!this.ctx || (this.zOn && !this.zOn())) return; const out = this.bus(pos, 0.8);
+      for (const [f0, d] of [[660, 0], [990, 0.05], [740, 0.12]]) this.vox(d, 2.2, 0.06 * vol, out, { f0, curve: [[0.27, f0 * 1.25], [1, f0 * 0.6]], form: [[400, 900, 2600], [600, 1000, 2700]], bw: [100, 140, 220], breath: 0.7, rough: 0.3, atk: 0.3, rel: 1.2, bright: 4000, vib: [5.5, 0.03] });
     },
   });
 })(window.SS);
