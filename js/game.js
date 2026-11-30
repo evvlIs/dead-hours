@@ -515,6 +515,7 @@
       this.rc = new THREE.Raycaster();
       this.keys = {}; this.zombies = []; this.zmap = {}; this.loot = []; this.lamps = []; this.remotes = {};
       this.seenTypes = {}; this.zid = 1; this.lid = 1; this.sendT = 0; this.snapT = 0; this.reviveT = 0;
+      this.marks = {}; this.spec = null; this.specT = 0; this._mk = new V3(); this._mk2 = new V3(); // co-op: revive markers, spectating
       this.wave = 0; this.phase = 'break'; this.phaseT = 7; this.toSpawn = 0; this.spawnT = 0; this.leftCount = 0;
       this.kills = 0; this.headshots = 0; this.points = 0;
       this.fury = 0; this.bounty = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
@@ -1053,10 +1054,15 @@
         x.fillStyle = '#e8e2d4'; x.fillText(esc(info.name).toUpperCase(), w / 2, hh / 2 + 2);
       }), depthTest: false, transparent: true }));
       tag.scale.set(0.9, 0.22, 1); tag.position.y = 2.05; tag.renderOrder = 5; h.root.add(tag);
+      // a red ring pulses on the floor around a downed teammate, with a ping rolling outward
+      const ring = new THREE.Group(), ringMat = (op) => new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const ringA = new THREE.Mesh(SS.geo('rvRingA', () => new THREE.RingGeometry(0.62, 0.72, 40).rotateX(-Math.PI / 2)), ringMat(0.5));
+      const ringB = new THREE.Mesh(SS.geo('rvRingB', () => new THREE.RingGeometry(0.3, 0.36, 32).rotateX(-Math.PI / 2)), ringMat(0.5));
+      ring.add(ringA, ringB); ring.visible = false; this.scene.add(ring);
       const pos = this.spawnPos(id);
       const r = {
-        id, name: info.name, root: h.root, J: h.J, tag, pos, tx: pos.x, tz: pos.z, yaw: 0, pitch: 0, walkT: 0, move: 0, dirSign: 1,
-        sprint: false, kick: 0, reloadT: 0, reloadMax: 1, switchT: 0, knifeT: 0, w: '', rar: 0, dn: false, dd: false, deadT: 0, hp: 100, last: null,
+        id, name: info.name, root: h.root, J: h.J, tag, ring, ringA, ringB, pos, tx: pos.x, tz: pos.z, yaw: 0, pitch: 0, walkT: 0, move: 0, dirSign: 1,
+        sprint: false, kick: 0, reloadT: 0, reloadMax: 1, switchT: 0, knifeT: 0, w: '', rar: 0, dn: false, dd: false, deadT: 0, hp: 100, bleed: 0, last: null,
       };
       this.remotes[id] = r;
       this.setRemoteGun(r, 'pistol', 0);
@@ -1077,18 +1083,26 @@
       if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); SS.Audio.swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings
       if (s.dn && !r.dn) r.deadT = 0;
       if (s.dd && !r.dd && !r.dn) r.deadT = 0;
-      r.dn = !!s.dn; r.dd = !!s.dd; r.hp = s.h;
+      const wasDn = r.dn;
+      r.dn = !!s.dn; r.dd = !!s.dd; r.hp = s.h; r.bleed = s.bl || 0;
+      if (r.seen && !this.over) { // tell the team when someone falls, bleeds out or gets back up
+        if (r.dn && !wasDn) { this.toast(`${r.name.toUpperCase()} IS DOWN`); SS.Audio.teamDown(); }
+        else if (wasDn && !r.dn) this.toast(r.dd ? `${r.name.toUpperCase()} BLED OUT` : `${r.name.toUpperCase()} IS BACK UP`);
+      }
+      r.seen = true;
       this.setRemoteGun(r, s.w, s.r);
     }
     removeRemote(id) {
       const r = this.remotes[id]; if (!r) return;
-      this.scene.remove(r.root); delete this.remotes[id];
+      this.scene.remove(r.root); this.scene.remove(r.ring); delete this.remotes[id];
       this.toast(`${r.name} left the game`);
     }
     myState() {
       const p = this.player, w = this.weapon;
-      return { x: r2(p.pos.x), z: r2(p.pos.z), y: r2(p.yaw), p: r2(p.pitch), mv: r2(p.move), sp: p.sprint ? 1 : 0, w: w.type, r: w.rar,
+      const s = { x: r2(p.pos.x), z: r2(p.pos.z), y: r2(p.yaw), p: r2(p.pitch), mv: r2(p.move), sp: p.sprint ? 1 : 0, w: w.type, r: w.rar,
         rl: p.reloadT > 0 ? 1 : 0, kn: p.knifeT > 0 ? 1 : 0, sw: p.swingT > 0 ? 1 : 0, dn: p.down ? 1 : 0, dd: p.dead ? 1 : 0, h: Math.round((100 * p.hp) / p.maxHp) };
+      if (p.down) s.bl = r2(p.bleed); // seconds left before you bleed out (the team's revive marker shows it)
+      return s;
     }
     updateRemotes(dt) {
       for (const id in this.remotes) {
@@ -1100,9 +1114,114 @@
         r.knifeT = Math.max(0, r.knifeT - dt); r.swingT = Math.max(0, (r.swingT || 0) - dt);
         r.reloadMax = 1; r.reloadT = r.reloading ? 1 - ((this.clock * 0.7) % 1) : 0;
         if (r.dn || r.dd) r.deadT += dt;
-        r.tag.material.color.setHex(r.dn ? 0xff3030 : 0xffffff);
+        if (r.dn) r.bleed = Math.max(0, r.bleed - dt); // counts down between network updates
+        r.tag.visible = !r.dn && !r.dd && !(this.spec && this.spec.id === id); // (a body on the floor has the revive marker instead)
+        r.ring.visible = r.dn && !this.over;
+        if (r.ring.visible) {
+          const t = this.clock, ping = (t * 0.8) % 1;
+          r.ring.position.set(r.pos.x, 0.04, r.pos.z);
+          r.ringA.scale.setScalar(1 + Math.sin(t * 5) * 0.06); r.ringA.material.opacity = 0.42 + Math.sin(t * 5) * 0.14;
+          r.ringB.scale.setScalar(1 + ping * 3.4); r.ringB.material.opacity = 0.6 * (1 - ping);
+        }
         this.poseAvatar(r, r.J, r.root, r.dn || r.dd, r.dn);
       }
+    }
+    // A marker over every downed teammate: seen through walls, pinned to the screen edge with an arrow when they are off screen,
+    // with the distance and a ring that runs out with their bleed-out time.
+    updateMarks() {
+      const box = $('marks'), cam = this.camera, W = innerWidth, H = innerHeight, seen = {};
+      const sr = this.spec && this.remotes[this.spec.id], from = sr ? sr.pos : this.player.pos;
+      for (const id in this.remotes) {
+        const r = this.remotes[id];
+        if (!r.dn || this.over || this.deathCam || (sr && sr === r)) continue;
+        seen[id] = 1;
+        let el = this.marks[id];
+        if (!el) {
+          el = this.marks[id] = document.createElement('div'); el.className = 'rv';
+          el.innerHTML = '<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="tm" cx="22" cy="22" r="19"/></svg><b>✚</b><i class="ar"></i><div class="lb"><span class="nm"></span><span class="ds"></span></div>';
+          el.querySelector('.nm').textContent = r.name;
+          el._tm = el.querySelector('.tm'); el._ds = el.querySelector('.ds'); el._ar = el.querySelector('.ar');
+          box.appendChild(el);
+        }
+        const pc = this._mk.set(r.pos.x, 0.9, r.pos.z).applyMatrix4(cam.matrixWorldInverse); // in camera space: -z is ahead
+        let sx = 0, sy = -1, edge = true;
+        if (pc.z < -0.2) { const nd = this._mk2.copy(pc).applyMatrix4(cam.projectionMatrix); sx = nd.x; sy = nd.y; }
+        else if (Math.hypot(pc.x, pc.y) > 1e-3) { sx = pc.x; sy = Math.min(pc.y, -Math.abs(pc.x) * 0.2); } // behind you: lean to the bottom edge
+        const e = Math.hypot(sx / 0.86, sy / 0.76); // an oval keeps the marker off the HUD in the corners
+        if (pc.z < -0.2) edge = e > 1;
+        if (edge) { sx /= Math.max(e, 1e-4); sy /= Math.max(e, 1e-4); }
+        el.style.transform = `translate(${((sx * 0.5 + 0.5) * W).toFixed(1)}px, ${((0.5 - sy * 0.5) * H).toFixed(1)}px)`;
+        if (el._edge !== edge) { el._edge = edge; el.classList.toggle('edge', edge); }
+        if (edge) el._ar.style.transform = `rotate(${Math.atan2(-sy, sx).toFixed(3)}rad)`;
+        const ds = Math.round(Math.hypot(r.pos.x - from.x, r.pos.z - from.z)) + ' m';
+        if (el._dv !== ds) { el._dv = ds; el._ds.textContent = ds; }
+        el._tm.style.strokeDashoffset = (119.4 * (1 - clamp(r.bleed / 30, 0, 1))).toFixed(1);
+        el.classList.toggle('urgent', r.bleed < 10);
+        el.classList.toggle('near', this.reviveTarget === r);
+      }
+      for (const id in this.marks) if (!seen[id]) { this.marks[id].remove(); delete this.marks[id]; }
+    }
+
+    // ---------------- spectating: dead in co-op, you watch a teammate until the wave is cleared ----------------
+    pickSpec(dir = 0, dt = 0) { // standing teammates first, then downed ones; the dead only if nobody else is left
+      const ids = Object.keys(this.remotes).sort();
+      if (!ids.length) { if (this.spec) this.stopSpec(); return; }
+      const rank = (id) => (this.remotes[id].dd ? 0 : this.remotes[id].dn ? 1 : 2);
+      let id = this.spec && this.remotes[this.spec.id] ? this.spec.id : null;
+      if (dir) {
+        const i0 = id ? ids.indexOf(id) : -1;
+        for (let n = 1; n <= ids.length; n++) { const c = ids[(i0 + dir * n + ids.length * 4) % ids.length]; if (rank(c) > 0 || n === ids.length) { id = c; break; } }
+      } else if (!id || (rank(id) === 0 && (this.spec.lost += dt) > 1.6)) { // the one you watched died: move on after a beat
+        id = ids.reduce((b, c) => (rank(c) > rank(b) ? c : b), ids[0]);
+      }
+      if (!this.spec || this.spec.id !== id) this.startSpec(id, !!dir);
+    }
+    startSpec(id, click) {
+      const r = this.remotes[id]; if (!r) return;
+      if (this.spec) { const o = this.remotes[this.spec.id]; if (o) o.tag.visible = true; }
+      this.spec = { id, yaw: r.yaw, pitch: r.pitch, lost: 0 };
+      this.firing = false; this.adsHeld = false; this._specNm = '';
+      document.body.classList.add('spectating');
+      const n = Object.keys(this.remotes).length;
+      $('specHint').textContent = (n > 1 ? (SS.mobile ? 'Tap FIRE to switch · ' : 'Click or ◀ ▶ to switch · ') : '') + 'you get back up when the wave is cleared';
+      if (click) SS.Audio.uiHover();
+      if (this.onViewChange) this.onViewChange(); // a hard cut: no motion blur across it
+    }
+    stopSpec() {
+      if (this.spec) { const o = this.remotes[this.spec.id]; if (o) o.tag.visible = true; }
+      this.spec = null; document.body.classList.remove('spectating');
+      if (this.onViewChange) this.onViewChange();
+    }
+    updateSpecCam(dt) { // over their shoulder, looking where they look (a slow circle around them when they are on the floor)
+      const S = this.spec, r = this.remotes[S.id], cam = this.camera, set = SS.settings();
+      if (!r) { this.stopSpec(); this.updateCamera(dt); return; }
+      const ease = (k) => 1 - Math.exp(-k * dt), out = r.dn || r.dd;
+      if (out) S.yaw += dt * 0.22; else S.yaw = lerpAngle(S.yaw, r.yaw, ease(9));
+      S.pitch = lerp(S.pitch, out ? -0.5 : clamp(r.pitch, -0.9, 0.75), ease(6));
+      const yaw = S.yaw, pitch = S.pitch;
+      const dir = new V3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+      const right = new V3(Math.cos(yaw), 0, -Math.sin(yaw));
+      const head = new V3(r.pos.x, out ? 0.7 : 1.62, r.pos.z);
+      let pivot = out ? head.clone() : head.clone().addScaledVector(right, 0.5); pivot.y += 0.08;
+      if (this.camBlocked(pivot.x, pivot.z)) pivot = head.clone();
+      const want = out ? 3.2 : 2.5; let dist = want;
+      for (let d = 0.2; d <= want; d += 0.08) {
+        const q = pivot.clone().addScaledVector(dir, -d);
+        if (this.camBlocked(q.x, q.z) || q.y < 0.15 || (this.isRoofed(q.x, q.z) && q.y > WALL_H - 0.12)) { dist = Math.max(0.15, d - 0.25); break; }
+      }
+      cam.position.copy(pivot).addScaledVector(dir, -dist);
+      const shake = set.shake ? this.shake * 0.5 : 0;
+      if (shake > 0) { cam.position.x += rand(-1, 1) * shake * 0.06; cam.position.y += rand(-1, 1) * shake * 0.06; }
+      cam.rotation.set(pitch, yaw, 0);
+      cam.fov = set.fov; cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      // their flashlight, so you see what they see
+      const aim = out ? dir : new V3(-Math.sin(r.yaw) * Math.cos(r.pitch), Math.sin(r.pitch), -Math.cos(r.yaw) * Math.cos(r.pitch));
+      this.flashlight.position.set(r.pos.x, out ? 0.8 : 1.4, r.pos.z).addScaledVector(new V3(Math.cos(r.yaw), 0, -Math.sin(r.yaw)), out ? 0 : 0.25);
+      if (out) this.flashlight.position.copy(cam.position);
+      this.flashTarget.position.copy(this.flashlight.position).addScaledVector(aim, 14);
+      this.fill.position.copy(cam.position).y += 0.3;
+      this.pRoot.visible = true; // your own body stays where you fell
+      SS.Audio.setListener(cam);
     }
 
     // ---------------- input ----------------
@@ -1113,7 +1232,10 @@
       p.yaw -= dx * sens; p.pitch = clamp(p.pitch - dy * sens * (s.invertY ? -1 : 1), -1.1, 1.0);
       this.camFx.lookDX += dx * s.mouseSens; this.camFx.lookDY += dy * s.mouseSens * (s.invertY ? -1 : 1); // weapon sway
     }
-    setTrigger(on) { this.firing = on; if (on) this.triggerFresh = true; }
+    setTrigger(on) {
+      if (on && this.spec) { this.pickSpec(1); return; } // spectating: the trigger (or FIRE on a phone) switches who you watch
+      this.firing = on; if (on) this.triggerFresh = true;
+    }
     // Touch aim assist: gently pull the aim toward the zombie nearest the crosshair
     assist(strength, cone = 0.2) {
       const cam = this.camera, p = this.player, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
@@ -1793,6 +1915,8 @@
         p.bleed -= dt;
         if (p.bleed <= 0) { p.down = false; p.dead = true; this.message('YOU BLED OUT', 'Your team fights on without you...', true); }
       }
+      if (this.net && p.dead && !this.over) { this.specT += dt; if (this.specT > 2.4) this.pickSpec(0, dt); } // dead in co-op: watch your team
+      else { this.specT = 0; if (this.spec) this.stopSpec(); }
 
       // movement
       let ix = 0, iz = 0;
@@ -1872,7 +1996,7 @@
       this.updatePulses(dt);
       this.updateRemotes(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
-      if (this.deathCam) this.updateDeathCam(dt); else this.updateCamera(dt);
+      if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else this.updateCamera(dt);
       this.updateViewmodel(dt);
       if (this.town) this.town.update(dt);
       this.fx.update(dt);
@@ -1884,6 +2008,7 @@
         if (!this.quit && !this.deathCam && this.endT > DEATH_WAIT) this.startDeathCam();
         if (this.endT > (this.quit ? 4.5 : DEATH_WAIT + DEATH_SHOT * 4 + 0.15) && !this.reported) { this.reported = true; this.opts.onEnd && this.opts.onEnd(this.result); }
       }
+      if (this.net) this.updateMarks();
       this.updateHud();
     }
     separate() {
@@ -2161,7 +2286,7 @@
       let prompt = '';
       if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / 3) * 100) + '%' : ''}</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
-      else if (p.dead && this.net && !this.over) prompt = '<span>You are dead. Your team must survive this wave to bring you back.</span>';
+      else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
       else if (this.box && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
@@ -2191,10 +2316,18 @@
         team += `<div class="tm ${r.dn ? 'down' : r.dd ? 'dead' : ''}"><span>${esc(r.name)}</span><i style="width:${r.dn || r.dd ? 0 : clamp(r.hp, 0, 100)}%"></i><em>${r.dn ? 'DOWN' : r.dd ? 'DEAD' : ''}</em></div>`;
       }
       if (team !== this._team) { this._team = team; $('team').innerHTML = team; }
+      if (this.spec) { // who you are watching, and how they are doing
+        const r = this.remotes[this.spec.id];
+        if (r) {
+          const nm = r.name + (r.dd ? '  ·  dead' : r.dn ? '  ·  down' : '');
+          if (nm !== this._specNm) { this._specNm = nm; $('specName').textContent = nm; }
+          $('specHp').style.width = (r.dn || r.dd ? 0 : clamp(r.hp, 0, 100)) + '%';
+        }
+      }
       const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * 260;
       $('cross').style.setProperty('--gap', gap + 'px');
       $('cross').style.opacity = p.sprint || this.isOut() || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? 0 : 1; // scoped guns keep the crosshair as their reticle
-      $('hurt').style.opacity = Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0);
+      $('hurt').style.opacity = this.spec ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0);
       document.body.classList.toggle('fury', this.fury > 0);
       document.body.classList.toggle('scream', this.screamFx > 0);
     }
@@ -2206,8 +2339,8 @@
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
-      $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = '';
-      document.body.classList.remove('fury', 'scream', 'deathcam');
+      $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = ''; $('marks').innerHTML = '';
+      document.body.classList.remove('fury', 'scream', 'deathcam', 'spectating');
       $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
       $('bossBar').style.display = 'none';
     }

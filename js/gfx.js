@@ -1463,6 +1463,11 @@
     ammo() { this.noise(0.08, 0.3, 1500, 'bandpass', 0, 0, 2); this.tone(500, 0.1, 'square', 0.04, null, 0.05); },
     power() { [220, 277, 330, 440].forEach((f, i) => this.tone(f, 0.5, 'sawtooth', 0.05, null, i * 0.07)); this.tone(55, 1, 'sine', 0.4, 30); },
     heartbeat(v = 0.4) { this.tone(60, 0.14, 'sine', v); this.tone(52, 0.16, 'sine', v * 0.75, null, 0.18); },
+    teamDown() { // a teammate went down: two falling notes over a low thud
+      if (!this.ctx) return;
+      this.tone(740, 0.16, 'triangle', 0.05, 690); this.tone(494, 0.42, 'triangle', 0.055, 466, 0.17);
+      this.tone(92, 0.5, 'sine', 0.16, 60, 0.17); this.noise(0.3, 0.05, 900, 'bandpass', 0.17, 0, 1.5, 300);
+    },
     step(v = 0.08) { this.noise(0.06, v, 300, 'lowpass', 0, 0, 1, 120); this.noise(0.02, v * 0.3, 2000, 'bandpass', 0, 0, 2); },
 
     // ---------------- menu ----------------

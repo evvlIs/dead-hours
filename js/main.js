@@ -16,7 +16,7 @@
   // Draw one game frame: world (through motion blur), then the first-person arms + gun on top
   function renderGame(g, dt) {
     post.render(g.scene, g.camera, BLUR[SS.settings().blur] || 0, dt);
-    if (g.fp && !g.deathCam) { // (no arms during the death slideshow)
+    if (g.fp && !g.deathCam && !g.spec) { // (no arms during the death slideshow or while watching a teammate)
       renderer.autoClear = false; renderer.clearDepth();
       renderer.render(g.vmScene, g.vmCam);
       renderer.autoClear = true;
@@ -85,9 +85,66 @@
     menu.char = SS.buildPlayer(outfit, gear);
     const gun = SS.buildGun(sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol', 0);
     gun.rotation.x = Math.PI / 2; gun.position.set(0, -0.06, 0.01); menu.char.J.handR.add(gun);
+    if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
   }
   const resetPreview = () => setPreview(sv().equip.outfit, sv().equip.gear);
+
+  // ================= The people in your room stand next to you in the safe room =================
+  const crew = {}; // player id -> { root, J, tag, key, ph, i (their spot) }
+  const CREW_SPOTS = [[-0.9, -0.5, 0.34], [0.95, -0.55, -0.3], [0.5, -1.45, -0.08, 2.45]]; // x, z, turn toward the camera, name height (the back row reads above the front)
+  const CREW_SPOTS_NARROW = [[-0.62, -0.7, 0.3], [0.66, -0.75, -0.28], [0.24, -1.55, -0.06, 2.36]]; // phones: a tighter group
+  const nameTag = (name, sub) => SS.tex(256, 128, (x, w) => {
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = '600 34px Oswald, Arial Narrow, sans-serif'; x.shadowColor = 'rgba(0, 0, 0, .95)'; x.shadowBlur = 10;
+    x.fillStyle = '#f2e6da'; x.fillText(String(name).toUpperCase(), w / 2, 46);
+    x.shadowBlur = 6; x.fillStyle = '#d4161d'; x.fillRect(w / 2 - 34, 68, 68, 3);
+    if (sub) { x.font = '500 17px Oswald, Arial Narrow, sans-serif'; x.fillStyle = '#ff7a6a'; x.fillText(sub, w / 2, 88); }
+  });
+  function syncCrew() {
+    const list = N.active ? Object.values(N.players).filter((p) => p && p.id !== N.myId).sort((a, b) => (a.id > b.id ? 1 : -1)).slice(0, 3) : [];
+    const keep = {}; let joined = false;
+    list.forEach((p, i) => {
+      const key = `${p.name}|${p.outfit}|${p.gear}`;
+      let c = crew[p.id];
+      if (c && c.key !== key) { menu.scene.remove(c.root); c = null; } // new clothes: dress them again
+      if (!c) {
+        joined = joined || !crew[p.id];
+        const h = SS.buildPlayer(p.outfit, p.gear);
+        const gun = SS.buildGun('pistol', 0); gun.rotation.x = Math.PI / 2; gun.position.set(0, -0.06, 0.01); h.J.handR.add(gun);
+        const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : ''), transparent: true, depthWrite: false, fog: false }));
+        tag.scale.set(0.74, 0.37, 1); tag.position.y = 2.12; h.root.add(tag);
+        menu.scene.add(h.root);
+        c = crew[p.id] = { root: h.root, J: h.J, tag, key, ph: rand(0, 6.28) };
+      }
+      c.i = i; keep[p.id] = 1;
+    });
+    for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); delete crew[id]; }
+    // your own name over your head while you are in a room with people
+    const mine = list.length ? `${N.me().name}|${N.isHost}` : '';
+    if (mine !== menu.myKey) {
+      menu.myKey = mine;
+      if (menu.myTag) { if (menu.myTag.parent) menu.myTag.parent.remove(menu.myTag); menu.myTag.material.map.dispose(); menu.myTag = null; }
+      if (mine) {
+        menu.myTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(N.me().name, N.isHost ? 'YOU · HOST' : 'YOU'), transparent: true, depthWrite: false, fog: false }));
+        menu.myTag.scale.set(0.74, 0.37, 1); menu.myTag.position.y = 2.12;
+        if (menu.char) menu.char.root.add(menu.myTag);
+      }
+    }
+    if (joined && mode === 'menu' && !titleUp) { menu.dark = Math.max(menu.dark, 0.45); SS.Audio.uiOpen(); } // the lights die for a beat... and they are standing there
+  }
+  function poseCrew(t) {
+    for (const id in crew) {
+      const c = crew[id], J = c.J, s = (innerWidth < 820 || innerHeight <= 500 ? CREW_SPOTS_NARROW : CREW_SPOTS)[c.i], ph = c.ph;
+      c.tag.position.y = s[3] || 2.12;
+      c.root.position.set(s[0], 0, s[1]); c.root.rotation.y = s[2] + Math.sin(t * 0.21 + ph) * 0.1;
+      J.spine.rotation.x = 0.05 + Math.sin(t * 1.5 + ph) * 0.015;
+      J.head.rotation.y = Math.sin(t * 0.33 + ph) * 0.45 - s[2] * 0.6; J.head.rotation.x = 0.08 + Math.sin(t * 0.5 + ph) * 0.04;
+      J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
+      J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0;
+      J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
+    }
+  }
 
   function updateMenu(dt) {
     menu.t += dt;
@@ -101,6 +158,7 @@
       J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0;
       J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
     }
+    poseCrew(t);
     const Z = menu.zombie.J, a = t * 2.4, s = Math.sin(a);
     Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
     Z.head.rotation.z = 0.35 + s * 0.08; Z.spine.rotation.x = 0.15 + Math.abs(s) * 0.08;
@@ -120,7 +178,8 @@
     menu.red.intensity = (0.8 + Math.sin(t * 2) * 0.4) * (titleUp ? 2.6 : 1);
     // the camera glides between shots (title, lobby, close on your character in the wardrobe) and leans with the mouse
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
-    const shot = titleUp ? SHOTS.title : narrow ? SHOTS.narrow : tab === 'wardrobe' ? SHOTS.wardrobe : SHOTS.lobby;
+    const squad = Object.keys(crew).length > 0; // people in your room: pull back so the whole group fits
+    const shot = titleUp ? SHOTS.title : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : tab === 'wardrobe' ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
     menu.swoop = Math.max(0, menu.swoop - dt);
     const k = 1 - Math.exp(-dt * (menu.swoop > 0 ? 1.5 : 2.4)), lean = titleUp ? 0.5 : 1;
     const px = shot.p[0] + menu.mx * 0.35 * lean + (titleUp ? Math.sin(t * 0.17) * 0.25 : 0), py = shot.p[1] - menu.my * 0.16 * lean, pz = shot.p[2] + (titleUp ? Math.sin(t * 0.11) * 0.2 : 0);
@@ -133,6 +192,9 @@
     lobby: { p: [0.3, 1.5, 3.9], l: [0.42, 1.05, 0] },
     wardrobe: { p: [0.22, 1.32, 2.8], l: [0.34, 0.98, 0] }, // closer on your character
     narrow: { p: [0, 2.0, 6.2], l: [0.2, 0.7, 0] },
+    squad: { p: [0.25, 1.62, 5.1], l: [0.5, 1.0, -0.4] },   // you and your room, side by side
+    narrowSquad: { p: [0, 2.0, 7.6], l: [0.05, 1.18, -0.4] },  // portrait phones: the group sits between the tabs and the panel
+    shortSquad: { p: [1.45, 1.75, 5.2], l: [1.45, 1.05, -0.7] }, // landscape phones: the group stands left of the big panel
   };
   Object.assign(menu, { camP: new THREE.Vector3(...SHOTS.title.p), camL: new THREE.Vector3(...SHOTS.title.l), mx: 0, my: 0, swoop: 0, scare: rand(12, 20), dark: 0 });
   addEventListener('mousemove', (e) => { if (mode === 'menu') { menu.mx = e.clientX / innerWidth - 0.5; menu.my = e.clientY / innerHeight - 0.5; } });
@@ -528,7 +590,7 @@
     if (game) game.onNet(m, from);
     else if (starting) queue.push([m, from]);
   };
-  N.onLobby = () => { refreshTop(); if (mode === 'menu' && (tab === 'online' || tab === 'play')) renderTab(); };
+  N.onLobby = () => { refreshTop(); syncCrew(); if (mode === 'menu' && (tab === 'online' || tab === 'play')) renderTab(); };
   N.onStatus = (text, kicked) => {
     netMsg = text;
     if (kicked && game && !game.over) { game.message('HOST LEFT', 'The room was closed.', true); game.endMatch(); }
@@ -606,6 +668,7 @@
     if (e.code === 'KeyQ') game.switchWeapon();
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
+    if (game.spec && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(e.code)) game.pickSpec(e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1); // spectating: switch player
   });
   addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; });
   addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; } });
@@ -614,7 +677,7 @@
     if (mode !== 'game' || !game || game.paused || game.over) return;
     if (!noLock && document.pointerLockElement !== canvas) { lockPointer(); return; }
     if (e.button === 0) game.setTrigger(true);
-    if (e.button === 2) game.adsHeld = true;
+    if (e.button === 2) { if (game.spec) game.pickSpec(-1); else game.adsHeld = true; }
   });
   addEventListener('mouseup', (e) => {
     if (!game) return;
