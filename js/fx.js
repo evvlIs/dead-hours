@@ -175,7 +175,7 @@
         if (p.y > 0.006 || s.v.y > 0) {
           s.v.y -= 9.8 * dt; p.addScaledVector(s.v, dt);
           s.m.rotation.x += s.w.x * dt; s.m.rotation.y += s.w.y * dt; s.m.rotation.z += s.w.z * dt;
-          if (p.y < 0.006) { p.y = 0.006; if (s.v.y < -1.2) { s.v.y *= -0.35; s.v.x *= 0.5; s.v.z *= 0.5; s.w.multiplyScalar(0.4); if (Math.random() < 0.5) SS.Audio.tink(); } else s.v.set(0, 0, 0); }
+          if (p.y < 0.006) { p.y = 0.006; if (s.v.y < -1.2) { s.v.y *= -0.35; s.v.x *= 0.5; s.v.z *= 0.5; s.w.multiplyScalar(0.4); } else s.v.set(0, 0, 0); }
         }
         return true;
       });

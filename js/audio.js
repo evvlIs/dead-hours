@@ -180,6 +180,12 @@
     // a dull knock: a short low sine and a puff of dark noise (a body, a footstep, a magazine seating)
     thump(t0, vol, out, f = 120) { this.sub(t0, f * 1.6, f * 0.6, 0.09, vol, out, { drop: 0.04 }); this.burst(t0, 0.05, vol * 0.5, out, { color: 'pink', type: 'lowpass', f0: f * 4, q: 0.7, atk: 0.001 }); },
     // modal metal: a tiny click, then a few inharmonic partials ringing out (gun parts, casings, coins, chains)
+    // a dull mechanical click: steel parts knocking together without ringing (no tones: a short filtered snap and a knock)
+    clack(t0, vol, out, f = 2600) {
+      this.burst(t0, 0.006, vol * 0.7, out, { type: 'bandpass', f0: f, q: 0.9, atk: 0.0003 });
+      this.burst(t0 + 0.001, 0.018, vol * 0.35, out, { color: 'pink', type: 'bandpass', f0: f * 0.45, q: 1.6, atk: 0.0006 });
+      this.thump(t0, vol * 0.25, out, 180);
+    },
     clink(t0, vol, out, f = 3000, dec = 0.06, ratios = [1, 2.32, 4.25, 6.63]) {
       const c = this.ctx, t = c.currentTime + t0, amps = [0.4, 0.22, 0.12, 0.07, 0.05]; // (sines ring far louder than noise: kept low)
       this.burst(t0, 0.004, vol * 0.6, out, { type: 'highpass', f0: Math.min(9000, f * 0.8), q: 0.6, atk: 0.0002 });
@@ -269,17 +275,17 @@
     mech(type, delay = 0, v = 0.5, out) {
       if (!this.ctx) return; const o = out || this.bus(0, 0.12);
       switch (type) {
-        case 'slide': this.burst(delay, 0.03, v * 0.35, o, { type: 'bandpass', f0: 2200, f1: 3800, q: 1.4 }); this.clink(delay + 0.028, v * 0.5, o, rand(2600, 3000), 0.03); break;
-        case 'pumpBack': this.burst(delay, 0.08, v * 0.4, o, { color: 'pink', type: 'bandpass', f0: 900, f1: 1600, q: 1.2 }); this.clink(delay + 0.07, v * 0.6, o, 1700, 0.05); this.thump(delay + 0.07, v * 0.3, o, 160); break;
-        case 'pumpFwd': this.burst(delay, 0.06, v * 0.4, o, { color: 'pink', type: 'bandpass', f0: 1500, f1: 1000, q: 1.2 }); this.clink(delay + 0.055, v * 0.7, o, 2100, 0.06); this.thump(delay + 0.055, v * 0.35, o, 140); break;
-        case 'magOut': this.clink(delay, v * 0.5, o, 2400, 0.03); this.burst(delay + 0.02, 0.14, v * 0.25, o, { color: 'pink', type: 'bandpass', f0: 1200, f1: 700, q: 1.4 }); break;
-        case 'magIn': this.burst(delay, 0.09, v * 0.25, o, { color: 'pink', type: 'bandpass', f0: 800, f1: 1400, q: 1.4 }); this.thump(delay + 0.085, v * 0.5, o, 170); this.clink(delay + 0.088, v * 0.75, o, 2300, 0.04); break;
-        case 'charge': this.burst(delay, 0.06, v * 0.35, o, { type: 'bandpass', f0: 1800, f1: 3600, q: 1.3 }); this.clink(delay + 0.065, v * 0.8, o, 2700, 0.045); this.clink(delay + 0.072, v * 0.4, o, 1900, 0.03); break;
-        case 'shell': this.clink(delay, v * 0.5, o, rand(2400, 3200), 0.05); this.burst(delay + 0.015, 0.05, v * 0.2, o, { color: 'pink', type: 'bandpass', f0: 900, q: 2 }); break;
-        case 'boltOpen': this.clink(delay, v * 0.6, o, 2500, 0.03); this.burst(delay + 0.02, 0.09, v * 0.3, o, { type: 'bandpass', f0: 1400, f1: 2600, q: 1.3 }); break;
-        case 'boltClose': this.burst(delay, 0.08, v * 0.3, o, { type: 'bandpass', f0: 2400, f1: 1200, q: 1.3 }); this.clink(delay + 0.075, v * 0.8, o, 2800, 0.05); this.thump(delay + 0.075, v * 0.3, o, 200); break;
-        case 'breakOpen': this.clink(delay, v * 0.6, o, 2100, 0.05); this.burst(delay + 0.02, 0.15, v * 0.25, o, { color: 'pink', type: 'bandpass', f0: 900, f1: 500, q: 1.5 }); break;
-        case 'snapShut': this.clink(delay, v * 0.9, o, 2000, 0.07); this.thump(delay, v * 0.5, o, 150); break;
+        case 'slide': this.burst(delay, 0.03, v * 0.35, o, { type: 'bandpass', f0: 2200, f1: 3800, q: 1.4 }); this.clack(delay + 0.028, v * 0.5, o, rand(2600, 3000), 0.03); break;
+        case 'pumpBack': this.burst(delay, 0.08, v * 0.4, o, { color: 'pink', type: 'bandpass', f0: 900, f1: 1600, q: 1.2 }); this.clack(delay + 0.07, v * 0.6, o, 1700, 0.05); this.thump(delay + 0.07, v * 0.3, o, 160); break;
+        case 'pumpFwd': this.burst(delay, 0.06, v * 0.4, o, { color: 'pink', type: 'bandpass', f0: 1500, f1: 1000, q: 1.2 }); this.clack(delay + 0.055, v * 0.7, o, 2100, 0.06); this.thump(delay + 0.055, v * 0.35, o, 140); break;
+        case 'magOut': this.clack(delay, v * 0.5, o, 2400, 0.03); this.burst(delay + 0.02, 0.14, v * 0.25, o, { color: 'pink', type: 'bandpass', f0: 1200, f1: 700, q: 1.4 }); break;
+        case 'magIn': this.burst(delay, 0.09, v * 0.25, o, { color: 'pink', type: 'bandpass', f0: 800, f1: 1400, q: 1.4 }); this.thump(delay + 0.085, v * 0.5, o, 170); this.clack(delay + 0.088, v * 0.75, o, 2300, 0.04); break;
+        case 'charge': this.burst(delay, 0.06, v * 0.35, o, { type: 'bandpass', f0: 1800, f1: 3600, q: 1.3 }); this.clack(delay + 0.065, v * 0.8, o, 2700, 0.045); this.clack(delay + 0.072, v * 0.4, o, 1900, 0.03); break;
+        case 'shell': this.clack(delay, v * 0.5, o, rand(2400, 3200), 0.05); this.burst(delay + 0.015, 0.05, v * 0.2, o, { color: 'pink', type: 'bandpass', f0: 900, q: 2 }); break;
+        case 'boltOpen': this.clack(delay, v * 0.6, o, 2500, 0.03); this.burst(delay + 0.02, 0.09, v * 0.3, o, { type: 'bandpass', f0: 1400, f1: 2600, q: 1.3 }); break;
+        case 'boltClose': this.burst(delay, 0.08, v * 0.3, o, { type: 'bandpass', f0: 2400, f1: 1200, q: 1.3 }); this.clack(delay + 0.075, v * 0.8, o, 2800, 0.05); this.thump(delay + 0.075, v * 0.3, o, 200); break;
+        case 'breakOpen': this.clack(delay, v * 0.6, o, 2100, 0.05); this.burst(delay + 0.02, 0.15, v * 0.25, o, { color: 'pink', type: 'bandpass', f0: 900, f1: 500, q: 1.5 }); break;
+        case 'snapShut': this.clack(delay, v * 0.9, o, 2000, 0.07); this.thump(delay, v * 0.5, o, 150); break;
         default: break;
       }
     },
@@ -293,8 +299,8 @@
       if (kind === 'sniper') { this.mech('boltOpen', 0.05, 0.6, out); for (let i = 0; i < 5; i++) this.mech('shell', 0.4 + i * ((t - 0.9) / 5), 0.4, out); this.mech('boltClose', t - 0.2, 0.6, out); return; }
       this.mech('magOut', 0, 0.6, out); this.mech('magIn', t * 0.5, 0.6, out); this.mech('charge', t * 0.88, 0.55, out);
     },
-    dry() { if (!this.ctx) return; const out = this.bus(0, 0.08); this.clink(0, 0.35, out, 2600, 0.025, [1, 2.2, 3.9]); this.thump(0, 0.12, out, 220); }, // the hammer falls on nothing
-    swap() { if (!this.ctx) return; const out = this.ctx.createGain(); out.gain.value = 0.6; out.connect(this.bus(0, 0.1)); this.whoosh(0, 0.2, 0.16, out, 600, 1800, 1); this.burst(0.02, 0.16, 0.08, out, { color: 'pink', type: 'bandpass', f0: 2200, q: 0.8 }); this.clink(0.13, 0.35, out, 1900, 0.05); this.thump(0.13, 0.25, out, 180); },
+    dry() { if (!this.ctx) return; const out = this.bus(0, 0.08); this.clack(0, 0.35, out, 2600); this.thump(0, 0.12, out, 220); }, // the hammer falls on nothing
+    swap() { if (!this.ctx) return; const out = this.ctx.createGain(); out.gain.value = 0.6; out.connect(this.bus(0, 0.1)); this.whoosh(0, 0.2, 0.16, out, 600, 1800, 1); this.burst(0.02, 0.16, 0.08, out, { color: 'pink', type: 'bandpass', f0: 2200, q: 0.8 }); this.clack(0.13, 0.35, out, 1900); this.thump(0.13, 0.25, out, 180); },
     knife() { if (!this.ctx) return; const out = this.bus(0, 0.1); this.whoosh(0, 0.2, 0.3, out, 900, 4200, 1.4); this.clink(0.1, 0.06, out, 6200, 0.12, [1, 1.53]); },
 
     // ---------------- blood and gore ----------------
@@ -379,7 +385,6 @@
     hitmark() { // a crisp little tick when a bullet lands (softer in the soft gun profile)
       if (!this.ctx) return; const out = this.bus(0, 0), soft = this.softGuns();
       this.burst(0, 0.006, soft ? 0.1 : 0.15, out, { type: 'bandpass', f0: soft ? 2600 : 3400, q: 1.2, atk: 0.0003 });
-      this.clink(0, soft ? 0.025 : 0.04, out, soft ? 1900 : 2400, 0.018, [1, 2.1]);
     },
     hurt() { // you get hit: the blow, and a grunt through the teeth
       if (!this.ctx) return; const out = this.bus(0, 0.08);
@@ -769,7 +774,7 @@
     const first = !this.ctx; init0.call(this);
     if (!first || !this.ctx) return;
     setTimeout(() => {
-      for (const [n, args] of [['hitmark', []], ['fleshHit', []], ['headHit', [0, 0.5]], ['splat', []], ['headPop', [0, 1, true]], ['boneCrack', []], ['shot', ['pistol']], ['tink', []], ['groan', []], ['breathe', []], ['screech', []], ['headPop', [0, 1, false]], ['gibSlap', []], ['shriek', []]]) this.prebake(n, ...args);
+      for (const [n, args] of [['hitmark', []], ['fleshHit', []], ['headHit', [0, 0.5]], ['splat', []], ['headPop', [0, 1, true]], ['boneCrack', []], ['shot', ['pistol']], ['groan', []], ['breathe', []], ['screech', []], ['headPop', [0, 1, false]], ['gibSlap', []], ['shriek', []]]) this.prebake(n, ...args);
     }, 800);
   };
 })(window.SS);
