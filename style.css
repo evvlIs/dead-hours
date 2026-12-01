@@ -238,6 +238,17 @@ kbd { border: 1px solid #3a3230; padding: 0 6px; font-family: inherit; font-size
 .code:hover { background: rgba(160, 10, 10, .12); }
 .plist { margin: 12px 0; } .pl { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 17px; letter-spacing: 1px; }
 .pl span { flex: 1; } .pl em { font-style: normal; font-size: 11px; letter-spacing: 2px; padding: 2px 6px; border: 1px solid #6a5a20; color: #c9a43a; } .pl em.you { border-color: #2f6a8c; color: #7ac0e8; }
+/* public rooms: the Public switch and the Find room list */
+.pubchk { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 14px; color: var(--ash); cursor: pointer; letter-spacing: .5px; }
+.pubchk input { width: 18px; height: 18px; accent-color: #c4161c; cursor: pointer; flex: none; }
+.pubchk b { color: #e8d8d0; }
+.rlist { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.room-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
+.room-row .rinfo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.room-row .rinfo b { font-size: 15px; letter-spacing: 1px; color: #f0e4dc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-row .rinfo span { font-size: 12px; color: var(--ash); font-family: "Special Elite", monospace; }
+.room-row .rcount { font-size: 14px; letter-spacing: 1px; color: #c9a43a; }
+.room-row .btn { padding: 6px 14px; }
 #team { margin-top: 12px; width: 190px; }
 .tm { position: relative; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; padding: 2px 0 6px; }
 .tm i { position: absolute; left: 0; bottom: 0; height: 3px; background: #b3121a; } .tm em { font-style: normal; color: #ff3a3a; margin-left: 8px; }

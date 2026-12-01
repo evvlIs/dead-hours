@@ -7,7 +7,7 @@ A small third-person zombie wave-survival horror game built with procedural 3D (
 ## ▶ Play online
 **https://evvlis.github.io/dead-hours/**
 
-Online co-op for 2–4 players is free. One player opens **Online → Create room** and sends the 5-letter code to friends. They open the same link, go to **Online** and join with the code. The host picks the map and everyone deploys together. If you go down, a teammate revives you by holding **E**.
+Online co-op for 2–4 players is free. One player opens **Online → Create room** and sends the 5-letter code to friends. They open the same link, go to **Online** and join with the code. Tick **Public** (when creating the room, or inside it) and anyone can find the room with **Online → Find room**, which lists every open public room with its players and whether a match is running. The host picks the map and everyone deploys together. If you go down, a teammate revives you by holding **E**.
 
 The game uses PeerJS (WebRTC). The free PeerJS server only connects the players; the game data then goes directly between browsers. Some strict networks (school, work, some mobile networks) block direct connections.
 

@@ -410,32 +410,59 @@
       if (!N.active) {
         body.innerHTML = `<h2>Play online with friends — free</h2>
           <label class="fld">Your name <input id="pname" maxlength="14" placeholder="Survivor" value="${esc(s.name)}"></label>
-          <div class="obox"><button class="btn go" id="mkRoom">Create room</button><p>You become the host and get a 5-letter code. Send it to up to 3 friends. A 💬 chat box opens at the bottom left once you are in a room.</p></div>
+          <div class="obox"><button class="btn go" id="mkRoom">Create room</button>
+            <label class="pubchk"><input type="checkbox" id="pubNew" ${s.pubRoom ? 'checked' : ''}> <b>Public</b> — anyone can find it with Find room</label>
+            <p>You become the host and get a 5-letter code. Send it to up to 3 friends. A 💬 chat box opens at the bottom left once you are in a room.</p></div>
+          <div class="obox"><button class="btn go" id="findRooms">Find room</button><p>Join a public room that is open right now.</p><div class="rlist" id="roomList"></div></div>
           <div class="obox"><div class="join"><input id="jcode" maxlength="5" placeholder="CODE" autocomplete="off"><button class="btn go" id="jRoom">Join</button></div><p>Type the code your friend sent you.</p></div>
           <p class="netmsg" id="netMsg">${esc(netMsg)}</p>`;
         $('pname').addEventListener('input', (e) => { s.name = e.target.value.trim(); SS.Save.save(); });
+        $('pubNew').addEventListener('change', (e) => { s.pubRoom = e.target.checked; SS.Save.save(); });
         const busy = (on, text) => { netMsg = text; $('netMsg').textContent = text; body.querySelectorAll('.btn').forEach((b) => (b.disabled = on)); };
         $('mkRoom').addEventListener('click', () => {
           SS.Audio.init(); busy(true, 'Creating room…');
-          N.create().then(() => { netMsg = ''; tab = 'online'; refreshTop(); renderTab(); }).catch((e) => busy(false, e.message));
+          N.create().then(() => {
+            netMsg = ''; tab = 'online'; refreshTop(); renderTab();
+            if (s.pubRoom) N.setPublic(true).then(() => { if (tab === 'online') renderTab(); });
+          }).catch((e) => busy(false, e.message));
         });
-        const join = () => {
+        const joinCode = (code) => {
           SS.Audio.init(); busy(true, 'Connecting…');
-          N.join($('jcode').value).then((m) => { netMsg = m.busy ? 'A match is running — you join the next one.' : ''; refreshTop(); renderTab(); }).catch((e) => busy(false, e.message));
+          N.join(code).then((m) => { netMsg = m.busy ? 'A match is running — you join the next one.' : ''; refreshTop(); renderTab(); }).catch((e) => busy(false, e.message));
         };
-        $('jRoom').addEventListener('click', join);
-        $('jcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+        $('jRoom').addEventListener('click', () => joinCode($('jcode').value));
+        $('jcode').addEventListener('keydown', (e) => { if (e.key === 'Enter') joinCode($('jcode').value); });
+        $('findRooms').addEventListener('click', () => { // ask every public slot, then list what answered
+          SS.Audio.init(); const box = $('roomList'), btn = $('findRooms');
+          btn.disabled = true; btn.textContent = 'Searching…'; box.innerHTML = '<p class="tip">Looking for public rooms…</p>';
+          N.findRooms().then((rooms) => {
+            if (!$('roomList')) return; // the tab was left meanwhile
+            btn.disabled = false; btn.textContent = 'Refresh';
+            box.innerHTML = rooms.length ? rooms.map((r) => {
+              const full = r.n >= r.max;
+              return `<div class="room-row"><div class="rinfo"><b>${esc(r.host)}&#39;s room</b><span>${r.busy ? 'In a match' + (r.map ? ': ' + esc(r.map) : '') : 'In the lobby'}</span></div>
+                <span class="rcount">${r.n}/${r.max}</span><button class="btn ${full ? '' : 'go'}" data-code="${esc(r.code)}" ${full ? 'disabled' : ''}>${full ? 'Full' : 'Join'}</button></div>`;
+            }).join('') : '<p class="tip">No public rooms right now. Create one and tick <b>Public</b>, and others can find it here.</p>';
+            box.querySelectorAll('.room-row .btn[data-code]').forEach((b) => b.addEventListener('click', () => joinCode(b.dataset.code)));
+          }).catch((e) => { if (!$('roomList')) return; btn.disabled = false; btn.textContent = 'Find room'; box.innerHTML = `<p class="tip">${esc(e.message)}</p>`; });
+        });
       } else {
         const list = Object.values(N.players).sort((a, b) => (a.id > b.id ? 1 : -1));
         body.innerHTML = `<h2>Your room</h2>
           <div class="code" id="roomCode" title="Click to copy">${N.code}</div>
           <p class="tip" id="copyTip">Click the code to copy it, then send it to your friends.</p>
           <div class="plist">${list.map((p) => `<div class="pl"><span>${esc(p.name)}</span>${p.id === 'h' ? '<em>HOST</em>' : ''}${p.id === N.myId ? '<em class="you">YOU</em>' : ''}</div>`).join('')}</div>
+          ${N.isHost ? `<label class="pubchk"><input type="checkbox" id="pubToggle" ${N.pub ? 'checked' : ''}> <b>Public room</b> — ${N.pubPeer ? 'listed in Find room, anyone can join' : N.pub ? 'putting it on the list…' : 'only people with the code can join'}</label>` : ''}
           <p>${N.isHost ? 'When everyone is here, open <b>Deploy</b> and pick a map. Everyone in the room starts together.' : 'Waiting for the host to pick a map…'}</p>
           <p class="netmsg">${esc(netMsg)}</p>
           <button class="btn" id="leaveRoom">Leave room</button>`;
         $('roomCode').addEventListener('click', () => {
           try { navigator.clipboard.writeText(N.code); $('copyTip').textContent = 'Copied!'; } catch (e) { /* clipboard blocked */ }
+        });
+        if (N.isHost) $('pubToggle').addEventListener('change', (e) => {
+          s.pubRoom = e.target.checked; SS.Save.save(); SS.Audio.uiClick();
+          N.setPublic(e.target.checked).then(() => { if (tab === 'online') renderTab(); });
+          renderTab();
         });
         $('leaveRoom').addEventListener('click', () => { N.leave(); netMsg = ''; refreshTop(); renderTab(); });
       }
@@ -545,7 +572,7 @@
     SS.Audio.init();
     const def = SS.MAPS.find((m) => m.id === mapId);
     starting = true; queue = [];
-    if (N.active && N.isHost) { N.inGame = true; N.send({ t: 'start', map: mapId }); }
+    if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId }); } // the public listing shows the map being played
     if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
     // the loading screen covers everything for about 5 seconds while the world is built behind it
     const t0 = performance.now();
@@ -618,7 +645,7 @@
     if (mode === 'menu') { tab = 'online'; renderTab(); }
   };
   function endMatch(result) {
-    N.inGame = false;
+    N.inGame = false; N.mapName = '';
     fade(() => {
       if (game) game.dispose();
       game = null; mode = 'menu';
