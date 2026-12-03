@@ -759,6 +759,114 @@
         }
         break;
       }
+      // ---- more headgear ----
+      case 'fedora': { // a worn felt fedora: wide brim, a dented crown, a dark band
+        const felt = std(0x2e2620, SS.fabricTex(0x2e2620, 'plain', 0, 1), 0.9), band = std(0x0c0a08, null, 0.6);
+        add(new THREE.CylinderGeometry(0.185, 0.185, 0.008, 28).scale(1, 1, 0.92), felt, 0, 0.08, 0, -0.08);
+        add(new THREE.CylinderGeometry(0.096, 0.11, 0.095, 22).scale(1, 1, 1.08), felt, 0, 0.128, -0.004, -0.08);
+        add(new THREE.SphereGeometry(0.098, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.22, 1.08), felt, 0, 0.174, -0.008, -0.08);
+        add(new THREE.BoxGeometry(0.012, 0.02, 0.15), std(0x1e1814, null, 0.9), 0, 0.19, -0.01, -0.08); // the dent along the crown
+        add(new THREE.CylinderGeometry(0.111, 0.112, 0.022, 22, 1, true).scale(1, 1, 1.08), band, 0, 0.095, -0.001, -0.08);
+        break;
+      }
+      case 'balaclava': { // a black knit balaclava: only the eyes show
+        const knit = std(0x141414, SS.fabricTex(0x141414, 'plain', 0, 1), 0.95, { side: THREE.DoubleSide }), S = new THREE.SphereGeometry(1, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.44);
+        add(S, knit, 0, 0.02, 0).scale.set(0.106, 0.128, 0.117);
+        add(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, Math.PI * 0.53, Math.PI * 0.42), knit, 0, 0.02, 0).scale.set(0.106, 0.128, 0.119);
+        add(new THREE.SphereGeometry(1, 16, 4, Math.PI / 2 + 0.8, Math.PI * 2 - 1.6, Math.PI * 0.43, Math.PI * 0.11), knit, 0, 0.02, 0).scale.set(0.106, 0.128, 0.117); // the band round the back of the head
+        for (let i = 0; i < 6; i++) add(new THREE.TorusGeometry(0.106, 0.0018, 4, 28, Math.PI), std(0x050505, null, 1), 0, 0.12 - i * 0.004, 0, Math.PI / 2).scale.set(1, 1.1, 1); // ribbing at the top
+        break;
+      }
+      case 'headlamp': { // a miner's headlamp on an elastic strap, lit
+        const strap = std(0x2a2a2e, null, 0.8);
+        add(new THREE.TorusGeometry(0.113, 0.009, 6, 30).scale(0.94, 1, 1.04), strap, 0, 0.065, 0, Math.PI / 2);
+        add(new THREE.BoxGeometry(0.05, 0.034, 0.03), std(0xd8b020, null, 0.5), 0, 0.068, 0.12);
+        add(new THREE.CylinderGeometry(0.014, 0.014, 0.008, 16).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff4c8 }), 0, 0.068, 0.137);
+        break;
+      }
+      case 'bandage': { // gauze wound round the head, a dark stain bleeding through
+        const gauze = std(0xe8e2d4, SS.fabricTex(0xe8e2d4, 'plain', 0, 1), 0.95);
+        add(new THREE.TorusGeometry(0.112, 0.016, 8, 30).scale(0.95, 1, 1.05), gauze, 0, 0.07, 0, Math.PI / 2 - 0.12);
+        add(new THREE.TorusGeometry(0.112, 0.013, 8, 30).scale(0.95, 1, 1.05), gauze, 0, 0.055, 0, Math.PI / 2 + 0.2, 0.25);
+        add(new THREE.SphereGeometry(1, 12, 8), std(0x5a0808, null, 0.5), 0.07, 0.075, 0.085).scale.set(0.022, 0.016, 0.006);
+        add(new THREE.SphereGeometry(1, 10, 6), std(0x7a1010, null, 0.4), 0.08, 0.072, 0.082).scale.set(0.011, 0.009, 0.005);
+        break;
+      }
+      case 'glasses': { // round wire glasses, one lens cracked
+        const wire = std(0x1a1a1a, null, 0.3, { metalness: 0.7 }), lens = std(0xb8c8c8, null, 0.05, { transparent: true, opacity: 0.25, metalness: 0.5 });
+        for (const s of [-1, 1]) {
+          add(new THREE.TorusGeometry(0.019, 0.0025, 6, 20), wire, s * 0.037, 0.024, 0.116);
+          add(new THREE.CircleGeometry(0.018, 18), lens, s * 0.037, 0.024, 0.1165);
+          add(new THREE.BoxGeometry(0.003, 0.003, 0.11), wire, s * 0.1, 0.03, 0.06);
+        }
+        add(new THREE.BoxGeometry(0.018, 0.0025, 0.003), wire, 0, 0.03, 0.118);
+        const crack = std(0xf0f0f0, null, 0.2);
+        for (const [a, l] of [[0.6, 0.03], [-0.5, 0.022], [1.8, 0.018]]) add(new THREE.BoxGeometry(l, 0.0012, 0.001), crack, 0.037, 0.024, 0.118, 0, a);
+        break;
+      }
+      case 'headphones': { // big closed headphones, the band over the top
+        const plastic = std(0x1c1c20, null, 0.4), pad = std(0x2a2a2e, null, 0.9);
+        add(new THREE.TorusGeometry(0.128, 0.009, 8, 24, Math.PI), plastic, 0, 0.015, -0.004);
+        for (const s of [-1, 1]) {
+          add(new THREE.CylinderGeometry(0.04, 0.04, 0.028, 18).rotateZ(Math.PI / 2), plastic, s * 0.118, 0.008, 0);
+          add(new THREE.TorusGeometry(0.03, 0.009, 8, 18).rotateY(Math.PI / 2), pad, s * 0.103, 0.008, 0);
+        }
+        break;
+      }
+      case 'eyepatch': { // a black patch over the left eye on a cord
+        const blk = std(0x0a0a0a, null, 0.7);
+        add(new THREE.SphereGeometry(1, 14, 10), blk, 0.037, 0.024, 0.104).scale.set(0.024, 0.021, 0.008);
+        add(new THREE.TorusGeometry(0.112, 0.0025, 4, 30).scale(0.95, 1, 1.05), blk, 0, 0.05, 0, Math.PI / 2 - 0.3, -0.25);
+        break;
+      }
+      case 'surgical': { // a pale blue surgical mask over the nose and mouth, pleated, with ear loops
+        const cloth = std(0x9ac4d8, SS.fabricTex(0x9ac4d8, 'plain'), 0.95, { side: THREE.DoubleSide }), loop = std(0xe8eef0, null, 0.8);
+        add(new THREE.CylinderGeometry(0.108, 0.1, 0.072, 20, 1, true, -1.35, 2.7).scale(1, 1, 1.16), cloth, 0, -0.035, 0.002);
+        for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.109 + i * 0.0005, 0.109, 0.003, 20, 1, true, -1.3, 2.6).scale(1, 1, 1.16), std(0x7aa4b8, null, 0.9, { side: THREE.DoubleSide }), 0, -0.015 - i * 0.02, 0.002);
+        for (const s of [-1, 1]) add(new THREE.TorusGeometry(0.024, 0.0018, 4, 14).rotateY(Math.PI / 2), loop, s * 0.1, -0.005, 0.0);
+        break;
+      }
+      case 'crown': { // a crown of rusted iron spikes, slightly askew
+        const iron = std(0x6a4a2a, null, 0.45, { metalness: 0.6 });
+        add(new THREE.CylinderGeometry(0.104, 0.108, 0.032, 24, 1, true), iron, 0, 0.115, 0, 0, 0.12);
+        for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, h = 0.035 + (i % 2) * 0.02; add(new THREE.ConeGeometry(0.01, h, 6), iron, Math.sin(a) * 0.102 + 0.013 * 0, 0.131 + h / 2 + Math.sin(a) * 0.012, Math.cos(a) * 0.102, 0, 0.12); }
+        add(new THREE.SphereGeometry(0.009, 8, 6), new THREE.MeshBasicMaterial({ color: 0x8a0a0a }), 0, 0.115, 0.108);
+        break;
+      }
+      // ---- more anime accessories (original designs) ----
+      case 'bunnyears': { // tall bunny ears on a band, one bent over
+        const fur = std(0xf2eef0, null, 0.85), pink = std(0xf0a0b8, null, 0.7), band = std(0x111114, null, 0.4);
+        add(new THREE.TorusGeometry(0.126, 0.006, 6, 20, Math.PI), band, 0, 0.03, 0);
+        for (const s of [-1, 1]) {
+          const e = add(new THREE.SphereGeometry(1, 12, 10), fur, s * 0.045, 0.235, -0.01, 0, s * -0.18); e.scale.set(0.024, 0.095, 0.012);
+          const i = add(new THREE.SphereGeometry(1, 12, 10), pink, s * 0.045, 0.232, 0.004, 0, s * -0.18); i.scale.set(0.013, 0.075, 0.006);
+          if (s > 0) { e.rotation.x = -0.9; e.position.set(0.05, 0.215, -0.05); i.rotation.x = -0.9; i.position.set(0.05, 0.213, -0.04); }
+        }
+        break;
+      }
+      case 'halo': { // a glowing halo floating over the head
+        const glow = new THREE.MeshBasicMaterial({ color: 0xffe28a });
+        add(new THREE.TorusGeometry(0.075, 0.008, 8, 32), glow, 0, 0.215, -0.01, Math.PI / 2 - 0.15);
+        add(new THREE.TorusGeometry(0.075, 0.016, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffd060, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.215, -0.01, Math.PI / 2 - 0.15);
+        break;
+      }
+      case 'ribbon': { // a big satin bow on the top of the head
+        const satin = std(0xd02040, null, 0.3);
+        for (const s of [-1, 1]) { const l = add(new THREE.SphereGeometry(1, 14, 10), satin, s * 0.05, 0.15, -0.03, 0, s * 0.35); l.scale.set(0.05, 0.034, 0.016); }
+        add(new THREE.SphereGeometry(0.016, 10, 8), satin, 0, 0.145, -0.025);
+        for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.018, 0.06, 0.004), satin, s * 0.016, 0.11, -0.045, 0.3, s * 0.35);
+        break;
+      }
+      case 'goggles': { // aviator goggles pushed up on the forehead
+        const strap = std(0x3a2a1a, null, 0.8), brass = std(0xb08d3c, null, 0.3, { metalness: 0.85 }), lens = std(0x2a6a7a, null, 0.05, { metalness: 0.6, emissive: 0x0a2a30 });
+        add(new THREE.TorusGeometry(0.114, 0.01, 6, 30).scale(0.95, 1, 1.05), strap, 0, 0.09, 0, Math.PI / 2 - 0.25);
+        for (const s of [-1, 1]) {
+          add(new THREE.CylinderGeometry(0.024, 0.026, 0.02, 18).rotateX(Math.PI / 2), brass, s * 0.036, 0.1, 0.108, -0.5);
+          add(new THREE.CircleGeometry(0.02, 18), lens, s * 0.036, 0.107, 0.117, -0.5);
+        }
+        add(new THREE.BoxGeometry(0.02, 0.008, 0.01), brass, 0, 0.1, 0.112, -0.5);
+        break;
+      }
       default: break;
     }
     return g;

@@ -91,12 +91,25 @@ window.SS = window.SS || {};
     { id: 'helmet',  name: 'Army Helmet',  price: 300, icon: '🪖' },
     { id: 'hockey',  name: 'Hockey Mask',  price: 500, icon: '🎭' },
     { id: 'gasmask', name: 'Gas Mask',     price: 700, icon: '😷' },
+    { id: 'glasses',   name: 'Cracked Glasses', price: 140, icon: '👓' },
+    { id: 'headphones', name: 'Headphones',    price: 220, icon: '🎧' },
+    { id: 'eyepatch',  name: 'Eyepatch',       price: 260, icon: '🏴' },
+    { id: 'bandage',   name: 'Head Bandage',   price: 280, icon: '🩹' },
+    { id: 'surgical',  name: 'Surgical Mask',  price: 320, icon: '🩺' },
+    { id: 'headlamp',  name: 'Miner Headlamp', price: 380, icon: '🔦' },
+    { id: 'fedora',    name: 'Old Fedora',     price: 450, icon: '🎩' },
+    { id: 'balaclava', name: 'Balaclava',      price: 520, icon: '🥷' },
+    { id: 'crown',     name: 'Rusted Crown',   price: 900, icon: '👑' },
     // ---- Anime accessories (original designs) ----
     { id: 'catears',  name: 'Cat Ears',      price: 250, icon: '🐱', anime: true },
     { id: 'hachimaki', name: 'Rising Headband', price: 200, icon: '🎌', anime: true },
     { id: 'foxmask',  name: 'Fox Mask',      price: 450, icon: '🦊', anime: true },
     { id: 'onimask',  name: 'Oni Mask',      price: 650, icon: '👹', anime: true },
     { id: 'horns',    name: 'Demon Horns',   price: 400, icon: '😈', anime: true },
+    { id: 'ribbon',   name: 'Big Ribbon',    price: 220, icon: '🎀', anime: true },
+    { id: 'bunnyears', name: 'Bunny Ears',   price: 300, icon: '🐰', anime: true },
+    { id: 'goggles',  name: 'Sky Goggles',   price: 420, icon: '🥽', anime: true },
+    { id: 'halo',     name: 'Fallen Halo',   price: 750, icon: '😇', anime: true },
   ];
 
   // ---------- Perks (permanent upgrades) ----------
