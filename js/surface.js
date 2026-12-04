@@ -57,6 +57,7 @@
     fabric:   { vary: 0.08, grime: 0.2, fine: 7, fineScale: 4, streaks: 0, damp: 0.15, speck: 0, sat: 0.74, bump: 0.012 },
     ceiling:  { vary: 0.2, grime: 0.4, fine: 8, fineScale: 2, streaks: 0, damp: 0, speck: 0.1, sat: 0.6, bump: 0.02, mould: 1 },
     bark:     { vary: 0.14, grime: 0.2, fine: 18, fineScale: 3, aniso: 'y', streaks: 0, damp: 0.2, speck: 0.2, sat: 0.7, bump: 0.06 },
+    snow:     { vary: 0.1, grime: 0.07, fine: 11, fineScale: 4, streaks: 0, damp: 0, speck: 0.25, sat: 0.85, bump: 0.05 },
   };
   SS.SURF_KINDS = KIND;
   const BUMP = new WeakMap(); // canvas → { tex, scale } (clones of a texture share the canvas, so they share the bump map)

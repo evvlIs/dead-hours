@@ -102,7 +102,7 @@
       const on = this.useOriginal(), game = on && this.mode === 'game', lobby = on && this.mode === 'lobby';
       const set = (n, v, tc = 1.6) => { if (Math.abs(L[n].target - v) > 0.002) { L[n].target = v; L[n].g.gain.setTargetAtTime(v, now, tc); } };
       set('lobby', lobby ? 1 : 0, 2);
-      const quiet = s.map === 'nattmark'; // Nattmark is almost silent: the score keeps to the background
+      const quiet = s.map === 'nattmark' || s.map === 'kaltenberg'; // Nattmark and Kaltenberg are almost silent: the score keeps to the background
       set('calm', game && !s.over ? (s.boss ? 0.45 : quiet ? 0.22 : 1) : 0);
       set('tension', game && s.wave && !s.over ? (s.boss ? 0.5 : quiet ? 0.6 : 1) : 0, 1.2);
       set('fight', game && s.wave && !s.over ? Math.max(s.boss ? 1 : 0, s.intensity) : 0, 1.0);
@@ -348,6 +348,21 @@
           if (s === 0 && bar % 16 === 9) this.toll(50, t, 0.022, dst);
           if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.05 : 0.08, dst, 0.6); // a slow heartbeat under the waves
           break;
+        case 'kaltenberg': { // a music box in an empty room playing "Stille Nacht" (Gruber, 1818, public domain), a little flatter every time round
+          const N = SS.SILENT_NIGHT;
+          if (N) {
+            const k = this.kb || (this.kb = { i: 0, wait: 8, drop: 0 });
+            if (--k.wait <= 0) {
+              if (k.i >= N.length) { k.i = 0; k.wait = 40; k.drop = (k.drop + 0.18) % 1.1; } // it stops, and after a while someone winds it again
+              else { const [n, l] = N[k.i++], off = -k.drop - (chance(0.06) ? 0.6 : 0); this.musicBox(n + off, t + rand(0, 0.02), wave ? 0.035 : 0.055, dst); if (chance(0.25)) this.musicBox(n - 12 + off, t + 0.02, 0.02, dst); k.wait = l; }
+            }
+          }
+          if (s === 0 && bar % 4 === 0) this.pad([28, 35], t, sd * 62, 0.03, dst, 280);   // a cold low drone
+          if (s === 8 && bar % 16 === 11) this.toll(48, t, 0.02, dst);                    // the church bell, far off
+          if (s === 0 && bar % 8 === 5) this.choir([55, 60, 63], t, sd * 60, 0.012, dst);  // voices humming in the dark
+          if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.05 : 0.08, dst, 0.6);      // a slow heartbeat under the waves
+          break;
+        }
         case 'hellmouth': { // heavy metal: chugging power chords, double kick, backbeat, a screaming lead
           const root = METAL[bar % 4], ch = [root, root + 7, root + 12];
           if (wave) {

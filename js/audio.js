@@ -492,6 +492,11 @@
         case 'tile': this.burst(0, 0.012, v * 0.6, out, { type: 'bandpass', f0: 3200 * r, q: 1.2, atk: 0.0005 }); this.thump(0, v * 0.8, out, 140 * r); this.burst(0.05, 0.01, v * 0.25, out, { type: 'bandpass', f0: 3600 * r, q: 1.4, atk: 0.0005 }); break;
         case 'metal': this.clink(0, v * 0.5, out, rand(700, 1100), 0.12, [1, 2.7, 4.1]); this.thump(0, v * 0.7, out, 130); break;
         case 'wet': this.burst(0, 0.12, v * 0.8, out, { color: 'pink', type: 'bandpass', f0: 1600, f1: 600, q: 1.5, atk: 0.004 }); for (let i = 0; i < 2; i++) this.bubble(rand(500, 900), rand(0.02, 0.08), v * 0.3, out); this.thump(0, v * 0.5, out, 110); break;
+        case 'snow': { // packed snow: a soft, squeaky crunch under the boot
+          this.burst(0, 0.1, v * 0.75, out, { color: 'pink', type: 'bandpass', f0: 950 * r, f1: 480 * r, q: 0.9, atk: 0.014 });
+          for (let i = 0; i < 7; i++) this.burst(0.012 + i * rand(0.008, 0.014), rand(0.004, 0.008), v * rand(0.1, 0.22), out, { type: 'bandpass', f0: rand(1800, 3800), q: 1.6, atk: 0.0006 });
+          this.thump(0, v * 0.4, out, 85 * r); break;
+        }
         case 'dirt': case 'gravel': { const n = surf === 'gravel' ? 9 : 5; for (let i = 0; i < n; i++) this.burst(i * rand(0.004, 0.009), rand(0.004, 0.01), v * rand(0.25, 0.5), out, { type: 'bandpass', f0: rand(1500, 4500), q: 2, atk: 0.0004 }); this.thump(0, v * 0.8, out, 100 * r); break; }
         default: // stone, concrete, asphalt: the heel, then the toe, with a little grit
           this.thump(0, v * 0.9, out, 115 * r); this.burst(0, 0.025, v * 0.5, out, { type: 'bandpass', f0: 2200 * r, q: 1, atk: 0.001 });

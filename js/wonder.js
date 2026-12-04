@@ -467,6 +467,44 @@
         k.point('muzzle', 0, 0.06, 0.33); k.point('eject', 0.05, 0.08, 0.0);
         break;
       }
+      // ---------- Kaltenberg: a cracked walnut music box on a pistol grip, a snow globe on its side and a frosted brass horn ----------
+      case 'silentnight': {
+        const walnut = W.walnut || (W.walnut = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.05, map: SS.tex(64, 64, (x, s) => { x.fillStyle = '#4a2a18'; x.fillRect(0, 0, s, s); for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '30,14,6' : '110,64,34'},0.5)`; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); const y0 = Math.random() * s; x.moveTo(0, y0); x.bezierCurveTo(s * 0.3, y0 + rand(-6, 6), s * 0.6, y0 + rand(-6, 6), s, y0 + rand(-4, 4)); x.stroke(); } x.strokeStyle = '#d8c070'; x.lineWidth = 1; x.strokeRect(4, 4, s - 8, s - 8); }) }));
+        box(0.07, 0.07, 0.16, 0, 0.05, 0.04, walnut);                                                  // the box, inlaid with a thin brass line
+        box(0.064, 0.002, 0.15, 0, 0.0855, 0.04, W.blackLacquer);                                       // velvet-dark inside
+        const drum = cylX(0.011, 0.05, 0, 0.083, 0.0, W.brass, 14);                                    // the pinned brass drum that turns as it plays
+        for (let i = 0; i < 9; i++) box(0.0035, 0.0015, 0.04, -0.02 + i * 0.005, 0.0862, 0.035, W.steel); // the comb's teeth
+        const lid = box(0.072, 0.006, 0.16, -0.052, 0.12, 0.04, walnut, 0, 0, 1.05);                    // the lid hangs open to the left, out of the sight line
+        mesh(SS.geo('wsnMirror', () => new THREE.PlaneGeometry(0.06, 0.14)), W.chrome, -0.048, 0.121, 0.04, 0, -PI / 2, -0.52); lid.castShadow = false;
+        box(0.0722, 0.0016, 0.09, 0, 0.04, 0.02, W.socket, 0.35);                                       // a crack running across both sides
+        box(0.074, 0.074, 0.012, 0, 0.05, 0.095, W.red);                                               // a red ribbon round it, tied in a bow on the right
+        for (const s of [-1, 1]) torus(0.011, 0.003, 0.039, 0.05 + s * 0.008, 0.095, W.red, 0, PI / 2, s * 0.6);
+        // the snow globe on the left side: a tiny fir in a storm that never settles
+        const globe = ball(0.028, 1, 1, 1, -0.058, 0.05, 0.03, W.glass, undefined, 16);
+        cone(0.012, 0.032, -0.058, 0.048, 0.03, W.vine); cylY(0.003, 0.008, -0.058, 0.03, 0.03, W.bark); cylY(0.02, 0.008, -0.058, 0.024, 0.03, walnut, 16);
+        const glow = ball(0.024, 1, 1, 1, -0.058, 0.05, 0.03, own(W.iceAdd), undefined, 12); globe.renderOrder = 2;
+        const flakes = [0, 1, 2, 3, 4].map(() => ball(0.0025, 1, 1, 1, -0.058, 0.05, 0.03, W.white, undefined, 6));
+        // the crank on the right
+        const crank = new THREE.Group(); crank.position.set(0.04, 0.05, -0.01); g.add(crank);
+        mesh(SS.geo('wsnAxle', () => new THREE.CylinderGeometry(0.003, 0.003, 0.014, 6).rotateZ(PI / 2)), W.brass, 0.004, 0, 0, 0, 0, 0, crank);
+        mesh(SS.geo('wsnArm', () => new THREE.BoxGeometry(0.004, 0.034, 0.006)), W.brass, 0.012, 0.015, 0, 0, 0, 0, crank); ball(0.006, 1, 1.4, 1, 0.017, 0.032, 0, W.ebony, crank, 8);
+        // the horn: a brass tube from the comb, frosted rings, icicles under it, a frosted bell at the end
+        cyl(0.011, 0.22, 0, 0.05, 0.23, W.brass, 14); cyl(0.013, 0.05, 0, 0.05, 0.36, W.brass, 18, 0.032);
+        for (let i = 0; i < 4; i++) torus(0.0125, 0.0022, 0, 0.05, 0.16 + i * 0.045, W.ice);
+        for (let i = 0; i < 5; i++) cone(0.0035, rand(0.018, 0.034), 0, 0.03, 0.15 + i * 0.04, W.ice, PI);
+        const bell = torus(0.031, 0.003, 0, 0.05, 0.384, own(W.iceAdd));
+        box(0.004, 0.008, 0.004, 0, 0.066, 0.31, W.brassDark); box(0.012, 0.006, 0.004, 0, 0.092, -0.035, W.brassDark); // front bead, rear notch
+        // a wooden pistol grip
+        box(0.03, 0.095, 0.044, 0, -0.035, -0.03, walnut, 0.3); guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.steelDark, 0.3);
+        anim.push((dt, t) => {
+          drum.rotation.x = t * 2.2; crank.rotation.x = -t * 2.2;
+          flakes.forEach((f, i) => { const a = t * (1.3 + i * 0.4) + i * 1.7; f.position.set(-0.058 + Math.cos(a) * 0.016, 0.05 + Math.sin(a * 1.3) * 0.016, 0.03 + Math.sin(a) * 0.016); });
+          glow.material.opacity = 0.12 + Math.sin(t * 1.7) * 0.06; bell.material.opacity = 0.35 + Math.sin(t * 2.4) * 0.15;
+        });
+        sight = [0, 0.11, -0.07]; fore = [0, -0.01, 0.17]; mag = [0.05, 0.05, -0.01];
+        k.point('muzzle', 0, 0.05, 0.39); k.point('eject', 0.03, 0.09, 0.0);
+        break;
+      }
     }
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
     g.userData.type = type; g.userData.wonder = true;
@@ -1055,6 +1093,15 @@
           for (const [f, d] of [[2637, 0.01], [3951, 0.03], [5274, 0.05]]) O('sine', f, f * 0.98, 0.5, 0.018 * vol, d, out);
           this.tone(95, 0.18, 'sine', 0.24 * vol, 55, 0, out);
           break;
+        case 'lullaby': { // the next few notes of "Stille Nacht" from the music box, a little flat, then the cold
+          const N = SS.SILENT_NIGHT || [[67, 3], [69, 1], [67, 2], [64, 6]];
+          let i = this._sn || 0, d = 0;
+          for (let k = 0; k < 3; k++, i = (i + 1) % N.length) { const f = 440 * Math.pow(2, (N[i][0] + 12 - 69) / 12) * 0.994; O('sine', f, null, 0.9, 0.05 * vol, d, out); O('sine', f * 4.07, null, 0.25, 0.012 * vol, d, out); d += 0.06 + N[i][1] * 0.012; }
+          this._sn = i;
+          this.noise(0.35, 0.14 * vol, 6000, 'highpass', 0.03, out, 0.7, 2500); this.tone(90, 0.16, 'sine', 0.2 * vol, 50, 0, out);
+          for (const [f, dl] of [[2637, 0.02], [3951, 0.05]]) O('sine', f, f * 0.98, 0.4, 0.01 * vol, dl, out);
+          break;
+        }
         case 'wave': { // a radio torn between stations: a wall of static, a feedback howl, a voice that is almost there
           const d = this.dirty(out, 18, 0.55);
           this.noise(0.55, 0.32 * vol, 2600, 'bandpass', 0, d, 0.5, 700); this.noise(0.4, 0.2 * vol, 6500, 'highpass', 0, out, 0.6);

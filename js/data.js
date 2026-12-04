@@ -143,6 +143,7 @@ window.SS = window.SS || {};
     hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
     cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
     deadair:  { name: 'Dead Air',        wonder: 'wave',  map: 'nattmark',  color: 0xe8dcb8, dmg: 240, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_wave', desc: 'A broken shortwave radio that screams a wall of static through everything in front of you' },
+    silentnight: { name: 'Silent Night', wonder: 'frost', map: 'kaltenberg', color: 0xd8ecff, dmg: 200, rpm: 110, auto: false, mag: 8, reserve: 48, reload: 3.0, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_lullaby', desc: 'A cracked music box on a pistol grip. Its lullaby freezes the dead where they stand, then shatters them' },
     // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
     // dmg grows with the wave; swing = seconds per swing; reach in meters; arc = how wide (lower = wider);
     // hits = how many zombies one swing cuts through; kb = knockback; head/limbs = chance to hit the head or take a limb
@@ -161,7 +162,7 @@ window.SS = window.SS || {};
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'] };
+  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => SS.WEAPONS[t].wonder && SS.WEAPONS[t].map === mapId);
 
   // Rarity: damage multiplier and beam color
@@ -543,6 +544,86 @@ window.SS = window.SS || {};
       ],
       names: { station: ['CENTRALEN', 'VARVET'] },
       corridors: [[33, 6, 57, 6], [15, 5, 25, 5], [7, 18, 7, 28], [1, 44, 58, 44], [11, 1, 11, 12], [20, 36, 39, 36], [2, 40, 17, 40], [42, 40, 57, 40]], // long straight halls where something waits at the far end
+    },
+    {
+      // Original map: a small German town on Christmas Eve, emptied before midnight mass. The Christmas market in the
+      // square, the church of St. Nikolaus and its graveyard, a department store with a giant tree under a broken glass
+      // roof, little houses with their trees still lit, and the same metro, sewers and morgue under the snow as Nattmark.
+      id: 'kaltenberg', name: 'Kaltenberg', stars: 3, unlock: 0, hpMul: 1.2,
+      desc: 'Christmas Eve. The whole town went to midnight mass and never came home. Snow on the market stalls, a tree nobody switched off, and someone in every lit window.',
+      theme: { style: 'nordic', yule: true, wall: 'city', floor: 'asphalt', fog: 0x131720, fogNear: 2, fogFar: 23, sky: 0x4a5468, ambient: 0.42, lamp: 0xffb060, props: 'asylum', nearSpawns: true },
+      // k blocks, houses and the church  h hospital  j school  g concrete (department store, metro, sewer)  , indoors  = street  - pavement  . snow
+      // m market stall  X giant Christmas tree  C Christmas tree in a living room  N snowman  u gravestone  l pew  t altar
+      // ^ stairs, hatches and ladders (pairs in links)  O locked door  Q cracked wall  a sofa  i TV  s shelves / organ  x clutter, benches, candles
+      grid: [
+        '############################################################',
+        '#kkkkkkkkkkG.f^f.mm.G.mm.mm.-G=-hhhhhhhhhhhhhhhhhhhhhhhhhhh#',
+        '#k,,i,k,y,k.................-==-hy,y,y,hy,y,y,hy,,,yhF,y,eh#',
+        '#kaL,,,,,,k.x.L.m.......m.L.-c=-h,z,L,,h,z,,,,h,,L,,h,,,,,h#',
+        '#k,H,,k,,sk.....m..x.x..m...-c=-h,,,,,,h,,,,,rh,,,,Gh,,,,Gh#',
+        '#kkk,kkkkkk...m...........m.-==-hhh,hhhhhh,hhhhhh,hhhhh,hhh#',
+        '#k,,,,L,,,,.L.m..x..X..x..m.-L=-,,,,,,L,,,,,,,,,,,L,,,,,,,h#',
+        '#kkkkkk,kkk...m...........m.-==-hhhh,,hhhhh,hhhh,hhhhhOhhhh#',
+        '#ks,Fks,,,k.....m.......m...-=v-h,,,,,,,,h,,,,h,,,,h,,,L,,h#',
+        '#k,d,k,,,ak...L.m...?...m.L.-=v-h,d,L,x,,h,,t,h,,,,h,z,,,,h#',
+        '#k,,,,,L,,k........H........-=v-h,,,,,x,,h,L,,h,,y,h,,,t,xh#',
+        '#k,,,k,,i,k...mm.mm.N.mm.mm.-=v-h,?,,,,,,hH,,,hr,,,hF,,,,^h#',
+        '#kk,kkkkkkk....G.........G..-==-hhhh,,hhhhhhhhhhhhhhhhhhhhh#',
+        '#------------------------r---==----------------------------#',
+        '#Gb=========L====cc===P=================L===========cc=====#',
+        '#====vvvv===============L===================cc========L===G#',
+        '#----------------------------==---------r------------------#',
+        '#jjjjjjOjjjjjjkkkkkk,,kkkkkk-==-.fff.ggggOgggggfffff..fffff#',
+        '#j,,,Hj,j,,,Gjk,L,,,,,,,,L,k-==-.f^f.g,s,,,,s,g.kkkkk.kkkkk#',
+        '#jd,d,j,,,,,,jk,lll,,,,lll,k-==-....Lg,,,L,,,,g.kC,ak.ka,Ck#',
+        '#j,,,,,Lj,dLdjk,lll,,,,lll,k-=L-.....gs,,,,,,sg.k,,ik.ki,,k#',
+        '#j,d,,j,j,,,,jk,lll,,,,lll,k-==-.cc..g,,....,,g.kx,,k.k,,xk#',
+        '#jjjjjj,jjjjjjk,lll,,,,lll,k-=c-.....g,,.X..,,g.kk,kk.kk,kk#',
+        '#j,,,,j,j,d,,jk,x,,,,,,H,x,k-=c-.....g,,....,,g...........N#',
+        '#jd,d,j,j,,,,,,,s,,,tt,,C,^k-L=-.....gs,,,,,,sg.kk,kk.kk,kk#',
+        '#j,L,,,,j,d,,jkkkkkk,,kkkkkk-==-...c.g,x,,ggQgg.ka,Ck.kC,ak#',
+        '#jd,d,jL,,,,dj.u.u.u..u.u.u.-c=-...c.g,,,Lg,,Lg.ki,,k.k,,ik#',
+        '#j,,,,j,j,,F,jT.u.u....u.u.T-c=-.....g,s,,g,F,g.kx,,k.k,,xk#',
+        '#jGt,,j,j,,,sj.u.u.G..G.u.u.-==-....xgG,,Hgx,,g.kkkkk.kkkkk#',
+        '#jjjjjjjjjjjjjT..u..^..u..LT-=G-.G...ggggggggggN.H...G..x.^#',
+        '#kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk#',
+        '#gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg#',
+        '#gggggggg^ggggggggggggg,,o,o,o,o,,G,ggggggggggggg^ggggggggg#',
+        '#g,,o,,,,,,,,,o,,,gggggx,,,,,,L,,,,,^ggggg,,o,,,,,,,,,o,,,g#',
+        '#g,,,,L,,,,,,L,H,,ggggg^,,,,t,,,t,,,gggggg,,,,L,,,,,,L,H,,g#',
+        '#g,,,,,,,,,,,,,,,,gg^g^gggggggggggggggg^gg,,,,,,,,,,,,,,,,g#',
+        '#g,bbbbb,,,,bbbbb,gg,,,,,L,,,,,,,,,,,,,,gg,bbbbb,,,,bbbbb,g#',
+        '#g,,,,,,,,,,,,,,,,ggwwwwnwwwwwnwwwwwnwwwgg,,,,,,,,,,,,,,,,g#',
+        '#gggg,gggggggg,gggggG,,,,,,,,,,,,,L,,,G,ggggg,gggggggg,gggg#',
+        '#g,,,,,x,,,x,,,,,,ggggggggg,ggggg,gggggggg,,,,,x,,,,x,,,,,g#',
+        '#g,,,,,,,,,,,,,,,,gg^,,,,x,,,,,,,,g,,H,,gg,,,,,,,,,,,,,,,,g#',
+        '#g,,p,,,,p,,,,p,,,gg,G,,,,L,,,,,,,Q,,LF,gg,,p,,,,p,,,,p,,,g#',
+        '#g,,,,L,,,,,L,,,?,gg,,,,,,,,,,,x,,g,,,,xgg,,,,L,,,,,L,,,,,g#',
+        '#g,,,,,,,,,,,,,,,,ggggggggggggOggggggggggg,,,,,,,,,,,,,,,,g#',
+        '#,,,,,,,,,,,,,,,,,,,,,L,,,,,,,,,,,,,,L,,,,,,,,,,,,,,,,,,,,,#',
+        '#G,,,,,,,,,,,,,,,,,,,,,,,,vvvv,,,,,,,,,,,,,,,,,,,,,,,,,,,,G#',
+        '#,,vvvvvvvvvv,,,,,,,,,,,,,,,,,,,,,,G,,,,,,,,,,,,,,,,,,,,,,,#',
+        '#gggggggggggggggggggggggggggggggggggggggggggggggggggggggggg#',
+        '############################################################',
+      ],
+      // stairs and ladders: [col, row, col, row, 'u' if the first end climbs up / 'd' if it goes down]
+      links: [[14, 1, 9, 32, 'd'], [34, 18, 49, 32, 'd'], [57, 11, 36, 33, 'd'], [20, 29, 20, 35, 'd'], [58, 29, 39, 35, 'd'], [23, 34, 22, 35, 'd'], [26, 24, 20, 40, 'd']],
+      doors: [[54, 7, 1000, 'Surgery wing'], [7, 17, 750, 'School'], [41, 17, 750, 'Department store'], [30, 43, 1250, 'Crypt door']],
+      secrets: [[34, 41], [44, 25]],
+      stash: [[38, 41], [44, 27]],
+      zones: [
+        ['hidden', 35, 40, 39, 42], ['hidden', 43, 26, 45, 28],
+        ['apt', 1, 1, 10, 12], ['lane', 11, 1, 12, 12], ['market', 13, 1, 27, 12], ['hosp', 32, 1, 58, 12],
+        ['school', 1, 17, 13, 29], ['church', 14, 17, 27, 25], ['graveyard', 14, 26, 27, 29], ['lot', 32, 17, 36, 29], ['mall', 37, 17, 46, 29], ['house', 47, 17, 58, 29],
+        ['sep', 1, 30, 58, 30], ['station', 1, 31, 18, 43], ['station', 41, 31, 58, 43], ['track', 1, 44, 58, 47],
+        ['morgue', 19, 31, 40, 34], ['sewer', 19, 35, 40, 38], ['crypt', 19, 39, 33, 43], ['maint', 19, 39, 40, 43],
+      ],
+      names: { station: ['MARKTPLATZ', 'BRENNERPLATZ'] },
+      corridors: [[33, 6, 57, 6], [7, 18, 7, 28], [1, 44, 58, 44], [11, 1, 11, 12], [20, 36, 39, 36], [2, 40, 17, 40], [42, 40, 57, 40], [20, 18, 20, 24], [53, 18, 53, 29], [47, 18, 47, 28], [47, 23, 58, 23]],
+      // pitched, snow-covered roofs: [col, row, col, row, rise in m]
+      roofs: [[48, 18, 52, 22, 3.4], [54, 18, 58, 22, 3.4], [48, 24, 52, 28, 3.4], [54, 24, 58, 28, 3.4], [14, 17, 27, 25, 7]],
+      // props that block (this map's own): [height that stops bullets, radius from the tile centre (null: the whole tile)]
+      low: { m: [2.4, null], X: [4, 1.5], u: [1.1, 0.5], l: [0.95, null], N: [1.7, 0.55], C: [1.9, 0.7] },
     },
   ];
 

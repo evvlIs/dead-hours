@@ -21,6 +21,7 @@
   const planks = (x, w, h, n, cols, vertical) => { const sz = (vertical ? w : h) / n; for (let i = 0; i < n; i++) { x.fillStyle = pick(cols); if (vertical) x.fillRect(i * sz, 0, sz - 1, h); else x.fillRect(0, i * sz, w, sz - 1); } x.fillStyle = 'rgba(0,0,0,0.35)'; for (let i = 0; i < n * 2; i++) vertical ? x.fillRect(Math.floor(rand(0, n)) * sz, rand(0, h), sz - 1, 1) : x.fillRect(rand(0, w), Math.floor(rand(0, n)) * sz, 1, sz - 1); };
   const corrugated = (x, w, h, a, b) => { for (let i = 0; i < w; i += 8) { const g = x.createLinearGradient(i, 0, i + 8, 0); g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, a); x.fillStyle = g; x.fillRect(i, 0, 8, h); } drips(x, w, h, 10, '90,40,20', 0.35); };
   const word = (x, txt, px, py, size, col, rot = 0, font = 'Oswald, Arial Narrow, sans-serif', weight = 'bold') => { x.save(); x.translate(px, py); x.rotate(rot); x.fillStyle = col; x.font = `${weight} ${size}px ${font}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 0, 0); x.restore(); };
+  SS.paint = { speck, blot, cracks, drips, grime, tiles, bricks, planks, corrugated, word };
 
   // Upper floors of a block: 4 bays x 4 floors on 8 m x 12 m; the few lit windows glow through the emissive map
   function facade(kind, wall) {
@@ -182,7 +183,7 @@
     const MAT = {}, facs = ['#6e6a5e', '#5c6258', '#74604e', '#50545a'];
     const mat = (key) => {
       if (MAT[key]) return MAT[key];
-      let m;
+      let m = Y && Y.mat(key); if (m) return (MAT[key] = m);
       if (key[0] === 'f') m = key.startsWith('fApt') ? facade('apt', facs[+key[4]]) : facade(key.slice(1).toLowerCase(), '#8e8c84');
       else if (EXT[key]) m = std(0xffffff, SS.surf(kindOf(key), 256, 102, EXT[key]), 0.9);
       else if (INT[key]) m = std(0xffffff, SS.surf(kindOf(key), 128, 128, INT[key]), ROUGH[key] || 0.88);
@@ -212,9 +213,13 @@
         const m = new THREE.Mesh(g, mat(key)); m.receiveShadow = true; m.castShadow = key[0] === 'x' || key[0] === 'f'; sc.add(m);
       }
     };
+    // a themed town (Kaltenberg at Christmas) dresses this same city: its hooks get the first word on every choice below
+    const K = { game, sc, map, cols, rows, W, D, root, fx, och, zone, roofed, roofedAny, open, solid, isWall, isUp, isDown, stairAt, wallDir, std, hash, pick, quad, face, flat, build };
+    const Y = map.theme && map.theme.yule && SS.yule ? SS.yule(K) : null;
 
     // ---------- what each tile is made of ----------
     const interiorKey = (c, r) => {
+      if (Y) { const k = Y.interiorKey(c, r); if (k) return k; }
       switch (zone(c, r)) {
         case 'apt': return r === 6 ? 'iHall' : r < 6 ? 'iApt' : 'iApt2';
         case 'upper': return r === 5 ? 'iUpper' : c < 21 ? 'iApt2' : 'iApt';
@@ -224,6 +229,7 @@
       }
     };
     const floorKey = (c, r) => {
+      if (Y) { const k = Y.floorKey(c, r); if (k) return k; }
       const z = zone(c, r), ft = game.floorType(c, r);
       if (roofedAny(c, r)) {
         switch (z) {
@@ -236,13 +242,15 @@
       if (ft === '=') return 'gRoad'; if (ft === '-') return 'gWalk';
       return z === 'court' ? 'gGravel' : z === 'backyard' ? 'gDirt' : z === 'yard' || z === 'lot' ? 'gYard' : 'gCobble';
     };
-    const ceilKey = (c, r) => { const z = zone(c, r); return z === 'sewer' ? 'cBrick' : z === 'burnt' ? 'cBurnt' : z === 'hosp' || z === 'school' ? 'cTiles' : 'ware garage station track morgue maint'.includes(z) ? 'cConcrete' : 'cPlaster'; };
+    const ceilKey = (c, r) => { if (Y) { const k = Y.ceilKey(c, r); if (k) return k; } const z = zone(c, r); return z === 'sewer' ? 'cBrick' : z === 'burnt' ? 'cBurnt' : z === 'hosp' || z === 'school' ? 'cTiles' : 'ware garage station track morgue maint'.includes(z) ? 'cConcrete' : 'cPlaster'; };
     const extKey = (c, r, nc, nr) => {
+      if (Y) { const k = Y.extKey(c, r, nc, nr); if (k) return k; }
       const z = zone(c, r);
       return z === 'hosp' ? 'xHosp' : z === 'school' ? 'xSchool' : z === 'ware' ? 'xWare' : z === 'garage' ? 'xGarage' : z === 'house' ? 'xHouse' : z === 'burnt' ? 'xBurnt' : game.floorType(nc, nr) === '-' ? 'xShop' : 'xApt';
     };
-    const facKey = (c, r) => { const z = zone(c, r); return z === 'hosp' ? 'fHosp' : z === 'school' ? 'fSchool' : z === 'ware' ? 'fWare' : z === 'garage' ? 'fGarage' : z === 'house' ? 'fHouse' : 'fApt' + Math.floor(hash(Math.floor(c / 5), Math.floor(r / 5) + 7) * 4); };
+    const facKey = (c, r) => { if (Y) { const k = Y.facKey(c, r); if (k) return k; } const z = zone(c, r); return z === 'hosp' ? 'fHosp' : z === 'school' ? 'fSchool' : z === 'ware' ? 'fWare' : z === 'garage' ? 'fGarage' : z === 'house' ? 'fHouse' : 'fApt' + Math.floor(hash(Math.floor(c / 5), Math.floor(r / 5) + 7) * 4); };
     const height = (c, r) => {
+      if (Y) { const k = Y.height(c, r); if (k) return k; }
       const z = zone(c, r);
       if (z === 'hosp') return WALL_H + 12; if (z === 'school') return WALL_H + 6; if (z === 'house') return WALL_H + 3; if (z === 'burnt') return WALL_H;
       if (z === 'ware') return WALL_H + 2.6; if (z === 'garage') return WALL_H + 3;
@@ -256,7 +264,7 @@
       if (solid(c, r)) {
         for (const [dc, dr] of DIR4) {
           const nc = c + dc, nr = r + dr; if (solid(nc, nr) || och(nc, nr) === '#') continue;
-          if (roofedAny(nc, nr)) { face(interiorKey(nc, nr), c, r, dc, dr, 0, WALL_H, 4, WALL_H); if (Math.random() < 0.25) inside.push({ c, r, dc, dr, z: zone(nc, nr) }); continue; }
+          if (roofedAny(nc, nr)) { face(interiorKey(nc, nr), c, r, dc, dr, 0, Y ? Y.ceilH(nc, nr) : WALL_H, 4, WALL_H); if (Math.random() < 0.25) inside.push({ c, r, dc, dr, z: zone(nc, nr) }); continue; }
           const ek = extKey(c, r, nc, nr), h = height(c, r);
           face(ek, c, r, dc, dr, 0, WALL_H, 8, WALL_H);
           if (h > WALL_H + 0.1) {
@@ -274,6 +282,7 @@
         }
       }
     }
+    if (Y) Y.walls();
     // shipping containers in the yard: ribbed steel boxes in faded colours
     const boxMats = [0x5a2a1e, 0x2a4a5a, 0x3e4a2a, 0x6a5a2a].map((col) => std(col, SS.surf('metal', 64, 64, (x, s) => { corrugated(x, s, s, 'rgba(0,0,0,0.35)', 'rgba(255,255,255,0.08)'); }), 0.7, { metalness: 0.3 }));
     const boxDone = new Set();
@@ -292,7 +301,7 @@
       const x = c * S, z = r * S;
       if ('wn'.includes(ch)) { water.push([x, z, ch === 'n']); continue; }
       if (!isDown(c, r)) flat(floorKey(c, r), x, z, 0.005, false);
-      if (roofedAny(c, r) && !isUp(c, r)) flat(ceilKey(c, r), x, z, WALL_H - 0.005, true);
+      if (roofedAny(c, r) && !isUp(c, r)) flat(ceilKey(c, r), x, z, (Y ? Y.ceilH(c, r) : WALL_H) - 0.005, true);
     }
     build();
 
@@ -320,10 +329,10 @@
     row(-90, Tz - 3, (a, b) => { block(nsX0 - rand(12, 18), nsX0, a, b); block(nsX1, nsX1 + rand(12, 18), a, b); });                     // the cross street, north
     for (const [x0, x1, z0, z1, key] of [[-92, L, mainZ0 + S, mainZ1 - S, 'gRoad'], [R, R + 92, mainZ0 + S, mainZ1 - S, 'gRoad'], [nsX0 + S, nsX1 - S, -92, Tz, 'gRoad'],
       [-92, L, mainZ0, mainZ0 + S, 'gWalk'], [-92, L, mainZ1 - S, mainZ1, 'gWalk'], [R, R + 92, mainZ0, mainZ0 + S, 'gWalk'], [R, R + 92, mainZ1 - S, mainZ1, 'gWalk'], [nsX0, nsX0 + S, -92, Tz, 'gWalk'], [nsX1 - S, nsX1, -92, Tz, 'gWalk']]) {
-      quad(key, [[x0, 0.004, z0], [x0, 0.004, z1], [x1, 0.004, z1], [x1, 0.004, z0]], [[x0 / 4, -z0 / 4], [x0 / 4, -z1 / 4], [x1 / 4, -z1 / 4], [x1 / 4, -z0 / 4]], [0, 1, 0]);
+      quad(Y ? Y.okey(key, x1 - x0 < z1 - z0) : key, [[x0, 0.004, z0], [x0, 0.004, z1], [x1, 0.004, z1], [x1, 0.004, z0]], [[x0 / 4, -z0 / 4], [x0 / 4, -z1 / 4], [x1 / 4, -z1 / 4], [x1 / 4, -z0 / 4]], [0, 1, 0]);
     }
     build();
-    const dark = std(0x0e0e10, null, 1), groundG = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2); // dark ground everywhere outside the map
+    const dark = Y ? std(0x5a6270, null, 1) : std(0x0e0e10, null, 1), groundG = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2); // dark ground everywhere outside the map
     for (const [x0, x1, z0, z1] of [[-260, W + 260, -260, Tz], [-260, L, Tz, D + 260], [R, W + 260, Tz, D + 260], [L, R, D - S / 2, D + 260]]) { const g = new THREE.Mesh(groundG, dark); g.scale.set(x1 - x0, 1, z1 - z0); g.position.set((x0 + x1) / 2, -0.01, (z0 + z1) / 2); g.receiveShadow = true; sc.add(g); }
     // barricades where the streets leave: concrete blocks and a burnt-out bus
     const jersey = std(0xffffff, SS.surf('concrete', 64, 32, (x, w, h) => { x.fillStyle = '#7a7a74'; x.fillRect(0, 0, w, h); speck(x, w, h, 300, 0.2); for (let i = 0; i < w; i += 16) { x.fillStyle = (i / 16) % 2 ? '#a81e1e' : '#d8d8d0'; x.fillRect(i, 4, 16, 6); } }), 0.85);
@@ -348,6 +357,7 @@
       tile: std(0xc8c0a8, null, 0.5), concrete: std(0x5a5a56, null, 0.9), tire: std(0x0c0c0c, null, 0.95), chrome: std(0x8a8e92, null, 0.3, { metalness: 0.8 }), bin: std(0x1e3a26, null, 0.6), binLid: std(0x16281c, null, 0.6),
       crate: std(0x5a4a32, SS.surf('wood', 64, 64, (x, s) => { planks(x, s, s, 4, ['#6a5638', '#5a4a30', '#72603e'], false); x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 3; x.strokeRect(2, 2, s - 4, s - 4); x.beginPath(); x.moveTo(2, 2); x.lineTo(s - 2, s - 2); x.stroke(); }), 0.85),
     };
+    if (Y) Object.assign(K, { B, C, add, box, cyl, grp, fab, PM, bench, bins, railing, table });
     // a TV with nothing on any channel: one animated noise texture shared by every screen in the city
     const tvCanvas = SS.canvas(64, 48, () => {}), tvCtx = tvCanvas.getContext('2d'), tvImg = tvCtx.createImageData(64, 48);
     const tvTex = new THREE.CanvasTexture(tvCanvas), tvMat = new THREE.MeshBasicMaterial({ map: tvTex, color: 0x9aa4b0 });
@@ -396,12 +406,14 @@
       if (Math.random() < 0.45) { box(g, 1.3, 0.04, 1.6, PM.chrome, 0, 1.47, -0.25); for (let i = 0; i < 2; i++) box(g, 0.6, 0.3, 0.45, pick([PM.woodDark, PM.red, PM.green]), rand(-0.3, 0.3), 1.64, -0.6 + i * 0.6, rand(-0.3, 0.3)); } // luggage strapped on the roof
       g.position.set(horiz ? (c + 0.5) * S : c * S, 0, horiz ? r * S : (r + 0.5) * S); g.rotation.y = (horiz ? PI / 2 : 0) + (Math.random() < 0.5 ? PI : 0) + rand(-0.12, 0.12); root.add(g);
       if (Math.random() < 0.4) fx.decal(pick(['pool', 'smear']), new V3(g.position.x + rand(-1, 1), 0, g.position.z + rand(-1, 1)), UP, rand(1, 2), undefined, rand(0, 6), true);
+      return g;
     }
     function vehicle(c0, r0, c1, r1, kind) { // a tram, a bus or metro cars over a run of tiles
       const alongX = r0 === r1, len = ((alongX ? c1 - c0 : r1 - r0) + 1) * S - 0.3, cx = (c0 + c1) * S / 2, cz = (r0 + r1) * S / 2;
       const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = alongX ? PI / 2 : 0; root.add(g);
+      const H = kind === 'metro' ? 3.0 : 3.1, Wd = kind === 'metro' ? 2.7 : 2.4; g.userData = { len, H, Wd };
       const col = kind === 'tram' ? std(0x24382c, null, 0.6, { metalness: 0.2 }) : kind === 'bus' ? std(0x6a5a2a, null, 0.6, { metalness: 0.2 }) : std(0x7a8288, null, 0.4, { metalness: 0.5 });
-      const H = kind === 'metro' ? 3.0 : 3.1, Wd = kind === 'metro' ? 2.7 : 2.4, cars = kind === 'metro' ? Math.max(1, Math.round(len / 10)) : 1, cl = len / cars;
+      const cars = kind === 'metro' ? Math.max(1, Math.round(len / 10)) : 1, cl = len / cars;
       const winMat = std(0x0a0e12, null, 0.1, { metalness: 0.5, emissive: kind === 'metro' ? 0x10140a : 0x000000 });
       for (let k = 0; k < cars; k++) {
         const z0 = -len / 2 + cl * (k + 0.5);
@@ -412,8 +424,9 @@
         for (const zz of [z0 - cl / 3, z0 + cl / 3]) for (const s of [-1, 1]) { const w = cyl(g, 0.38, 0.38, 0.2, PM.tire, s * (Wd / 2 - 0.15), 0.38, zz, 12); w.rotation.z = PI / 2; }
       }
       if (kind === 'tram') { for (const s of [-1, 1]) { const p = box(g, 0.05, 1.0, 0.05, PM.dmetal, 0, H + 0.4, s * 0.4); p.rotation.x = s * 0.5; } box(g, 1.2, 0.05, 0.1, PM.dmetal, 0, H + 0.85, 0); } // pantograph
-      const sign = SS.tex(128, 32, (x, w, h) => { x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, w, h); word(x, kind === 'bus' ? '14  EJ I TRAFIK' : kind === 'tram' ? '7  DEPÅN' : 'EJ I TRAFIK', w / 2, h / 2 + 1, 16, '#ffb040'); });
+      const sign = SS.tex(128, 32, (x, w, h) => { x.fillStyle = '#0a0a0a'; x.fillRect(0, 0, w, h); word(x, Y ? Y.vsign(kind) : kind === 'bus' ? '14  EJ I TRAFIK' : kind === 'tram' ? '7  DEPÅN' : 'EJ I TRAFIK', w / 2, h / 2 + 1, 16, '#ffb040'); });
       for (const s of [-1, 1]) { const m = new THREE.Mesh(SS.geo('nvsign', () => new THREE.PlaneGeometry(1.4, 0.32)), new THREE.MeshBasicMaterial({ map: sign })); m.position.set(0, H - 0.3, s * (len / 2 + 0.01)); m.rotation.y = s > 0 ? 0 : PI; g.add(m); }
+      return g;
     }
     function deadTree(x, z) {
       const g = grp(x + rand(-0.15, 0.15), z + rand(-0.15, 0.15), rand(0, 6)), bark = PM.woodDark;
@@ -430,6 +443,7 @@
     const vdone = new Set(), cdone = new Set();
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const ch = och(c, r), z = zone(c, r), x = c * S, zz = r * S; if (HOSP.has(z) && 'ytozre'.includes(ch)) continue;
+      if (Y && Y.prop(ch, c, r, z)) continue;
       switch (ch) {
         case 'a': sofa(x, zz, wallDir(c, r)); break;
         case 'i': tvSet(x, zz, wallDir(c, r)); break;
@@ -457,8 +471,8 @@
           else bins(x, zz, wallDir(c, r));
           break;
         case 'T': deadTree(x, zz); break;
-        case 'c': if (!cdone.has(c + ',' + r)) { const horiz = och(c + 1, r) === 'c'; cdone.add(c + ',' + r); cdone.add(horiz ? (c + 1) + ',' + r : c + ',' + (r + 1)); car(c, r, horiz); } break;
-        case 'v': if (!vdone.has(c + ',' + r)) { let c1 = c, r1 = r; if (och(c + 1, r) === 'v') while (och(c1 + 1, r) === 'v') c1++; else while (och(c, r1 + 1) === 'v') r1++; for (let a = c; a <= c1; a++) for (let b = r; b <= r1; b++) vdone.add(a + ',' + b); vehicle(c, r, c1, r1, z === 'track' ? 'metro' : r === r1 && game.floorType(c, r) === '=' ? 'tram' : 'bus'); } break;
+        case 'c': if (!cdone.has(c + ',' + r)) { const horiz = och(c + 1, r) === 'c'; cdone.add(c + ',' + r); cdone.add(horiz ? (c + 1) + ',' + r : c + ',' + (r + 1)); const g = car(c, r, horiz); if (Y) Y.carSnow(g); } break;
+        case 'v': if (!vdone.has(c + ',' + r)) { let c1 = c, r1 = r; if (och(c + 1, r) === 'v') while (och(c1 + 1, r) === 'v') c1++; else while (och(c, r1 + 1) === 'v') r1++; for (let a = c; a <= c1; a++) for (let b = r; b <= r1; b++) vdone.add(a + ',' + b); const g = vehicle(c, r, c1, r1, z === 'track' ? 'metro' : r === r1 && game.floorType(c, r) === '=' ? 'tram' : 'bus'); if (Y && z !== 'track') Y.vehicleSnow(g); } break;
         default: break;
       }
     }
@@ -483,12 +497,12 @@
     for (const key in stairAt) {
       const [c, r] = key.split(',').map(Number), a = game.stairExit(c, r), up = stairAt[key], x = c * S, z = r * S, dc = a.dc, dr = a.dr;
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(dc, dr); root.add(g); // local +z faces the way out, -z runs into the stairs
-      const ladder = zone(c, r) === 'sewer' || zone(c, r) === 'backyard' || zone(c, r) === 'yard' || (zone(c, r) === 'morgue' && !up);
+      const ladder = (Y && Y.ladder(c, r)) || zone(c, r) === 'sewer' || zone(c, r) === 'backyard' || zone(c, r) === 'yard' || (zone(c, r) === 'morgue' && !up);
       if (!up) { // down: a pit with steps (or a ladder) going into the dark
         for (const s of [-1, 1]) { box(g, 0.1, 1.2, S, concrete, s * 0.95, -0.6, 0); box(g, 0.1, 1.6, S, pitDark, s * 0.95, -2.0, 0); } // walls fading into black
         box(g, S, 2.8, 0.1, pitDark, 0, -1.4, -0.95); box(g, S, 0.02, S, black, 0, -2.75, 0); // the far wall is lost in the dark
         box(g, S, 0.06, 0.12, std(0xb8a020, null, 0.6), 0, 0.03, 0.94); // a worn yellow edge on the top step
-        if (ladder) { for (const s of [-0.25, 0.25]) box(g, 0.04, 2.6, 0.04, ironM, s, -1.3, -0.85); for (let i = 0; i < 8; i++) box(g, 0.5, 0.03, 0.03, ironM, 0, -0.1 - i * 0.33, -0.85); if (open(c, r)) { const lid = cyl(root, 0.5, 0.5, 0.05, ironM, x + dc * 0.2 + rand(-0.3, 0.3), 0.03, z + dr * 0.2 + 0.6, 20); lid.rotation.y = rand(0, 6); } }
+        if (ladder) { for (const s of [-0.25, 0.25]) box(g, 0.04, 2.6, 0.04, ironM, s, -1.3, -0.85); for (let i = 0; i < 8; i++) box(g, 0.5, 0.03, 0.03, ironM, 0, -0.1 - i * 0.33, -0.85); if (open(c, r) && !(Y && zone(c, r) === 'graveyard')) { const lid = cyl(root, 0.5, 0.5, 0.05, ironM, x + dc * 0.2 + rand(-0.3, 0.3), 0.03, z + dr * 0.2 + 0.6, 20); lid.rotation.y = rand(0, 6); } }
         else for (let i = 0; i < 6; i++) { box(g, 1.8, 0.42, 0.33, stepM[i], 0, -0.21 - i * 0.42, 0.83 - i * 0.33); box(g, 1.8, 0.035, 0.06, nosing, 0, -i * 0.42, 0.97 - i * 0.33); } // each step darker than the one above, a worn metal edge on each
         if (!open(c, r)) for (const s of [-1, 1]) box(g, 0.04, 0.9, 1.8, ironM, s * 0.9, 0.45, 0); // a railing along an indoor stairwell
       } else if (ladder) { // up a ladder into a shaft
@@ -506,6 +520,8 @@
     const sign = (w, h, draw, x, y, z, ry, em = 0.6, parent = sc) => { const t = SS.tex(Math.round(w * 64), Math.round(h * 64), draw); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std(0xffffff, t, 0.7, { emissive: 0xffffff, emissiveMap: t, emissiveIntensity: em })); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m; };
     const metroSign = (x, w, h, name) => { x.fillStyle = '#0e2a5a'; x.fillRect(0, 0, w, h); x.fillStyle = '#e8ecf4'; x.beginPath(); x.arc(h * 0.5, h * 0.5, h * 0.36, 0, 7); x.fill(); word(x, 'M', h * 0.5, h * 0.53, h * 0.5, '#0e2a5a'); word(x, 'METRO  ' + name, w * 0.58, h * 0.53, h * 0.38, '#e8ecf4'); };
     const names = (map.names && map.names.station) || ['CENTRALEN', 'VARVET'];
+    if (Y) Y.signs(sign, names, ironM);
+    else {
     for (const [c, r, name] of [[21, 19, names[0]], [34, 18, names[1]]]) { const post = cyl(root, 0.05, 0.05, 3.2, ironM, (c - 1) * S, 1.6, (r + 1) * S - 0.4, 8); post.castShadow = true; for (const s of [-1, 1]) sign(1.9, 0.5, (x, w, h) => metroSign(x, w, h, name), (c - 1) * S, 3.0, (r + 1) * S - 0.4 + s * 0.02, s > 0 ? 0 : PI, 0.4); }
     for (const [c, r] of [[9, 32], [49, 32]]) sign(1.4, 0.4, (x, w, h) => { x.fillStyle = '#0a3a1a'; x.fillRect(0, 0, w, h); word(x, 'UTGÅNG  ↑', w / 2, h / 2 + 1, h * 0.55, '#d8f0d8'); }, c * S, 2.75, (r + 0.5) * S + 0.02, 0, 0.9);
     // station names along the platform wall, and the board where every train is cancelled
@@ -521,6 +537,7 @@
     sign(4.5, 0.8, (x, w, h) => { x.fillStyle = '#26303a'; x.fillRect(0, 0, w, h); word(x, 'NORRGODS AB  ·  LAGER 4', w / 2, h / 2 + 1, h * 0.42, '#d8d4c4'); }, 41 * S, WALL_H + 1.2, 17 * S - 1.05, PI, 0.15);
     sign(3.2, 0.6, (x, w, h) => { x.fillStyle = '#e8e4d8'; x.fillRect(0, 0, w, h); word(x, 'OPERATION', w / 2, h * 0.4, h * 0.38, '#b01010'); word(x, 'OBEHÖRIGA ÄGA EJ TILLTRÄDE', w / 2, h * 0.78, h * 0.16, '#1a1a1a'); }, 54 * S, 2.75, 7 * S - 1.04, PI, 0.1);
     sign(1.6, 0.4, (x, w, h) => { x.fillStyle = '#d8d4c8'; x.fillRect(0, 0, w, h); word(x, 'BÅRHUS', w / 2, h / 2 + 1, h * 0.6, '#1a1a1a'); }, 36 * S - 1.04, 2.5, 33 * S, -PI / 2, 0.05);
+    }
 
     // ---------- locked doors: pay to open (swing open, or roll up) ----------
     const doorMesh = {};
@@ -528,13 +545,13 @@
       const x = d.c * S, z = d.r * S, alongX = solid(d.c - 1, d.r) && solid(d.c + 1, d.r), zn = zone(d.c, d.r);
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = alongX ? 0 : PI / 2; sc.add(g);
       const leaves = [], kind = zn === 'ware' ? 'roll' : 'swing';
-      const col = zn === 'school' ? std(0x4a3020, null, 0.7) : zn === 'maint' ? std(0x3a3e40, null, 0.5, { metalness: 0.6 }) : std(0x7a7e78, null, 0.5, { metalness: 0.4 });
+      const col = (Y && Y.doorCol(zn)) || (zn === 'school' ? std(0x4a3020, null, 0.7) : zn === 'maint' ? std(0x3a3e40, null, 0.5, { metalness: 0.6 }) : std(0x7a7e78, null, 0.5, { metalness: 0.4 }));
       box(g, S, 0.7, 0.3, std(0x2e2e2c, null, 0.9), 0, WALL_H - 0.35, 0); // lintel
       if (kind === 'roll') { const p = box(g, S, 2.5, 0.08, std(0x5a646a, SS.surf('metal', 64, 64, (x2, s) => { for (let y = 0; y < s; y += 6) { x2.fillStyle = y % 12 ? '#5a646a' : '#3e464c'; x2.fillRect(0, y, s, 6); } }), 0.6, { metalness: 0.5 }), 0, 1.25, 0); leaves.push(p); }
       else for (const s of [-1, 1]) {
         const hinge = new THREE.Group(); hinge.position.set(s * 0.98, 0, 0); g.add(hinge);
         box(hinge, 0.96, 2.45, 0.07, col, -s * 0.48, 1.225, 0);
-        if (zn !== 'maint') { const w = cyl(hinge, 0.14, 0.14, 0.08, std(0x0a0e12, null, 0.1, { metalness: 0.6 }), -s * 0.48, 1.6, 0, 16); w.rotation.x = PI / 2; } // round windows
+        if (zn !== 'maint' && zn !== 'crypt') { const w = cyl(hinge, 0.14, 0.14, 0.08, std(0x0a0e12, null, 0.1, { metalness: 0.6 }), -s * 0.48, 1.6, 0, 16); w.rotation.x = PI / 2; } // round windows
         else for (let i = -3; i < 4; i++) box(hinge, 0.12, 0.25, 0.075, i % 2 ? std(0xc8a018, null, 0.6) : std(0x111111, null, 0.6), -s * 0.48 + i * 0.12, 0.25, 0); // hazard stripes
         leaves.push(hinge);
       }
@@ -544,24 +561,25 @@
     }
     // footsteps: what each part of the city is floored with
     const SURF = { apt: 'wood', upper: 'wood', house: 'wood', burnt: 'wood', hidden: 'wood', hosp: 'tile', school: 'tile', station: 'tile', morgue: 'tile', sewer: 'wet', court: 'gravel', backyard: 'dirt', yard: 'stone', lot: 'stone', ware: 'stone', garage: 'stone', track: 'gravel', maint: 'stone' };
-    T.surface = (c, r) => SURF[zone(c, r)] || 'stone';
+    T.surface = (c, r) => (Y && Y.surface(c, r)) || SURF[zone(c, r)] || 'stone';
+    if (Y) T.ceil = (x, z) => Y.ceilH(Math.round(x / S), Math.round(z / S)); // the nave is taller than a room
     T.openDoor = (d) => { const m = doorMesh[d.i]; if (!m) return; m.t = 0; m.chain.visible = m.lock.visible = false; m.light.material.color.setHex(0x30ff60); };
 
     // ---------- cracked walls: shoot, stab or hit them until they give way ----------
     const secretMesh = {};
     for (const s of game.secrets) {
-      const k = zone(s.c, s.r) === 'maint' || zone(s.c, s.r) === 'sewer' ? 'iSewer' : 'iApt';
+      const k = (Y && Y.secretKey(s.c, s.r)) || (zone(s.c, s.r) === 'maint' || zone(s.c, s.r) === 'sewer' ? 'iSewer' : 'iApt');
       const crackTex = SS.tex(128, 128, (x, w, h) => { x.clearRect(0, 0, w, h); cracks(x, w, h, 9, 'rgba(0,0,0,0.85)', 1.6); cracks(x, w, h, 5, 'rgba(0,0,0,0.6)', 2.5); blot(x, w / 2, h * 0.6, 26, '0,0,0', 0.35); });
       const m = new THREE.Mesh(new THREE.BoxGeometry(S, WALL_H, S), [mat(k), mat(k), mat(k), mat(k), mat(k), mat(k)]); m.position.set(s.c * S, WALL_H / 2, s.r * S); m.receiveShadow = true; m.castShadow = true; sc.add(m);
       const overlay = new THREE.Mesh(new THREE.BoxGeometry(S + 0.02, WALL_H - 0.02, S + 0.02), new THREE.MeshStandardMaterial({ map: crackTex, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.9 })); overlay.position.copy(m.position); sc.add(overlay);
-      secretMesh[s.i] = { m, overlay, draftT: 0 };
+      secretMesh[s.i] = { m, overlay, draftT: 0, k };
     }
     T.crackSecret = (s, point, normal) => { fx.dirtBurst && fx.dirtBurst(point.clone().addScaledVector(normal, 0.05), 8); const sm = secretMesh[s.i]; if (sm) sm.overlay.material.opacity = Math.min(1, 0.4 + 0.6 * (1 - Math.max(0, s.hp) / 450)); };
     T.breakSecret = (s) => {
       const sm = secretMesh[s.i]; if (!sm) return; sc.remove(sm.m); sc.remove(sm.overlay);
       const p = new V3(s.c * S, 1.2, s.r * S);
       if (fx.dirtBurst) { fx.dirtBurst(p, 40); fx.dirtBurst(p.clone().setY(0.3), 30); }
-      const rubble = new THREE.Group(); for (let i = 0; i < 14; i++) box(rubble, rand(0.15, 0.4), rand(0.1, 0.25), rand(0.15, 0.4), mat(zone(s.c, s.r) === 'maint' ? 'iSewer' : 'iApt'), s.c * S + rand(-0.9, 0.9), rand(0.05, 0.15), s.r * S + rand(-0.9, 0.9), rand(0, 3), rand(0, 1), rand(0, 1)); sc.add(rubble);
+      const rubble = new THREE.Group(); for (let i = 0; i < 14; i++) box(rubble, rand(0.15, 0.4), rand(0.1, 0.25), rand(0.15, 0.4), mat(sm.k), s.c * S + rand(-0.9, 0.9), rand(0.05, 0.15), s.r * S + rand(-0.9, 0.9), rand(0, 3), rand(0, 1), rand(0, 1)); sc.add(rubble);
     };
 
     // ---------- environmental storytelling: notices, posters, writing, drawings ----------
@@ -570,13 +588,13 @@
       x.fillStyle = '#2a2a2a'; x.font = '9px sans-serif'; x.textAlign = 'left'; lines.forEach((l, i) => x.fillText(l, 8, 44 + i * 13));
       x.strokeStyle = 'rgba(150,20,20,0.5)'; x.lineWidth = 2; x.beginPath(); x.arc(w - 26, h - 26, 15, 0, 7); x.stroke(); blot(x, rand(10, w), rand(40, h), 10, '120,90,40', 0.3);
     });
-    const PAPERS = [
+    const PAPERS = (Y && Y.papers(paperTex)) || [
       () => paperTex(['Alla boende ska lämna', 'området omedelbart.', 'Ta med legitimation.', 'Samling: Centralen,', 'perrong 2, kl 23.00.', '', 'All residents must leave', 'the area at once.'], 'EVAKUERING'),
       () => paperTex(['Stanna inomhus.', 'Lås dörren.', 'Öppna inte för någon,', 'inte ens för familj.', '', 'Stay inside. Lock the', 'door. Open for no one.'], 'VARNING', '#7a5010'),
       () => SS.tex(128, 160, (x, w, h) => { x.fillStyle = '#e0dccc'; x.fillRect(0, 0, w, h); word(x, 'SAKNAD', w / 2, 18, 20, '#1a1a1a'); x.fillStyle = '#2a2a2a'; x.fillRect(24, 34, 80, 80); blot(x, 64, 66, 22, '200,190,170', 0.8); x.fillStyle = '#1a1a1a'; x.beginPath(); x.arc(64, 106, 34, PI, 0); x.fill(); x.font = '10px sans-serif'; x.textAlign = 'center'; x.fillText('Elin, 7 år', w / 2, 130); x.fillText('Sågs senast vid skolan', w / 2, 144); }),
       () => SS.tex(128, 160, (x, w, h) => { x.fillStyle = '#efe8d8'; x.fillRect(0, 0, w, h); x.lineWidth = 3; x.strokeStyle = '#3a5ad0'; x.strokeRect(20, 80, 40, 40); x.beginPath(); x.moveTo(16, 82); x.lineTo(40, 58); x.lineTo(64, 82); x.stroke(); x.strokeStyle = '#d03a3a'; for (const px of [80, 96]) { x.beginPath(); x.arc(px, 96, 6, 0, 7); x.moveTo(px, 102); x.lineTo(px, 122); x.stroke(); } x.fillStyle = '#0a0a0a'; x.fillRect(108, 40, 10, 84); x.beginPath(); x.arc(113, 36, 8, 0, 7); x.fill(); x.strokeStyle = '#0a0a0a'; x.beginPath(); x.moveTo(108, 60); x.lineTo(92, 96); x.stroke(); word(x, 'MIN FAMILJ', w / 2, 20, 14, '#3a8a3a', -0.05, 'Special Elite, monospace', 'normal'); }), // a child's drawing: the family, and a tall black figure holding hands with them
     ];
-    const GRAFFITI = ['VI VÄNTADE PÅ TÅGET', 'TITTA INTE PÅ DEM', 'DE ÄR I VÄGGARNA', 'IT WAS NEVER A SICKNESS', 'NO ONE IS COMING', 'HAN STÅR I KORRIDOREN', 'RÄKNA INTE DAGARNA', 'WHO TURNED OFF THE LIGHTS'];
+    const GRAFFITI = (Y && Y.GRAFFITI) || ['VI VÄNTADE PÅ TÅGET', 'TITTA INTE PÅ DEM', 'DE ÄR I VÄGGARNA', 'IT WAS NEVER A SICKNESS', 'NO ONE IS COMING', 'HAN STÅR I KORRIDOREN', 'RÄKNA INTE DAGARNA', 'WHO TURNED OFF THE LIGHTS'];
     const writeTex = (t) => SS.tex(512, 96, (x, w, h) => { x.clearRect(0, 0, w, h); word(x, t, w / 2, h / 2, 40, pick(['rgba(120,6,6,0.85)', 'rgba(10,10,10,0.85)', 'rgba(220,210,190,0.7)']), rand(-0.05, 0.05), 'Special Elite, monospace', 'normal'); });
     const deco = new THREE.Group(), decoMat = new Map(), dmat = (t) => decoMat.get(t) || decoMat.set(t, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })).get(t);
     const onFace = (f, w, h, y, texture, alongOff = rand(-0.4, 0.4)) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), dmat(texture)); m.position.set(f.c * S + f.dc * (S / 2 + 0.015) + -f.dr * alongOff, y, f.r * S + f.dr * (S / 2 + 0.015) + f.dc * alongOff); m.rotation.y = Math.atan2(f.dc, f.dr); m.rotation.z = rand(-0.06, 0.06); deco.add(m); return m; };
@@ -586,12 +604,12 @@
     for (let i = 0; i < 14 && inside.length; i++) { const f = inside.splice(Math.floor(Math.random() * inside.length), 1)[0]; if (f.z === 'school' || f.z === 'apt' || f.z === 'upper') onFace(f, 0.5, 0.62, rand(1.0, 1.6), paperCache[3]); else onFace(f, 2.0, 0.4, rand(1.3, 2.1), writeTex(pick(GRAFFITI)), 0); }
     // the room that shouldn't exist: photographs of every flat in the block, candles, a chair facing the wall
     const photoM = new THREE.MeshStandardMaterial({ roughness: 0.8 }), photo = photoM.map = SS.tex(32, 40, (x, w, h) => { x.fillStyle = '#e8e4d8'; x.fillRect(0, 0, w, h); x.fillStyle = '#3a3630'; x.fillRect(3, 3, w - 6, h - 12); blot(x, w / 2, h * 0.38, 7, '200,190,170', 0.6); x.fillStyle = '#7a0000'; if (Math.random() < 0.5) { x.fillRect(5, 8, w - 10, 2); x.fillRect(5, 14, w - 10, 2); } });
-    for (const [c0, r0, c1, r1] of [[18, 2, 19, 3]]) {
+    for (const [c0, r0, c1, r1] of Y ? [] : [[18, 2, 19, 3]]) {
       for (let i = 0; i < 34; i++) { const wallN = Math.random() < 0.5, x = rand(c0 * S - 0.9, c1 * S + 0.9), z = wallN ? r0 * S - 0.98 : rand(r0 * S - 0.9, r1 * S + 0.9); const m = new THREE.Mesh(SS.geo('nphoto', () => new THREE.PlaneGeometry(0.16, 0.2)), photoM); if (wallN) m.position.set(x, rand(1.0, 2.4), z); else { m.position.set(c1 * S + 0.98, rand(1.0, 2.4), z); m.rotation.y = -PI / 2; } m.rotation.z = rand(-0.3, 0.3); deco.add(m); }
       const ch = grp(c0 * S + 0.6, r0 * S - 0.3, PI); box(ch, 0.42, 0.04, 0.42, PM.woodPale, 0, 0.45, 0); box(ch, 0.42, 0.45, 0.04, PM.woodPale, 0, 0.68, -0.2); for (const [p, q] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) box(ch, 0.03, 0.45, 0.03, PM.woodPale, p, 0.22, q);
     }
     const candles = [];
-    for (const [cx, cz, n] of [[19 * S, 3 * S, 9], [37 * S, 41.5 * S, 7]]) for (let i = 0; i < n; i++) { const x = cx + rand(-0.8, 0.8), z = cz + rand(-0.6, 0.6), h = rand(0.08, 0.22); cyl(root, 0.025, 0.028, h, PM.cream, x, h / 2, z, 8); const f = new THREE.Mesh(SS.geo('nflame', () => new THREE.ConeGeometry(0.018, 0.06, 6).translate(0, 0.03, 0)), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.set(x, h, z); sc.add(f); candles.push(f); }
+    for (const [cx, cz, n] of (Y && Y.candleSpots) || [[19 * S, 3 * S, 9], [37 * S, 41.5 * S, 7]]) for (let i = 0; i < n; i++) { const x = cx + rand(-0.8, 0.8), z = cz + rand(-0.6, 0.6), h = rand(0.08, 0.22); cyl(root, 0.025, 0.028, h, PM.cream, x, h / 2, z, 8); const f = new THREE.Mesh(SS.geo('nflame', () => new THREE.ConeGeometry(0.018, 0.06, 6).translate(0, 0.03, 0)), new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.set(x, h, z); sc.add(f); candles.push(f); }
     // balconies on the apartment blocks: a slab and a rusty railing, some with junk left on them
     const balc = new THREE.Group(), slab = std(0x55534c, null, 0.9), bar = std(0x2a2a2a, null, 0.6, { metalness: 0.5 });
     for (const b of balconies.slice(0, mobile ? 30 : 70)) {
@@ -601,8 +619,10 @@
         const g = new THREE.Group(); g.position.set(b.c * S + b.dc * (S / 2 + 0.45), WALL_H + k * 3, b.r * S + b.dr * (S / 2 + 0.45)); g.rotation.y = Math.atan2(b.dc, b.dr); balc.add(g);
         box(g, 1.7, 0.14, 0.9, slab, 0, 0.07, 0); box(g, 1.7, 0.04, 0.04, bar, 0, 1.0, 0.43); for (const s of [-1, 1]) box(g, 0.04, 0.04, 0.9, bar, s * 0.83, 1.0, 0); for (let i = 0; i < 9; i++) box(g, 0.02, 0.9, 0.02, bar, -0.8 + i * 0.2, 0.55, 0.43);
         if (Math.random() < 0.3) box(g, 0.5, 0.6, 0.4, PM.crate, rand(-0.5, 0.5), 0.44, -0.1);
+        if (Y) Y.balcony(g);
       }
     }
+    if (Y) Y.dress();
     SS.mergeStatic(balc, sc); SS.mergeStatic(deco, sc);
     SS.mergeStatic(root, sc);
 
@@ -622,14 +642,15 @@
       if (och(c, r) !== 'L') continue;
       const x = c * S, z = r * S, zn = zone(c, r), inside2 = roofedAny(c, r), g = new THREE.Group(); g.position.set(x, 0, z); fixtures.add(g);
       let kind = 'bulb', col = 0xffb060, by = WALL_H - 0.9, dist = 9, base = 1.4;
-      const wall = DIR4.find(([dc, dr]) => solid(c + dc, r + dr));
-      if (!inside2) {
+      const wall = DIR4.find(([dc, dr]) => solid(c + dc, r + dr)), yl = Y && Y.lamp(c, r, zn, g, inside2, wall);
+      if (yl) ({ kind, col, by, dist, base } = yl);
+      else if (!inside2) {
         if (zn === 'yard') { kind = 'flood'; col = 0xdce6ff; dist = 16; base = 2.2; for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2, l = box(g, 0.04, 4.4, 0.04, ironM, Math.cos(a) * 0.3, 2.1, Math.sin(a) * 0.3); l.rotation.set(Math.sin(a) * 0.08, 0, -Math.cos(a) * 0.08); } box(g, 0.7, 0.45, 0.3, ironM, 0, 4.3, 0, 0, 0.4); by = 4.2; }
         else if (game.floorType(c, r) === '=') { kind = 'sodium'; col = 0xffa050; dist = 15; base = 1.9; by = 6.2; // hung on a wire across the street, between the facades
           const ew = game.floorType(c - 1, r) === '=' && game.floorType(c + 1, r) === '='; // an east-west street: the wire runs north-south
           const wire = box(g, ew ? 0.02 : 18, 0.02, ew ? 18 : 0.02, ironM, 0, 6.6, 0); wire.castShadow = false;
           box(g, 0.5, 0.2, 0.5, ironM, 0, 6.4, 0); cyl(g, 0.01, 0.01, 0.3, ironM, 0, 6.55, 0, 4);
-        } else if (wall) { kind = c === 14 ? 'alarm' : 'wall'; col = kind === 'alarm' ? 0xff2010 : 0xffb060; dist = 9; base = kind === 'alarm' ? 2.0 : 1.4; by = 2.6; // a lantern on a wall bracket (a red emergency light in the alley)
+        } else if (wall) { kind = c === 14 && !Y ? 'alarm' : 'wall'; col = kind === 'alarm' ? 0xff2010 : 0xffb060; dist = 9; base = kind === 'alarm' ? 2.0 : 1.4; by = 2.6; // a lantern on a wall bracket (a red emergency light in the alley)
           const [dc, dr] = wall; box(g, 0.08, 0.08, 0.5, ironM, dc * 0.7, 2.75, dr * 0.7).rotation.y = Math.atan2(dc, dr); g.userData.off = [dc * 0.55, dr * 0.55];
         } else { kind = 'sodium'; col = 0xffa050; dist = 13; base = 1.7; cyl(g, 0.07, 0.11, 3.8, ironM, 0, 1.9, 0, 8); box(g, 0.34, 0.5, 0.34, ironM, 0, 4.0, 0); by = 3.85; } // an old iron lamp post
       } else if ('hosp school garage ware station maint morgue'.includes(zn)) { kind = 'tube'; col = zn === 'morgue' ? 0xc8ffd8 : 0xd8e4ff; dist = 10; base = 1.5; by = WALL_H - 0.5; box(g, 1.3, 0.07, 0.22, std(0x5a5c58, null, 0.6, { metalness: 0.4 }), 0, WALL_H - 0.42, 0); }
@@ -648,11 +669,12 @@
       sc.attach(bulb);
     }
     SS.mergeStatic(fixtures, sc);
+    if (Y) Y.lamps(lamps, regAt);
     const lm = SS.settings().lampsMax, NL = Math.max(4, Math.min(12, lm && lm !== 'auto' ? +lm : SS.qual().lamps || 8));
     const pool = []; for (let i = 0; i < NL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); sc.add(l); pool.push({ l, lamp: null }); }
-    const moon = new THREE.DirectionalLight(0x7a88b0, 0.12); moon.position.set(W / 2 - 40, 60, -40); moon.target.position.set(W / 2, 0, D / 3); sc.add(moon, moon.target);
+    const moon = Y ? new THREE.DirectionalLight(0x8a9ac0, 0.16) : new THREE.DirectionalLight(0x7a88b0, 0.12); moon.position.set(W / 2 - 40, 60, -40); moon.target.position.set(W / 2, 0, D / 3); sc.add(moon, moon.target);
     // the sky: low cloud lit from below by nothing, a dead skyline
-    const skyTex = SS.tex(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#020203'); g.addColorStop(0.45, '#08090c'); g.addColorStop(0.5, '#101218'); g.addColorStop(0.56, '#08090c'); g.addColorStop(1, '#030304'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    const skyTex = Y ? Y.skyTex() : SS.tex(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#020203'); g.addColorStop(0.45, '#08090c'); g.addColorStop(0.5, '#101218'); g.addColorStop(0.56, '#08090c'); g.addColorStop(1, '#030304'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
     const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 20), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })); sky.position.set(W / 2, 0, D / 2); sky.renderOrder = -10; sc.add(sky);
     const far = []; for (let i = 0; i < 50; i++) { const a = rand(0, PI * 2), rr = rand(170, 260); far.push(new THREE.Matrix4().compose(new V3(W / 2 + Math.cos(a) * rr, 0, D / 2 + Math.sin(a) * rr), new THREE.Quaternion(), new V3(rand(14, 34), rand(30, 90), rand(14, 34)))); }
     game.instanced(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x060709, fog: false }), far, false);
@@ -675,7 +697,7 @@
     };
     const hall = figure(1.12); let hallT = rand(18, 30), hallLife = 0, lit = 0;
     const street = figure(); let streetT = rand(25, 45), streetLife = 0;
-    const winTex = SS.tex(64, 96, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,160,90,0.5)'); g.addColorStop(1, 'rgba(255,110,50,0.85)'); x.fillStyle = g; x.fillRect(4, 4, w - 8, h - 8); x.fillStyle = '#000'; x.beginPath(); x.arc(w / 2, h * 0.36, 9, 0, 7); x.fill(); x.beginPath(); x.moveTo(w / 2 - 20, h); x.quadraticCurveTo(w / 2 - 18, h * 0.5, w / 2, h * 0.48); x.quadraticCurveTo(w / 2 + 18, h * 0.5, w / 2 + 20, h); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 5; x.strokeRect(2, 2, w - 4, h - 4); });
+    const winTex = Y ? Y.winTex() : SS.tex(64, 96, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,160,90,0.5)'); g.addColorStop(1, 'rgba(255,110,50,0.85)'); x.fillStyle = g; x.fillRect(4, 4, w - 8, h - 8); x.fillStyle = '#000'; x.beginPath(); x.arc(w / 2, h * 0.36, 9, 0, 7); x.fill(); x.beginPath(); x.moveTo(w / 2 - 20, h); x.quadraticCurveTo(w / 2 - 18, h * 0.5, w / 2, h * 0.48); x.quadraticCurveTo(w / 2 + 18, h * 0.5, w / 2 + 20, h); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 5; x.strokeRect(2, 2, w - 4, h - 4); });
     const watchers = [];
     for (let i = 0; i < 9 && watchSpots.length; i++) {
       const s = watchSpots.splice(Math.floor(Math.random() * watchSpots.length), 1)[0], k = Math.floor(rand(0, Math.min(3, (s.h - WALL_H) / 3)));
@@ -688,6 +710,7 @@
     if (A.ctx) {
       const c = A.ctx, loop = (rate, type, f, q, gain) => { const s = c.createBufferSource(); s.buffer = A.nb; s.loop = true; s.playbackRate.value = rate; const bq = c.createBiquadFilter(); bq.type = type; bq.frequency.value = f; bq.Q.value = q; const g = c.createGain(); g.gain.value = 0.0001; s.connect(bq); bq.connect(g); g.connect(A.master); s.start(); return { s, g, f: bq }; };
       audio.wind = loop(0.5, 'bandpass', 320, 0.6); audio.hum = loop(0.3, 'lowpass', 90, 0.7); audio.tv = loop(1, 'highpass', 3000, 0.5);
+      if (Y) Y.audio(audio, loop);
     }
     T.dispose = () => { try { for (const k in audio) { audio[k].g.gain.setTargetAtTime(0.0001, A.ctx.currentTime, 0.2); audio[k].s.stop(A.ctx.currentTime + 1); } } catch (e) { /* already stopped */ } };
     const here = (r) => { // somewhere 10-30 m from you, in a given kind of place
@@ -702,13 +725,15 @@
     T.update = (dt) => {
       clock += dt;
       const cam = game.camera.position, who = game.spec && game.remotes[game.spec.id] ? game.remotes[game.spec.id].pos : game.player.pos;
-      const reg = regAt(who.x, who.z), zHere = zone(Math.round(who.x / S), Math.round(who.z / S)), under = 'station track sewer maint morgue'.includes(zHere), indoors = game.isRoofed(who.x, who.z);
+      const reg = regAt(who.x, who.z), zHere = zone(Math.round(who.x / S), Math.round(who.z / S)), under = 'station track sewer maint morgue crypt'.includes(zHere), indoors = game.isRoofed(who.x, who.z);
       // fog closes in below the street
       fogK += ((under ? 1 : 0) - fogK) * Math.min(1, dt * 1.5);
-      sc.fog.far = 26 - fogK * 6; sc.fog.color.setRGB(0.031 - fogK * 0.012, 0.035 - fogK * 0.014, 0.047 - fogK * 0.02); sc.background.copy(sc.fog.color);
+      if (Y) Y.fog(fogK); else { sc.fog.far = 26 - fogK * 6; sc.fog.color.setRGB(0.031 - fogK * 0.012, 0.035 - fogK * 0.014, 0.047 - fogK * 0.02); }
+      sc.background.copy(sc.fog.color);
       T.amb = 1 - fogK * 0.3 - (indoors && !under ? 0.15 : 0);
       // lamps: flicker, and hand the real lights to the nearest ones in your part of the map
       for (const L of lamps) {
+        if (L.drive) { L.k = L.drive(); L.bulb.visible = L.k > 0.2; continue; } // Christmas lights run on their own circuits
         if (L.dead) { L.k = 0; continue; }
         L.ph += dt;
         if (L.kind === 'alarm' || L.kind === 'signal') { const s = Math.max(0, Math.sin(L.ph * (L.kind === 'alarm' ? 2.4 : 1.2))); L.k = L.kind === 'signal' ? 0.6 + 0.4 * s : 0.08 + 0.92 * s * s; }
@@ -756,8 +781,10 @@
       oneT -= dt;
       if (oneT <= 0) {
         oneT = rand(7, 17);
-        const r = Math.random();
-        if (under) { if (r < 0.3) A.trainRumble(); else if (r < 0.6) { const p = here(['station', 'track', 'sewer', 'maint']); if (p) A.drip(p); } else if (r < 0.8) { const p = here(['station', 'track', 'sewer', 'maint', 'morgue']); if (p) A.clank(0.4, p); } else { const p = here(['station', 'track', 'sewer']); if (p) A.whisper(0.2, p); } }
+        let r = Math.random();
+        if (Y && !under) r = Y.event(r, indoors, zHere, here) ? -1 : Math.random();
+        if (r < 0) { /* the town had its say */ }
+        else if (under) { if (r < 0.3) A.trainRumble(); else if (r < 0.6) { const p = here(['station', 'track', 'sewer', 'maint']); if (p) A.drip(p); } else if (r < 0.8) { const p = here(['station', 'track', 'sewer', 'maint', 'morgue']); if (p) A.clank(0.4, p); } else { const p = here(['station', 'track', 'sewer']); if (p) A.whisper(0.2, p); } }
         else if (r < 0.22 && !phone) { const p = here(['apt', 'upper', 'house']); if (p) phone = { p, t: 0, n: Math.floor(rand(3, 7)) }; }
         else if (r < 0.45) { const p = here(['street', 'lane', 'court', 'plaza', 'backyard', 'apt', 'upper']); if (p) A.slam(0.5, p); }
         else if (r < 0.6 && indoors && 'apt upper house'.includes(zHere)) A.stepsAbove();
@@ -803,6 +830,7 @@
       }
       // a cold draft whistles through the cracked walls
       for (const s of game.secrets) { if (s.broken) continue; const sm = secretMesh[s.i]; sm.draftT -= dt; const d = Math.hypot(s.c * S - cam.x, s.r * S - cam.z); if (sm.draftT <= 0 && d < 9) { sm.draftT = rand(4, 8); A.draft(Math.max(0.1, 1 - d / 9), { x: s.c * S, y: 1.4, z: s.r * S }); } }
+      if (Y) Y.update(dt, cam, under, indoors, zHere);
     };
     return T;
   };

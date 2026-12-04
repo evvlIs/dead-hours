@@ -624,6 +624,30 @@ body.spectating #c { filter: contrast(1.1) saturate(.45) brightness(var(--bright
   linear-gradient(transparent 25.5%, rgba(60,50,40,.7) 25.5% 26.5%, transparent 26.5%),
   linear-gradient(90deg, #07080a 0 28%, transparent 28% 72%, #090a0c 72%),
   linear-gradient(#08090c, #1b1e24 56%, #0b0c0f 57%, #050506); }
+/* Kaltenberg: a snowed-in square on Christmas Eve, the town tree with a few red, green and yellow bulbs still burning, the church spire behind, a lit window, snow falling */
+.thumb.kaltenberg { background:
+  radial-gradient(circle at 46% 52%, #ff3a20 0 1.5px, rgba(255,60,30,.35) 3px, transparent 7px),
+  radial-gradient(circle at 55% 63%, #3aff5a 0 1.5px, rgba(60,255,90,.3) 3px, transparent 7px),
+  radial-gradient(circle at 50% 40%, #ffc040 0 1.5px, rgba(255,190,60,.35) 3px, transparent 8px),
+  radial-gradient(circle at 57% 48%, #ff3a20 0 1.2px, transparent 4px),
+  radial-gradient(circle at 42% 66%, #ffc040 0 1.2px, transparent 4px),
+  radial-gradient(circle at 18% 60%, rgba(255,170,90,.85) 0 2px, rgba(255,140,60,.25) 4px, transparent 7px),
+  radial-gradient(circle at 8% 14%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 23% 30%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 34% 9%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 67% 18%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 88% 33%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 76% 58%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 14% 48%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 92% 12%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 41% 70%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 62% 80%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 28% 86%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  radial-gradient(circle at 84% 74%, rgba(220,230,245,.85) 0 1px, transparent 1.7px),
+  conic-gradient(from 162deg at 50% 26%, #040506 0 36deg, transparent 36deg),
+  linear-gradient(transparent 77%, #8a93a2 77%, #5a6270),
+  conic-gradient(from 173deg at 82% 4%, #030304 0 14deg, transparent 14deg),
+  linear-gradient(#020304, #0f1218 62%, #181c24); }
 
 /* the right-hand panel can be put away (click the open section again, ✕ or Esc): only the room is left */
 #menu .panel { transition: opacity .3s ease, transform .4s cubic-bezier(.4, 0, .2, 1); }

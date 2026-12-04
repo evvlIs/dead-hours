@@ -545,6 +545,7 @@
       const rows = this.map.grid, cols = Math.max(...rows.map((r) => r.length));
       this.grid = rows.map((r) => r.padEnd(cols, '#')); this.cols = cols; this.rows = rows.length;
       this.spawns = []; this.items = []; this.floors = []; this.boxSpots = []; this.start = { c: 1, r: 1 };
+      this.lowX = this.map.low || {}; // a map's own blocking props: { char: [bullet height, radius or null for the whole tile] }
       for (let r = 0; r < this.rows; r++) for (let c = 0; c < cols; c++) {
         const ch = this.grid[r][c];
         if (ch === 'P') this.start = { c, r };
@@ -670,12 +671,12 @@
     }
     tile(c, r) { return r < 0 || c < 0 || r >= this.rows || c >= this.cols ? '#' : this.grid[r][c]; }
     tileAt(x, z) { return this.tile(Math.round(x / S), Math.round(z / S)); }
-    walk(c, r) { const ch = this.tile(c, r); return !SOLID.includes(ch) && !LOW.includes(ch) && ch !== 'T'; }
+    walk(c, r) { const ch = this.tile(c, r); return !SOLID.includes(ch) && !LOW.includes(ch) && ch !== 'T' && !this.lowX[ch]; }
     blocked(x, z) { // walls block their whole tile; props only block a circle the size of the actual object
       const c = Math.round(x / S), r = Math.round(z / S), ch = this.tile(c, r);
       if (SOLID.includes(ch)) return true;
-      if (!LOW.includes(ch) && ch !== 'T') return false;
-      const R = PROP_R[ch]; return R === undefined || Math.hypot(x - c * S, z - r * S) < R;
+      const X = this.lowX[ch]; if (!LOW.includes(ch) && ch !== 'T' && !X) return false;
+      const R = X ? X[1] : PROP_R[ch]; return R == null || Math.hypot(x - c * S, z - r * S) < R;
     }
     wallAt(x, z) { return SOLID.includes(this.tileAt(x, z)); }
     camBlocked(x, z) { const t = this.tileAt(x, z); return SOLID.includes(t) || t === 'T'; }
@@ -752,12 +753,13 @@
       for (let t = 0; t < range; t += 0.05) {
         const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
         if (y <= 0) return { dist: t, point: new V3(x, 0, z), normal: UP, hit: true };
-        if (y >= WALL_H && this.isRoofed(x, z)) return { dist: t, point: new V3(x, WALL_H, z), normal: DOWN, hit: true };
+        if (y >= WALL_H && this.isRoofed(x, z)) { const top = this.town && this.town.ceil ? this.town.ceil(x, z) : WALL_H; if (y >= top) return { dist: t, point: new V3(x, top, z), normal: DOWN, hit: true }; } // a tall nave has its ceiling higher up
         const c = Math.round(x / S), r = Math.round(z / S), ch = this.tile(c, r);
         if (inside) { if (SOLID.includes(ch)) { lc = c; lr = r; continue; } inside = false; }
         let solid = SOLID.includes(ch) && (this.indoor || y < (ch === '#' ? 4 : WALL_H + 1.2));
         if (ch === 'T' && Math.hypot(x - c * S, z - r * S) < 0.25 && y < 1.3) solid = true;
-        if (LOW_H[ch] && y < LOW_H[ch] && Math.hypot(x - c * S, z - r * S) < (PROP_R[ch] !== undefined ? PROP_R[ch] : 0.85)) solid = true; // props stop bullets only where they really are
+        const X = this.lowX[ch], lh = X ? X[0] : LOW_H[ch], lr = X ? X[1] : PROP_R[ch];
+        if (lh && y < lh && Math.hypot(x - c * S, z - r * S) < (lr != null ? lr : 0.85)) solid = true; // props stop bullets only where they really are
         if (solid) {
           const n = c !== lc ? new V3(Math.sign(lc - c) || 1, 0, 0) : new V3(0, 0, Math.sign(lr - r) || 1);
           const back = Math.max(0, t - 0.05);
