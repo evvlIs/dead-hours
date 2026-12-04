@@ -657,3 +657,15 @@ body.spectating #c { filter: contrast(1.1) saturate(.45) brightness(var(--bright
 .p-close { position: absolute; top: 12px; right: 14px; z-index: 5; width: 30px; height: 30px; padding: 0; border: 1px solid rgba(196, 22, 28, .55); background: rgba(12, 2, 2, .7); color: #e8d8d0; font: 15px/28px sans-serif; cursor: pointer; transition: background .15s, color .15s; }
 .p-close:hover { background: #c4161c; color: #fff; }
 @media (max-width: 700px) { #menu.closed .panel { transform: translateY(60px); } }
+
+/* ---------- colourways: the dots under an outfit card ---------- */
+.item .cwn { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: #8a8276; margin-top: 2px; min-height: 11px; }
+.item .cw { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.item .cw b { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); opacity: .5; transition: transform .15s, opacity .15s, box-shadow .15s; }
+.item .cw b.own { opacity: .9; }
+.item .cw b.on { opacity: 1; box-shadow: 0 0 0 2px #e8e2d4; }
+.item .cw b:hover { transform: scale(1.4); opacity: 1; }
+.item .pr[data-st="buy"] { color: #a8873a; }
+.item .pr[data-st="own"] { color: #5a534a; }
+.item .pr[data-st="eq"] { color: #e23a3a; }
+@media (pointer: coarse) { .item .cw { gap: 8px; } .item .cw b { width: 16px; height: 16px; } }

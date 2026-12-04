@@ -469,21 +469,28 @@
     } else if (tab === 'settings') {
       renderSettings(body);
     } else if (tab === 'wardrobe') {
+      const fams = {}; // a look -> its colourways
+      SS.OUTFITS.forEach((o) => { if (o.variantOf) (fams[o.variantOf] = fams[o.variantOf] || []).push(o); });
+      const state = (kind, v) => (s.equip[kind === 'outfits' ? 'outfit' : 'gear'] === v.id ? 'Equipped' : s.owned[kind].includes(v.id) ? 'Owned' : `${v.price} ¢`);
+      const stCls = (t) => (t === 'Equipped' ? 'eq' : t === 'Owned' ? 'own' : 'buy');
+      const swatch = (o) => `<i style="background:${hexs(o.hair[0])}"></i><i style="background:${hexs(o.top[0])}"></i><i style="background:${hexs(o.skirt || o.legs[0])}"></i>`;
       const card = (kind, it) => {
-        const slot = kind === 'outfits' ? 'outfit' : 'gear';
-        const owned = s.owned[kind].includes(it.id), eq = s.equip[slot] === it.id;
-        const icon = kind === 'outfits'
-          ? `<div class="swatch"><i style="background:${hexs(it.hair[0])}"></i><i style="background:${hexs(it.top[0])}"></i><i style="background:${hexs(it.legs[0])}"></i></div>`
-          : `<div class="emoji">${it.icon}</div>`;
-        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''}" data-kind="${kind}" data-id="${it.id}">${icon}<div class="nm">${it.name}</div>
-          <div class="pr">${eq ? 'Equipped' : owned ? 'Owned' : `${it.price} ¢`}</div></div>`;
+        const slot = kind === 'outfits' ? 'outfit' : 'gear', fam = kind === 'outfits' && fams[it.id] ? [it, ...fams[it.id]] : null;
+        const cur = (fam && fam.find((v) => s.equip[slot] === v.id)) || it; // the card shows the colourway you wear
+        const owned = s.owned[kind].includes(cur.id), eq = s.equip[slot] === cur.id, st = state(kind, cur);
+        const icon = kind === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
+        const dots = fam ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${s.owned.outfits.includes(v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
+        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}
+          <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
       };
       const grid = (kind, list) => `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>`;
-      body.innerHTML = `<h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && !o.nightmare && o.body !== 'f'))}
-        <h2 class="new-h">Girls <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => !o.anime && !o.nightmare && o.body === 'f'))}
-        <h2 class="anime-h">Anime collection <span>new</span></h2>${grid('outfits', SS.OUTFITS.filter((o) => o.anime))}
-        <h2 class="night-h">Nightmares <span>new type</span></h2><p class="tip">Masks and things that should not be walking around. A mask takes the place of headgear.</p>${grid('outfits', SS.OUTFITS.filter((o) => o.nightmare))}
-        <h2>Headgear</h2>${grid('gear', SS.GEAR.filter((g) => !g.anime))}
+      const base = SS.OUTFITS.filter((o) => !o.variantOf);
+      body.innerHTML = `<p class="tip">Every look now comes in more colours: the dots under a card are its colourways. ${SS.mobile ? 'Tap a dot to buy or wear it.' : 'Hover a dot to try it on, click it to buy or wear it.'}</p>
+        <h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && o.body !== 'f'))}
+        <h2 class="new-h">Girls <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && o.body === 'f'))}
+        <h2 class="anime-h">Anime collection <span>new</span></h2>${grid('outfits', base.filter((o) => o.anime))}
+        <h2 class="night-h">Nightmares <span>new</span></h2><p class="tip">Masks and things that should not be walking around. A mask takes the place of headgear.</p>${grid('outfits', base.filter((o) => o.nightmare))}
+        <h2 class="new-h">Headgear <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => !g.anime))}
         <h2 class="anime-h">Anime accessories <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}
         <p class="tip">${SS.mobile ? 'Tap to buy or equip.' : 'Hover to preview. Click to buy or equip.'}</p>`;
       body.querySelectorAll('.item').forEach((el) => {
@@ -491,6 +498,14 @@
         el.addEventListener('mouseenter', () => (kind === 'outfits' ? setPreview(id, s.equip.gear) : setPreview(s.equip.outfit, id)));
         el.addEventListener('mouseleave', resetPreview);
         el.addEventListener('click', () => buyOrEquip(kind, id, el));
+        const nm = el.querySelector('.cwn'), pr = el.querySelector('.pr'), sw = el.querySelector('.swatch');
+        const show = (v) => { nm.textContent = v.cw || 'Original'; const st = state(kind, v); pr.textContent = st; pr.dataset.st = stCls(st); sw.innerHTML = swatch(v); };
+        el.querySelectorAll('.cw b').forEach((d) => { // a colourway: hover to try it on, click to buy or wear it
+          const v = SS.OUTFITS.find((o) => o.id === d.dataset.v), mine = SS.OUTFITS.find((o) => o.id === id);
+          d.addEventListener('mouseenter', () => { setPreview(v.id, s.equip.gear); show(v); });
+          d.addEventListener('mouseleave', () => { setPreview(id, s.equip.gear); show(mine); });
+          d.addEventListener('click', (e) => { e.stopPropagation(); buyOrEquip(kind, v.id, el); });
+        });
       });
     } else if (tab === 'upgrades') {
       body.innerHTML = `<h2>Perks</h2>` + SS.UPGRADES.map((u) => {
@@ -513,13 +528,14 @@
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
         <p><b>Mystery Box:</b> every map has a glowing box. Walk up and press <kbd>E</kbd> to spend <b>950 points</b> on a random weapon (you earn points for every hit and kill). Take it before it sinks back. If a grinning doll pops out, you get your points back and the box moves somewhere else.</p>
         <p><b>✦ Wonder weapons:</b> every map hides one in its Mystery Box, and you can only get it there: the Wraith Lantern (Hollow Manor), Detention Coil (Midnight School), Thornmother (Whispering Woods), Atomizer X-9 (Ashfall Acres), Kitsune Fan (Sakura Shrine), The Ripper (Slaughterhouse 9), Shock Therapy (Ward 13), the Hellfire Skull (Hellmouth), the Cryo Lance (Ravenmoor), Dead Air (Nattmark) and Silent Night (Kaltenberg). Each one shoots something different.</p>
-        <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Fire Axe, Machete, Nail Bat, Crowbar, Butcher's Cleaver, Katana, Sledgehammer, Reaper Scythe). Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
+        <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Machete, Nail Bat, Crowbar, Lead Pipe, Butcher's Cleaver, Fire Axe, Katana, Sledgehammer, Reaper Scythe). Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
         <p><b>✦ Secrets:</b> every map hides one small secret somewhere off the beaten path. Some want to be used, some want to be shot, and one only wants you to stand still for a while. Find one and its map card gets a ✦.</p>
         <p><b>New zombies:</b> Spitters spit acid from range, Stalkers pounce on all fours, Bombers explode, and Riot zombies' armor shrugs off bullets: aim for the head. Bosses have far more health, new tricks, and below 40% they turn enraged and call for help.</p>
+        <p><b>Hellmouth:</b> the cracked craters are fire vents. They rumble and steam, then throw up a column of fire: it burns you, and it sets zombies alight too, so lead them across.</p>
         <p><b>Nattmark:</b> walk onto a staircase, a hatch or a ladder (and the metro stairs on the street) to go to another floor or under the city. Locked doors open for points (stand at the door, press <kbd>E</kbd>): there is always a longer way around. Some walls are cracked: shoot or hit them until they give and find what is hidden behind.</p>
         <p>Zombies no longer drop weapons, and drops are rare now (about 3 kills in 100): ammo, medkits, <span style="color:#8ab4ff">Kevlar Vests</span> (armor), <span style="color:#6aff6a">Adrenaline</span> (faster, no stamina loss, healing), <span style="color:#ff3030">Blood Fury</span> (2× damage), <span style="color:#ffc020">Blood Money</span> (2× points), the <span style="color:#9fd8ff">Stopped Clock</span> (the dead crawl), the <span style="color:#ffa040">Bottomless Mag</span> (no reloading) and <span style="color:#ff5a1a">Last Rites</span> (everything near the cross burns). Bosses always drop a medkit, ammo and Blood Money.</p>
         <p><b>Shockwave</b> (perk): press <kbd>G</kbd> to blast nearby zombies away and stagger them.</p>
-        <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits and perks.</p>
+        <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits, headgear and perks. Every outfit also comes in two other colourways: pick one with the dots under its card in the Wardrobe.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
         <button class="btn small" id="resetSave">Reset save data</button>`;
       $('resetSave').addEventListener('click', () => { if (confirm('Erase all coins, items and progress?')) { SS.Save.reset(); resetPreview(); refreshTop(); renderTab(); } });

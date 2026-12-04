@@ -350,6 +350,73 @@
         case 'straw': // dry straw for a hat
           for (let i = 0; i < 160; i++) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '250,220,120' : '120,80,20'},0.5)`; x.lineWidth = rand(0.6, 1.6); const px = rand(0, s), py = rand(0, s), a = rand(-0.4, 0.4); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 14, py + Math.sin(a) * 14); x.stroke(); }
           break;
+        // ---- the second wardrobe ----
+        case 'turnout': // a firefighter's turnout coat: lime and silver bands round the chest and the hem, a storm flap with clasps, soot
+          for (const y of [0.4, 0.84]) { x.fillStyle = '#b8d030'; x.fillRect(0, s * y, s, s * 0.075); x.fillStyle = '#d4d8d2'; x.fillRect(0, s * y + s * 0.024, s, s * 0.027); }
+          x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(0, 0, 6, s); x.fillRect(s - 6, 0, 6, s);
+          x.fillStyle = '#9a9a94'; for (let y = 10; y < s; y += 22) { x.fillRect(1, y, 4, 7); x.fillRect(s - 5, y, 4, 7); }
+          grime(x, s, s, 10, '14,12,10', 0.5);
+          break;
+        case 'chef': // a cook's double-breasted jacket: a band collar, two rows of knotted buttons, grease and worse
+          x.fillStyle = 'rgba(0,0,0,0.1)'; x.fillRect(0, 0, s, 7);
+          x.strokeStyle = 'rgba(0,0,0,0.14)'; x.lineWidth = 1; x.beginPath(); x.moveTo(s - 22, 7); x.lineTo(s - 22, s); x.stroke();
+          x.fillStyle = '#c8c4b8'; for (let y = 16; y < s - 10; y += 15) for (const bx of [6, 17, s - 6, s - 17]) { x.beginPath(); x.arc(bx, y, 2.3, 0, 7); x.fill(); }
+          grime(x, s, s, 6, '120,90,40', 0.22);
+          break;
+        case 'check': // a cook's trousers: small black and white checks
+          x.fillStyle = 'rgba(10,10,10,0.55)'; for (let i = 0; i < s; i += 4) for (let j = (i / 4) % 2 * 4; j < s; j += 8) x.fillRect(i, j, 4, 4);
+          break;
+        case 'scrubs': // hospital scrubs: a V neck, a chest pocket with two pens, washed thin
+          x.fillStyle = css(color, 0.55);
+          x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 0.1, 0); x.lineTo(0, s * 0.24); x.fill();
+          x.beginPath(); x.moveTo(s, 0); x.lineTo(s * 0.9, 0); x.lineTo(s, s * 0.24); x.fill();
+          x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 1.5; x.strokeRect(s * 0.14, s * 0.32, 15, 13);
+          x.fillStyle = '#1c2026'; x.fillRect(s * 0.16, s * 0.27, 2, 8); x.fillStyle = '#b02828'; x.fillRect(s * 0.19, s * 0.28, 2, 7);
+          break;
+        case 'cheer': // a cheer top: a white and gold chevron across the chest, a trimmed hem
+          for (const [c, w] of [['#f2eee6', 10], ['#d8b04a', 3]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(-2, s * 0.38); x.lineTo(s * 0.24, s * 0.06); x.moveTo(s + 2, s * 0.38); x.lineTo(s * 0.76, s * 0.06); x.stroke(); }
+          x.fillStyle = '#f2eee6'; x.fillRect(0, s - 12, s, 4); x.fillStyle = '#d8b04a'; x.fillRect(0, s - 7, s, 2);
+          break;
+        case 'xmas': // a knitted holiday sweater: bands of white zigzags between green stripes, little snowflakes
+          x.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < s; i += 4) for (let j = (i / 4) % 2 * 2; j < s; j += 4) x.fillRect(i, j, 2, 2);
+          for (const y of [s * 0.3, s * 0.84]) {
+            x.fillStyle = '#24502a'; x.fillRect(0, y - 10, s, 4); x.fillRect(0, y + 7, s, 4);
+            x.strokeStyle = '#ece6da'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= s; i += 8) x.lineTo(i, y + ((i / 8) % 2 ? 3.5 : -3.5)); x.stroke();
+          }
+          x.strokeStyle = '#ece6da'; x.lineWidth = 1.3;
+          for (let i = 0; i < 7; i++) { const cx = 9 + i * 18, cy = s * 0.57 + (i % 2) * 9; x.beginPath(); for (let a = 0; a < 3; a++) { const r = (a * Math.PI) / 3; x.moveTo(cx - Math.cos(r) * 4.5, cy - Math.sin(r) * 4.5); x.lineTo(cx + Math.cos(r) * 4.5, cy + Math.sin(r) * 4.5); } x.stroke(); }
+          break;
+        case 'corset': // a goth top: a laced bodice, boning seams, a black choker band at the neck
+          x.fillStyle = css(color, 1.9); for (const px of [s * 0.16, s * 0.33, s * 0.67, s * 0.84]) x.fillRect(px, s * 0.28, 1.5, s * 0.72);
+          x.fillStyle = '#060506'; x.fillRect(0, 0, s, 6); x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, s * 0.28, 4, s); x.fillRect(s - 4, s * 0.28, 4, s);
+          x.strokeStyle = '#a89ab8'; x.lineWidth = 1.2; x.beginPath();
+          for (let y = s * 0.3; y < s - 8; y += 9) { x.moveTo(0, y + 4.5); x.lineTo(7, y); x.moveTo(0, y + 4.5); x.lineTo(7, y + 9); x.moveTo(s, y + 4.5); x.lineTo(s - 7, y); x.moveTo(s, y + 4.5); x.lineTo(s - 7, y + 9); }
+          x.stroke();
+          break;
+        case 'bandages': // old linen strips wound round and round, yellowed, stained through
+          for (let y = -8; y < s + 8; y += 6.5) { x.save(); x.translate(0, y); x.rotate(rand(-0.07, 0.07)); x.fillStyle = `rgba(${rand(120, 200) | 0},${rand(105, 170) | 0},${rand(70, 120) | 0},0.32)`; x.fillRect(-6, 0, s + 12, rand(5, 8)); x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(-6, 0, s + 12, 1); x.restore(); }
+          grime(x, s, s, 12, '80,56,24', 0.35);
+          for (let i = 0; i < 5; i++) blob(x, rand(0, s), rand(0, s), rand(4, 9), '70,30,10', 0.3);
+          break;
+        case 'fur': // short fur: a thousand little strokes
+          for (let i = 0; i < 1100; i++) { x.strokeStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${rand(0.06, 0.2)})`; x.lineWidth = 1; const px = rand(0, s), py = rand(0, s); x.beginPath(); x.moveTo(px, py); x.lineTo(px + rand(-2, 2), py + rand(3, 6)); x.stroke(); }
+          break;
+        case 'blazer': // a school blazer: lapels, the white shirt and a striped tie in the V, a gold crest on the chest, two buttons
+          x.fillStyle = '#f2f0ea'; x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 0.12, 0); x.lineTo(0, s * 0.44); x.fill(); x.beginPath(); x.moveTo(s, 0); x.lineTo(s * 0.88, 0); x.lineTo(s, s * 0.44); x.fill();
+          x.fillStyle = '#9a1428'; x.beginPath(); x.moveTo(0, s * 0.05); x.lineTo(s * 0.035, s * 0.07); x.lineTo(s * 0.025, s * 0.38); x.lineTo(0, s * 0.42); x.fill(); x.beginPath(); x.moveTo(s, s * 0.05); x.lineTo(s * 0.965, s * 0.07); x.lineTo(s * 0.975, s * 0.38); x.lineTo(s, s * 0.42); x.fill();
+          x.strokeStyle = '#e8c860'; x.lineWidth = 1.5; for (let y = s * 0.1; y < s * 0.4; y += 7) { x.beginPath(); x.moveTo(0, y); x.lineTo(s * 0.03, y - 3); x.moveTo(s, y); x.lineTo(s * 0.97, y - 3); x.stroke(); }
+          x.strokeStyle = css(color, 0.5); x.lineWidth = 2; x.beginPath(); x.moveTo(s * 0.12, 0); x.lineTo(s * 0.02, s * 0.46); x.moveTo(s * 0.88, 0); x.lineTo(s * 0.98, s * 0.46); x.stroke();
+          x.fillStyle = '#d8b040'; x.beginPath(); x.moveTo(s * 0.8 - 6, s * 0.3); x.lineTo(s * 0.8 + 6, s * 0.3); x.lineTo(s * 0.8 + 6, s * 0.36); x.lineTo(s * 0.8, s * 0.4); x.lineTo(s * 0.8 - 6, s * 0.36); x.fill();
+          x.fillStyle = '#c8a040'; for (const y of [s * 0.58, s * 0.72]) { x.beginPath(); x.arc(s * 0.04, y, 2.2, 0, 7); x.arc(s * 0.96, y, 2.2, 0, 7); x.fill(); }
+          break;
+        case 'plugsuit': // a pilot's bodysuit: hard panels traced in dark seams, teal accent stripes, a glowing node at the chest
+          x.strokeStyle = 'rgba(8,10,16,0.8)'; x.lineWidth = 2;
+          x.beginPath(); x.moveTo(0, s * 0.32); x.quadraticCurveTo(s * 0.25, s * 0.4, s * 0.5, s * 0.32); x.quadraticCurveTo(s * 0.75, s * 0.4, s, s * 0.32); x.stroke();
+          for (const px of [s * 0.25, s * 0.75]) { x.beginPath(); x.moveTo(px, s * 0.37); x.lineTo(px, s); x.stroke(); }
+          x.fillStyle = '#18c8b0'; x.fillRect(0, s * 0.52, s, 5); x.fillRect(s * 0.22, s * 0.37, 3, s * 0.63); x.fillRect(s * 0.78 - 3, s * 0.37, 3, s * 0.63);
+          x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(0, s * 0.06, s, 4);
+          x.fillStyle = '#60f0ff'; for (const px of [5, s - 5]) { x.beginPath(); x.arc(px, s * 0.2, 4, 0, 7); x.fill(); }
+          break;
         default: break;
       }
       if (wear > 0) { // lived in for days: creases, sweat and dirt toward the hem, smudges, pilling and scuffs, a few dried spots
@@ -365,7 +432,7 @@
         for (let i = 0; i < 4; i++) { x.fillStyle = `rgba(${rand(55, 80) | 0},6,6,0.6)`; x.beginPath(); x.arc(rand(0, s), rand(0, s), rand(0.8, 2.4), 0, 7); x.fill(); }
         x.globalAlpha = 1;
       }
-      const anime = ['sailor', 'gakuran', 'ninja', 'idol', 'kimono', 'pleats', 'maid', 'maidskirt', 'neon', 'magical', 'stars'].includes(pat);
+      const anime = ['sailor', 'gakuran', 'ninja', 'idol', 'kimono', 'pleats', 'maid', 'maidskirt', 'neon', 'magical', 'stars', 'blazer', 'plugsuit'].includes(pat);
       grain(x, s, s, anime ? 12 : 22);
       grime(x, s, s, anime ? 2 : 4, '25,20,12', anime ? 0.1 : 0.18);
       if (gore > 0) {
@@ -657,6 +724,52 @@
   SS.std = std;
 
   // ======================= Headgear =======================
+  // ---- helpers for the second batch of headgear ----
+  const _au = new THREE.Vector3(0, 1, 0), _ad = new THREE.Vector3();
+  const stick = (parent, mat, a, b, r0, r1, seg = 6) => { // a tapered rod from point a to point b
+    _ad.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = _ad.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, L, seg, 1).translate(0, L / 2, 0), mat);
+    m.position.set(a[0], a[1], a[2]); m.quaternion.setFromUnitVectors(_au, _ad.normalize()); m.castShadow = true; parent.add(m); return m;
+  };
+  // an antler: a beam sweeping up, out and back, tines off its front, a fork at the top (the antlers on a band, and the stag's skull)
+  SS.antler = (parent, mat, s, x, y, z, k = 1) => {
+    const P = (px, py, pz) => [x + s * px * k, y + py * k, z + pz * k];
+    const beam = [P(0, 0, 0), P(0.045, 0.07, -0.02), P(0.08, 0.15, -0.05), P(0.09, 0.23, -0.09), P(0.075, 0.3, -0.13)], r = [0.015, 0.0128, 0.0108, 0.009, 0.0072];
+    for (let i = 0; i < beam.length - 1; i++) stick(parent, mat, beam[i], beam[i + 1], r[i] * k, r[i + 1] * k);
+    for (let i = 1; i < beam.length; i++) { const j = new THREE.Mesh(new THREE.SphereGeometry(r[i] * k, 6, 4), mat); j.position.set(beam[i][0], beam[i][1], beam[i][2]); parent.add(j); }
+    const tine = (i, dx, dy, dz, rr) => { const a = beam[i]; stick(parent, mat, a, [a[0] + s * dx * k, a[1] + dy * k, a[2] + dz * k], rr * k, 0.0014 * k); };
+    tine(1, 0.01, 0.045, 0.065, 0.009); // the brow tine, forward over the eyes
+    tine(2, 0.03, 0.075, 0.035, 0.008);
+    tine(3, 0.045, 0.07, 0.005, 0.007);
+    stick(parent, mat, beam[4], P(0.065, 0.36, -0.12), r[4] * k, 0.0014 * k); // the fork at the top
+    stick(parent, mat, beam[4], P(0.1, 0.34, -0.17), r[4] * k, 0.0014 * k);
+  };
+  let NET = null, PUMP = null;
+  const netTex = () => NET || (NET = (() => { // a black net for a veil (an alpha map: white is thread)
+    const t = SS.tex(64, 64, (x, s) => { x.fillStyle = '#000'; x.fillRect(0, 0, s, s); x.strokeStyle = '#fff'; x.lineWidth = 1.3; x.beginPath(); for (let i = -s; i <= s; i += 8) { x.moveTo(i, 0); x.lineTo(i + s, s); x.moveTo(i + s, 0); x.lineTo(i, s); } x.stroke(); });
+    t.repeat.set(6, 2); return t;
+  })());
+  const pumpkinTex = () => PUMP || (PUMP = (() => { // the pumpkin's skin and its carved face (the face lit from inside through an emissive map)
+    const face = (x, c) => {
+      x.fillStyle = c;
+      for (const s of [-1, 1]) { const ex = 64 + s * 13; x.beginPath(); x.moveTo(ex - 8, 66); x.lineTo(ex + 8, 66); x.lineTo(ex + s * 2, 53); x.closePath(); x.fill(); }
+      x.beginPath(); x.moveTo(60, 76); x.lineTo(68, 76); x.lineTo(64, 70); x.closePath(); x.fill();
+      const yu = (px) => { const d = (px - 64) / 20; return 80 + 6 * (1 - d * d); }, yl = (px) => { const d = (px - 64) / 20; return 80 + 16 * (1 - d * d); };
+      x.beginPath(); x.moveTo(44, 80);
+      for (let px = 44; px <= 84; px++) x.lineTo(px, yu(px) + (Math.abs(px - 57) < 3 || Math.abs(px - 71) < 3 ? 5 : 0)); // two teeth hang from the top of the grin
+      for (let px = 84; px >= 44; px--) x.lineTo(px, yl(px) - (Math.abs(px - 64) < 3 ? 6 : 0)); // and one stands up from the bottom
+      x.closePath(); x.fill();
+    };
+    const map = SS.tex(256, 128, (x, w, h) => {
+      x.fillStyle = '#c8640e'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 10; i++) { const g = x.createLinearGradient(i * 25.6, 0, i * 25.6 + 25.6, 0); g.addColorStop(0, 'rgba(80,30,0,0.4)'); g.addColorStop(0.5, 'rgba(255,190,90,0.14)'); g.addColorStop(1, 'rgba(80,30,0,0.4)'); x.fillStyle = g; x.fillRect(i * 25.6, 0, 25.6, h); }
+      grime(x, w, h, 10, '60,30,0', 0.25); grain(x, w, h, 14);
+      face(x, '#ffd070');
+    });
+    const glow = SS.tex(256, 128, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.filter = 'blur(1.5px)'; face(x, '#ff9a20'); x.filter = 'none'; face(x, '#ffcc70'); });
+    return { map, glow };
+  })());
+
   SS.buildGear = function (id) {
     const g = new THREE.Group();
     const add = (geom, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geom, mat); m.position.set(x, y, z); m.rotation.x = rx; m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
@@ -865,6 +978,226 @@
           add(new THREE.CircleGeometry(0.02, 18), lens, s * 0.036, 0.107, 0.117, -0.5);
         }
         add(new THREE.BoxGeometry(0.02, 0.008, 0.01), brass, 0, 0.1, 0.112, -0.5);
+        break;
+      }
+      // ---- the second batch of headgear ----
+      case 'cowboy': { // a dusty cowboy hat: the brim rolled up at the sides and dipping at the front, a pinched crown, a plaited band
+        const felt = std(0xffffff, SS.fabricTex(0x6a4a2e, 'plain', 0, 1), 0.95), band = std(0xffffff, SS.fabricTex(0x2a1a10, 'plaid'), 0.8);
+        const brim = new THREE.CylinderGeometry(0.205, 0.205, 0.008, 36, 1).scale(1, 1, 0.88), bp = brim.attributes.position;
+        for (let i = 0; i < bp.count; i++) { const bx = bp.getX(i), bz = bp.getZ(i), side = Math.max(0, Math.abs(bx) - 0.085) / 0.12; bp.setY(i, bp.getY(i) + side * side * 0.075 - Math.max(0, bz - 0.06) * 0.22 * (1 - Math.min(1, side))); }
+        brim.computeVertexNormals(); add(brim, felt, 0, 0.088, 0);
+        const crown = new THREE.CylinderGeometry(0.084, 0.102, 0.105, 24, 3).scale(1, 1, 1.14), cp = crown.attributes.position;
+        for (let i = 0; i < cp.count; i++) { const y = cp.getY(i), t = (y + 0.0525) / 0.105, cx = cp.getX(i), cz = cp.getZ(i); cp.setX(i, cx * (1 - t * Math.max(0, cz) * 2.2)); if (t > 0.99) cp.setY(i, y - 0.022 * Math.max(0, 1 - Math.abs(cx) / 0.05)); }
+        crown.computeVertexNormals(); add(crown, felt, 0, 0.142, -0.004);
+        add(new THREE.CylinderGeometry(0.101, 0.1045, 0.02, 24, 1, true).scale(1, 1, 1.14), band, 0, 0.1, -0.004);
+        g.rotation.x = -0.07;
+        break;
+      }
+      case 'tophat': { // a tall black top hat, the silk gone dull, a faded band, the brim curled at the sides
+        const silk = std(0xffffff, SS.fabricTex(0x141214, 'plain', 0, 1), 0.5), band = std(0x2a1418, null, 0.7);
+        const brim = new THREE.CylinderGeometry(0.155, 0.155, 0.007, 32, 1).scale(1, 1, 0.9), bp = brim.attributes.position;
+        for (let i = 0; i < bp.count; i++) { const side = Math.max(0, Math.abs(bp.getX(i)) - 0.09) / 0.065; bp.setY(i, bp.getY(i) + side * side * 0.028); }
+        brim.computeVertexNormals(); add(brim, silk, 0, 0.09, 0);
+        add(new THREE.CylinderGeometry(0.1, 0.092, 0.2, 26).scale(1, 1, 1.1), silk, 0, 0.192, -0.004);
+        add(new THREE.CylinderGeometry(0.0938, 0.0938, 0.032, 26, 1, true).scale(1, 1, 1.1), band, 0, 0.11, -0.004);
+        g.rotation.set(-0.05, 0, 0.04);
+        break;
+      }
+      case 'beret': { // a soft wool beret pulled down to one side, a little stalk on top
+        const wool = std(0xffffff, SS.fabricTex(0x18181c, 'plain', 0, 1), 0.95);
+        add(new THREE.SphereGeometry(0.135, 24, 12).scale(1, 0.28, 1.02), wool, 0.028, 0.128, -0.01, 0, -0.24);
+        add(new THREE.TorusGeometry(0.1, 0.01, 8, 28).scale(1, 1.06, 1).rotateX(Math.PI / 2), wool, 0.008, 0.098, -0.004, 0, -0.2);
+        add(new THREE.CylinderGeometry(0.003, 0.005, 0.016, 6), wool, 0.05, 0.168, -0.01, 0, -0.24);
+        break;
+      }
+      case 'ushanka': { // a fur trapper hat, the ear flaps tied up over the crown, a tin badge at the front
+        const fur = std(0xffffff, SS.fabricTex(0x4a3a2a, 'fur'), 1), felt = std(0xffffff, SS.fabricTex(0x2a2a30, 'plain', 0, 1), 0.9);
+        add(new THREE.SphereGeometry(0.128, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.95, 1.06), felt, 0, 0.055, 0);
+        add(new THREE.TorusGeometry(0.124, 0.03, 10, 30).scale(1, 1.06, 1).rotateX(Math.PI / 2), fur, 0, 0.066, 0);
+        for (const s of [-1, 1]) add(new THREE.SphereGeometry(1, 12, 10), fur, s * 0.078, 0.145, -0.005, 0, s * 0.75).scale.set(0.028, 0.06, 0.07);
+        add(new THREE.SphereGeometry(1, 14, 10), fur, 0, 0.108, 0.122, -0.45).scale.set(0.1, 0.045, 0.025);
+        add(new THREE.CylinderGeometry(0.013, 0.013, 0.004, 5).rotateX(Math.PI / 2), std(0xb89a50, null, 0.3, { metalness: 0.8 }), 0, 0.108, 0.148, -0.45);
+        add(new THREE.CylinderGeometry(0.0022, 0.0022, 0.1, 4).rotateZ(Math.PI / 2), std(0x1a1410, null, 0.9), 0, 0.176, -0.005);
+        break;
+      }
+      case 'strawhat': { // a wide straw hat, frayed at the edge, a faded red band
+        const straw = std(0xffffff, SS.fabricTex(0xc8a050, 'straw'), 1, { side: THREE.DoubleSide }), band = std(0xffffff, SS.fabricTex(0x8a1a1a, 'plain', 0, 1), 0.85);
+        const brim = new THREE.RingGeometry(0.095, 0.235, 40, 3).rotateX(-Math.PI / 2), bp = brim.attributes.position;
+        for (let i = 0; i < bp.count; i++) { const bx = bp.getX(i), bz = bp.getZ(i), r = Math.hypot(bx, bz); bp.setY(i, -Math.max(0, r - 0.12) * 0.32 + (r > 0.22 ? Math.sin(Math.atan2(bz, bx) * 7) * 0.005 : 0)); }
+        brim.computeVertexNormals(); add(brim, straw, 0, 0.088, 0);
+        add(new THREE.SphereGeometry(0.106, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.72, 1), straw, 0, 0.086, 0);
+        add(new THREE.CylinderGeometry(0.1065, 0.107, 0.022, 26, 1, true), band, 0, 0.098, 0);
+        break;
+      }
+      case 'buckethat': { // a canvas bucket hat, the brim sloping down all round, rows of stitching
+        const cv = std(0xffffff, SS.fabricTex(0x5a6248, 'plain', 0, 1), 0.95, { side: THREE.DoubleSide }), st = std(0x2a2e22, null, 1);
+        add(new THREE.CylinderGeometry(0.108, 0.17, 0.052, 30, 1, true), cv, 0, 0.07, 0);
+        add(new THREE.CylinderGeometry(0.098, 0.108, 0.075, 26), cv, 0, 0.133, -0.002);
+        for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.118 + i * 0.02, 0.0011, 3, 32).rotateX(Math.PI / 2), st, 0, 0.0886 - i * 0.0168, 0);
+        break;
+      }
+      case 'santa': { // a Santa hat gone wrong: the tip flopped over, the white fur grey with dirt, a spatter of blood
+        const red = std(0xffffff, SS.fabricTex(0x9a1418, 'plain', 1.3, 1), 0.95), fur = std(0xffffff, SS.fabricTex(0xd0ccc2, 'fur', 0.5, 1), 1);
+        const cone = new THREE.ConeGeometry(0.108, 0.25, 22, 10, true).translate(0, 0.125, 0), cp = cone.attributes.position;
+        for (let i = 0; i < cp.count; i++) { const y = cp.getY(i), t = y / 0.25; cp.setX(i, cp.getX(i) + t * t * 0.1); cp.setY(i, y - t * t * t * 0.09); }
+        cone.computeVertexNormals(); add(cone, red, 0, 0.088, -0.006);
+        add(new THREE.TorusGeometry(0.11, 0.024, 10, 30).scale(1, 1.08, 1).rotateX(Math.PI / 2), fur, 0, 0.088, -0.004);
+        add(new THREE.SphereGeometry(0.03, 12, 10), fur, 0.1, 0.248, -0.006);
+        g.rotation.x = -0.14;
+        break;
+      }
+      case 'pumpkin': { // a carved pumpkin over the whole head, lit from inside
+        const P = pumpkinTex(), pg = new THREE.SphereGeometry(0.152, 32, 20), pp = pg.attributes.position, uv = pg.attributes.uv;
+        for (let i = 0; i < pp.count; i++) { const y = pp.getY(i), k = 1 - 0.06 * Math.cos(uv.getX(i) * Math.PI * 20) * (1 - Math.pow(Math.abs(y) / 0.152, 3)); pp.setXYZ(i, pp.getX(i) * k, y * 0.84, pp.getZ(i) * k); }
+        pg.computeVertexNormals();
+        add(pg, std(0xffffff, P.map, 0.55, { emissive: 0xffffff, emissiveMap: P.glow, emissiveIntensity: 1.1 }), 0, 0.02, 0);
+        add(new THREE.CylinderGeometry(0.011, 0.017, 0.05, 6), std(0x3a4218, null, 0.9), 0.004, 0.16, 0, 0, 0.25);
+        g.userData.hideHead = true; // the face and the hair are inside
+        break;
+      }
+      case 'antlers': { // a pair of real antlers wired to a leather headband
+        const bone = std(0xffffff, SS.fabricTex(0xb8a282, 'plain', 0, 1), 0.75), band = std(0x2a1e16, null, 0.6);
+        add(new THREE.TorusGeometry(0.124, 0.007, 6, 22, Math.PI), band, 0, 0.03, 0);
+        for (const s of [-1, 1]) SS.antler(g, bone, s, s * 0.07, 0.128, -0.004, 0.85);
+        break;
+      }
+      case 'barbed': { // barbed wire wound round the head, the barbs rusted, a little blood where it bites
+        const wire = std(0x5a5650, null, 0.45, { metalness: 0.75 }), rust = std(0x5a3418, null, 0.85, { metalness: 0.3 });
+        for (const ph of [0, Math.PI]) {
+          const pts = [];
+          for (let i = 0; i < 160; i++) { const a = (i / 160) * Math.PI * 2, w = a * 12 + ph, rr = 0.111 + 0.0034 * Math.cos(w); pts.push(new THREE.Vector3(Math.cos(a) * rr, 0.085 + 0.0034 * Math.sin(w) + Math.sin(a * 2 + 0.6) * 0.008, Math.sin(a) * rr * 1.05)); }
+          add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 320, 0.0027, 5, true), wire, 0, 0, 0);
+        }
+        const barb = new THREE.BoxGeometry(0.026, 0.0026, 0.0026);
+        for (let i = 0; i < 11; i++) {
+          const a = (i / 11) * Math.PI * 2 + 0.2, bx = Math.cos(a) * 0.112, bz = Math.sin(a) * 0.112 * 1.05, by = 0.085 + Math.sin(a * 2 + 0.6) * 0.008;
+          for (const t of [0.7, -0.7]) add(barb, rust, bx, by, bz).rotation.set(t, -a, t * 0.8);
+        }
+        const drop = std(0x5a0606, null, 0.3);
+        add(new THREE.SphereGeometry(1, 8, 6), drop, 0.03, 0.072, 0.113).scale.set(0.004, 0.009, 0.003);
+        add(new THREE.SphereGeometry(1, 8, 6), drop, -0.062, 0.068, 0.096).scale.set(0.003, 0.007, 0.003);
+        break;
+      }
+      case 'nvg': { // a combat helmet, night-vision goggles flipped down over the eyes, the lenses faintly green
+        const shell = std(0xffffff, SS.fabricTex(0x3a3c34, 'plain', 0, 1), 0.75), blk = std(0x141414, null, 0.5), lens = std(0x0a1a0e, null, 0.05, { metalness: 0.6, emissive: 0x1a6a2a, emissiveIntensity: 0.7 });
+        add(new THREE.SphereGeometry(0.136, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(0.96, 0.92, 1.05), shell, 0, 0.03, 0);
+        add(new THREE.TorusGeometry(0.129, 0.007, 6, 28).scale(0.96, 1.05, 1).rotateX(Math.PI / 2), blk, 0, 0.028, 0);
+        add(new THREE.BoxGeometry(0.04, 0.03, 0.012), blk, 0, 0.098, 0.124, -0.5);
+        add(new THREE.BoxGeometry(0.014, 0.06, 0.012), blk, 0, 0.066, 0.142, 0.3);
+        for (const s of [-1, 1]) {
+          add(new THREE.CylinderGeometry(0.016, 0.017, 0.06, 14).rotateX(Math.PI / 2), blk, s * 0.032, 0.028, 0.16);
+          add(new THREE.CircleGeometry(0.013, 14), lens, s * 0.032, 0.028, 0.1905);
+        }
+        add(new THREE.BoxGeometry(0.05, 0.02, 0.03), blk, 0, 0.042, 0.155);
+        add(new THREE.BoxGeometry(0.03, 0.04, 0.03), std(0x26281e, null, 0.7), 0, 0.07, -0.138);
+        break;
+      }
+      case 'welder': { // a welding helmet flipped down over the face: a scorched shell, the dark glass, pivot knobs
+        const sh = std(0xffffff, SS.fabricTex(0x24262a, 'plain', 0, 1), 0.6, { side: THREE.DoubleSide }), blk = std(0x101010, null, 0.5);
+        const glass = std(0x0a120c, null, 0.04, { metalness: 0.7, emissive: 0x05140a });
+        add(new THREE.CylinderGeometry(0.136, 0.126, 0.22, 22, 1, true, -1.25, 2.5).scale(1, 1, 1.12), sh, 0, -0.012, 0.004);
+        add(new THREE.SphereGeometry(0.136, 18, 8, Math.PI / 2 - 1.25, 2.5, 0, Math.PI / 2).scale(1, 0.3, 1.12), sh, 0, 0.098, 0.004);
+        add(new THREE.BoxGeometry(0.1, 0.045, 0.012), blk, 0, 0.03, 0.152);
+        add(new THREE.BoxGeometry(0.086, 0.032, 0.004), glass, 0, 0.03, 0.159);
+        for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.016, 0.016, 0.014, 12).rotateZ(Math.PI / 2), blk, s * 0.133, 0.04, 0.045);
+        add(new THREE.TorusGeometry(0.112, 0.008, 6, 26).scale(0.95, 1.05, 1).rotateX(Math.PI / 2), blk, 0, 0.065, 0);
+        break;
+      }
+      case 'skullmask': { // a half mask carved from bone: brow, cheekbones, dark sockets, a row of teeth over the lip
+        const bone = std(0xffffff, SS.fabricTex(0xd8ccb0, 'plain', 0.2, 1), 0.6), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
+        add(new THREE.SphereGeometry(0.12, 22, 16, Math.PI / 2 - 1.0, 2.0, Math.PI * 0.2, Math.PI * 0.42).scale(1, 1.08, 1.08), bone, 0, 0.02, 0.006);
+        for (const s of [-1, 1]) {
+          add(new THREE.SphereGeometry(1, 12, 10), dark, s * 0.038, 0.026, 0.127).scale.set(0.025, 0.021, 0.0045);
+          add(new THREE.SphereGeometry(1, 10, 8), bone, s * 0.066, -0.008, 0.104).scale.set(0.026, 0.014, 0.01);
+          add(new THREE.SphereGeometry(1, 8, 6), dark, s * 0.007, -0.012, 0.128).scale.set(0.006, 0.012, 0.004);
+        }
+        const tooth = new THREE.BoxGeometry(0.0085, 0.013, 0.006);
+        for (let i = 0; i < 8; i++) { const t = (i - 3.5) / 3.5; add(tooth, bone, t * 0.034, -0.034 + Math.abs(t) * 0.003, 0.121 - t * t * 0.012).rotation.y = t * 0.4; }
+        add(new THREE.TorusGeometry(0.112, 0.0025, 4, 30, Math.PI).rotateX(-Math.PI / 2), std(0x1a1410, null, 0.8), 0, 0.03, 0);
+        break;
+      }
+      case 'veil': { // a small black hat pinned to one side, a net veil over the eyes, a black rose
+        const blk = std(0xffffff, SS.fabricTex(0x0c0a0c, 'plain', 0, 1), 0.7);
+        const net = new THREE.MeshStandardMaterial({ color: 0x050405, roughness: 0.9, transparent: true, side: THREE.DoubleSide, depthWrite: false, alphaMap: netTex() });
+        add(new THREE.CylinderGeometry(0.058, 0.064, 0.04, 20), blk, 0.045, 0.156, 0.008, 0.15, -0.3);
+        add(new THREE.CylinderGeometry(0.128, 0.126, 0.1, 26, 1, true, -1.4, 2.8).scale(1, 1, 1.1), net, 0, 0.05, 0.002);
+        const rose = std(0x1a0608, null, 0.6);
+        for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(new THREE.SphereGeometry(1, 8, 6), rose, 0.08 + Math.cos(a) * 0.008, 0.155 + Math.sin(a) * 0.008, 0.045).scale.set(0.011, 0.011, 0.006); }
+        add(new THREE.SphereGeometry(0.007, 8, 6), rose, 0.08, 0.155, 0.05);
+        break;
+      }
+      case 'riot': { // a riot helmet: a dark shell, the clear visor down, a padded guard round the neck
+        const shell = std(0x1a1c20, null, 0.35), pad = std(0xffffff, SS.fabricTex(0x141414, 'plain', 0, 1), 0.95, { side: THREE.DoubleSide });
+        const visor = new THREE.MeshStandardMaterial({ color: 0x9ab0c0, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+        add(new THREE.SphereGeometry(0.142, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.96, 0.95, 1.06), shell, 0, 0.03, 0);
+        add(new THREE.SphereGeometry(0.152, 20, 12, Math.PI / 2 - 1.15, 2.3, Math.PI * 0.4, Math.PI * 0.32).scale(0.96, 1.1, 1.08), visor, 0, 0.02, 0.006);
+        for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 12).rotateZ(Math.PI / 2), shell, s * 0.137, 0.04, 0.02);
+        add(new THREE.CylinderGeometry(0.128, 0.138, 0.07, 18, 1, true, Math.PI - 1.3, 2.6), pad, 0, -0.025, -0.01);
+        break;
+      }
+      // ---- more anime accessories (original designs) ----
+      case 'witchhat': { // a big witch hat: a wavy brim, the tall point bent over backwards, a band with a gold buckle
+        const felt = std(0xffffff, SS.fabricTex(0x2a1a3a, 'plain'), 0.85, { side: THREE.DoubleSide }), band = std(0x8a3ab8, null, 0.5), gold = std(0xe0b84a, null, 0.3, { metalness: 0.8 });
+        const brim = new THREE.RingGeometry(0.09, 0.24, 40, 2).rotateX(-Math.PI / 2), bp = brim.attributes.position;
+        for (let i = 0; i < bp.count; i++) { const bx = bp.getX(i), bz = bp.getZ(i), r = Math.hypot(bx, bz); bp.setY(i, Math.max(0, r - 0.14) * (0.25 + 0.2 * Math.sin(Math.atan2(bz, bx) * 2 + 0.5))); }
+        brim.computeVertexNormals(); add(brim, felt, 0, 0.088, 0);
+        const cone = new THREE.ConeGeometry(0.105, 0.34, 24, 12, true).translate(0, 0.17, 0), cp = cone.attributes.position;
+        for (let i = 0; i < cp.count; i++) { const y = cp.getY(i), t = y / 0.34; cp.setZ(i, cp.getZ(i) - t * t * 0.1); if (t > 0.6) { const u = (t - 0.6) / 0.4; cp.setY(i, y - u * u * 0.09); cp.setZ(i, cp.getZ(i) - u * u * 0.05); } }
+        cone.computeVertexNormals(); add(cone, felt, 0, 0.088, -0.004);
+        add(new THREE.CylinderGeometry(0.1015, 0.1065, 0.03, 24, 1, true), band, 0, 0.104, -0.004);
+        add(new THREE.BoxGeometry(0.03, 0.026, 0.006), gold, 0, 0.104, 0.104);
+        add(new THREE.BoxGeometry(0.018, 0.015, 0.008), band, 0, 0.104, 0.105);
+        g.rotation.x = -0.08;
+        break;
+      }
+      case 'headset': { // a stage headset: a thin band, one ear cup with a pink light, a mic arm to the corner of the mouth
+        const pl = std(0xf0eef4, null, 0.35), blk = std(0x1a1a22, null, 0.5), led = new THREE.MeshBasicMaterial({ color: 0xff5ab4 });
+        add(new THREE.TorusGeometry(0.124, 0.005, 6, 24, Math.PI), pl, 0, 0.02, 0);
+        add(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 18).rotateZ(Math.PI / 2), pl, 0.118, 0.005, 0);
+        add(new THREE.TorusGeometry(0.022, 0.006, 6, 16).rotateY(Math.PI / 2), blk, 0.106, 0.005, 0);
+        add(new THREE.CircleGeometry(0.008, 12).rotateY(Math.PI / 2), led, 0.1285, 0.005, 0);
+        add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.12, -0.005, 0.01), new THREE.Vector3(0.115, -0.06, 0.08), new THREE.Vector3(0.04, -0.062, 0.12)), 16, 0.0028, 5), blk, 0, 0, 0);
+        add(new THREE.SphereGeometry(0.009, 10, 8), blk, 0.035, -0.062, 0.122);
+        break;
+      }
+      case 'cybermask': { // a techwear half mask over the mouth and nose: armoured plates, a vent, glowing cyan lines, filter caps
+        const plate = std(0x16181e, null, 0.35, { metalness: 0.5 }), glow = new THREE.MeshBasicMaterial({ color: 0x30e8ff });
+        add(new THREE.CylinderGeometry(0.116, 0.1, 0.085, 22, 1, true, -1.3, 2.6).scale(1, 1, 1.16), std(0x16181e, null, 0.35, { metalness: 0.5, side: THREE.DoubleSide }), 0, -0.045, 0.004);
+        add(new THREE.BoxGeometry(0.05, 0.03, 0.02), plate, 0, -0.052, 0.128);
+        for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.04, 0.003, 0.004), std(0x050506, null, 1), 0, -0.042 - i * 0.0065, 0.139);
+        for (const s of [-1, 1]) {
+          add(new THREE.BoxGeometry(0.05, 0.0025, 0.003), glow, s * 0.06, -0.03, 0.109).rotation.y = s * 0.55;
+          add(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 12).rotateX(Math.PI / 2), plate, s * 0.07, -0.06, 0.095).rotation.y = s * 0.74;
+        }
+        add(new THREE.TorusGeometry(0.11, 0.003, 4, 26, Math.PI).rotateX(-Math.PI / 2), std(0x0a0a0c, null, 0.8), 0, -0.03, 0);
+        break;
+      }
+      case 'sakura': { // a sprig of cherry blossom pinned over one ear
+        const petal = std(0xf6c0d4, null, 0.6, { side: THREE.DoubleSide }), mid = std(0xe86a9a, null, 0.5), leaf = std(0x5a8a4a, null, 0.7, { side: THREE.DoubleSide });
+        const pg = new THREE.CircleGeometry(0.019, 10).scale(1, 0.7, 1).translate(0.019, 0, 0);
+        for (const [fx, fy, fz, k] of [[0.104, 0.062, 0.03, 1], [0.108, 0.088, -0.006, 0.85], [0.098, 0.04, -0.032, 0.75]]) {
+          for (let i = 0; i < 5; i++) { const m = add(pg, petal, fx, fy, fz); m.rotation.set(0, Math.PI / 2, (i / 5) * Math.PI * 2); m.scale.setScalar(k); }
+          add(new THREE.SphereGeometry(0.007 * k, 8, 6), mid, fx + 0.002, fy, fz);
+        }
+        for (const [lx, ly, lz, a] of [[0.1, 0.03, 0.05, 0.6], [0.104, 0.1, 0.02, -0.5]]) { const m = add(new THREE.CircleGeometry(0.012, 8).scale(0.45, 1.3, 1), leaf, lx, ly, lz); m.rotation.set(0, Math.PI / 2, a); }
+        break;
+      }
+      case 'wolfears': { // big grey wolf ears on a band, pale fur inside
+        const fur = std(0xffffff, SS.fabricTex(0x6a6a72, 'fur'), 0.9), inner = std(0xffffff, SS.fabricTex(0xe8e4e0, 'fur'), 0.9), band = std(0x111114, null, 0.4);
+        add(new THREE.TorusGeometry(0.126, 0.006, 6, 20, Math.PI), band, 0, 0.03, 0);
+        for (const s of [-1, 1]) {
+          add(new THREE.ConeGeometry(0.05, 0.12, 4).scale(1, 1, 0.42), fur, s * 0.072, 0.17, -0.005, 0, s * -0.32).rotation.y = s * 0.3;
+          add(new THREE.ConeGeometry(0.032, 0.085, 4).scale(1, 1, 0.3), inner, s * 0.07, 0.162, 0.009, 0, s * -0.32).rotation.y = s * 0.3;
+        }
+        break;
+      }
+      case 'tiara': { // a thin silver circlet with a gold crescent moon at the brow, glowing stones
+        const silver = std(0xd8dce8, null, 0.2, { metalness: 0.9 }), gold = std(0xf0cc6a, null, 0.25, { metalness: 0.85 }), gem = new THREE.MeshBasicMaterial({ color: 0x9a7aff });
+        add(new THREE.TorusGeometry(0.113, 0.0035, 6, 36).scale(0.95, 1.05, 1).rotateX(Math.PI / 2), silver, 0, 0.075, 0, 0.12);
+        const moon = new THREE.Shape(); moon.absarc(0, 0, 0.022, Math.PI * 0.25, Math.PI * 1.75, false); moon.absarc(0.01, 0, 0.0166, Math.PI * 1.61, Math.PI * 0.39, true);
+        add(new THREE.ExtrudeGeometry(moon, { depth: 0.003, bevelEnabled: false }), gold, -0.004, 0.08, 0.118, 0.12);
+        add(new THREE.SphereGeometry(0.0055, 10, 8), gem, 0.004, 0.08, 0.123);
+        for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.0035, 8, 6), gem, s * 0.05, 0.063, 0.107);
         break;
       }
       default: break;
@@ -1258,7 +1591,7 @@
     const hs = o.hairStyle;
     if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
     else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair);
-    if (o.gear && o.gear !== 'none') head.add(SS.buildGear(o.gear));
+    if (o.gear && o.gear !== 'none') { const hg = SS.buildGear(o.gear); head.add(hg); if (hg.userData.hideHead) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); } // a pumpkin hides the whole head
     if (o.mask && SS.buildMask) SS.buildMask(o.mask, head);
 
     for (const s of [-1, 1]) {
@@ -1357,6 +1690,23 @@
       add(geo('mkHatBrim', () => new THREE.CylinderGeometry(0.2, 0.2, 0.01, 24)), M.hat, 0, 0.112, 0);
       add(geo('mkHatTop', () => new THREE.CylinderGeometry(0.098, 0.108, 0.11, 20)), M.hat, 0, 0.17, 0);
       add(geo('mkBand', () => new THREE.CylinderGeometry(0.109, 0.109, 0.02, 20, 1, true)), M.brass, 0, 0.125, 0);
+    }
+    if (kind === 'wrapped') { // the head wound round and round in old linen, a dark slit for the eyes with something glinting in it, a loose end hanging down the back
+      const lin = M.linen || (M.linen = std(0xffffff, SS.fabricTex(0xc8b890, 'bandages', 0.5), 1)), lin2 = M.linen2 || (M.linen2 = std(0xffffff, SS.fabricTex(0xb8a880, 'bandages', 0.3), 1, { side: THREE.DoubleSide }));
+      add(geo('mkWrap', () => new THREE.SphereGeometry(0.125, 22, 16)), lin, 0, 0.02, 0.002, 0, 0, 0, 1, 1.07, 1.03);
+      add(ball, M.dark, 0, 0.028, 0.119, 0, 0, 0, 0.062, 0.011, 0.012);
+      for (const s of [-1, 1]) add(ball, M.ember || (M.ember = new THREE.MeshBasicMaterial({ color: 0xd8a040 })), s * 0.033, 0.028, 0.1295, 0, 0, 0, 0.0055, 0.004, 0.0015);
+      add(geo('mkTail', () => new THREE.PlaneGeometry(0.032, 0.2).translate(0, -0.1, 0)), lin2, 0.04, -0.03, -0.11, 0.25, 0.35, 0.1);
+      return;
+    }
+    if (kind === 'stag') { // a stag's skull worn over the face, the antlers still on it, a ragged dark hood behind
+      const bone = M.bone || (M.bone = std(0xffffff, SS.fabricTex(0xe0d4ba, 'plain', 0.35, 1), 0.6)), hood = M.hood || (M.hood = std(0xffffff, SS.fabricTex(0x1a1612, 'burlap', 0.2), 1));
+      add(geo('mkHood2', () => new THREE.SphereGeometry(0.132, 20, 14)), hood, 0, 0.016, -0.014, 0, 0, 0, 1, 1.04, 1);
+      add(geo('mkCran', () => new THREE.SphereGeometry(0.1, 18, 14)), bone, 0, 0.042, 0.04, 0, 0, 0, 0.92, 0.82, 1.0);
+      add(geo('mkSnout', () => new THREE.CylinderGeometry(0.026, 0.05, 0.17, 14, 1).rotateX(Math.PI / 2)), bone, 0, -0.01, 0.148, 0.32, 0, 0, 0.85, 0.7, 1);
+      for (const s of [-1, 1]) add(ball, M.dark, s * 0.054, 0.03, 0.11, 0, s * 0.5, 0, 0.022, 0.019, 0.012);
+      add(ball, M.dark, 0, -0.043, 0.226, 0.3, 0, 0, 0.015, 0.009, 0.008);
+      for (const s of [-1, 1]) SS.antler(head, bone, s, s * 0.05, 0.1, 0.02, 1.2);
     }
   };
   // a porcelain doll: glazed white, hairline cracks, a chip off one cheek

@@ -1054,10 +1054,8 @@
       const hand = (mat, s) => new THREE.Mesh(SS.handGeo(s, s < 0 ? 'grip' : 'support', true), mat); // real hands: fingers, knuckles, thumbs
       const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.DECAL_TEX.flash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       flash.visible = false; flash.scale.setScalar(0.13);
-      const knife = new THREE.Group();
-      const kb = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.03, 0.17).translate(0, 0, 0.1), SS.std(0xb8bec8, null, 0.2, { metalness: 0.9 }));
-      const kh = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.1, 8).rotateX(Math.PI / 2).translate(0, 0, -0.03), SS.std(0x1a1a1a, null, 0.8));
-      knife.add(kb, kh); knife.visible = false; root.add(knife);
+      const knife = new THREE.Group(), kn = SS.buildKnife(); // a fighting knife (js/melee.js)
+      kn.rotation.set(0, Math.PI, -Math.PI / 2); knife.add(kn); knife.visible = false; root.add(knife); // the blade out in front, its edge leading the slash
       this.vm = { root, foreR: fore(o.sleeves === 'short' ? skin : sleeve), foreL: fore(o.sleeves === 'short' ? skin : sleeve), handR: hand(glove, -1), handL: hand(glove, 1), flash, knife, gun: null, flashT: 0 };
       this.equipViewmodel();
     }
