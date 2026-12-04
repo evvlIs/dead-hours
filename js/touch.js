@@ -49,6 +49,7 @@
             else if (act === 'swap') g.switchWeapon();
             else if (act === 'knife') g.knife();
             else if (act === 'ability') g.ability();
+            else if (act === 'jump') g.jumpBuf = 0.15;
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }
             else if (act === 'menu') onMenu();
             else if (act === 'view') g.setView(g.view === 'first' ? 'third' : 'first');
@@ -94,7 +95,7 @@
     update(g) {
       if (!this.enabled || !g) return;
       const use = document.querySelector('#touchLayer [data-act="use"]');
-      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near)) && !g.isOut();
+      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near) || (g.eggs && g.eggs.near)) && !g.isOut();
       if (use && use.classList.contains('show') !== show) use.classList.toggle('show', show);
       const aim = document.querySelector('#touchLayer [data-act="aim"]');
       if (aim && aim.classList.contains('on') !== g.adsHeld) aim.classList.toggle('on', g.adsHeld);

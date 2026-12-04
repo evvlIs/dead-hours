@@ -187,6 +187,7 @@ body.at-title #menu { visibility: hidden; }
 .thumb.forest { background: linear-gradient(transparent 60%, #0a120a), repeating-linear-gradient(100deg, #050a06 0 4px, #142018 4px 16px); }
 .map-card .info { flex: 1; min-width: 0; }
 .map-card h3 { margin: 0; font-size: 17px; font-weight: 400; letter-spacing: 4px; text-transform: uppercase; color: #e8e2d4; }
+.map-card h3 .egg { margin-left: 8px; letter-spacing: 0; color: #e8c46a; text-shadow: 0 0 8px rgba(232, 196, 106, .6); }
 .map-card p { margin: 4px 0 6px; font-size: 12px; color: #8f877b; line-height: 1.4; font-family: 'Special Elite', monospace; }
 .meta { display: flex; gap: 14px; font-size: 11px; color: #6e665c; text-transform: uppercase; letter-spacing: 2px; }
 .stars { color: #b8141a; } .stars i { color: #2a2020; font-style: normal; }
@@ -489,6 +490,7 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 #ability.ready i { opacity: 1; }
 .tb.ability { right: calc(44vmin + env(safe-area-inset-right)); bottom: 31vmin; width: 12vmin; height: 12vmin; font-size: 5vmin; display: none; border-color: rgba(255, 140, 60, .7); }
 .tb.ability.show { display: grid; }
+.tb.jump { right: calc(34vmin + env(safe-area-inset-right)); bottom: 38vmin; width: 10vmin; height: 10vmin; font-size: 5vmin; }
 @media (pointer: coarse) { #ability { right: calc(44vmin + env(safe-area-inset-right)); bottom: calc(31vmin + 12vmin + 10px); width: 40px; height: 40px; } #ability b { display: none; } }
 #tabBody h2.new-h span { font-size: 9px; letter-spacing: 2px; color: #060404; background: #c8a050; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
 .thumb.abattoir { background: radial-gradient(circle at 30% 70%, #7a0a0a 0 6px, transparent 12px), radial-gradient(circle at 70% 40%, #5a0606 0 4px, transparent 9px), repeating-linear-gradient(90deg, transparent 0 9px, #3a3430 9px 10px), linear-gradient(#2a1a18 0 20%, #a8a094 20% 80%, #3a0a08 80%); }

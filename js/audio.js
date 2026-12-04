@@ -503,6 +503,18 @@
           this.burst(0.045, 0.02, v * 0.3, out, { type: 'bandpass', f0: 2800 * r, q: 1.2, atk: 0.001 }); this.thump(0.045, v * 0.4, out, 140 * r);
       }
     },
+    jump(surf) { // pushing off: the scuff of the take-off, a short breath out, the gear shifting
+      if (!this.ctx) return; const out = this.bus(0, 0.05);
+      this.step(0.07, surf);
+      this.burst(0.015, 0.15, 0.03, out, { color: 'pink', type: 'bandpass', f0: 1300, f1: 650, q: 0.8, atk: 0.02 });
+      this.whoosh(0.02, 0.2, 0.018, out, 500, 1500, 1);
+    },
+    land(v = 0.5, surf) { // touching down: both feet at once, the knees giving, the gear settling a beat later
+      if (!this.ctx) return; const out = this.bus(0, 0.08);
+      this.step(0.09 + v * 0.13, surf); this.thump(0, 0.06 + v * 0.16, out, 85);
+      this.burst(0.03, 0.12, 0.012 + v * 0.025, out, { color: 'pink', type: 'bandpass', f0: 900, f1: 500, q: 0.9, atk: 0.01 });
+      if (v > 0.4) this.clink(0.05, 0.015 * v, out, rand(2200, 3000), 0.05, [1, 2.4]);
+    },
     creak(t0, vol, out) { // old wood (or a hinge) under strain: a stick-slip run of tiny clicks through a resonance
       const n = 14 + (Math.random() * 10 | 0), f = rand(700, 1300); let d = t0;
       for (let i = 0; i < n; i++) { d += rand(0.008, 0.02) * (1 - i / n * 0.5); this.burst(d, 0.012, vol * rand(0.3, 0.6) * Math.sin(Math.PI * (i + 1) / (n + 1)), out, { type: 'bandpass', f0: f * rand(0.9, 1.15), q: 8, atk: 0.0006 }); }

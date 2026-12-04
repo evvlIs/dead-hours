@@ -21,7 +21,8 @@ Open the link in Safari or Chrome and hold the phone sideways.
 | FIRE (hold) | Shoot. You can drag it to keep aiming. |
 | AIM | Aim down sights, with a light aim assist |
 | R / ⇄ / 🔪 | Reload / swap weapon / knife |
-| USE | Pick up a weapon or revive a teammate (appears when needed) |
+| ⤒ | Jump |
+| USE | Pick up a weapon, revive a teammate or use something (appears when needed) |
 | ☰ | Menu |
 
 On Android the game goes fullscreen automatically. On iPhone, tap **Share → Add to Home Screen** and start it from the icon to get fullscreen. Phones run with lower resolution, no real-time shadows and fewer zombies on screen at once, so the game stays smooth.
@@ -46,11 +47,12 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 |---|---|
 | WASD | Move |
 | Shift | Sprint (uses stamina) |
+| Space | Jump (costs a little stamina) |
 | Mouse | Aim (click the game to lock the mouse) |
 | Left mouse | Shoot |
 | Right mouse | Aim down sights |
 | R | Reload |
-| E | Pick up a weapon |
+| E | Pick up a weapon / use |
 | 1 / 2, Q, mouse wheel | Swap weapons |
 | V | Knife |
 | C | Switch first / third person |
@@ -68,6 +70,8 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - **Loot:** zombies no longer drop weapons (get them from the Mystery Box or the guns lying around each map), and drops are **rare** (about 3 kills in 100; a full ammo refill is a real find). They can drop ammo crates, medkits, Blood Fury (2× damage), Blood Money (2× points) and five new drops: a **Kevlar Vest** (+60 armor that takes most of the damage until it breaks), **Adrenaline** (20 s faster, no stamina loss, healing), the **Stopped Clock** (every zombie crawls for 10 s), the **Bottomless Mag** (no reloading for 15 s, for everyone) and **Last Rites** (a burning cross: every zombie near it burns, bosses lose a quarter of their health).
   - Weapons: pistol, revolver, SMG, shotgun, assault rifle, LMG, **Double Barrel** (two huge blasts, then a break-open reload), **Marksman Rifle** (bolt action, always scoped: aim to look through the scope, only precise when aiming) and **Battle Rifle** (heavy full-auto, pierces three zombies), in 5 rarities from Rusty to Bloodforged (up to 2.4× damage).
 - **✦ Wonder weapons:** every map hides one wonder weapon in its Mystery Box (about 1 roll in 15), and that is the only way to get it. Each has its own detailed, animated model and its own shot, and its damage grows with the wave: **Wraith Lantern** (Hollow Manor: a brass blunderbuss with a ghost trapped in a glass lantern; fires ghost orbs that hunt zombies down and burst), **Detention Coil** (Midnight School: a lab-built tesla gun; lightning that jumps through up to six zombies and stuns them), **Thornmother** (Whispering Woods: a living weapon of braided roots; seeds that burst into thorny roots that hold zombies in place), **Atomizer X-9** (Ashfall Acres: a 1950s chrome ray gun; a green ray that tears through everything in line), **Kitsune Fan** (Sakura Shrine: a lacquered war fan with a fox mask; a fan of five blossom blades that cut through three zombies each), **The Ripper** (Slaughterhouse 9: a butcher's motor saw; saw blades that ricochet off walls and take limbs), **Shock Therapy** (Ward 13: an electroshock machine with two paddles; an electric dome that fries everything inside for seconds) the **Hellfire Skull** (Hellmouth: bone, obsidian and a burning skull; screaming skulls that explode and set zombies on fire) and the **Cryo Lance** (Ravenmoor: a white lab-made cryo gun; freezing bolts that lock zombies in blocks of ice, and anything killed while frozen shatters), **Dead Air** (Nattmark: a broken shortwave radio with a brass horn; it screams a cone of static that stuns and tears apart everything in front of you) and **Silent Night** (Kaltenberg: a cracked walnut music box on a pistol grip with a snow globe on its side; every shot plays the next notes of the carol and fires a shard of ice that freezes and shatters).
+- **✦ Secrets:** every map hides one small secret somewhere off the beaten path. Some want to be used, some want to be shot, and one only wants you to stand still for a while. Each one you find puts a ✦ on its map card.
+- **Jumping:** Space (⤒ on phones). It costs a little stamina, your aim is looser in the air, and the camera dips when you land.
 - **Soundtrack:** an original score composed in code that reacts to the game. The menu rotates three songs (a slow, sad piano piece, a music box lullaby, and rain-at-the-window piano with a distant theremin). Every map has its own theme on top: a broken music box waltz (Hollow Manor), an out-of-tune celesta nursery tune with a ticking clock (Midnight School), a lonely wooden flute and an owl (Whispering Woods), a 1950s theremin over a walking bass (Ashfall Acres), koto and shakuhachi with taiko (Sakura Shrine), clanking industrial percussion (Slaughterhouse 9), a piano nobody tuned (Ward 13) and heavy metal with chugging guitars and double kicks that gets louder during waves (Hellmouth). When a boss arrives a huge drum-and-brass hit starts its own boss song: choir, church organ riff and melody, taiko and double kicks (with guitars in Hellmouth). In a match, drones and sparse piano play between waves, a bass pulse and industrial drums come in when a wave starts and grow with the crowd, a choir and distorted bass take over for bosses, the music goes muffled when you are nearly dead, and a demonic ritual layer (a low chant on tritones, huge drums, tolling bells and something roaring under the ground) rises under the thickest hordes, plays all the time on Hellmouth and creeps faintly into the lobby. When you die, a slow, sad piece for strings and piano plays.
 - **Death:** when you die (or your whole squad does), the camera leaves your body and a 10-second slideshow drifts through the map in grey, with slow fades between the shots and the sad music, before the results. Ending the run yourself skips it.
 - **Loading screen:** entering a map shows a 5-second loading screen: the map name in blood, a slowly turning sigil with runes, a drone and a heartbeat that speeds up, whispers, a filling bar and a tip.
@@ -91,6 +95,7 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - `js/horror.js`: the Slaughterhouse 9 and Ward 13 maps (wall and floor textures, carcasses, grinders, tables, beds, morgue, electroshock chairs)
 - `js/box.js`: the Mystery Box (model, animation, music box, doll, co-op sync)
 - `js/melee.js`: the melee weapons (models, swings) and the wall buys
+- `js/eggs.js`: the hidden secrets, one per map (where they go, their models, what they do, their sounds)
 - `js/horde.js`: acid spit and puddles, bomber blasts, the Butcher's hook, the Bride's wail, enraged bosses
 - `js/wonder.js`: the wonder weapons (models, projectiles, beams, explosions, roots, electric fields, burning, sounds, co-op sync)
 - `js/hell.js`: the Hellmouth map (ash and lava, temple, idol, ritual circle, obelisks, sky, lightning, embers)

@@ -399,7 +399,7 @@
         const label = locked ? `Reach wave ${m.unlock}` : guest ? 'Host picks' : N.active ? 'Deploy squad' : 'Deploy';
         return `<div class="map-card ${locked ? 'locked' : ''}" data-map="${m.id}">
           <div class="thumb ${m.id}"></div>
-          <div class="info"><h3>${m.name}</h3><p>${m.desc}</p>
+          <div class="info"><h3>${m.name}${s.eggs && s.eggs[m.id] ? '<span class="egg" title="Secret found">✦</span>' : ''}</h3><p>${m.desc}</p>
             <div class="meta"><span class="stars">${'☠'.repeat(m.stars)}<i>${'☠'.repeat(3 - m.stars)}</i></span><span>Best wave ${s.best[m.id] || 0}</span></div>
           </div>
           <button class="btn ${locked || guest ? '' : 'go'}" ${locked || guest ? 'disabled' : ''}>${label}</button>
@@ -503,17 +503,18 @@
     } else {
       body.innerHTML = `<h2>How to survive</h2>
         <ul class="help">
-          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Mouse</kbd> aim</li>
+          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
           <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
-        <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
+        <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom, tap <b>⤒</b> to jump. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
         <p><b>Mystery Box:</b> every map has a glowing box. Walk up and press <kbd>E</kbd> to spend <b>950 points</b> on a random weapon (you earn points for every hit and kill). Take it before it sinks back. If a grinning doll pops out, you get your points back and the box moves somewhere else.</p>
         <p><b>✦ Wonder weapons:</b> every map hides one in its Mystery Box, and you can only get it there: the Wraith Lantern (Hollow Manor), Detention Coil (Midnight School), Thornmother (Whispering Woods), Atomizer X-9 (Ashfall Acres), Kitsune Fan (Sakura Shrine), The Ripper (Slaughterhouse 9), Shock Therapy (Ward 13), the Hellfire Skull (Hellmouth), the Cryo Lance (Ravenmoor), Dead Air (Nattmark) and Silent Night (Kaltenberg). Each one shoots something different.</p>
         <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Fire Axe, Machete, Nail Bat, Crowbar, Butcher's Cleaver, Katana, Sledgehammer, Reaper Scythe). Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
+        <p><b>✦ Secrets:</b> every map hides one small secret somewhere off the beaten path. Some want to be used, some want to be shot, and one only wants you to stand still for a while. Find one and its map card gets a ✦.</p>
         <p><b>New zombies:</b> Spitters spit acid from range, Stalkers pounce on all fours, Bombers explode, and Riot zombies' armor shrugs off bullets: aim for the head. Bosses have far more health, new tricks, and below 40% they turn enraged and call for help.</p>
         <p><b>Nattmark:</b> walk onto a staircase, a hatch or a ladder (and the metro stairs on the street) to go to another floor or under the city. Locked doors open for points (stand at the door, press <kbd>E</kbd>): there is always a longer way around. Some walls are cracked: shoot or hit them until they give and find what is hidden behind.</p>
         <p>Zombies no longer drop weapons, and drops are rare now (about 3 kills in 100): ammo, medkits, <span style="color:#8ab4ff">Kevlar Vests</span> (armor), <span style="color:#6aff6a">Adrenaline</span> (faster, no stamina loss, healing), <span style="color:#ff3030">Blood Fury</span> (2× damage), <span style="color:#ffc020">Blood Money</span> (2× points), the <span style="color:#9fd8ff">Stopped Clock</span> (the dead crawl), the <span style="color:#ffa040">Bottomless Mag</span> (no reloading) and <span style="color:#ff5a1a">Last Rites</span> (everything near the cross burns). Bosses always drop a medkit, ammo and Blood Money.</p>
@@ -715,6 +716,7 @@
     if (e.code === 'KeyQ') game.switchWeapon();
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
+    if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
     if (game.spec && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(e.code)) game.pickSpec(e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1); // spectating: switch player
   });
   addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; });

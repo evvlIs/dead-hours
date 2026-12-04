@@ -25,6 +25,7 @@
   const DEATH_WAIT = 1.6, DEATH_SHOT = 2.5; // death slideshow: wait for the fall, then 4 shots of 2.5 s
   const LOW_H = { d: 0.78, c: 1.25, v: 1.25, p: 1.5, b: 0.85, x: 0.45, q: 1.9, t: 0.9, o: 1.9, y: 0.7, r: 0.6, e: 1.2, '?': 1.0, D: 3.5, a: 0.9, i: 1.1, s: 2.0 }; // ...and stop bullets below this height
   const STAIR_OUT = 0.32, STAIR_IN = 0.5; // taking the stairs: fade to black, move, fade back in
+  const JUMP_V = 4.3, GRAV = 13.5, JUMP_COST = 8; // a short hop: about 0.7 m up and 0.65 s in the air
   const rarityCss = (r) => SS.css(SS.RARITY[r].color);
   const esc = (s) => String(s).replace(/[<>&"']/g, '');
 
@@ -526,11 +527,12 @@
       this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0; this.screamFx = 0;
       this.view = SS.settings().view === 'first' ? 'first' : 'third';
       // camera feel: bob amplitude, roll, recoil kick springs, fov punch, smoothed follow, weapon sway
-      this.camFx = { amp: 0, roll: 0, kickP: 0, kickY: 0, kickR: 0, fovPunch: 0, sprint: 0, lastYaw: 0, follow: new V3(), swayX: 0, swayY: 0, lookDX: 0, lookDY: 0, vmKick: 0, vmKickR: 0 };
+      this.camFx = { amp: 0, roll: 0, kickP: 0, kickY: 0, kickR: 0, fovPunch: 0, sprint: 0, lastYaw: 0, follow: new V3(), swayX: 0, swayY: 0, lookDX: 0, lookDY: 0, vmKick: 0, vmKickR: 0, landY: 0, landV: 0, vmJump: 0 };
       this.pulseCd = 0; this.pulses = [];
       this.parse(); this.buildWorld(); this.buildPlayer(); this.buildDecor(); this.buildViewmodel();
       this.box = this.boxSpots.length && SS.MysteryBox ? new SS.MysteryBox(this) : null; // the Mystery Box
       this.wallbuys = SS.WallBuys ? new SS.WallBuys(this) : null; // melee weapons on the walls
+      this.eggs = SS.Eggs ? new SS.Eggs(this) : null; // one small secret hidden on every map (js/eggs.js)
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
@@ -605,6 +607,7 @@
     }
     // taking the stairs: the screen goes black while the view sinks (or rises), then you are on the other floor
     useStairs(i) {
+      this.player.jy = this.player.vy = 0;
       this.stair = { t: 0, from: i, to: this.links[i], up: !!this.stairUp[i], moved: false };
       this.firing = false; this.adsHeld = false;
       SS.Audio.stairs(this.stair.up, this.tile(Math.round(this.player.pos.x / S), Math.round(this.player.pos.z / S)) === '^' && !this.isRoofed(this.player.pos.x, this.player.pos.z));
@@ -675,6 +678,7 @@
     blocked(x, z) { // walls block their whole tile; props only block a circle the size of the actual object
       const c = Math.round(x / S), r = Math.round(z / S), ch = this.tile(c, r);
       if (SOLID.includes(ch)) return true;
+      if (this.blockers) for (const b of this.blockers) if ((x - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r) return true; // a secret's prop stands in the way
       const X = this.lowX[ch]; if (!LOW.includes(ch) && ch !== 'T' && !X) return false;
       const R = X ? X[1] : PROP_R[ch]; return R == null || Math.hypot(x - c * S, z - r * S) < R;
     }
@@ -1013,7 +1017,7 @@
       const second = [null, 'revolver', 'smg', 'rifle'][u.start];
       this.player = {
         pos, yaw, pitch: -0.05, hp: 100 + 25 * u.health, maxHp: 100 + 25 * u.health, stamina: 100, regenT: 0,
-        walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0,
+        walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0, jy: 0, vy: 0,
         weapons: [this.makeWeapon('pistol', 0), second ? this.makeWeapon(second, 0) : null], cur: second ? 1 : 0,
         reloadT: 0, reloadMax: 1, switchT: 0, fireCd: 0, knifeCd: 0, knifeT: 0, dead: false, down: false, bleed: 0, deadT: 0,
         knock: new V3(),
@@ -1184,6 +1188,8 @@
       rot.z += (Math.sin(ph) * 0.025 * bob - (this.strafeInput || 0) * 0.07) * k;
       rot.y += C.swayX * 1.6 * k; rot.x += C.swayY * 1.6 * k;
       pos.z += C.vmKick; rot.x += C.vmKickR;
+      C.vmJump = lerp(C.vmJump, clamp(-(p.vy || 0) * 0.006, -0.026, 0.026), 1 - Math.exp(-10 * dt)); // the gun lags behind a jump
+      pos.y += (C.vmJump + C.landY * 0.35) * k; rot.x -= C.vmJump * 1.4 * k;
       // sprint: gun swings down and to the side
       const sp = C.sprint;
       pos.x += 0.04 * sp; pos.y -= 0.05 * sp; pos.z += 0.03 * sp;
@@ -1264,7 +1270,7 @@
     }
     applyRemoteState(id, s) {
       const r = this.addRemote(id); if (!r) return;
-      r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp;
+      r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
       r.wType = s.w; const wd = SS.WEAPONS[s.w];
       if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); SS.Audio.swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings
@@ -1288,6 +1294,7 @@
       const p = this.player, w = this.weapon;
       const s = { x: r2(p.pos.x), z: r2(p.pos.z), y: r2(p.yaw), p: r2(p.pitch), mv: r2(p.move), sp: p.sprint ? 1 : 0, w: w.type, r: w.rar,
         rl: p.reloadT > 0 ? 1 : 0, kn: p.knifeT > 0 ? 1 : 0, sw: p.swingT > 0 ? 1 : 0, dn: p.down ? 1 : 0, dd: p.dead ? 1 : 0, h: Math.round((100 * p.hp) / p.maxHp) };
+      if (p.jy > 0) s.j = r2(p.jy); // mid-jump
       if (p.down) s.bl = r2(p.bleed); // seconds left before you bleed out (the team's revive marker shows it)
       return s;
     }
@@ -1296,7 +1303,7 @@
         const r = this.remotes[id], k = 1 - Math.exp(-14 * dt);
         if (Math.abs(r.tx - r.pos.x) + Math.abs(r.tz - r.pos.z) > 5) { r.pos.x = r.tx; r.pos.z = r.tz; } // they took the stairs: no sliding through walls
         const ox = r.pos.x, oz = r.pos.z;
-        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k;
+        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k; r.jy = lerp(r.jy || 0, r.tj || 0, k);
         const mx = r.pos.x - ox, mz = r.pos.z - oz, moved = Math.hypot(mx, mz);
         r.walkT += moved * 2.3;
         r.dirSign = (mx * -Math.sin(r.yaw) + mz * -Math.cos(r.yaw)) < -0.001 ? -1 : 1;
@@ -1474,9 +1481,10 @@
           const c = new V3(); best.z.J.chest.getWorldPosition(c);
           this.dealDamage(best.z, 150 * (this.fury > 0 ? 2 : 1), 'body', c, fwd, best.d);
           this.hitmark(false);
-        } else if (this.secrets.length) { // a stab at a cracked wall
-          const w = this.rayWall(this.camera.position, new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), 2.2);
-          if (w.hit && w.normal) { this.fx.spark(w.point, w.normal); this.hitWall(w.point, w.normal, 90); }
+        } else if (this.secrets.length || (this.eggs && this.eggs.shootable)) { // a stab at a cracked wall (or at a secret)
+          const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, 2.2);
+          if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
+          if (this.secrets.length && w.hit && w.normal) { this.fx.spark(w.point, w.normal); this.hitWall(w.point, w.normal, 90); }
         }
       }, 120);
     }
@@ -1516,6 +1524,7 @@
         this.shake = Math.max(this.shake, d.heavy ? 0.4 : 0.18); this.camFx.kickP += d.heavy ? 0.03 : 0.015;
       } else { // nothing alive in reach: maybe it hit a wall
         const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, d.reach + 0.6);
+        if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
         if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); SS.Audio.meleeWall(0.7, 0); if (w.normal) this.hitWall(w.point, w.normal, d.dmg); }
       }
     }
@@ -1601,6 +1610,7 @@
       if (this.isOut() || this.reviveTarget || this.stair) return;
       if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
       if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
+      if (this.eggs && this.eggs.near && this.eggs.interact()) return; // a secret
       if (this.box && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
       if (this.nearLoot) this.requestTake(this.nearLoot);
     }
@@ -1636,13 +1646,14 @@
       else {
       const cam = this.camera, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
       const base = d.hip && this.ads < 0.5 ? d.hip : d.spread; // the marksman rifle is only precise when aiming
-      const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1);
+      const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (p.jy > 0.05 ? 1.8 : 1);
       const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1);
       const hitboxes = []; for (const z of this.zombies) if (z.state !== 'dead' && z.state !== 'blink') hitboxes.push(...z.hit);
       const hits = new Map(), ends = [];
       for (let i = 0; i < d.pellets; i++) {
         const dir = fwd.clone().add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(spread)).normalize();
         const wall = this.rayWall(cam.position, dir, d.range);
+        if (this.eggs && this.eggs.shootable) this.eggs.shot(cam.position, dir, wall.dist);
         this.rc.set(cam.position, dir); this.rc.far = wall.dist;
         const ints = this.rc.intersectObjects(hitboxes, false);
         let pen = d.pen, end = wall.point; const seen = new Set();
@@ -2207,6 +2218,20 @@
         this.moveCircle(p.pos, p.knock.x * dt, p.knock.z * dt, 0.3);
         p.knock.multiplyScalar(Math.exp(-6 * dt));
       }
+      // jumping: Space (or the phone's jump button) gives a short hop; a press just before landing still counts
+      this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      if (this.jumpBuf > 0 && p.jy <= 0 && p.vy <= 0 && !this.isOut() && !this.stair && !this.paused && p.stamina >= JUMP_COST) {
+        this.jumpBuf = 0; p.vy = JUMP_V; p.stamina -= JUMP_COST; p.regenT = Math.min(p.regenT, 4);
+        SS.Audio.jump(this.surfaceAt(p.pos.x, p.pos.z));
+      }
+      if (p.jy > 0 || p.vy > 0) {
+        p.vy -= GRAV * dt; p.jy += p.vy * dt;
+        if (p.jy <= 0) { // touch down: the knees take it, the view dips and springs back
+          const v = -p.vy; p.jy = 0; p.vy = 0;
+          this.camFx.landV -= Math.min(1.6, v * 0.3);
+          SS.Audio.land(Math.min(1, v / 6), this.surfaceAt(p.pos.x, p.pos.z));
+        }
+      }
       p.dirSign = iz < 0 ? -1 : 1;
       p.move = lerp(p.move, ml > 0 ? 1 : 0, Math.min(1, dt * 10));
       if (this.links) { // stairs and ladders: step onto one to go up, down or under the street
@@ -2257,6 +2282,7 @@
       this.updateLoot(dt);
       if (this.box) this.box.update(dt);
       if (this.wallbuys) this.wallbuys.update(dt);
+      if (this.eggs) this.eggs.update(dt);
       if (this.horde) this.horde.update(dt);
       this.updatePulses(dt);
       this.updateRemotes(dt);
@@ -2311,6 +2337,8 @@
       J.thL.rotation.x = -s * stride; J.thR.rotation.x = s * stride;
       J.knL.rotation.x = Math.max(0, c) * (p.sprint ? 1.3 : 0.7) * m + 0.05;
       J.knR.rotation.x = Math.max(0, -c) * (p.sprint ? 1.3 : 0.7) * m + 0.05;
+      const air = Math.min(1, (p.jy || 0) * 5); // in the air: off the ground, knees pulled up
+      if (air > 0) { r.position.y = p.jy; J.thL.rotation.x = lerp(J.thL.rotation.x, -0.55, air); J.thR.rotation.x = lerp(J.thR.rotation.x, -0.3, air); J.knL.rotation.x = lerp(J.knL.rotation.x, 1.0, air); J.knR.rotation.x = lerp(J.knR.rotation.x, 0.7, air); }
       J.hips.position.y = 0.95 - 0.02 * m + Math.abs(c) * 0.025 * m;
       J.hips.rotation.y = s * 0.08 * m;
       const aim = p.pitch, breathe = Math.sin(this.clock * 1.6) * 0.015;
@@ -2357,7 +2385,8 @@
       this.screamFx = Math.max(0, this.screamFx - dt);
       const breathe = set.bob ? Math.sin(this.clock * 1.3) * 0.0022 + Math.sin(this.clock * 0.71) * 0.0014 : 0;
       const wobble = this.screamFx > 0 ? Math.sin(this.clock * 8) * 0.05 * Math.min(1, this.screamFx) : 0;
-      let pitch = p.pitch, height = 1.62;
+      C.landV += (-C.landY * 170 - C.landV * 17) * dt; C.landY = clamp(C.landY + C.landV * dt, -0.16, 0.05); // the landing dip springs back
+      let pitch = p.pitch, height = 1.62 + (p.jy || 0) + (set.bob ? C.landY : C.landY * 0.4);
       if (out) { pitch = lerp(-0.3, -1.0, Math.min(1, p.deadT / 2)); height = lerp(1.62, 0.6, Math.min(1, p.deadT / 1.5)); }
       if (this.stair) { const s = this.stair, d = s.up ? 1 : -1; height += s.t < STAIR_OUT ? d * (s.t / STAIR_OUT) * 0.8 : -d * Math.max(0, 1 - (s.t - STAIR_OUT) / STAIR_IN) * 0.5; } // climbing or going down
       const yaw = p.yaw;
@@ -2556,6 +2585,7 @@
       else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
+      else if (this.eggs && this.eggs.near && !this.isOut()) prompt = this.eggs.prompt();
       else if (this.box && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
         const l = this.nearLoot, ld = SS.WEAPONS[l.type];
