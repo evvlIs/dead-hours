@@ -2118,6 +2118,7 @@
           break;
         case 'door': if (host && this.net) this.net.sendExcept(from, m); this.openDoor(m.i); break; // someone paid: the door opens for everyone
         case 'sec': if (host && this.net) this.net.sendExcept(from, m); this.breakSecret(m.i); break; // a cracked wall came down
+        case 'egg': if (host && this.net) this.net.sendExcept(from, m); if (this.eggs) this.eggs.onNet(m); break; // a teammate set off the map's secret
         // --- host → guests ---
         case 'pl': for (const id in m.a) if (id !== this.myId) this.applyRemoteState(id, m.a[id]); break;
         case 'zn': if (!this.zmap[m.id]) { const z = new Zombie(this, m.ty, new V3(m.x, 0, m.z), this.wave, { id: m.id, puppet: true, sc: m.sc, au: m.au, tl: m.tl, f: m.f }); this.zombies.push(z); this.zmap[m.id] = z; } break;

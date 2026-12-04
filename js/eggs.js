@@ -76,7 +76,10 @@
   // ---------------- the eggs ----------------
   // place: where it may go. far: walking distance from the start (tiles), wall / corner: backed by walls, open: free all
   // around, roof: true indoors / false outdoors, on: sits on that prop (a desk), inset: how far from the wall it stands.
-  // block: it is solid (radius). reach: how close you must be to use it. shoot: { y, r, hit } if a bullet sets it off.
+  // block: it is solid (radius). reach: how close you must be to use it. shoot: { y, r } if a bullet sets it off.
+  // act(e, E, mine, by, d): what happens. It runs on every player's screen; mine is true only for whoever set it off,
+  // and only they get the reward. use(e, E) (optional) runs first for whoever pressed E: checks, and any dice rolled into d.
+  // again: it can be set off more than once.
   const EGGS = {
     mansion: { // a wind-up gramophone in a corner: the dead stop to listen
       place: { roof: true, corner: true, far: 7, inset: 0.42 }, block: 0.3,
@@ -96,11 +99,12 @@
         const horn = grp(r, 0.13, 0.93, -0.13); horn.rotation.set(0.8, 0, -0.15); lathe(horn, hp, std(0xb08a3c, 0.32, { metalness: 0.85, side: THREE.DoubleSide }), 0, 0, 0, 28); // the brass horn
       },
       prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Wind the <b>gramophone</b>'),
-      use(e, E) {
-        if (e.done) return; e.done = true; e.playT = 14.5; const g = E.g; let n = 0;
+      act(e, E, mine, by) { // the record plays for everyone; the host slows the dead around it
+        e.done = true; e.playT = 14.5; const g = E.g; let n = 0;
         SS.Audio.waltz(E.at(e, 1.1));
-        if (g.isHost) for (const z of g.zombies) if (z.state !== 'dead' && !z.boss && Math.hypot(z.pos.x - e.x, z.pos.z - e.z) < 16) { z.slowT = 13; n++; }
-        g.addPoints(250, 'SECRET'); E.found(e, 'THE LAST DANCE', n ? 'The dead stop to listen.' : 'Somewhere in the house, something starts to dance.');
+        for (const z of g.zombies) if (z.state !== 'dead' && !z.boss && Math.hypot(z.pos.x - e.x, z.pos.z - e.z) < 16) { n++; if (g.isHost) z.slowT = 13; }
+        if (mine) g.addPoints(250, 'SECRET');
+        E.found(e, 'THE LAST DANCE', n ? 'The dead stop to listen.' : 'Somewhere in the house, something starts to dance.', mine, by);
       },
       update(e, dt) { if (e.playT > 0) { e.playT -= dt; const k = Math.min(1, e.playT / 1.5 + 0.08); e.rec.rotation.y -= dt * 8.2 * k; if (e.playT > 13.3) e.crank.rotation.x += dt * 9; } },
     },
@@ -118,10 +122,10 @@
         cyl(core, 0.012, 0.012, 0.05, flesh, 0, 0, 0, 10); cyl(core, 0.03, 0.012, 0.016, peel, 0, 0.028, 0, 12); cyl(core, 0.012, 0.028, 0.016, peel, 0, -0.028, 0, 12);
       },
       prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Eat the <b>apple</b>'),
-      use(e, E) {
-        if (e.done) return; e.done = true; const g = E.g; g.player.hp = g.player.maxHp; SS.Audio.crunch();
-        e.apple.visible = false; e.core.visible = true; g.addPoints(150, 'SECRET');
-        E.found(e, 'AN APPLE FOR THE TEACHER', 'Still crisp. Nobody has been here to eat it in years.');
+      act(e, E, mine, by) {
+        e.done = true; e.apple.visible = false; e.core.visible = true; const g = E.g;
+        if (mine) { g.player.hp = g.player.maxHp; SS.Audio.crunch(); g.addPoints(150, 'SECRET'); }
+        E.found(e, 'AN APPLE FOR THE TEACHER', 'Still crisp. Nobody has been here to eat it in years.', mine, by);
       },
     },
 
@@ -141,7 +145,7 @@
         ring.rotation.x = -PI / 2; ring.position.y = 0.012; r.add(ring); e.ring = ring;
       },
       update(e, dt, E) {
-        const g = E.g, p = g.player;
+        const g = E.g;
         if (e.done) { // the ring spends itself: the glow dies and the caps droop
           e.fade = Math.max(0, e.fade - dt * 0.25); e.capM.emissiveIntensity = 1.7 * e.fade; e.ring.material.opacity = 0.3 * e.fade;
           for (const s of e.glows) s.material.opacity = 0.75 * e.fade;
@@ -156,10 +160,12 @@
         e.hum -= dt;
         if (inside && e.hum <= 0) { e.hum = 0.55; SS.Audio.whisper(0.05 + k * 0.12, E.at(e, 0.4)); }
         else if (!inside && e.d < 14 && e.hum <= 0) { e.hum = rand(18, 30); SS.Audio.whisper(0.04, E.at(e, 0.4)); } // now and then, to lead you in
-        if (e.t >= 2.5) {
-          e.done = true; e.fade = 1; p.adren = 20; p.stamina = 100; p.winded = false; SS.Audio.power();
-          E.found(e, 'THE WOODS LET YOU PASS', 'Faster, no stamina loss and healing — 20s');
-        }
+        if (e.t >= 2.5) E.act(e);
+      },
+      act(e, E, mine, by) { // the ring spends itself on whoever stood in it
+        e.done = true; e.fade = 1; const p = E.g.player;
+        if (mine) { p.adren = 20; p.stamina = 100; p.winded = false; SS.Audio.power(); }
+        E.found(e, 'THE WOODS LET YOU PASS', 'Faster, no stamina loss and healing — 20s', mine, by);
       },
     },
 
@@ -189,14 +195,13 @@
         if (Math.abs(diff) > 0.35 && e.d < 12) SS.Audio.scrape(E.at(e, 0.2)); // a soft scrape of clay on concrete behind you
         e.body.rotation.y = want;
       },
-      shoot: {
-        y: 0.28, r: 0.17,
-        hit(e, E) {
-          e.done = true; e.body.visible = false;
-          E.burst(e, e.paints.map((m) => [shardGeo(), m, 5, 1.6]), 0.28); SS.Audio.smash(E.at(e, 0.3));
-          E.after(0.7, () => SS.Audio.dollLaugh(E.at(e, 0.5)));
-          E.g.addPoints(500, 'SECRET'); E.found(e, 'IT WAS WATCHING YOU', 'Every time you looked away.');
-        },
+      shoot: { y: 0.28, r: 0.17 },
+      act(e, E, mine, by) { // it shatters on everyone's screen; the points go to whoever broke it
+        e.done = true; e.body.visible = false;
+        E.burst(e, e.paints.map((m) => [shardGeo(), m, 5, 1.6]), 0.28); SS.Audio.smash(E.at(e, 0.3));
+        E.after(0.7, () => SS.Audio.dollLaugh(E.at(e, 0.5)));
+        if (mine) E.g.addPoints(500, 'SECRET');
+        E.found(e, 'IT WAS WATCHING YOU', 'Every time you looked away.', mine, by);
       },
     },
 
@@ -214,15 +219,17 @@
         const rnd = seeded('kuji'); for (let i = 0; i < 11; i++) e.knot(-0.26 + rnd() * 0.52, rnd() < 0.5 ? 0.86 : 1.06);
       },
       prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Draw a <b>fortune</b>'),
-      use(e, E) {
-        if (e.done) return; e.done = true; e.shake = 0.8; SS.Audio.kuji(E.at(e, 0.8));
+      use(e, E) { if (!e.done) E.act(e, { x: Math.random(), k: rand(-0.2, 0.2) }); }, // drawn here and sent along, so everyone gets the same fortune
+      act(e, E, mine, by, d) {
+        e.done = true; e.shake = 0.8; SS.Audio.kuji(E.at(e, 0.8));
+        const x = +d.x || 0, k = +d.k || 0;
         E.after(1.0, () => {
-          const g = E.g, p = g.player, x = Math.random();
-          if (x < 0.15) { p.hp = p.maxHp; p.adren = 15; p.stamina = 100; p.winded = false; g.addPoints(600, 'SECRET'); E.found(e, '大吉 · GREAT BLESSING', 'Healed and faster for 15s. Luck walks with you tonight.'); }
-          else if (x < 0.5) { g.addPoints(300, 'SECRET'); E.found(e, '吉 · BLESSING', 'A good night to stay alive.'); }
-          else if (x < 0.8) { g.addPoints(100, 'SECRET'); E.found(e, '小吉 · SMALL BLESSING', 'Small luck is still luck.'); }
-          else { SS.Audio.scream(); E.found(e, '凶 · CURSE', 'Tie it to the rack and do not look back.'); }
-          e.knot(rand(-0.2, 0.2), 0.86);
+          const g = E.g, p = g.player;
+          if (x < 0.15) { if (mine) { p.hp = p.maxHp; p.adren = 15; p.stamina = 100; p.winded = false; g.addPoints(600, 'SECRET'); } E.found(e, '大吉 · GREAT BLESSING', 'Healed and faster for 15s. Luck walks with you tonight.', mine, by); }
+          else if (x < 0.5) { if (mine) g.addPoints(300, 'SECRET'); E.found(e, '吉 · BLESSING', 'A good night to stay alive.', mine, by); }
+          else if (x < 0.8) { if (mine) g.addPoints(100, 'SECRET'); E.found(e, '小吉 · SMALL BLESSING', 'Small luck is still luck.', mine, by); }
+          else { if (mine) SS.Audio.scream(); E.found(e, '凶 · CURSE', 'Tie it to the rack and do not look back.', mine, by); }
+          e.knot(k, 0.86);
         });
       },
       update(e, dt) { if (e.shake > 0) { e.shake -= dt; e.boxG.rotation.z = Math.sin(e.shake * 40) * 0.3 * e.shake; } else if (e.boxG) e.boxG.rotation.z = 0; },
@@ -245,14 +252,13 @@
         box(pig, 0.008, 0.004, 0.05, dark, 0, 0.183, -0.01); // the coin slot
         add(new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 6, 12, PI * 1.5), pink), pig, 0, 0.13, -0.115);
       },
-      shoot: {
-        y: 0.54, r: 0.14,
-        hit(e, E) {
-          e.done = true; e.pig.visible = false;
-          E.burst(e, [[shardGeo(), e.pink, 14, 1.3], [coinGeo(), std(0xc8a040, 0.3, { metalness: 0.9 }), 16, 1.1]], 0.54);
-          SS.Audio.smash(E.at(e, 0.5)); SS.Audio.coins(E.at(e, 0.2));
-          E.g.addPoints(750, 'SECRET'); E.found(e, 'THIS LITTLE PIGGY', 'Somebody here was saving up.');
-        },
+      shoot: { y: 0.54, r: 0.14 },
+      act(e, E, mine, by) {
+        e.done = true; e.pig.visible = false;
+        E.burst(e, [[shardGeo(), e.pink, 14, 1.3], [coinGeo(), std(0xc8a040, 0.3, { metalness: 0.9 }), 16, 1.1]], 0.54);
+        SS.Audio.smash(E.at(e, 0.5)); SS.Audio.coins(E.at(e, 0.2));
+        if (mine) E.g.addPoints(750, 'SECRET');
+        E.found(e, 'THIS LITTLE PIGGY', 'Somebody here was saving up.', mine, by);
       },
     },
 
@@ -274,9 +280,10 @@
         e.ringT = 3; e.ringing = 0;
       },
       prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Answer the <b>phone</b>'),
-      use(e, E) {
-        if (e.done) return; e.done = true; e.ringing = 0; e.upT = 0; SS.Audio.answer();
-        E.g.addPoints(300, 'SECRET'); E.after(3.2, () => E.found(e, 'WARD 13', '"We kept your bed. Come back to bed."'));
+      act(e, E, mine, by) { // the handset comes up for everyone; only whoever answered hears the voice
+        e.done = true; e.ringing = 0; e.upT = 0;
+        if (mine) { SS.Audio.answer(); E.g.addPoints(300, 'SECRET'); }
+        E.after(3.2, () => E.found(e, 'WARD 13', '"We kept your bed. Come back to bed."', mine, by));
       },
       update(e, dt, E) {
         if (e.done) { e.upT += dt; const k = Math.min(1, e.upT / 0.5); e.hand.position.y = e.handY + k * 0.18 + Math.sin(E.clock * 1.3) * 0.008 * k; e.hand.rotation.z = k * (0.5 + Math.sin(E.clock * 0.9) * 0.05); return; } // it stays up there, as if someone is still holding it
@@ -301,10 +308,11 @@
         e.halo1 = glow(soul, 0x7ab8ff, 0.42, 0, 0, 0, 0.8); e.halo2 = glow(soul, 0x3a7aff, 1.1, 0, 0, 0, 0.3); e.moan = 4;
       },
       prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Open the <b>cage</b>'),
-      use(e, E) {
-        if (e.done) return; e.done = true; e.freed = 0; const g = E.g;
-        g.fury = Math.max(g.fury || 0, 20); g.player.hp = g.player.maxHp; SS.Audio.soulFree(E.at(e, 0.9));
-        E.found(e, 'A SOUL SET FREE', 'It leaves you its rage. Double damage — 20s');
+      act(e, E, mine, by) { // its rage goes to the whole team (like a Blood Fury drop), the healing to whoever opened the cage
+        e.done = true; e.freed = 0; const g = E.g;
+        g.fury = Math.max(g.fury || 0, 20); SS.Audio.soulFree(E.at(e, 0.9));
+        if (mine) g.player.hp = g.player.maxHp;
+        E.found(e, 'A SOUL SET FREE', g.net ? 'It leaves its rage to all of you. Double damage for everyone — 20s' : 'It leaves you its rage. Double damage — 20s', mine, by, true);
       },
       update(e, dt, E) {
         if (!e.done) {
@@ -334,17 +342,20 @@
         box(r, 0.7, 0.22, 0.04, dark, -0.05, 0.32, 0.34); // the tray
         e.busy = 0; e.flick = 0;
       },
+      again: true, // anyone can use it, over and over
       prompt: (e, E) => (e.busy > 0 ? '' : E.g.points >= 100 ? '<kbd>E</kbd> Buy a <b>Night Cola</b> <span>100 points</span>' : '<b>Night Cola</b> <span style="color:#ff6a5a">100 points needed</span>'),
       use(e, E) {
-        const g = E.g, p = g.player; if (e.busy > 0) return;
+        const g = E.g; if (e.busy > 0) return;
         if (g.points < 100) { SS.Audio.deny(); g.toast('You need 100 points'); return; }
-        g.points -= 100; e.busy = 2.4; SS.Audio.vend(E.at(e, 1));
-        if (!e.done) { e.done = true; E.found(e, 'NIGHT COLA', 'Ice cold. Somehow the machine still has power.'); }
-        const x = Math.random();
+        g.points -= 100; E.act(e, { x: Math.random() }); // what comes out is decided here and sent along
+      },
+      act(e, E, mine, by, d) { // everyone hears the machine; only whoever paid gets what comes out
+        const g = E.g, p = g.player, x = +d.x || 0; e.busy = 2.4; SS.Audio.vend(E.at(e, 1));
+        if (!e.done) { e.done = true; E.found(e, 'NIGHT COLA', 'Ice cold. Somehow the machine still has power.', mine, by); }
         E.after(1.4, () => {
-          if (x < 0.15) { SS.Audio.coins(E.at(e, 0.3)); g.addPoints(600, 'JACKPOT'); g.message('JACKPOT', 'It pays out everything it has.', true); }
-          else if (x < 0.45) { SS.Audio.deny(); g.toast('IT ATE YOUR COINS'); }
-          else { SS.Audio.canDrop(E.at(e, 0.3)); p.hp = Math.min(p.maxHp, p.hp + 40); p.stamina = 100; p.winded = false; g.toast('NIGHT COLA · +40 HEALTH'); }
+          if (x < 0.15) { SS.Audio.coins(E.at(e, 0.3)); if (mine) { g.addPoints(600, 'JACKPOT'); g.message('JACKPOT', 'It pays out everything it has.', true); } }
+          else if (x < 0.45) { if (mine) { SS.Audio.deny(); g.toast('IT ATE YOUR COINS'); } }
+          else { SS.Audio.canDrop(E.at(e, 0.3)); if (mine) { p.hp = Math.min(p.maxHp, p.hp + 40); p.stamina = 100; p.winded = false; g.toast('NIGHT COLA · +40 HEALTH'); } }
         });
       },
       update(e, dt) {
@@ -367,10 +378,13 @@
         const bowl = ball(sp, 0.02, std(0x7a5a34, 0.6), -0.004, -0.004, 0, 10); bowl.scale.set(1.3, 0.35, 1);
       },
       prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Eat the <b>porridge</b>'),
-      use(e, E) {
-        if (e.done) return; e.done = true; const g = E.g; g.player.hp = g.player.maxHp; SS.Audio.eat();
-        e.por.visible = false; e.butter.visible = false; g.addPoints(200, 'SECRET');
-        E.after(2.4, () => { e.curse = 8; e.steps = 0.4; SS.Audio.tomte(E.at(e, 0.5)); E.found(e, "THAT WAS THE TOMTE'S PORRIDGE", 'Never eat the tomte\'s porridge. Something small is following you now.'); });
+      act(e, E, mine, by) { // the bowl is empty for everyone; the tomte only comes for whoever ate it
+        e.done = true; e.por.visible = false; e.butter.visible = false; const g = E.g;
+        if (mine) { g.player.hp = g.player.maxHp; SS.Audio.eat(); g.addPoints(200, 'SECRET'); }
+        E.after(2.4, () => {
+          if (mine) { e.curse = 8; e.steps = 0.4; SS.Audio.tomte(E.at(e, 0.5)); }
+          E.found(e, "THAT WAS THE TOMTE'S PORRIDGE", 'Never eat the tomte\'s porridge. Something small is following you now.', mine, by);
+        });
       },
       update(e, dt, E) {
         if (!(e.curse > 0)) return;
@@ -405,10 +419,11 @@
         e.sp = 0; e.spv = 0;
       },
       prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Open the <b>present</b> <span>it has your name on it</span>'),
-      use(e, E) {
-        if (e.done) return; e.done = true; e.pop = -0.78; SS.Audio.jackBox(E.at(e, 0.5));
+      act(e, E, mine, by) { // it pops for everyone (on every screen it has that player's own name on it)
+        e.done = true; e.pop = -0.78; SS.Audio.jackBox(E.at(e, 0.5));
         E.after(1.7, () => SS.Audio.dollLaugh(E.at(e, 0.6)));
-        E.g.addPoints(1000, 'SECRET'); E.found(e, `FROHE WEIHNACHTEN, ${e.name.toUpperCase()}`, 'It knew your name.');
+        if (mine) E.g.addPoints(1000, 'SECRET');
+        E.found(e, `FROHE WEIHNACHTEN, ${e.name.toUpperCase()}`, 'It knew your name.', mine, by);
       },
       update(e, dt, E) {
         if (!e.done) return;
@@ -489,11 +504,26 @@
       }
       return { c: k.c, r: k.r, x, y: 0, z, ry };
     }
-    found(e, big, sub) { // the big message, the chime, and it is remembered (the map card gets a ✦)
-      const d = SS.Save.data; d.eggs = d.eggs || {};
+    // co-op: whoever sets a secret off does it here and sends it; everyone else sees the same thing happen (the host passes it on)
+    act(e, d = {}) {
+      if (e.done && !e.def.again) return;
+      const g = this.g;
+      try { e.def.act(e, this, true, g.myId, d); } catch (err) { console.error('easter egg:', err); }
+      if (g.net) g.net.send({ t: 'egg', id: e.id, by: g.myId, d });
+    }
+    onNet(m) {
+      const g = this.g; if (!m || m.by === g.myId) return;
+      const e = this.list.find((x) => x.id === m.id); if (!e || (e.done && !e.def.again)) return; // two of you at once: it still only happens once
+      try { e.def.act(e, this, false, m.by, m.d || {}); } catch (err) { console.error('easter egg:', err); }
+    }
+    who(id) { const p = this.g.net && this.g.net.players && this.g.net.players[id]; return String((p && p.name) || 'A teammate').toUpperCase(); }
+    // the big message for whoever found it (for everyone when it touches everyone), the chime, and the whole team gets the ✦ on the map card
+    found(e, big, sub, mine = true, by = null, team = false) {
+      const g = this.g, d = SS.Save.data; d.eggs = d.eggs || {};
       if (!d.eggs[e.id]) { d.eggs[e.id] = 1; SS.Save.save(); }
-      const n = Object.keys(d.eggs).filter((k) => EGGS[k]).length;
-      this.g.message(big, sub, true); this.g.toast(`✦ SECRET FOUND · ${n} / ${Object.keys(EGGS).length}`); SS.Audio.secret();
+      const n = Object.keys(d.eggs).filter((k) => EGGS[k]).length, of = Object.keys(EGGS).length;
+      if (mine || team) g.message(big, sub, true);
+      g.toast(mine ? `✦ SECRET FOUND · ${n} / ${of}` : `✦ ${this.who(by)} FOUND A SECRET · ${n} / ${of}`); SS.Audio.secret();
     }
     burst(e, parts, y) { // shards (and coins) fly apart, bounce once or twice and lie still
       for (const [geo, mat, n, spd] of parts) for (let i = 0; i < n; i++) {
@@ -528,7 +558,7 @@
     prompt() { const e = this.near; return e ? e.def.prompt(e, this) : ''; }
     interact() {
       const e = this.near; if (!e || this.g.isOut()) return false;
-      try { e.def.use(e, this); } catch (err) { console.error('easter egg:', err); }
+      try { if (e.def.use) e.def.use(e, this); else this.act(e); } catch (err) { console.error('easter egg:', err); }
       return true;
     }
     shot(o, d, max) { // a bullet's path from o along d, up to the wall it hits
@@ -537,7 +567,7 @@
         const cx = e.x - o.x, cy = e.y + s.y - o.y, cz = e.z - o.z, t = cx * d.x + cy * d.y + cz * d.z;
         if (t < 0 || t > max + s.r) continue;
         const mx = cx - d.x * t, my = cy - d.y * t, mz = cz - d.z * t;
-        if (mx * mx + my * my + mz * mz < s.r * s.r) { try { s.hit(e, this); } catch (err) { console.error('easter egg:', err); } }
+        if (mx * mx + my * my + mz * mz < s.r * s.r) this.act(e);
       }
     }
   }
