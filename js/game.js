@@ -758,8 +758,8 @@
         if (inside) { if (SOLID.includes(ch)) { lc = c; lr = r; continue; } inside = false; }
         let solid = SOLID.includes(ch) && (this.indoor || y < (ch === '#' ? 4 : WALL_H + 1.2));
         if (ch === 'T' && Math.hypot(x - c * S, z - r * S) < 0.25 && y < 1.3) solid = true;
-        const X = this.lowX[ch], lh = X ? X[0] : LOW_H[ch], lr = X ? X[1] : PROP_R[ch];
-        if (lh && y < lh && Math.hypot(x - c * S, z - r * S) < (lr != null ? lr : 0.85)) solid = true; // props stop bullets only where they really are
+        const X = this.lowX[ch], lh = X ? X[0] : LOW_H[ch], pr = X ? X[1] : PROP_R[ch]; // (pr, not lr: lr is the last row the ray was in)
+        if (lh && y < lh && Math.hypot(x - c * S, z - r * S) < (pr != null ? pr : 0.85)) solid = true; // props stop bullets only where they really are
         if (solid) {
           const n = c !== lc ? new V3(Math.sign(lc - c) || 1, 0, 0) : new V3(0, 0, Math.sign(lr - r) || 1);
           const back = Math.max(0, t - 0.05);
