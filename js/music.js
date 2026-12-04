@@ -90,7 +90,7 @@
     tick() {
       const c = A().ctx; if (!c || c.state !== 'running') return;
       if (this.nextT < c.currentTime - 0.4) this.nextT = c.currentTime + 0.05; // tab was asleep: don't burst
-      const ahead = c.currentTime + 0.22;
+      const ahead = c.currentTime + 0.4; // far enough ahead that a frame hitch (a new boss's shaders compiling) never starves the music
       while (this.nextT < ahead) {
         if (this.useOriginal() && this.mode !== 'off') this.schedule(this.step, this.nextT);
         this.nextT += this.stepDur(); this.step++;

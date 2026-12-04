@@ -24,7 +24,9 @@
     },
     init() {
       if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
-      try { const AC = window.AudioContext || window.webkitAudioContext; this.setup(new AC({ latencyHint: 'interactive' })); } catch (e) { this.ctx = null; }
+      // 48 kHz, whatever the sound card runs at: on a 192 kHz device the browser would otherwise synthesize every voice and
+      // reverb at 4x the work, the audio thread falls behind and everything stutters (worst when a boss and its song arrive)
+      try { const AC = window.AudioContext || window.webkitAudioContext; let ctx; try { ctx = new AC({ latencyHint: 'interactive', sampleRate: 48000 }); } catch (e) { ctx = new AC({ latencyHint: 'interactive' }); } this.setup(ctx); } catch (e) { this.ctx = null; }
     },
     setup(c) { // builds the whole engine on a context (a live one, or an offline one for measuring sounds)
       {
