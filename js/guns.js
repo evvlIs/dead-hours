@@ -83,6 +83,84 @@
 
   SS.gunKit = kit;
 
+  // ================= Rarity finishes: every tier looks its worth =================
+  // Rusty: pitted orange rust and worn wood · Sturdy: clean steel, a green inlay · Tuned: blued steel and carbon fibre, a blue inlay
+  // Wicked: black obsidian steel with purple filigree that glows · Bloodforged: blackened steel engraved with gold scrollwork,
+  // a carved bone grip, veins of molten red that pulse, a gilded spiked muzzle brake, spikes along the top and a little skull charm
+  const FIN = {};
+  const ftex = (draw, n = 256) => { const t = SS.tex(n, n, draw); t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const scroll = (x, s, col, w, n) => { // curling engraved scrollwork
+    x.strokeStyle = col; x.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      let px = Math.random() * s, py = Math.random() * s, a = Math.random() * 6.28, r = 6 + Math.random() * 14; x.lineWidth = w * (0.6 + Math.random() * 0.8); x.beginPath(); x.moveTo(px, py);
+      for (let k = 0; k < 40; k++) { a += 0.22 + k * 0.004; r *= 0.975; px += Math.cos(a) * r * 0.25; py += Math.sin(a) * r * 0.25; x.lineTo(px, py); }
+      x.stroke();
+      for (let k = 0; k < 3; k++) { const lx = px + (Math.random() - 0.5) * 20, ly = py + (Math.random() - 0.5) * 20; x.beginPath(); x.ellipse(lx, ly, 4, 1.6, Math.random() * 3, 0, 6.3); x.stroke(); } // little leaves
+    }
+  };
+  function finish(rar) {
+    if (FIN[rar]) return FIN[rar];
+    const m = mats(), std = (color, map, rough, metal, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, map: map || null, roughness: rough, metalness: metal }, extra || {}));
+    let F = null;
+    if (rar === 0) {
+      const rust = ftex((x, s) => {
+        x.fillStyle = '#5a5654'; x.fillRect(0, 0, s, s);
+        for (let i = 0; i < 70; i++) { const g = x.createRadialGradient(0, 0, 0, 0, 0, 1); const px = Math.random() * s, py = Math.random() * s, r = 6 + Math.random() * 30; x.save(); x.translate(px, py); x.scale(r, r * (0.5 + Math.random())); g.addColorStop(0, `rgba(${140 + Math.random() * 40 | 0},${60 + Math.random() * 30 | 0},20,0.85)`); g.addColorStop(1, 'rgba(120,50,20,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 1, 0, 7); x.fill(); x.restore(); }
+        for (let i = 0; i < 1600; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '40,18,8' : '200,110,50'},${Math.random() * 0.5})`; x.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 2, 1 + Math.random() * 2); } // pitting
+      });
+      F = { steel: std(0xffffff, rust, 0.8, 0.45), park: std(0xd8c8b8, rust, 0.85, 0.35), wood: std(0x8a6a4a, m.wood.map, 0.8, 0) };
+    } else if (rar === 1) F = {};
+    else if (rar === 2) {
+      const carbon = ftex((x, s) => { x.fillStyle = '#121418'; x.fillRect(0, 0, s, s); const c = 16; for (let yy = 0; yy < s; yy += c) for (let xx = 0; xx < s; xx += c) { const g = x.createLinearGradient(xx, yy, xx + c, yy + c); const o = ((xx + yy) / c) % 2; g.addColorStop(0, o ? '#2a2e36' : '#0c0e12'); g.addColorStop(1, o ? '#0c0e12' : '#2a2e36'); x.fillStyle = g; x.fillRect(xx + 1, yy + 1, c - 2, c - 2); } }, 128);
+      carbon.repeat.set(3, 3);
+      F = { steel: std(0x2a3a52, m.steel.map, 0.22, 0.9), park: std(0x1e2836, m.park.map, 0.4, 0.75), poly: std(0xffffff, carbon, 0.35, 0.3), polyTan: std(0xffffff, carbon, 0.35, 0.3) };
+    } else if (rar === 3) {
+      const fil = ftex((x, s) => { x.fillStyle = '#000'; x.fillRect(0, 0, s, s); scroll(x, s, '#c070ff', 1.6, 22); });
+      const obs = ftex((x, s) => { x.fillStyle = '#16121c'; x.fillRect(0, 0, s, s); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '90,60,130' : '0,0,0'},${Math.random() * 0.25})`; x.fillRect(Math.random() * s, Math.random() * s, 2, 2); } scroll(x, s, 'rgba(200,140,255,0.35)', 1.4, 22); });
+      const glow = { emissive: 0xa04aff, emissiveIntensity: 0.9, emissiveMap: fil };
+      F = { steel: std(0xffffff, obs, 0.3, 0.5, glow), park: std(0x3a2a48, obs, 0.35, 0.45, glow), poly: std(0x1a1420, m.poly.map, 0.6, 0.2), polyTan: std(0x1a1420, m.poly.map, 0.6, 0.2), wood: std(0x3a1a3a, m.wood.map, 0.5, 0.1),
+        core: new THREE.MeshBasicMaterial({ color: 0xd08aff }), aura: 0xa04aff };
+    } else {
+      const veins = ftex((x, s) => { x.fillStyle = '#000'; x.fillRect(0, 0, s, s); x.lineCap = 'round'; for (let i = 0; i < 30; i++) { let px = Math.random() * s, py = Math.random() * s, a = Math.random() * 6.28; x.strokeStyle = `rgba(255,${60 + Math.random() * 80 | 0},20,1)`; for (let k = 0; k < 9; k++) { x.lineWidth = 2.6 * (1 - k / 9) + 0.5; x.beginPath(); x.moveTo(px, py); a += (Math.random() - 0.5) * 1.6; px += Math.cos(a) * 12; py += Math.sin(a) * 12; x.lineTo(px, py); x.stroke(); } } });
+      const black = ftex((x, s) => { x.fillStyle = '#100c0c'; x.fillRect(0, 0, s, s); for (let i = 0; i < 1200; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '60,40,30' : '0,0,0'},${Math.random() * 0.3})`; x.fillRect(Math.random() * s, Math.random() * s, 2, 2); } scroll(x, s, '#d8a840', 2.2, 18); scroll(x, s, '#8a6420', 1, 14); }); // gold scrollwork on blackened steel
+      const bone = ftex((x, s) => { x.fillStyle = '#d8ccb0'; x.fillRect(0, 0, s, s); for (let i = 0; i < 50; i++) { x.strokeStyle = `rgba(120,96,64,${0.2 + Math.random() * 0.3})`; x.lineWidth = 1; x.beginPath(); const y = Math.random() * s; x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + 6, s * 0.6, y - 6, s, y); x.stroke(); } scroll(x, s, 'rgba(70,40,20,0.75)', 2, 10); });
+      const pulse = { emissive: 0xff3a10, emissiveIntensity: 1.2, emissiveMap: veins };
+      F = { steel: std(0xffffff, black, 0.35, 0.45, pulse), park: std(0xe8b850, null, 0.3, 0.55, { emissive: 0x3a2400, emissiveIntensity: 0.6 }), poly: std(0xcdbf9c, bone, 0.55, 0.05), polyTan: std(0xcdbf9c, bone, 0.55, 0.05), wood: std(0xd8c8a4, bone, 0.5, 0.05), // aged carved bone
+        gold: std(0xf0c050, null, 0.28, 0.6, { emissive: 0x4a2c00, emissiveIntensity: 0.7 }), core: new THREE.MeshBasicMaterial({ color: 0xff5a1a }), bone: std(0xe8dcc0, null, 0.6, 0), aura: 0xff3a10, pulse: true };
+    }
+    return (FIN[rar] = F);
+  }
+  function dressGun(g, type, rar, A) {
+    const m = mats(), F = finish(rar), swap = { [m.steel.uuid]: F.steel, [m.park.uuid]: F.park, [m.poly.uuid]: F.poly, [m.polyTan.uuid]: F.polyTan, [m.wood.uuid]: F.wood };
+    const meshes = []; g.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    for (const o of meshes) { const n = swap[o.material.uuid]; if (n) o.material = n; }
+    if (rar === 0) return;
+    const col = SS.RARITY[rar].color;
+    const acc = rar >= 3 ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.5 });
+    const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); g.add(me); return me; };
+    for (const s of [-1, 1]) add(SS.geo(`acc${A.accentLen}`, () => new THREE.BoxGeometry(0.003, 0.006, A.accentLen)), acc, s * 0.0245, A.accentY, A.accentZ);
+    if (rar < 3) return;
+    const mz = g.userData.muzzle ? g.userData.muzzle.position : new V3(0, A.accentY, A.accentZ + A.accentLen);
+    // a glowing ring of runes round the barrel just behind the muzzle
+    add(SS.geo('runeRing', () => new THREE.TorusGeometry(0.016, 0.0024, 6, 20)), F.core, mz.x, mz.y, mz.z - 0.03);
+    if (rar === 3) { // Wicked: a barbed crown on the muzzle
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; add(SS.geo('wBarb', () => new THREE.ConeGeometry(0.0035, 0.022, 5)), F.steel, mz.x + Math.cos(a) * 0.014, mz.y + Math.sin(a) * 0.014, mz.z + 0.006, PI / 2 - 0.35 * Math.sin(a), 0, -0.35 * Math.cos(a)); }
+    } else { // Bloodforged: a gilded spiked muzzle brake, spikes down the top, a little skull charm, and veins that pulse like a heartbeat
+      const brake = add(SS.geo('bfBrake', () => new THREE.CylinderGeometry(0.017, 0.015, 0.04, 8).rotateX(PI / 2)), F.gold, mz.x, mz.y, mz.z + 0.012);
+      for (let i = 0; i < 3; i++) add(SS.geo('bfSlot', () => new THREE.BoxGeometry(0.036, 0.004, 0.006)), m.black, mz.x, mz.y, mz.z + 0.0 + i * 0.011);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; add(SS.geo('bfSpike', () => new THREE.ConeGeometry(0.004, 0.03, 5)), F.gold, mz.x + Math.cos(a) * 0.017, mz.y + Math.sin(a) * 0.017, mz.z + 0.034, PI / 2, 0, 0); }
+      const n = Math.max(3, Math.round(A.accentLen / 0.04));
+      for (let i = 0; i < n; i++) add(SS.geo('bfTop', () => new THREE.ConeGeometry(0.0045, 0.018, 4)), F.gold, 0, A.accentY + 0.02, A.accentZ - A.accentLen / 2 + (i + 0.5) * A.accentLen / n, -0.5);
+      const charm = new THREE.Group(); charm.position.set(-0.03, A.accentY - 0.03, A.accentZ - A.accentLen / 2); g.add(charm);
+      for (let i = 0; i < 3; i++) add(SS.geo('bfLink', () => new THREE.TorusGeometry(0.004, 0.0012, 4, 8)), F.gold, charm.position.x, charm.position.y - i * 0.007, charm.position.z, 0, i % 2 ? PI / 2 : 0, 0);
+      const sk = add(SS.geo('bfSkull', () => new THREE.SphereGeometry(0.008, 8, 6).scale(1, 1.1, 1)), F.bone, charm.position.x, charm.position.y - 0.027, charm.position.z);
+      for (const s of [-1, 1]) add(SS.geo('bfEye', () => new THREE.SphereGeometry(0.0022, 5, 4)), F.core, charm.position.x + s * 0.003, charm.position.y - 0.026, charm.position.z + 0.007);
+      if (!F.beat) { F.beat = true; brake.onBeforeRender = () => { const t = performance.now() * 0.001, b = Math.pow(Math.max(0, Math.sin(t * 4.2)), 8) + Math.pow(Math.max(0, Math.sin(t * 4.2 - 0.7)), 10) * 0.6; F.steel.emissiveIntensity = 0.7 + b * 1.4; F.core.color.setRGB(1, 0.3 + b * 0.4, 0.1 + b * 0.2); }; F.beatMesh = brake; }
+      else brake.onBeforeRender = F.beatMesh.onBeforeRender;
+    }
+    g.userData.aura = F.aura; // loot and the Mystery Box can glow in the gun's colour
+  }
+
   SS.buildGun = function (type, rar = 0) {
     if (SS.WEAPONS[type] && SS.WEAPONS[type].wonder && SS.buildWonder) return SS.buildWonder(type); // js/wonder.js
     if (SS.WEAPONS[type] && SS.WEAPONS[type].melee && SS.buildMelee) return SS.buildMelee(type); // js/melee.js
@@ -322,19 +400,7 @@
         break;
       }
     }
-    // Rarity accents: colored inlay; Wicked+ glows, Bloodforged gets glowing veins
-    if (rar > 0) {
-      const col = SS.RARITY[rar].color;
-      const acc = rar >= 3 ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.5 });
-      for (const s of [-1, 1]) {
-        const a = new THREE.Mesh(SS.geo(`acc${accentLen}`, () => new THREE.BoxGeometry(0.003, 0.006, accentLen)), acc);
-        a.position.set(s * 0.0245, accentY, accentZ); g.add(a);
-      }
-      if (rar >= 4) for (let i = 0; i < 5; i++) {
-        const v = new THREE.Mesh(SS.geo('vein', () => new THREE.BoxGeometry(0.0025, 0.0025, 0.03)), acc);
-        v.position.set((i % 2 ? 1 : -1) * 0.0245, accentY - 0.008 - (i % 3) * 0.004, accentZ - accentLen / 2 + i * (accentLen / 5)); v.rotation.x = (i % 2 ? 1 : -1) * 0.6; g.add(v);
-      }
-    }
+    dressGun(g, type, rar, { accentLen, accentY, accentZ });
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
     const GZ = { revolver: -0.04, rifle: -0.045, lmg: -0.045, sniper: -0.045, battle: -0.04, dbarrel: -0.03, shotgun: -0.03 }; // where the hand closes round the grip
     g.userData.grip = new V3(0, -0.03, GZ[type] !== undefined ? GZ[type] : -0.012);

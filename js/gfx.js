@@ -2554,11 +2554,206 @@
       x.fillStyle = 'rgba(190,190,200,0.85)'; for (let i = 0; i < 14; i++) x.fillRect(rand(0, s), rand(0, s), 6, 2); // staples
     });
   }
-  SS.buildZombie = function (type, corpse) {
+  // ================= The dead of each map: their own skin, clothes, eyes and the things they carry =================
+  const KITS = {};
+  const glowEye = (c) => new THREE.MeshBasicMaterial({ color: c });
+  const fab = (c, p, gore = 1, side) => std(0xffffff, SS.fabricTex(c, p, gore), 0.85, side ? { side: THREE.DoubleSide } : undefined);
+  const zskin = (c, r = 0.58) => std(c, SS.skinTex(0xffffff, true), r);
+  const decalTex = (w, h, draw) => SS.tex(w, h, draw);
+  // glowing cracks under the skin (an emissive map: black is skin, the lines burn)
+  const crackTex = () => SS.tex(256, 256, (x, s2) => {
+    x.fillStyle = '#000'; x.fillRect(0, 0, s2, s2); x.lineCap = 'round';
+    for (let i = 0; i < 26; i++) {
+      let px = rand(0, s2), py = rand(0, s2), a = rand(0, 6.28); x.strokeStyle = `rgba(255,${(rand(80, 200)) | 0},40,${rand(0.6, 1)})`;
+      for (let k = 0, n = (rand(4, 10)) | 0; k < n; k++) { x.lineWidth = rand(0.8, 2.4) * (1 - k / n) + 0.4; x.beginPath(); x.moveTo(px, py); a += rand(-0.9, 0.9); px += Math.cos(a) * rand(6, 16); py += Math.sin(a) * rand(6, 16); x.lineTo(px, py); x.stroke(); }
+    }
+  });
+  function zombieKit(kind) {
+    if (KITS[kind]) return KITS[kind];
+    const hairCol = (cs) => cs.map((c) => std(c, SS.patchyHairTex(), 1, { alphaTest: 0.5, side: THREE.DoubleSide }));
+    let K = null;
+    switch (kind) {
+      case 'mansion': K = { // the household that never left: mourning clothes, nightgowns and lace, pale as candle wax, eyes like cold lamps
+        skins: [0xb4b0bc, 0xa49eac, 0xc0bab8].map((c) => zskin(c, 0.5)), tops: [fab(0x1e161c, 'victorian'), fab(0x18121a, 'mourning'), fab(0xd8d0c0, 'lace', 1.4), fab(0x3a2a30, 'suit')],
+        legs: [fab(0x16121a, 'plain'), fab(0x2a2028, 'plain')], skirts: [fab(0x18121a, 'mourning', 1, true), fab(0xd8d0c0, 'lace', 1.4, true)], skirtP: 0.45, skirtLen: [0.7, 0.9],
+        hair: hairCol([0x1a1614, 0x8a8682, 0xc8c4bc]), styles: ['long', 'bun', 'hag', 'slick', 'bald'], eye: glowEye(0xbfe8ff),
+        web: new THREE.MeshBasicMaterial({ color: 0xe8e8f0, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, map: decalTex(64, 64, (x, s2) => { x.strokeStyle = '#fff'; x.lineWidth = 1; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(i * 0.2) * s2 * 1.4, Math.sin(i * 0.2) * s2 * 1.4); x.stroke(); } for (let r = 8; r < s2 * 1.4; r += 9) { x.beginPath(); x.arc(0, 0, r, 0, Math.PI / 2); x.stroke(); } }) }),
+        ruff: std(0xe8e0d0, null, 0.9), candle: std(0xe8dcc0, null, 0.6),
+      }; break;
+      case 'school': K = { // students and staff: blazers, sailor collars, varsity jackets, pleated skirts, bags still on their backs
+        skins: [0x8c8678, 0x9a9282, 0x7e7a6a].map((c) => zskin(c)), tops: [fab(0x1a2440, 'blazer'), fab(0x1e2a44, 'sailor'), fab(0x6a1a1a, 'varsity'), fab(0x3a3a44, 'hoodie'), fab(0xc8c4b8, 'plain', 1.6)],
+        legs: [fab(0x3a3a40, 'plain'), fab(0x2b3a58, 'jeans')], skirts: [fab(0x2a3048, 'pleats', 1, true), fab(0x3a2a2a, 'tartan', 1, true)], skirtP: 0.4, skirtLen: [0.3, 0.38],
+        hair: hairCol([0x1a1410, 0x3a2a1a, 0x6a4a2a, 0x1a1a1a]), styles: ['short', 'long', 'ponytail', 'bob', 'buzz', 'twintails'], eye: null,
+        bag: [std(0x2a3a5a, null, 0.8), std(0x6a1a1a, null, 0.8), std(0x2a2a2a, null, 0.8)], strap: std(0x1a1a1a, null, 0.8), pencil: std(0xe8b820, null, 0.6), lead: std(0x2a2a2a, null, 0.5), lens: std(0x101418, null, 0.1, { metalness: 0.6 }),
+      }; break;
+      case 'forest': K = { // the woods grew into them: bark-brown skin, moss, mushrooms and branches out of their backs
+        skins: [0x5a6040, 0x4e563a, 0x6a6448].map((c) => zskin(c, 0.75)), tops: [fab(0x3a4a2a, 'ranger', 1.2), fab(0x5a2a1a, 'plaid', 1.2), fab(0x4a3e2c, 'patched', 1.4), fab(0x2a3a2a, 'camo')],
+        legs: [fab(0x3a3024, 'plain'), fab(0x2a3220, 'camo')], skirtP: 0,
+        hair: hairCol([0x2a3a18, 0x3a4a20, 0x2a2014]), styles: ['long', 'hag', 'bald', 'short'], eye: glowEye(0x9aff4a),
+        bark: std(0x3a2a1a, null, 0.95), moss: std(0x4a6a20, null, 1), capRed: std(0x8a1a10, null, 0.5), capSpot: std(0xf0e8d8, null, 0.6), stem: std(0xd8ccb0, null, 0.7),
+      }; break;
+      case 'town': K = { // the fallout came down on the farms: blistered, glowing, some still in their hazmat suits and gas masks
+        skins: [0x8a9a54, 0x9aa45e, 0x7a8a4a].map((c) => zskin(c, 0.45)), tops: [fab(0xc8b030, 'hazmat', 1.2), fab(0x3a4a6a, 'overalls'), fab(0x8a3a1a, 'plaid'), fab(0x6a6a5a, 'plain', 1.4)],
+        legs: [fab(0xc8b030, 'hazmat'), fab(0x2b3a58, 'jeans'), fab(0x3a4a6a, 'overalls')], skirtP: 0,
+        hair: hairCol([0x55504a, 0x2a2018]), styles: ['bald', 'buzz', 'short', 'bald'], eye: glowEye(0xaaff3a),
+        blister: std(0xaaff4a, null, 0.3, { emissive: 0x6aff1a, emissiveIntensity: 0.9 }), gearP: [['gasmask', 0.3]],
+      }; break;
+      case 'sakura': K = { // restless shrine spirits: white burial kimonos, long black hair over the face, paper talismans on the brow
+        skins: [0xc8ccd4, 0xb8bcc8, 0xd4d4d8].map((c) => zskin(c, 0.45)), tops: [fab(0xe8e4dc, 'kimono', 1.3), fab(0xd8d4cc, 'shroud', 1.2), fab(0x8a1a2a, 'kimono', 1)],
+        legs: [fab(0xe0dcd4, 'plain'), fab(0x1a1a22, 'plain')], skirts: [fab(0xe4e0d8, 'shroud', 1.2, true), fab(0x7a1424, 'pleats', 1, true)], skirtP: 0.55, skirtLen: [0.8, 0.95],
+        hair: hairCol([0x08080a, 0x101014]), styles: ['hag', 'longstraight', 'hag', 'long'], eye: glowEye(0xff3a4a),
+        paper: std(0xffffff, decalTex(64, 128, (x, w, h) => { x.fillStyle = '#ece4cc'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a8141a'; x.lineCap = 'round'; x.lineWidth = 4; x.strokeRect(5, 5, w - 10, h - 10); x.lineWidth = 3.5; for (let i = 0; i < 6; i++) { const y = 20 + i * 16; x.beginPath(); x.moveTo(18 + rand(-4, 4), y); x.lineTo(46 + rand(-4, 4), y + rand(-3, 6)); x.stroke(); if (i % 2) { x.beginPath(); x.moveTo(32, y - 6); x.lineTo(32 + rand(-6, 6), y + 10); x.stroke(); } } }), 0.9, { side: THREE.DoubleSide }),
+        horn: std(0x2a1a14, null, 0.4),
+      }; break;
+      case 'abattoir': K = { // the night shift: blood-soaked aprons, hairnets, rubber boots, hooks still through them, some half flayed
+        skins: [0x8a7a6a, 0x9a8676].map((c) => zskin(c)).concat([std(0x8a2a22, SS.skinTex(0xffffff, true), 0.35)]), tops: [fab(0xd8d4c8, 'apron', 2.4), fab(0xe8e8e0, 'chef', 2), fab(0xc8c8c0, 'scrubs', 2.2)],
+        legs: [fab(0xd8d8d0, 'plain', 1.6), fab(0x2a2a2a, 'plain')], skirtP: 0, shoeCols: [0xe8d020, 0xe8e8e0, 0x1a1a1a],
+        hair: hairCol([0x1a1410, 0x3a2a1a]), styles: ['buzz', 'bald', 'short'], eye: null,
+        net: std(0xe8e8e8, null, 1, { transparent: true, opacity: 0.45, wireframe: true }), hook: std(0x8a8a90, null, 0.3, { metalness: 0.85 }), knife: std(0xb8bcc4, null, 0.2, { metalness: 0.9 }),
+      }; break;
+      case 'asylum': K = { // Ward 13's patients: hospital gowns, straitjackets with their straps torn, shaved heads, bandaged and muzzled
+        skins: [0xb8b4a8, 0xa8a498, 0xc4bcb0].map((c) => zskin(c, 0.5)), tops: [fab(0x9ab4bc, 'scrubs', 1.4), fab(0xd8d0b8, 'plain', 1.6), fab(0xe0dcd0, 'bandages', 1.3), fab(0xd8d4c8, 'nurse', 1.6)],
+        legs: [fab(0x9ab4bc, 'scrubs'), fab(0xd8d0b8, 'plain')], skirtP: 0.15, skirts: [fab(0xd8d4c8, 'plain', 1.4, true)], skirtLen: [0.5, 0.6],
+        hair: hairCol([0x55504a, 0x1a1410]), styles: ['bald', 'buzz', 'bald', 'hag'], eye: null,
+        strap: std(0x5a4430, null, 0.55), buckle: std(0xb8b8b0, null, 0.3, { metalness: 0.8 }), bandage: std(0xe8e0d0, SS.fabricTex(0xe8e0d0, 'bandages', 1.2), 0.9), muzzle: std(0x2a2018, null, 0.5),
+      }; break;
+      case 'hellmouth': K = { // devils: red and charred, glowing cracks of fire in the skin, curled horns, tails, burning eyes
+        skins: [0x5e0e08, 0x48100a, 0x6e140c].map((c) => std(c, SS.skinTex(0xffffff, true), 0.45, { emissive: 0xff4a10, emissiveIntensity: 1.1, emissiveMap: crackTex() })), tops: null, topP: 0.25, tops2: [fab(0x1a0e0a, 'plain', 1.5), fab(0x2a1410, 'leather')],
+        legs: [fab(0x120806, 'plain', 1.2), fab(0x1a0c08, 'plain', 1.6)], skirtP: 0, shoeCols: [0x0a0606, 0x1a0a08],
+        hair: hairCol([0x0a0606]), styles: ['bald', 'bald', 'mohawk'], eye: glowEye(0xffb020),
+        horn: std(0x3a2a20, hornMat().map, 0.4), black: std(0x120806, null, 0.6), lava: std(0xff6a1a, null, 0.4, { emissive: 0xff3a08, emissiveIntensity: 1.3 }),
+      }; break;
+      case 'gehenna': K = { // the damned: flayed to the muscle or burnt black, iron collars and chains, spikes driven through
+        skins: [std(0x7a1a14, SS.skinTex(0xffffff, true), 0.3, { emissive: 0x1a0000 }), std(0x1a1210, SS.skinTex(0xffffff, true), 0.7, { emissive: 0xff3a08, emissiveIntensity: 1.2, emissiveMap: crackTex() }), std(0x6a1612, SS.skinTex(0xffffff, true), 0.25)], tops: null, topP: 0.15, tops2: [fab(0x2a2418, 'burlap', 2)],
+        legs: [fab(0x2a2418, 'burlap', 2), fab(0x1a1210, 'leather', 2)], skirtP: 0, shoeCols: [0x2a0a08, 0x1a1210],
+        hair: hairCol([0x0a0606]), styles: ['bald'], eye: glowEye(0xf0f0ff), voidEye: true,
+        iron: std(0x2a2624, null, 0.45, { metalness: 0.8 }), ember: std(0xff4a10, null, 0.4, { emissive: 0xff2a00, emissiveIntensity: 1.2 }), gearP: [['thorns', 0.2], ['barbed', 0.15]],
+      }; break;
+      case 'ravenmoor': K = { // the city's dead in the rain: coats and suits, eyes pecked out, black feathers growing through the cloth
+        skins: [0x7e8288, 0x8a8a8e, 0x6e7278].map((c) => zskin(c, 0.4)), tops: [fab(0x2a2a30, 'trench'), fab(0x1a2a3a, 'raincoat'), fab(0x1a1a22, 'suit'), fab(0x2a2430, 'peacoat')],
+        legs: [fab(0x1a1a20, 'plain'), fab(0x2b3448, 'jeans')], skirtP: 0.2, skirts: [fab(0x1a1a22, 'plain', 1, true)], skirtLen: [0.4, 0.55],
+        hair: hairCol([0x0a0a0c, 0x2a2a2a, 0x55504a]), styles: ['slick', 'short', 'long', 'bob'], eye: null, pecked: true,
+        feather: std(0x0a0a10, null, 0.4, { side: THREE.DoubleSide }), beak: std(0x1a1814, null, 0.3), gearP: [['ravenmask', 0.12]],
+      }; break;
+      case 'nattmark': K = { // draugr: the old dead of the north, blue-black and rimed with frost, furs and rusted iron helmets, runes burning cold
+        skins: [0x4a5866, 0x3a4652, 0x56626e].map((c) => zskin(c, 0.4)), tops: [fab(0x5a4a3a, 'fur'), fab(0x2a2a30, 'windbreaker'), fab(0x3a3a42, 'peacoat'), fab(0x4a3a2a, 'leather')],
+        legs: [fab(0x2a2a30, 'plain'), fab(0x3a3024, 'leather')], skirtP: 0,
+        hair: hairCol([0xc8c4b8, 0x8a8278, 0x3a2a1a]), styles: ['long', 'braid', 'hag', 'long'], eye: glowEye(0x8ad8ff),
+        helm: std(0x4a3a2e, null, 0.4, { metalness: 0.7 }), fur: std(0x5a4a3a, null, 1), rune: std(0x8ad8ff, null, 0.3, { emissive: 0x4ab8ff, emissiveIntensity: 1.2 }), frost: std(0xe8f4ff, null, 0.2, { transparent: true, opacity: 0.8 }),
+      }; break;
+      case 'kaltenberg': K = { // frozen on the way home for Christmas: parkas, jumpers, scarves and bobble hats, white with frost, icicles on the jaw
+        skins: [0xb8c8d4, 0xa8bccc, 0xc4d0da].map((c) => zskin(c, 0.3)), tops: [fab(0x8a1a1a, 'xmas'), fab(0x2a4a6a, 'windbreaker'), fab(0x5a4a3a, 'fur'), fab(0x2a5a2a, 'xmas')],
+        legs: [fab(0x2b3a58, 'jeans'), fab(0x2a2a30, 'plain')], skirtP: 0,
+        hair: hairCol([0x6a5a4a, 0xd8d8d8, 0x2a2018]), styles: ['short', 'long', 'bob', 'buzz'], eye: glowEye(0xd8f0ff),
+        ice: std(0xd8f0ff, null, 0.05, { metalness: 0.2, transparent: true, opacity: 0.75 }), scarf: [std(0x8a1a1a, SS.fabricTex(0x8a1a1a, 'plain'), 0.9), std(0x1a5a2a, SS.fabricTex(0x1a5a2a, 'plain'), 0.9), std(0xe8e0d0, SS.fabricTex(0xe8e0d0, 'plain'), 0.9)],
+        gearP: [['beanie', 0.35], ['santa', 0.15], ['ushanka', 0.15]],
+      }; break;
+    }
+    return (KITS[kind] = K);
+  }
+  // put the map's marks on one of its dead (everything small and merged where it can be, there can be twenty of them)
+  function themeZombie(kind, K, h, type, special) {
+    const J = h.J, add = (parent, g, mat, x, y, z, rx = 0, ry = 0, rz = 0, shadow = false) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.castShadow = shadow; parent.add(me); return me; };
+    const chance = (p) => Math.random() < p, both = (f) => { f(-1, 'R'); f(1, 'L'); };
+    if (K.gearP && !special) for (const [id, p] of K.gearP) if (chance(p)) { J.head.add(SS.buildGear(id)); break; }
+    switch (kind) {
+      case 'mansion':
+        if (chance(0.45)) add(J.head, geo('zWeb', () => new THREE.PlaneGeometry(0.22, 0.22)), K.web, 0.06, 0.06, 0.04, 0, 0.6, 0.3);
+        if (chance(0.4)) add(J.chest, geo('zWeb2', () => new THREE.PlaneGeometry(0.3, 0.3)), K.web, rand(-0.15, 0.15), 0.02, -0.12, 0, Math.PI, 0);
+        if (!special && chance(0.3)) add(J.neck, geo('zRuff', () => new THREE.TorusGeometry(0.07, 0.025, 6, 16).scale(1, 1, 0.5)), K.ruff, 0, 0.05, 0, Math.PI / 2);
+        if (!special && chance(0.2)) { add(J.handL, geo('zCandle', () => new THREE.CylinderGeometry(0.014, 0.016, 0.12, 8)), K.candle, 0, -0.07, 0.03); SS.flame(J.handL, 0, -0.005, 0.03, 0.9); }
+        break;
+      case 'school':
+        if (!special && chance(0.55)) { // a backpack, straps over the shoulders
+          const b = pick(K.bag); add(J.chest, geo('zBag', () => new THREE.BoxGeometry(0.26, 0.3, 0.12)), b, 0, -0.1, -0.18, 0.08, 0, 0, true);
+          add(J.chest, geo('zBagP', () => new THREE.BoxGeometry(0.2, 0.12, 0.04)), b, 0, -0.18, -0.25);
+          both((s) => add(J.chest, geo('zStrap', () => new THREE.BoxGeometry(0.03, 0.32, 0.01)), K.strap, s * 0.09, -0.06, 0.125, -0.1));
+        }
+        if (chance(0.2)) both((s) => add(J.head, geo('zLens', () => new THREE.TorusGeometry(0.022, 0.003, 4, 14)), K.lens, s * 0.04, 0.025, 0.128));
+        if (chance(0.25)) { const p = add(J.head, geo('zPencil', () => new THREE.CylinderGeometry(0.004, 0.004, 0.11, 6)), K.pencil, 0.05, 0.02, 0.15, 1.3, 0, 0.4); add(p, geo('zLead', () => new THREE.ConeGeometry(0.004, 0.012, 6)), K.lead, 0, -0.06, 0, Math.PI); }
+        break;
+      case 'forest':
+        for (let i = 0, n = special ? 2 : 3 + Math.floor(rand(0, 3)); i < n; i++) { // branches out of the back and shoulders
+          const sx = rand(-0.15, 0.15), base = [sx, rand(-0.05, 0.12), -0.11], tip = [sx * 2.2 + rand(-0.1, 0.1), base[1] + rand(0.18, 0.4), -0.3 + rand(-0.1, 0.05)];
+          stick(J.chest, K.bark, base, tip, 0.016, 0.003, 5);
+          if (chance(0.6)) { const mid = [(base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2, (base[2] + tip[2]) / 2]; stick(J.chest, K.bark, mid, [mid[0] + rand(-0.12, 0.12), mid[1] + rand(0.05, 0.15), mid[2] + rand(-0.08, 0.04)], 0.007, 0.002, 4); }
+        }
+        for (let i = 0; i < 3; i++) if (chance(0.55)) { const p = [J.head, J.chest, J.shL, J.shR][Math.floor(rand(0, 4))], y = p === J.head ? 0.09 : 0.04;
+          const cap = add(p, geo('zMush', () => new THREE.SphereGeometry(0.03, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2)), K.capRed, rand(-0.06, 0.06), y + 0.025, rand(-0.06, 0.04)); cap.scale.setScalar(rand(0.6, 1.3));
+          add(cap, geo('zMushS', () => new THREE.CylinderGeometry(0.008, 0.011, 0.03, 6)), K.stem, 0, -0.012, 0); for (let k = 0; k < 3; k++) add(cap, geo('zSpot', () => new THREE.SphereGeometry(0.005, 5, 4)), K.capSpot, rand(-0.015, 0.015), 0.024, rand(-0.015, 0.015)); }
+        for (let i = 0; i < 4; i++) add(pick([J.chest, J.spine, J.head]), geo('zMoss', () => new THREE.SphereGeometry(0.035, 6, 4).scale(1, 0.4, 1)), K.moss, rand(-0.12, 0.12), rand(0, 0.12), rand(-0.12, 0.12), rand(-1, 1), 0, rand(-1, 1));
+        break;
+      case 'town':
+        for (let i = 0; i < (special ? 5 : 9); i++) { const p = pick([J.head, J.chest, J.spine, J.elL, J.elR]), r = p === J.head ? 0.118 : 0.15, a = rand(-1.5, 1.5);
+          add(p, geo('zBlister', () => new THREE.SphereGeometry(0.014, 6, 5)), K.blister, Math.sin(a) * r * (p === J.elL || p === J.elR ? 0.3 : 1), p === J.head ? rand(-0.04, 0.06) : rand(-0.1, 0.15), Math.cos(a) * r * (p === J.elL || p === J.elR ? 0.3 : 0.8)).scale.setScalar(rand(0.6, 1.6)); }
+        break;
+      case 'sakura':
+        if (chance(0.6)) add(J.head, geo('zOfuda', () => new THREE.PlaneGeometry(0.06, 0.13).translate(0, -0.06, 0)), K.paper, 0, 0.1, 0.122, -0.15);
+        if (!special && chance(0.3)) both((s) => add(J.head, geo('zOniH', () => new THREE.ConeGeometry(0.014, 0.06, 7).translate(0, 0.03, 0)), K.horn, s * 0.045, 0.1, 0.03, -0.25, 0, s * -0.35));
+        break;
+      case 'abattoir':
+        if (chance(0.5)) add(J.head, geo('zNet', () => new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5)), K.net, 0, 0.02, -0.005);
+        if (chance(0.45)) { const hk = add(pick([J.shL, J.shR, J.chest]), geo('zHook', () => new THREE.TorusGeometry(0.05, 0.007, 6, 14, Math.PI * 1.4)), K.hook, 0, 0.02, -0.12, 0, Math.PI / 2, rand(0, 3)); hk.castShadow = true; }
+        if (!special && chance(0.35)) { const kn = new THREE.Group(); kn.position.set(0, -0.07, 0.02); J.handR.add(kn); add(kn, geo('zKnH', () => new THREE.CylinderGeometry(0.012, 0.013, 0.1, 6)), K.strap || K.hook, 0, 0, 0); add(kn, geo('zKnB', () => new THREE.BoxGeometry(0.006, 0.18, 0.04)), K.knife, 0, -0.14, 0.012); }
+        break;
+      case 'asylum':
+        if (!special && chance(0.35)) { // straitjacket straps across the chest, torn loose
+          for (const y of [0.0, -0.14]) { add(J.chest, geo('zStrapC', () => new THREE.CylinderGeometry(0.2, 0.2, 0.035, 16, 1, true)), K.strap, 0, y, 0); add(J.chest, geo('zBuckle', () => new THREE.BoxGeometry(0.04, 0.03, 0.01)), K.buckle, 0, y, 0.205); }
+          both((s) => add(J['el' + (s < 0 ? 'R' : 'L')], geo('zStrapA', () => new THREE.BoxGeometry(0.025, 0.25, 0.01)), K.strap, 0, -0.18, 0.06, 0.2));
+        }
+        if (chance(0.35)) add(J.head, geo('zBand', () => new THREE.CylinderGeometry(0.124, 0.124, 0.05, 16, 1, true)), K.bandage, 0, 0.05, 0, 0.18);
+        if (chance(0.2)) add(J.head, geo('zMuzzle', () => new THREE.SphereGeometry(0.1, 12, 8, -0.9, 1.8, Math.PI * 0.55, Math.PI * 0.3)), K.muzzle, 0, -0.01, 0.02);
+        break;
+      case 'hellmouth':
+        both((s) => { const hn = new THREE.Mesh(ramHornGeo(), K.horn); hn.scale.set(-s * 0.7, 0.75, 0.75); hn.rotation.x = -0.5; hn.position.set(0, 0.06, 0.02); J.head.add(hn); }); // horns curling back
+        if (!special || type === 'brute') { const t = add(J.hips, geo('zTail', () => taperTube([[0, 0.02, -0.1], [0, -0.15, -0.25], [0.05, -0.45, -0.3], [0.12, -0.7, -0.15], [0.08, -0.82, -0.05]], 0.022, 0.006, 24, 6)), K.black, 0, 0, 0); t.castShadow = true;
+          add(J.hips, geo('zTailTip', () => new THREE.ConeGeometry(0.03, 0.07, 4).scale(1, 1, 0.3)), K.black, 0.08, -0.86, -0.05, Math.PI); }
+        if (type === 'runner' || type === 'stalker') for (let i = 0; i < 5; i++) add(J.spine, geo('zSpine', () => new THREE.ConeGeometry(0.015, 0.07, 5)), K.horn, 0, 0.05 + i * 0.08, -0.15, -1.2);
+        break;
+      case 'gehenna':
+        add(J.neck, geo('zCollar', () => new THREE.TorusGeometry(0.075, 0.016, 6, 16)), K.iron, 0, 0.06, 0, Math.PI / 2).castShadow = true;
+        if (chance(0.6)) { const parts = []; chainParts(parts, [0, 0.02, 0.07], [rand(-0.15, 0.15), -0.5, 0.12], 0.012); J.neck.add(new THREE.Mesh(mergeParts('zChain' + Math.floor(rand(0, 3)), () => parts), K.iron)); }
+        for (let i = 0, n = special ? 2 : 4; i < n; i++) { const sp = add(pick([J.chest, J.spine, J.shL, J.shR]), geo('zSpike', () => new THREE.ConeGeometry(0.012, 0.16, 6)), K.iron, rand(-0.1, 0.1), rand(-0.05, 0.12), rand(-0.05, 0.05), rand(-1.6, 1.6), 0, rand(-1.6, 1.6)); sp.position.multiplyScalar(1); }
+        break;
+      case 'ravenmoor':
+        for (let i = 0, n = special ? 4 : 8; i < n; i++) { const s = i % 2 ? 1 : -1; add(i < 4 ? J['sh' + (s < 0 ? 'R' : 'L')] : J.chest, geo('zFeather', () => new THREE.PlaneGeometry(0.035, 0.14).translate(0, 0.07, 0)), K.feather, i < 4 ? 0 : s * rand(0.05, 0.16), i < 4 ? 0.02 : rand(0.0, 0.1), i < 4 ? -0.03 : -0.11, rand(-0.6, -0.2), rand(-0.5, 0.5), s * rand(0.3, 1.1)); }
+        if (!special && chance(0.12)) { // a raven riding on the shoulder, picking at them
+          const rv = new THREE.Group(); rv.position.set(0.05, 0.06, -0.02); J.shL.add(rv);
+          add(rv, geo('zRavB', () => new THREE.SphereGeometry(0.05, 10, 8).scale(0.8, 0.8, 1.3)), K.feather, 0, 0.04, 0);
+          const hd = new THREE.Group(); hd.position.set(0, 0.09, 0.05); rv.add(hd); add(hd, geo('zRavH', () => new THREE.SphereGeometry(0.028, 8, 6)), K.feather, 0, 0, 0); add(hd, geo('zRavK', () => new THREE.ConeGeometry(0.01, 0.05, 6)), K.beak, 0, -0.005, 0.04, Math.PI / 2);
+          add(rv, geo('zRavT', () => new THREE.BoxGeometry(0.05, 0.008, 0.08)), K.feather, 0, 0.02, -0.08, 0.4); twitch(rv.children[0], hd, 1.2);
+        }
+        break;
+      case 'nattmark':
+        if (!special && chance(0.3)) { add(J.head, geo('zHelm', () => new THREE.SphereGeometry(0.135, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 1.05, 1.05)), K.helm, 0, 0.025, 0, 0, 0, 0, true); add(J.head, geo('zNasal', () => new THREE.BoxGeometry(0.016, 0.09, 0.012)), K.helm, 0, 0.0, 0.135); }
+        if (chance(0.45)) add(J.chest, geo('zMantle', () => new THREE.TorusGeometry(0.17, 0.06, 6, 16).scale(1, 1, 0.75)), K.fur, 0, 0.06, -0.01, Math.PI / 2, 0, 0, true);
+        for (let i = 0; i < 4; i++) add(J.chest, geo('zRune', () => new THREE.BoxGeometry(0.006, 0.05, 0.004)), K.rune, -0.05 + i * 0.033, rand(-0.02, 0.06), 0.165, 0, 0, i % 2 ? 0.5 : -0.3);
+        for (let i = 0; i < 4; i++) add(pick([J.head, J.shL, J.shR, J.chest]), geo('zRime', () => new THREE.SphereGeometry(0.03, 6, 4).scale(1, 0.35, 1)), K.frost, rand(-0.08, 0.08), rand(0.06, 0.1), rand(-0.06, 0.06));
+        break;
+      case 'kaltenberg':
+        if (chance(0.55)) add(J.neck, geo('zScarf', () => new THREE.TorusGeometry(0.075, 0.03, 8, 16)), pick(K.scarf), 0, 0.03, 0.005, Math.PI / 2, 0, 0, true);
+        for (let i = 0; i < 4; i++) add(J.jaw, geo('zIcicle', () => new THREE.ConeGeometry(0.006, 0.05, 5).translate(0, -0.025, 0)), K.ice, rand(-0.04, 0.04), -0.05, 0.05);
+        for (let i = 0; i < 3; i++) both((s, n) => add(J['el' + n], geo('zIcicle2', () => new THREE.ConeGeometry(0.008, 0.07, 5).translate(0, -0.035, 0)), K.ice, rand(-0.02, 0.02), -0.1 - i * 0.07, rand(-0.03, 0.03), 0, 0, Math.PI));
+        break;
+    }
+  }
+  SS.buildZombie = function (type, corpse, kind) {
     const Z = SS.zombieMats(), B = SS.ZOMBIES[type] && SS.ZOMBIES[type].boss ? bossMats() : null;
     let skin = pick(Z.skins), top = type === 'brute' || type === 'butcher' ? Z.brute : pick(Z.tops), legs = pick(Z.legs);
     let hairStyle = pick(['short', 'long', 'bald', 'long', 'buzz', 'short']), hair = pick(Z.hair), eye = corpse ? Z.mouth : Z.eye, pupil = corpse ? Z.mouth : Z.pupil;
     let hand = null, skirt = null, skirtLen;
+    const K = kind ? zombieKit(kind) : null, plain = type === 'walker' || type === 'runner' || type === 'brute'; // the map's own kind of dead
+    let shoeCols = Z.shoeCols;
+    if (K && !B) {
+      skin = pick(K.skins); hair = pick(K.hair); hairStyle = pick(K.styles); if (K.shoeCols) shoeCols = K.shoeCols;
+      if (K.eye && !corpse && !['spitter', 'bomber'].includes(type)) pupil = K.eye;
+      if (K.voidEye && !corpse && Math.random() < 0.5) { eye = Z.mouth; pupil = K.eye; }
+      if (K.pecked && !corpse && Math.random() < 0.6) { eye = Z.blood; pupil = Z.mouth; } // eyes pecked out
+      if (plain) {
+        top = K.tops ? pick(K.tops) : Math.random() < K.topP ? pick(K.tops2) : skin; legs = pick(K.legs);
+        if (K.skirtP && Math.random() < K.skirtP) { skirt = pick(K.skirts); skirtLen = rand(K.skirtLen[0], K.skirtLen[1]); }
+      }
+    }
     if (type === 'butcher') { hairStyle = 'bald'; pupil = B.redEye; }
     if (type === 'screamer') { skin = B.paleSkin; top = B.gown; legs = B.gown; hairStyle = 'long'; hair = Z.hair[0]; eye = B.whiteEye; }
     if (type === 'bloater') { skin = B.sickSkin; top = B.sickSkin; hairStyle = 'bald'; pupil = B.redEye; }
@@ -2569,10 +2764,11 @@
     if (type === 'stalker') { skin = SP.ashBlue; top = SP.ashBlue; hairStyle = 'bald'; eye = Z.mouth; pupil = Z.mouth; }
     if (type === 'bomber') { skin = SP.burnt; hairStyle = 'bald'; pupil = SP.orangeEye; }
     if (type === 'riot') { top = SP.navy; legs = SP.navy; hairStyle = 'short'; }
-    const shortSleeve = type === 'bloater' || type === 'butcher' || type === 'abom' || type === 'stalker' || type === 'bomber' || (type !== 'riot' && Math.random() < 0.4);
+    const bare = K && plain && top === skin; // the devils and the damned wear their own skin
+    const shortSleeve = bare || type === 'bloater' || type === 'butcher' || type === 'abom' || type === 'stalker' || type === 'bomber' || (type !== 'riot' && Math.random() < 0.4);
     const faceVar = type === 'screamer' || type === 'bride' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
     const h = SS.buildHuman({
-      skin, top, sleeve: type === 'abom' ? B.stitch2 : top, fore: type === 'abom' ? B.stitch2 : shortSleeve ? skin : top, legs, shoe: Z.shoe, shoeColor: pick(Z.shoeCols), hand: hand || skin,
+      skin, top, sleeve: type === 'abom' ? B.stitch2 : top, fore: type === 'abom' ? B.stitch2 : shortSleeve ? skin : top, legs, shoe: Z.shoe, shoeColor: pick(shoeCols), hand: hand || skin,
       hair, hairStyle, eyeWhite: eye, iris: pupil, mouth: Z.mouth, teeth: Z.teeth, blood: Z.blood, zombie: true, faceVar, skirt, skirtLen,
       wounds: (B ? 4 : 1) + Math.floor(Math.random() * 3),
     });
@@ -2668,6 +2864,8 @@
       h.belly = SP.belly.clone(); // its own glow, so it can flash on the fuse
       for (let i = 0; i < 14; i++) { const a = rand(-1.2, 1.2), y = 0.05 + Math.random() * 0.3, v = new THREE.Mesh(SS.geo('bombVein', () => new THREE.SphereGeometry(0.025, 6, 5).scale(1, 2.2, 0.6)), h.belly); v.position.set(Math.sin(a) * 0.26, y, Math.cos(a) * 0.22); v.rotation.z = rand(-1, 1); J.spine.add(v); }
     }
+    if (K && !B && !corpse) themeZombie(kind, K, h, type, !plain);
+    else if (K && !B && corpse && Math.random() < 0.5) themeZombie(kind, K, h, type, true);
     if (type === 'riot') { // a dead riot officer: helmet and visor, armored vest, shoulder pads
       const helmet = new THREE.Mesh(SS.geo('riotHelm', () => new THREE.SphereGeometry(0.142, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 1.05, 1.1)), SP.helmet); helmet.position.y = 0.03; helmet.castShadow = true; J.head.add(helmet);
       const visor = new THREE.Mesh(SS.geo('riotVisor', () => new THREE.SphereGeometry(0.152, 16, 10, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.32, Math.PI * 0.34)), SP.visor); J.head.add(visor);

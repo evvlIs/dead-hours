@@ -73,7 +73,7 @@
       this.maxHp = this.hp = Math.round(g.zombieHp(wave) * this.t.hp * (small && mu === 'giants' ? 2.2 : small && mu === 'tiny' ? 0.5 : 1));
       this.dmg = Math.round(Math.min(60, 22 + wave * 2) * this.t.dmg);
       this.speed = this.t.speed * (this.boss ? 1 : rand(0.85, 1.15)) * Math.min(1.5, 1 + 0.035 * (wave - 1)) * (small && mu === 'sprint' ? Math.max(1, 2.6 / this.t.speed) : small && mu === 'tiny' ? 1.25 : small && mu === 'giants' ? 0.85 : 1);
-      const h = SS.buildZombie(type); this.J = h.J; this.root = h.root;
+      const h = SS.buildZombie(type, false, g.map.id); this.J = h.J; this.root = h.root; // each map has its own kind of dead
       this.scale = o.sc || this.t.scale * (this.boss ? 1 : rand(0.95, 1.05)) * (small && mu === 'giants' ? 1.45 : small && mu === 'tiny' ? 0.62 : 1); this.root.scale.setScalar(this.scale);
       if (mu === 'bigheads') this.J.head.scale.setScalar(2.2); // the head hitbox swells with it
       this.rad = Math.min(0.5, 0.25 * Math.max(1, this.scale)); // the body's footprint (a big boss needs more room)
@@ -1339,7 +1339,7 @@
       }
       const decor = new THREE.Group(); // corpses and gore never move: merged below to save draw calls
       for (let i = 0; i < 6 && pFar.length; i++) {
-        const t = pick(pFar), h = SS.buildZombie('walker', true);
+        const t = pick(pFar), h = SS.buildZombie('walker', true, this.map.id);
         const x = t.c * S + rand(-0.5, 0.5), z = t.r * S + rand(-0.5, 0.5), J = h.J;
         h.root.position.set(x, 0.12, z); h.root.rotation.y = rand(0, 6.28); h.root.rotation.x = Math.random() < 0.5 ? -1.52 : 1.52;
         J.shL.rotation.set(rand(-2, 0.5), 0, rand(0.2, 1.4)); J.shR.rotation.set(rand(-2, 0.5), 0, -rand(0.2, 1.4));
