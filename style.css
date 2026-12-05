@@ -782,3 +782,9 @@ body.moon #c { filter: grayscale(1) contrast(1.5) brightness(1.15) !important; t
 #tabBody h2.emo-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #0a0406; background: repeating-linear-gradient(90deg, #e8407a 0 6px, #0c0c0e 6px 12px); color: #fff; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
 .item.emo { border-color: rgba(232, 64, 122, .35); }
 .item.emo.eq { box-shadow: 0 0 0 1px #e8407a, 0 0 14px rgba(232, 64, 122, .35); }
+
+/* Emo × Gothic */
+#tabBody h2.emogoth-h { color: #efe6ee; font-family: Cinzel, Georgia, serif; letter-spacing: 4px; text-shadow: 2px 0 0 #8a0a1a, -2px 0 0 #7a2ab8, 0 0 12px rgba(138, 10, 26, .5); }
+#tabBody h2.emogoth-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #fff; background: repeating-linear-gradient(90deg, #8a0a1a 0 6px, #0c0c0e 6px 12px); padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.item.emogoth { border-color: rgba(138, 10, 26, .45); }
+.item.emogoth.eq { box-shadow: 0 0 0 1px #8a0a1a, 0 0 14px rgba(122, 42, 184, .4); }

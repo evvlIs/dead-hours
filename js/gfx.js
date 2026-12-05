@@ -76,6 +76,20 @@
           { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); } // the body's texture seam is at the front: roll the print round to the chest
           break;
         }
+        case 'batprint': { // emo-goth: a faded black tee with a bat spread across the chest, a cracked heart for its body, a row of little crosses
+          const A = acc || '#8a0a1a', cx = s * 0.5, cy = s * 0.46;
+          for (let i = 0; i < 12; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); }
+          x.fillStyle = 'rgba(226,220,210,0.92)'; x.beginPath(); x.moveTo(cx, cy - 6); // the wings: scalloped edges
+          const wing = (d) => { x.lineTo(cx + d * 10, cy - 12); x.quadraticCurveTo(cx + d * 26, cy - 22, cx + d * 46, cy - 14); x.quadraticCurveTo(cx + d * 40, cy - 6, cx + d * 42, cy + 2); x.quadraticCurveTo(cx + d * 34, cy - 2, cx + d * 30, cy + 8); x.quadraticCurveTo(cx + d * 24, cy + 2, cx + d * 18, cy + 12); x.quadraticCurveTo(cx + d * 12, cy + 6, cx, cy + 14); };
+          wing(-1); x.moveTo(cx, cy - 6); wing(1); x.fill();
+          x.beginPath(); x.moveTo(cx - 5, cy - 10); x.lineTo(cx - 6, cy - 17); x.lineTo(cx - 2, cy - 12); x.lineTo(cx + 2, cy - 12); x.lineTo(cx + 6, cy - 17); x.lineTo(cx + 5, cy - 10); x.fill(); // the ears
+          x.fillStyle = A; const R = 7; x.beginPath(); x.moveTo(cx, cy + R + 3); x.bezierCurveTo(cx - R * 1.6, cy, cx - R, cy - R * 1.2, cx, cy - R * 0.3); x.bezierCurveTo(cx + R, cy - R * 1.2, cx + R * 1.6, cy, cx, cy + R + 3); x.fill(); // its heart
+          x.strokeStyle = 'rgba(226,220,210,0.92)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, cy - 2); x.lineTo(cx - 2, cy + 2); x.lineTo(cx + 2, cy + 5); x.lineTo(cx, cy + 9); x.stroke();
+          x.fillStyle = 'rgba(226,220,210,0.85)'; for (let i = 0; i < 5; i++) { const px = cx - 28 + i * 14, py = cy + 30; x.fillRect(px - 1, py - 5, 2, 11); x.fillRect(px - 4, py - 2, 8, 2); }
+          x.fillStyle = 'rgba(0,0,0,0.3)'; for (let i = 0; i < 320; i++) x.fillRect(rand(0, s), rand(0, s), 1, 1);
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          break;
+        }
         case 'stripes': { // horizontal bands, two colours (arm warmers, striped tights, a long-sleeve under a tee)
           x.fillStyle = acc || '#0c0c0e'; for (let y = 0; y < s; y += 8) x.fillRect(0, y, s, 4);
           x.fillStyle = 'rgba(255,255,255,0.04)'; for (let i = 0; i < s; i += 2) x.fillRect(i, 0, 1, s); // the knit
@@ -2009,7 +2023,7 @@
 
   // ---------- Gothic: capes and collars worn on the body ----------
   SS.buildAdorn = function (kind, J, o, grit) {
-    const add = (p, g, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.castShadow = true; p.add(me); return me; };
+    const add = (p, g, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx, sy, sz) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); if (sx !== undefined) me.scale.set(sx, sy, sz); me.castShadow = true; p.add(me); return me; }; // optional scale
     const back = [Math.PI / 2 + 0.2, Math.PI - 0.4]; // the back half of a cylinder (the body faces +z)
     if (kind === 'cape') { // a long cape from the shoulders to the calves, blood-red silk inside, and a tall stiff collar standing up behind the head
       const out = std(0xffffff, SS.fabricTex(grit(o.top[0]), 'plain', 0, 0.6), 0.55, { side: THREE.FrontSide });
@@ -2059,6 +2073,15 @@
         add(J.head, geo('adLiner', () => new THREE.TorusGeometry(0.019, 0.0032, 6, 18)), ink, s * 0.037, 0.022, 0.096).scale.set(1.08, 0.92, 0.5);
         add(J.head, geo('adFlick', () => new THREE.BoxGeometry(0.014, 0.003, 0.003)), ink, s * 0.058, 0.03, 0.09, 0, s * -0.5, s * 0.5);
       }
+    }
+    if (kind === 'darklips') { // black-plum lipstick
+      add(J.head, geo('adDarkLips', () => new THREE.SphereGeometry(1, 12, 8)), std(o.lips || 0x1a0610, null, 0.25), 0, -0.052, 0.0925, 0, 0, 0, 0.0205, 0.0095, 0.0095);
+    }
+    if (kind === 'cross') { // a silver cross on a thin chain, resting on the chest
+      const sil = std(0xd8dce2, null, 0.2, { metalness: 0.95 });
+      add(J.chest, geo('adCrossChain', () => new THREE.TorusGeometry(0.075, 0.0016, 4, 28, Math.PI)), sil, 0, 0.06, 0.07, Math.PI / 2 + 0.55, 0, Math.PI);
+      add(J.chest, geo('adCrossV', () => new THREE.BoxGeometry(0.012, 0.055, 0.006)), sil, 0, -0.035, 0.132);
+      add(J.chest, geo('adCrossH', () => new THREE.BoxGeometry(0.034, 0.011, 0.006)), sil, 0, -0.024, 0.132);
     }
     if (kind === 'lipring') { const ring = std(0xc8ccd4, null, 0.2, { metalness: 0.9 }); add(J.head, geo('adLipRing', () => new THREE.TorusGeometry(0.008, 0.0018, 6, 14)), ring, 0.012, -0.062, 0.093, 0.2, 0, 0); }
     if (kind === 'choker') { // a black band round the throat with little silver spikes
