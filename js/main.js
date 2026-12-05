@@ -732,6 +732,18 @@
   function fade(then) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { then(); f.classList.remove('on'); }, 500); }
   // Online: messages that arrive while the match is still loading wait here
   let starting = false, queue = [];
+  // Compile every shader the match can need while the loading screen is up: hidden things too (the Mystery Box's doll and
+  // guns, the melee specials' effects), so nothing freezes the game the first time it shows up
+  function warmShaders(g) {
+    try {
+      const hid = []; g.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
+      const extra = g.specials && g.specials.warm ? g.specials.warm() : null;
+      if (extra) { extra.position.copy(g.camera.position); g.scene.add(extra); }
+      renderer.compile(g.scene, g.camera); if (g.vmScene) renderer.compile(g.vmScene, g.vmCam);
+      if (extra) g.scene.remove(extra);
+      for (const o of hid) o.visible = false;
+    } catch (e) { console.warn('shader warm-up', e); }
+  }
   function startMatch(mapId, fromNet, netMode) {
     if (starting || mode === 'game' || mode === 'loading') return;
     if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
@@ -749,7 +761,7 @@
       document.body.classList.add('ingame');
       game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: fromNet ? netMode : sv().mode });
       game.onViewChange = () => post.reset();
-      post.reset(); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
+      post.reset(); warmShaders(game); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
       mode = 'loading';
       for (const [m, from] of queue) game.onNet(m, from);
       queue = [];

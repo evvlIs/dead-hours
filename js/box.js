@@ -61,7 +61,7 @@
       // light inside: a sickly violet glow that floods out when it opens
       this.glowMat = new THREE.MeshBasicMaterial({ color: 0xc040ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(BW - 0.12, BD - 0.12).rotateX(-Math.PI / 2), this.glowMat); glow.position.y = BH + 0.04; root.add(glow);
-      this.light = new THREE.PointLight(0xb040ff, 0.7, 7, 2); this.light.position.set(0, 1.1, 0.3); root.add(this.light);
+      this.light = new THREE.PointLight(0xb040ff, 0.7, 7, 2); this.light.position.set(0, 1.1, 0.3); g.scene.add(this.light); // in the scene, not the root: hiding the box must not change the light count (that recompiles every shader and freezes the game)
       // a tall faint beam so you can find the box from across the map
       this.beamMat = new THREE.MeshBasicMaterial({ color: 0xa030ff, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.6, 18, 16, 1, true), this.beamMat); beam.position.y = 9; root.add(beam); this.beam = beam;
@@ -252,7 +252,8 @@
       this.lid.rotation.x = -1.95 * lid;
       this.glowMat.opacity = Math.max(0, glow - 0.1) * (st === 'idle' ? 0 : 1);
       this.flashT = Math.max(0, (this.flashT || 0) - dt);
-      this.light.intensity = this.flashT > 0 ? 2 + this.flashT * 12 : 0.6 + glow * 3.2;
+      this.light.intensity = !this.root.visible ? 0 : this.flashT > 0 ? 2 + this.flashT * 12 : 0.6 + glow * 3.2;
+      this.light.position.set(0, 1.1, 0.3); this.root.localToWorld(this.light.position);
       // can the local player use it?
       const p = g.player;
       this.near = this.root.visible && !g.isOut() && Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z) < 2.6 &&

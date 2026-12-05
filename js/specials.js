@@ -50,6 +50,22 @@
       this.g = g; this.kills = {}; this.hold = 0; this.inv = 0; this.busy = 0;
       this.live = []; this.pool = []; this.cut = null;
       this.el = document.getElementById('relic'); this._h = '';
+      // a fixed set of lights, always in the scene: adding or removing a light makes every material recompile (a freeze)
+      this.lights = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 9, 2); l.userData.busy = false; g.scene.add(l); this.lights.push(l); }
+    }
+    warm() { // a hidden sample of every look the specials use, handed to the renderer's compile once at load
+      const g = this.g, grp = new THREE.Group(), add = (o) => { grp.add(o); return o; };
+      const addM = (side, map) => new THREE.MeshBasicMaterial({ map: map || null, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side });
+      add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), addM(THREE.DoubleSide)));
+      add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), addM(THREE.FrontSide)));
+      add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), addM(THREE.FrontSide, crackTex())));
+      add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), addM(THREE.FrontSide, runeTex())));
+      add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.8, depthWrite: false })));
+      add(new THREE.Mesh(new THREE.ConeGeometry(0.3, 1, 5), new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.95, flatShading: true })));
+      add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+      add(SS.buildMelee('cleaver'));
+      const sc = add(SS.buildMelee('scythe')); sc.traverse((q) => { if (q.isMesh) q.material = addM(THREE.DoubleSide); });
+      return grp;
     }
     type() { const w = this.g.weapon; return w && SS.SPECIALS[w.type] && SS.WEAPONS[w.type] && SS.WEAPONS[w.type].melee ? w.type : null; }
     ready(t) { return t && (this.kills[t] || 0) >= SS.SPECIALS[t].need; }
@@ -158,9 +174,14 @@
       mesh.position.set(x, y, z); this.g.scene.add(mesh);
       return this.add({ dur, upd: (dt, t) => { const k = t / dur, e = 1 - Math.pow(1 - k, 3); mesh.scale.setScalar(0.2 + R * e); mesh.material.opacity = 0.95 * (1 - k); }, end: () => this.drop(mesh) });
     }
+    lamp(color, I, dist) { // borrow a light from the pool (null when all are lit)
+      const l = this.lights.find((q) => !q.userData.busy); if (!l) return null;
+      l.userData.busy = true; l.color.set(color); l.intensity = I; l.distance = dist; return l;
+    }
+    free(l) { if (l) { l.intensity = 0; l.userData.busy = false; } }
     light(color, pos, I, dist, dur, follow) {
-      const l = new THREE.PointLight(color, I, dist, 2); l.position.copy(pos); this.g.scene.add(l);
-      return this.add({ dur, upd: (dt, t) => { if (follow) l.position.copy(follow()); l.intensity = I * (1 - t / dur); }, end: () => this.g.scene.remove(l) });
+      const l = this.lamp(color, I, dist); if (!l) return null; l.position.copy(pos);
+      return this.add({ dur, upd: (dt, t) => { if (follow) l.position.copy(follow()); l.intensity = I * (1 - t / dur); }, end: () => this.free(l) });
     }
     drop(o) { this.g.scene.remove(o); o.traverse((q) => { if (q.isMesh) { if (q.geometry && !q.userData.shared) q.geometry.dispose(); const ms = Array.isArray(q.material) ? q.material : [q.material]; for (const mm of ms) if (mm && !mm.userData.shared) mm.dispose(); } }); }
     flash(color, x, z, I = 6) { const f = this.g.fx; f.flashLight.color.set(color); f.flashLight.position.set(x, 1.2, z); f.flashLight.intensity = I; f.flashT = 0.15; this.later(0.2, () => f.flashLight.color.set(0xffb060)); }
@@ -263,13 +284,13 @@
       const core = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.3, len).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: crackTex(), color: 0xffd890, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       core.position.set(0, 0.025, -len / 2); core.scale.set(1, 0.001, 1);
       pit.renderOrder = 1; glowM.renderOrder = 2; core.renderOrder = 3; glowM.position.y = 0.02; grp.add(pit, glowM, core); // the glow always draws over the dark
-      const lt = new THREE.PointLight(0xff3a10, 0, 9, 2); lt.position.set(0, 0.8, 0); grp.add(lt);
+      const lt = this.lamp(0xff3a10, 0, 9) || new THREE.Object3D(), ltp = new V3();
       let front = 0;
       this.add({ dur: OPEN + 0.8, upd: (dt, t) => {
         const k = Math.min(1, t / 0.6); // tearing open forward, then closing at the end
         const close = t > OPEN ? 1 - (t - OPEN) / 0.8 : 1, wk = Math.min(1, t * 4) * close;
         for (const q of [pit, glowM, core]) { q.scale.set(Math.max(0.001, wk), 1, k); q.position.z = -len * k / 2; }
-        mat.opacity = (0.85 + Math.sin(t * 13) * 0.15) * close; core.material.opacity = (0.8 + Math.sin(t * 21) * 0.2) * close; lt.intensity = 5 * close; lt.position.z = -len * k * 0.6;
+        mat.opacity = (0.85 + Math.sin(t * 13) * 0.15) * close; core.material.opacity = (0.8 + Math.sin(t * 21) * 0.2) * close; lt.intensity = 5 * close; lt.position.copy(start).addScaledVector(fwd, len * k * 0.6).setY(0.8);
         const nf = len * k;
         while (front < nf) { // dirt and embers burst out along the line as it opens
           front += 0.7; const p = start.clone().addScaledVector(fwd, front);
@@ -277,7 +298,7 @@
           for (let i = 0; i < 3; i++) this.sprite(i ? 0xff5a14 : 0xffc060, new V3(p.x + rand(-0.4, 0.4), 0.2, p.z + rand(-0.4, 0.4)), new V3(rand(-0.4, 0.4), rand(2, 4), rand(-0.4, 0.4)), rand(0.5, 0.9), 0.35, 0.1, -2);
         }
         if (Math.random() < dt * 20 * close) { const p = start.clone().addScaledVector(fwd, rand(0, nf)); this.sprite(0xff4010, new V3(p.x + rand(-0.3, 0.3), 0.15, p.z + rand(-0.3, 0.3)), new V3(0, rand(1, 2.5), 0), rand(0.6, 1.1), 0.28, 0.06); }
-      }, end: () => this.drop(grp) });
+      }, end: () => { this.drop(grp); this.free(lt.isLight ? lt : null); } });
       SS.Audio.slam(this.near(m), 0); SS.Audio.boneCrack(0.7 * this.near(m), 0); SS.Audio.explode(0.35 * this.near(m), 0);
       if (!mine) return;
       g.shake = Math.max(g.shake, 1);
@@ -328,7 +349,7 @@
       cl.scale.setScalar(S); cl.rotation.x = Math.PI / 2; cl.position.set(0, 0, 0.32 * S); // lying flat, spinning around its middle
       cl.traverse((q) => { if (q.isMesh) { q.userData.shared = true; q.castShadow = false; } });
       piv.add(cl); g.scene.add(piv);
-      const lt = new THREE.PointLight(0xff3030, 2.2, 6, 2); piv.add(lt);
+      const lt = this.lamp(0xff3030, 2.2, 6);
       const pos = new V3(o.x, 1.15, o.z), out = o.clone().addScaledVector(fwd, L);
       let leg = 0, t0 = 0, from = pos.clone(), hits = new Set(), sw = 0;
       const D = this.dmg('cleaver');
@@ -339,7 +360,7 @@
         const lt2 = t - t0;
         if (leg === 0) { const k = Math.min(1, lt2 / 0.55), e = 1 - Math.pow(1 - k, 2); pos.set(o.x + (out.x - o.x) * e, 1.15, o.z + (out.z - o.z) * e); if (k >= 1) { leg = 1; t0 = t; from = pos.clone(); hits = new Set(); } }
         else { const k = Math.min(1, lt2 / 0.6), e = k * k, ow = owner(); pos.set(from.x + (ow.x - from.x) * e, 1.15, from.z + (ow.z - from.z) * e); if (k >= 1) { if (m.by === g.myId) SS.Audio.pickup(); return false; } }
-        piv.position.copy(pos);
+        piv.position.copy(pos); if (lt) lt.position.copy(pos);
         if (Math.random() < 0.8) this.sprite(0xff2a2a, pos.clone().add(new V3(rand(-0.3, 0.3), rand(-0.1, 0.1), rand(-0.3, 0.3))), new V3(), 0.35, 0.5, 0.1);
         if (!mine) return;
         for (const z of this.alive()) {
@@ -348,7 +369,7 @@
           const c = new V3(); z.J.chest.getWorldPosition(c); g.fx.bleed(c, new V3(rand(-1, 1), 0.5, rand(-1, 1)).normalize(), 16, 4);
           SS.Audio.meleeHit('m_blade', 0.7, 0); g.hitmark(false);
         }
-      }, end: () => { g.scene.remove(piv); } });
+      }, end: () => { g.scene.remove(piv); this.free(lt); } });
     }
 
     // ================= FIRE AXE: Backdraft =================
@@ -495,14 +516,14 @@
         const arm = new THREE.Group(); arm.add(sc); sc.position.set(0, 0, 0.75); sc.rotation.z = -Math.PI / 2; root.add(arm); // the snath points out from you, the blade lies flat and leads
         blades.push({ arm, sc, a: (i / 3) * Math.PI * 2 });
       }
-      const lt = new THREE.PointLight(0xa040ff, 3, 9, 2); lt.position.y = 1.4; root.add(lt);
+      const lt = this.lamp(0xa040ff, 3, 9) || { intensity: 0, position: new V3() };
       SS.Audio.boxGone(0); if (SS.Audio.ctx) SS.Audio.tone(55, 1.6, 'sine', 0.25, 40);
       const cd = {}, D = this.dmg('scythe'); let spin = 0, hum = 0;
       this.add({ dur: DUR, upd: (dt, t) => {
         const c = owner(); root.position.set(c.x, 0, c.z);
         const grow = Math.min(1, t * 3), fade = t > DUR - 0.6 ? (DUR - t) / 0.6 : 1, rr = R * grow * (fade < 1 ? 1 + (1 - fade) * 1.5 : 1);
         spin += dt * 4.4; circle.rotation.y -= dt * 0.8; circle.material.opacity = 0.75 * fade * (0.8 + Math.sin(t * 6) * 0.2);
-        ghost.opacity = 0.7 * fade; lt.intensity = 3 * fade;
+        ghost.opacity = 0.7 * fade; lt.intensity = 3 * fade; lt.position.set(c.x, 1.4, c.z);
         hum -= dt; if (hum <= 0) { hum = 0.42; SS.Audio.swing(true, 0.35 * this.near({ x: c.x, z: c.z }), 0); }
         for (const b of blades) { // each scythe sweeps around you, blade first
           const a = b.a + spin, bx = Math.sin(a) * rr, bz = Math.cos(a) * rr, sk = rr / R;
@@ -519,7 +540,7 @@
             this.soul(z, true); SS.Audio.meleeHit('m_blade', 0.55, 0); g.hitmark(false);
           }
         }
-      }, end: () => { g.scene.remove(root); circle.geometry.dispose(); circle.material.dispose(); ghost.dispose(); } });
+      }, end: () => { g.scene.remove(root); circle.geometry.dispose(); circle.material.dispose(); ghost.dispose(); this.free(lt.isLight ? lt : null); } });
     }
     soul(z, mine) { // a wisp tears out of the body and flies into you
       const g = this.g, s = new V3(); z.J.chest.getWorldPosition(s);
