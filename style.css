@@ -760,3 +760,19 @@ body.ui3d .item .emoji, body.ui3d .item .swatch { transition: translate .3s cubi
 body.ui3d .item.tilting .emoji, body.ui3d .item.tilting .swatch { translate: 0 -3px; scale: 1.18; }
 .card-press { animation: pressIn .25s ease; } /* not .press: that is the title screen's PRESS ANY KEY */
 @keyframes pressIn { 40% { scale: .94; } }
+
+/* melee specials: a meter above the weapon name, it glows when the special is ready; a white fill while you hold to unleash */
+#relic { --c: #c070ff; margin: 0 0 8px auto; width: 240px; font-family: 'Oswald', sans-serif; }
+#relic .rl { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+#relic b { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--c); font-weight: 600; }
+#relic small { font-size: 11px; letter-spacing: 1.5px; color: var(--ash); }
+#relic .rb { position: relative; height: 6px; margin-top: 3px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.1); overflow: hidden; transform: skewX(-18deg); }
+#relic .rb i { position: absolute; inset: 0; width: calc(var(--f, 0) * 100%); background: var(--c); opacity: .65; transition: width .2s; }
+#relic .rb u { position: absolute; inset: 0; width: calc(var(--h, 0) * 100%); background: #fff; }
+#relic.ready .rb { border-color: var(--c); box-shadow: 0 0 10px var(--c); }
+#relic.ready .rb i { opacity: 1; animation: relicGlow .9s ease-in-out infinite; }
+#relic.ready small { color: #fff; animation: pulse 1s infinite; }
+@keyframes relicGlow { 50% { filter: brightness(1.6); } }
+body.touch #relic { width: 170px; }
+/* Quiet Moon (katana): the world goes still and pale */
+body.moon #c { filter: grayscale(1) contrast(1.5) brightness(1.15) !important; transition: filter .15s; }

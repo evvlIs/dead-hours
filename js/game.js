@@ -571,6 +571,7 @@
       // camera feel: bob amplitude, roll, recoil kick springs, fov punch, smoothed follow, weapon sway
       this.camFx = { amp: 0, roll: 0, kickP: 0, kickY: 0, kickR: 0, fovPunch: 0, sprint: 0, lastYaw: 0, follow: new V3(), swayX: 0, swayY: 0, lookDX: 0, lookDY: 0, vmKick: 0, vmKickR: 0, landY: 0, landV: 0, vmJump: 0 };
       this.pulseCd = 0; this.pulses = [];
+      this.specials = SS.Specials ? new SS.Specials(this) : null; // melee specials (js/specials.js)
       this.parse(); const pre = new Set(this.scene.children); this.buildWorld(); this.buildPlayer(); this.buildDecor(); this.buildCollision(pre); this.buildViewmodel();
       this.amb = SS.Ambience ? new SS.Ambience(this) : null; // small touches on every map, in the air and on the floor (js/ambience.js)
       this.box = this.boxSpots.length && SS.MysteryBox ? new SS.MysteryBox(this) : null; // the Mystery Box
@@ -1961,6 +1962,7 @@
       if (!z || z.state === 'dead') return;
       if (f === 'slow') z.slowT = 3.5;
       else if (f === 'stun') { if (!z.boss) { z.stag = Math.max(z.stag, 0.9); if (z.state === 'attack') z.set('chase'); } }
+      else if (f === 'daze') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 3.5); if (z.state === 'attack') z.set('chase'); } // rung like a bell (melee specials)
       else if (f === 'burn') { z.burnT = 4; z.burnBy = by; }
       else if (f === 'freeze') { z.freezeT = z.boss ? 1.2 : 3; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // frozen solid: no moving, no attacking
       if (this.wonder) this.wonder.mark(z, f);
@@ -2089,6 +2091,7 @@
     }
     credit(z, head, overkill) {
       this.kills++; if (head) this.headshots++;
+      if (this.specials) this.specials.onKill(); // a kill with a melee weapon in hand charges its special
       if (this.mut === 'vampire') { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + (head ? 12 : 7)); }
       if (this.mode.id === 'gungame') { this.ggKills++; if (this.ggKills >= 4 + this.ggLevel) this.gunGame(this.ggLevel + 1); else if (this.weapon) this.weapon.reserve = this.weapon.max; }
       this.addPoints(z.t.points * (head ? 1.5 : 1), z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
@@ -2182,6 +2185,7 @@
     hurtPlayer(dmg, kx = 0, kz = 0) {
       const p = this.player;
       if (this.isOut() || this.over) return;
+      if (this.specials && this.specials.inv > 0) return; // untouchable during some melee specials
       if (this.mode.id === 'hardcore') dmg *= 1.5;
       if (p.armor > 0) { const soak = Math.min(p.armor, dmg * 0.7); p.armor -= soak; dmg -= soak; if (p.armor <= 0) { p.armor = 0; this.toast('ARMOR BROKEN'); } } // the vest takes most of it
       p.hp -= dmg; p.regenT = 0;
@@ -2499,6 +2503,8 @@
         case 'zf': { const z = this.zmap[m.id]; if (z && this.wonder && !host) this.wonder.mark(z, m.f); } break;
         case 'take': if (host) this.takeLoot(m.id, from); break;
         case 'box': if (host) this.net.sendExcept(from, m); if (this.box) this.box.onNet(m); break;
+        case 'msp': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.specials) this.specials.play(m, false); break; // a melee special
+        case 'mkb': if (host) { const z = this.zmap[m.id]; if (z && z.state !== 'dead') z.kb.add(new V3(m.x, 0, m.z)); } break;
         case 'pulse': if (host) { this.net.sendExcept(from, m); this.applyPulse(m); } if (m.by !== this.myId) this.pulseFx(m.x, m.z, m.r, false); break;
         case 'drop': if (host) this.spawnLoot('weapon', m.x, m.z, { type: m.ty, rar: m.r, state: m.st }); break;
         case 'left': this.removeRemote(from); break;
@@ -2680,6 +2686,7 @@
       if (this.eggs) this.eggs.update(dt);
       if (this.horde) this.horde.update(dt);
       this.updatePulses(dt);
+      if (this.specials) this.specials.update(dt);
       this.updateRemotes(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
       if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else this.updateCamera(dt);
@@ -3041,7 +3048,7 @@
       if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
       if (this.amb) this.amb.dispose();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = ''; $('marks').innerHTML = ''; $('blackout').style.opacity = 0;
-      document.body.classList.remove('fury', 'frozen', 'scream', 'deathcam', 'spectating');
+      document.body.classList.remove('fury', 'frozen', 'scream', 'deathcam', 'spectating', 'moon'); if ($('relic')) $('relic').style.display = 'none';
       $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
       $('bossBar').style.display = 'none';
     }

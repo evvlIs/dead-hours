@@ -987,7 +987,7 @@
     // ---- status effects on zombies (visuals everywhere; the host owns the damage) ----
     mark(z, f) {
       const w = z.wfx || (z.wfx = { burn: 0, shock: 0, slow: 0, freeze: 0 });
-      if (f === 'burn') w.burn = 4; else if (f === 'stun') w.shock = 0.9;
+      if (f === 'burn') w.burn = 4; else if (f === 'stun') w.shock = 0.9; else if (f === 'daze') w.shock = z.boss ? 0.6 : 3.5;
       else if (f === 'slow') { if (w.slow <= 0) this.roots(z.pos, 0.45, 5, 3.4); w.slow = 3.5; }
       else if (f === 'freeze') { // frozen solid inside a shell of ice
         w.freeze = z.boss ? 1.2 : 3;
