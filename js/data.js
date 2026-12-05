@@ -113,6 +113,13 @@ window.SS = window.SS || {};
     { id: 'mothqueen', name: 'The Moth Queen',   price: 1300, sinister: true, body: 'f', top: [0x6a5a48, 'moth'], legs: [0x3a3028, 'plain'], skirt: 0x5a4c3c, skirtLen: 0.72, skirtPat: 'mothskirt', shoes: 0x1a1410, skin: 0xe8dcd0, hair: [0xd8ccb0, 'longstraight'], sleeves: 'long', plainSleeves: true, eyes: 0x101010, mask: 'mothcrown' },
     { id: 'medium',   name: 'The Medium',        price: 1100, sinister: true, body: 'f', top: [0x2a1e2a, 'medium'], legs: [0x1a141a, 'plain'], skirt: 0x2a1e2a, skirtLen: 0.7, skirtPat: 'lace', shoes: 0x0e0a0c, skin: 0xeee2dc, hair: [0x3a1a12, 'bun'], sleeves: 'long', plainSleeves: true, mask: 'blindfold' },
     { id: 'lamb',     name: 'The Lamb',          price: 1350, sinister: true, body: 'f', top: [0xe0dace, 'lamb'], legs: [0xd8d2c6, 'plain'], skirt: 0xe0dace, skirtLen: 0.64, skirtPat: 'lambskirt', shoes: 0x3a2a22, skin: 0xe8d4c4, hair: [0x1a120e, 'longstraight'], sleeves: 'short', mask: 'lamb' },
+    // ---- Emo collection (original designs): side fringes over one eye, dyed streaks, eyeliner, studs, stripes and checks ----
+    { id: 'heartbreak', name: 'Heartbreak Kid', price: 900, emo: true, body: 'm', top: [0x121114, 'emotee:#c0102a'], legs: [0x101014, 'ripped'], shoes: 0x0a0a0a, skin: 0xead8cc, hair: [0x0a0a0c, 'emofringe'], sleeves: 'short', eyes: 0x5a6a7a, accent: 0xc0102a, plainSleeves: true, adorn: ['streak', 'eyeliner', 'studbelt', 'warmers'] },
+    { id: 'sadsong',    name: 'Sad Song',       price: 950, emo: true, body: 'm', top: [0x1e1e24, 'zipup:#5a7ad8'], legs: [0x0e0e12, 'ripped'], shoes: 0x0c0c0e, skin: 0xe4d4c8, hair: [0x0c0c0e, 'emofringe'], sleeves: 'long', eyes: 0x4a6a8a, accent: 0x3a6ad8, adorn: ['streak', 'eyeliner', 'lipring', 'chain'] },
+    { id: 'static',     name: 'Scene Static',   price: 1000, emo: true, body: 'm', top: [0x141416, 'emotee:#2ad0c0'], legs: [0x0e0e10, 'jeans'], shoes: 0xe8e8e4, skin: 0xead8cc, hair: [0x0a0a0c, 'scene'], sleeves: 'long', sleeveColor: 0x2ad0c0, sleevePat: 'stripes:#0c0c0e', eyes: 0x3a7a6a, accent: 0x2ad0c0, adorn: ['streak', 'studbelt', 'choker', 'chain'] },
+    { id: 'nightlight', name: 'Night Light',    price: 950, emo: true, body: 'f', top: [0x121114, 'emotee:#c0102a'], legs: [0xb01024, 'stripes:#0c0c0e'], skirt: 0x7a0a14, skirtLen: 0.3, skirtPat: 'tartan', shoes: 0x0a0a0a, skin: 0xf0e2d8, hair: [0x0a0a0c, 'emoshag'], sleeves: 'short', eyes: 0x4a5a6a, accent: 0xc0102a, plainSleeves: true, adorn: ['streak', 'eyeliner', 'choker', 'warmers'] },
+    { id: 'velvetcrush', name: 'Velvet Crush',  price: 1000, emo: true, body: 'f', top: [0x3a1a4a, 'zipup:#e8407a'], legs: [0xd8c0b4, 'fishnet'], skirt: 0x0e0c10, skirtLen: 0.28, skirtPat: 'checker:#e8e4dc', shoes: 0x0a0a0a, skin: 0xf0e2d8, hair: [0x1a0e22, 'emoshag'], sleeves: 'long', eyes: 0x6a4a7a, accent: 0xe8407a, adorn: ['streak', 'eyeliner', 'lipring', 'studbelt'] },
+    { id: 'paperhearts', name: 'Paper Hearts',  price: 1050, emo: true, body: 'f', top: [0xe85a96, 'checker:#0c0c0e'], legs: [0xe85a96, 'stripes:#0c0c0e'], skirt: 0x0c0c0e, skirtLen: 0.27, skirtPat: 'plain', shoes: 0x0c0c0e, skin: 0xf2e4da, hair: [0xe8dcc8, 'scene'], sleeves: 'none', eyes: 0x3a5a7a, accent: 0xe85a96, adorn: ['streak', 'eyeliner', 'choker', 'warmers', 'studbelt'] },
   ];
 
   // ---------- Colourways: every look also comes in other colours (the dots under its card in the wardrobe) ----------
@@ -171,6 +178,12 @@ window.SS = window.SS || {};
     scarecrow: [['Harvest Moon', { t: 0x8a5a1a, l: 0x4a3a2a }], ['Crow Black', { t: 0x1e1c1a, l: 0x2a2826 }]],
     doll: [['Mourning Doll', { t: 0x141216, s: 0x141216, h: 0x0c0c0e, e: 0x8a1a1a }], ['Blue Dress', { t: 0x2a3a6a, s: 0x2a3a6a, h: 0x2a1a10 }]],
     mummy: [['Tomb Black', { t: 0x3a3428, l: 0x3a3428, g: 0x3a3428 }], ['Fresh Linen', { t: 0xe0dccc, l: 0xe0dccc, g: 0xe0dccc }]],
+    heartbreak: [['Bruised Violet', { tp: 'emotee:#8a3ad8', ac: 0x8a3ad8 }], ['Toxic', { tp: 'emotee:#9ae81a', ac: 0x9ae81a, h: 0x0c0c0e }]],
+    sadsong: [['Ash', { t: 0x5a5a60, tp: 'zipup:#c0102a', ac: 0xc0102a }], ['Grave Moss', { t: 0x1e2a1e, tp: 'zipup:#9ae81a', ac: 0x9ae81a }]],
+    static: [['Electric Pink', { tp: 'emotee:#e8407a', sc: 0xe8407a, ac: 0xe8407a }], ['Acid', { tp: 'emotee:#c8e81a', sc: 0xc8e81a, ac: 0xc8e81a, h: 0xe8dcc8 }]],
+    nightlight: [['Purple Hour', { l: 0x6a2ad8, s: 0x2a0a4a, tp: 'emotee:#8a3ad8', ac: 0x8a3ad8 }], ['Teal Bruise', { l: 0x1aa8a0, s: 0x0e3a3a, tp: 'emotee:#2ad0c0', ac: 0x2ad0c0 }]],
+    velvetcrush: [['Black Cherry', { t: 0x3a0a14, tp: 'zipup:#e8e4dc', ac: 0xc0102a }], ['Midnight Blue', { t: 0x141e3a, tp: 'zipup:#5ad0ff', ac: 0x5ad0ff, h: 0x0a0a0c }]],
+    paperhearts: [['Lime Sour', { t: 0x9ae81a, l: 0x9ae81a, ac: 0x9ae81a }], ['Bubblegum Blue', { t: 0x5ab8ff, l: 0x5ab8ff, h: 0x0c0c0e, ac: 0x5ab8ff }]],
     stag: [['Pale Stag', { t: 0x8a8070, l: 0x4a4438 }], ['Blood Stag', { t: 0x3a0e0e, l: 0x2a1010 }]],
     count: [['Nosferatu', { t: 0x24262a, l: 0x18191c, sk: 0xd8dcd4, h: 0x18181a, hs: 'bald', ln: 0x1a1c20, g: 0x2a2a2e, e: 0xc8a020 }], ['Bloodline', { t: 0x3a0810, l: 0x14080a, ln: 0x0a0a0a, h: 0xe8e4e0, e: 0xd01830 }]],
     digger: [['Peat', { t: 0x3a2c1c, l: 0x2a2014, h: 0x2a1a10 }], ['Lime Pit', { t: 0x8a8a7a, l: 0x4a4a42, h: 0xc8c8c0 }]],
@@ -195,8 +208,8 @@ window.SS = window.SS || {};
     const b = SS.OUTFITS.find((o) => o.id === id); if (!b) continue;
     for (const [cw, v] of CW[id]) {
       const o = Object.assign({}, b, { id: id + '_' + cw.toLowerCase().replace(/[^a-z]/g, ''), cw, variantOf: id, price: Math.max(120, Math.round(b.price * 0.06) * 10) });
-      o.top = [v.t != null ? v.t : b.top[0], b.top[1]]; o.legs = [v.l != null ? v.l : b.legs[0], b.legs[1]]; o.hair = [v.h != null ? v.h : b.hair[0], v.hs || b.hair[1]];
-      for (const [k, f] of [['s', 'skirt'], ['sh', 'shoes'], ['sk', 'skin'], ['g', 'gloves'], ['sc', 'sleeveColor'], ['e', 'eyes'], ['ln', 'lining']]) if (v[k] != null) o[f] = v[k];
+      o.top = [v.t != null ? v.t : b.top[0], v.tp || b.top[1]]; o.legs = [v.l != null ? v.l : b.legs[0], v.lp || b.legs[1]]; o.hair = [v.h != null ? v.h : b.hair[0], v.hs || b.hair[1]];
+      for (const [k, f] of [['s', 'skirt'], ['sh', 'shoes'], ['sk', 'skin'], ['g', 'gloves'], ['sc', 'sleeveColor'], ['e', 'eyes'], ['ln', 'lining'], ['ac', 'accent']]) if (v[k] != null) o[f] = v[k];
       SS.OUTFITS.push(o);
     }
   }

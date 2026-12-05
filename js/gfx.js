@@ -57,9 +57,49 @@
 
   // ---------- Fabric for clothes ----------
   SS.fabricTex = function (color, pat, gore = 0, wear = 0) {
+    let acc = null; if (pat && pat.includes(':')) [pat, acc] = pat.split(':'); // a second colour for a pattern: 'stripes:#c0102a'
     return SS.tex(128, 128, (x, s) => {
       x.fillStyle = css(color); x.fillRect(0, 0, s, s);
       switch (pat) {
+        // ---- emo ----
+        case 'emotee': { // a washed-out black tee: a cracked heart stitched back together, little stars, a scratchy line of print
+          const A = acc || '#c0102a';
+          for (let i = 0; i < 14; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); }
+          const cx = s * 0.5, cy = s * 0.5, R = s * 0.15, heart = (dx) => { x.beginPath(); x.moveTo(cx + dx, cy + R * 1.1); x.bezierCurveTo(cx + dx - R * 1.6, cy, cx + dx - R * 1.1, cy - R * 1.3, cx + dx, cy - R * 0.45); x.bezierCurveTo(cx + dx + R * 1.1, cy - R * 1.3, cx + dx + R * 1.6, cy, cx + dx, cy + R * 1.1); };
+          x.save(); x.beginPath(); x.rect(0, 0, cx - 1, s); x.clip(); x.fillStyle = A; heart(-3); x.fill(); x.restore();
+          x.save(); x.beginPath(); x.rect(cx + 1, 0, s, s); x.clip(); x.fillStyle = A; heart(3); x.fill(); x.restore();
+          x.strokeStyle = css(color); x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy - R * 0.5); for (let i = 1; i <= 6; i++) x.lineTo(cx + (i % 2 ? -4 : 4), cy - R * 0.5 + (i / 6) * R * 1.6); x.stroke();
+          x.strokeStyle = '#e8e4dc'; x.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const y = cy - R * 0.3 + i * R * 0.38; x.beginPath(); x.moveTo(cx - 5, y); x.lineTo(cx + 5, y + 2); x.stroke(); } // the stitches
+          x.fillStyle = 'rgba(232,228,220,0.85)'; for (let i = 0; i < 9; i++) x.fillRect(cx - R * 1.4 + i * R * 0.32, cy - R * 2.1, R * 0.22, rand(3, 6)); // a scratchy line of print
+          x.fillStyle = A; for (let i = 0; i < 6; i++) { const sx = rand(s * 0.2, s * 0.8), sy = rand(s * 0.72, s * 0.9); x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = k % 2 ? 1.5 : 3.8; x.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } x.fill(); }
+          x.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 300; i++) x.fillRect(rand(0, s), rand(0, s), 1, 1); // cracked, washed print
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); } // the body's texture seam is at the front: roll the print round to the chest
+          break;
+        }
+        case 'stripes': { // horizontal bands, two colours (arm warmers, striped tights, a long-sleeve under a tee)
+          x.fillStyle = acc || '#0c0c0e'; for (let y = 0; y < s; y += 8) x.fillRect(0, y, s, 4);
+          x.fillStyle = 'rgba(255,255,255,0.04)'; for (let i = 0; i < s; i += 2) x.fillRect(i, 0, 1, s); // the knit
+          break;
+        }
+        case 'checker': { // a checkerboard print
+          x.fillStyle = acc || '#0c0c0e'; for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) if ((i + k) % 2) x.fillRect(i * 16, k * 16, 16, 16);
+          x.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < 200; i++) x.fillRect(rand(0, s), rand(0, s), 2, 1);
+          break;
+        }
+        case 'zipup': { // a fitted zip hoodie: zip teeth down the front, a seam for the pocket, a scatter of tiny stars
+          x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(s / 2 - 2, 0, 4, s);
+          x.fillStyle = '#b8bcc4'; for (let y = 0; y < s; y += 3) x.fillRect(s / 2 - (y % 6 ? 2 : 0), y, 2, 2);
+          x.strokeStyle = 'rgba(0,0,0,0.4)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(s * 0.18, s * 0.78); x.quadraticCurveTo(s * 0.3, s * 0.62, s * 0.46, s * 0.62); x.moveTo(s * 0.82, s * 0.78); x.quadraticCurveTo(s * 0.7, s * 0.62, s * 0.54, s * 0.62); x.stroke();
+          x.fillStyle = acc || '#e8407a'; for (let i = 0; i < 22; i++) { const sx = rand(0, s), sy = rand(0, s * 0.55); if (Math.abs(sx - s / 2) < 6) continue; x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = k % 2 ? 1 : 2.6; x.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } x.fill(); }
+          x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(0, s - 8, s, 8); // the ribbed hem
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); } // the body's texture seam is at the front: roll the print round to the chest
+          break;
+        }
+        case 'fishnet': { // net tights over pale legs
+          x.strokeStyle = acc || '#0a0a0c'; x.lineWidth = 1.6;
+          for (let i = -s; i < s * 2; i += 9) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + s, s); x.stroke(); x.beginPath(); x.moveTo(i, s); x.lineTo(i + s, 0); x.stroke(); }
+          break;
+        }
         case 'jeans':
           x.strokeStyle = 'rgba(255,255,255,0.06)';
           for (let i = -s; i < s; i += 3) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + s, s); x.stroke(); }
@@ -1713,6 +1753,27 @@
     bob: () => [cap(1.1, -0.45), ...bangs(6, 0.042), ...both((s) => E(0.034, 0.1, 0.075, s * 0.096, -0.025, -0.008)), E(0.112, 0.1, 0.06, 0, -0.025, -0.075)],
     bun: () => [cap(1.08, -0.62), E(0.055, 0.05, 0.055, 0, 0.128, -0.1), E(0.036, 0.012, 0.036, 0, 0.098, -0.098)],
     braid: () => { const p = [cap(1.1, -0.55), ...bangs(4, 0.05)]; for (let i = 0; i < 6; i++) p.push(E(0.032 - i * 0.002, 0.04, 0.03 - i * 0.002, 0, -0.04 - i * 0.065, -0.125 - i * 0.008, (i % 2 ? 0.2 : -0.2))); return p; },
+    // emo: a long fringe swept across one eye, choppy layers sticking out at the back
+    emofringe: () => {
+      const p = [cap(1.12, -0.5), E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
+        spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014), spike(-0.044, -0.004, 0.1, -0.15, -1, 0.1, 0.045, 0.013),
+        ...both((s) => E(0.03, 0.085, 0.05, s * 0.096, -0.015, 0.0))];
+      [[0.5, 0.1, -0.85], [-0.5, 0.1, -0.85], [0, -0.2, -1], [0.75, -0.35, -0.6], [-0.75, -0.35, -0.6], [0.3, 0.55, -0.8], [-0.3, 0.55, -0.8], [0, 0.3, -0.95]].forEach(([dx, dy, dz]) => {
+        const d = new THREE.Vector3(dx, dy, dz).normalize(); p.push(spike(d.x * 0.09, 0.03 + d.y * 0.1, -0.01 + d.z * 0.095, dx, dy - 0.3, dz, 0.085, 0.03));
+      });
+      return p;
+    },
+    // emo (long): long straight layers, the same heavy fringe over one eye
+    emoshag: () => [cap(1.12, -0.45), E(0.06, 0.055, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
+      spike(-0.063, 0.0, 0.096, -0.35, -1, 0.15, 0.055, 0.015), E(0.11, 0.22, 0.06, 0, -0.1, -0.08), ...both((s) => E(0.028, 0.16, 0.04, s * 0.095, -0.06, 0.012)),
+      ...[-0.06, -0.02, 0.02, 0.06].map((x) => spike(x, -0.28, -0.085, x * 2, -1, -0.1, 0.06, 0.022))],
+    // scene: a teased-up crown, the side fringe, long choppy strands
+    scene: () => {
+      const p = [cap(1.13, -0.5), E(0.1, 0.06, 0.1, 0, 0.12, -0.02), E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014),
+        ...both((s) => E(0.03, 0.12, 0.045, s * 0.095, -0.05, 0.005)), E(0.1, 0.14, 0.05, 0, -0.06, -0.085)];
+      for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6; p.push(spike(Math.sin(a) * 0.1, 0.14, Math.cos(a) * 0.04 - 0.04, Math.sin(a), 0.8, -0.5, 0.07, 0.028)); }
+      return p;
+    },
     hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...both((s) => E(0.03, 0.22, 0.035, s * 0.095, -0.1, 0.02)), // long black hair hanging over the face
       ...both((s) => E(0.03, 0.15, 0.014, s * 0.026, -0.035, 0.118, 0.06)), E(0.022, 0.12, 0.012, -0.0, -0.02, 0.122)],
   };
@@ -1917,7 +1978,7 @@
     const skin = doll ? std(0xf4efe8, SS.porcelainTex(), 0.22) : std(skinC, SS.skinTex(0xffffff, false), o.anime ? 0.6 : 0.7), grim = o.anime || doll ? null : skin.clone(); if (grim) grim.vertexColors = true;
     const hand = o.gloves ? std(o.gloves, null, 0.6) : skin, female = o.body === 'f';
     // sleeves: 'none' = bare arms (tank tops, vests), sleeveColor = two-tone jackets
-    const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), 'plain', 0, W), 0.6) : top;
+    const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6) : top; // sleevePat: e.g. a striped long-sleeve under a tee
     const sp = o.skirtPat || 'pleats';
     const body = SS.buildHuman({
       skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve,
@@ -1984,6 +2045,42 @@
       }), 0.8, { side: THREE.DoubleSide, alphaTest: 0.4, transparent: true });
       fan.map.wrapS = THREE.ClampToEdgeWrapping;
       add(J.chest, geo('adFan', () => new THREE.CylinderGeometry(0.22, 0.09, 0.26, 20, 1, true, Math.PI / 2 - 0.15, Math.PI + 0.3)), fan, 0, 0.2, -0.03, -0.18);
+    }
+    // ---- emo pieces ----
+    const A = o.accent || 0xc0102a;
+    if (kind === 'streak') { // a dyed streak through the fringe
+      const m = std(A, SS.hairTex(), 0.7);
+      add(J.head, geo('adStreak', () => new THREE.SphereGeometry(1, 10, 8)), m, -0.03, 0.05, 0.103, 0.1, 0, 0.55).scale.set(0.05, 0.012, 0.009);
+      add(J.head, geo('adStreak2', () => new THREE.SphereGeometry(1, 10, 8)), m, 0.02, 0.1, 0.07, 0.6, 0, 0.3).scale.set(0.012, 0.03, 0.03);
+    }
+    if (kind === 'eyeliner') { // heavy smudged liner, a little flick at the corner
+      const ink = std(0x060606, null, 0.6);
+      for (const s of [-1, 1]) {
+        add(J.head, geo('adLiner', () => new THREE.TorusGeometry(0.019, 0.0032, 6, 18)), ink, s * 0.037, 0.022, 0.096).scale.set(1.08, 0.92, 0.5);
+        add(J.head, geo('adFlick', () => new THREE.BoxGeometry(0.014, 0.003, 0.003)), ink, s * 0.058, 0.03, 0.09, 0, s * -0.5, s * 0.5);
+      }
+    }
+    if (kind === 'lipring') { const ring = std(0xc8ccd4, null, 0.2, { metalness: 0.9 }); add(J.head, geo('adLipRing', () => new THREE.TorusGeometry(0.008, 0.0018, 6, 14)), ring, 0.012, -0.062, 0.093, 0.2, 0, 0); }
+    if (kind === 'choker') { // a black band round the throat with little silver spikes
+      const band = std(0x0a0a0c, null, 0.5), stud = std(0xd0d4da, null, 0.2, { metalness: 0.9 });
+      add(J.neck, geo('adChoker', () => new THREE.CylinderGeometry(0.056, 0.056, 0.02, 20, 1, true)), band, 0, 0.13, 0);
+      for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.2, sp = add(J.neck, geo('adSpike', () => new THREE.ConeGeometry(0.0045, 0.014, 5)), stud, Math.sin(a) * 0.062, 0.13, Math.cos(a) * 0.062); sp.rotation.order = 'YXZ'; sp.rotation.set(Math.PI / 2, a, 0); } // each spike points straight out
+    }
+    if (kind === 'studbelt') { // two rows of pyramid studs on a black belt, slung low
+      const band = std(0x0c0c0e, null, 0.45), stud = std(0xd0d4da, null, 0.18, { metalness: 0.95 });
+      add(J.hips, geo('adSBelt', () => new THREE.TorusGeometry(0.158, 0.017, 6, 30)), band, 0, 0.04, 0, Math.PI / 2, 0, 0).scale.set(1, 0.7, 1.6);
+      const sg = geo('adStud', () => new THREE.OctahedronGeometry(0.008, 0));
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; add(J.hips, sg, stud, Math.sin(a) * 0.17, 0.034 + r * 0.013, Math.cos(a) * 0.118, 0, a, 0); }
+      add(J.hips, geo('adBuckle', () => new THREE.BoxGeometry(0.05, 0.036, 0.008)), stud, 0, 0.04, 0.122);
+    }
+    if (kind === 'chain') { // a wallet chain looping from the belt to the back pocket
+      const link = std(0xb8bcc4, null, 0.25, { metalness: 0.9 }), lg = geo('adLink', () => new THREE.TorusGeometry(0.008, 0.0022, 5, 10));
+      for (let i = 0; i < 16; i++) { const t = i / 15, x = -0.16 + Math.sin(t * Math.PI) * 0.02, y = 0.02 - Math.sin(t * Math.PI) * 0.17, z = 0.09 - t * 0.17; add(J.hips, lg, link, x, y, z, 0, i % 2 ? Math.PI / 2 : 0, 0); }
+    }
+    if (kind === 'warmers') { // striped arm warmers from the wrist halfway up the forearm
+      const wm = std(0xffffff, SS.fabricTex(A, 'stripes:#0c0c0e', 0, 0.3), 0.85), f = o.body === 'f' ? 0.88 : 1;
+      const wg = geo('adWarm', () => new THREE.CylinderGeometry(0.044, 0.05, 0.17, 14, 1, true));
+      for (const n of ['L', 'R']) add(J['el' + n], wg, wm, 0, -0.15, 0).scale.set(f, 1, f);
     }
     if (kind === 'bloodlips') { // lips dark with blood, a line of it running from the corner of the mouth down the chin
       const blood = std(0x4a0006, null, 0.18, { emissive: 0x100000 });

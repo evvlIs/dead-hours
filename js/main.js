@@ -606,7 +606,7 @@
         const hid = kind === 'gear' && it.id !== 'none' && !SS.gearFits(myOutfit, it.id);
         const icon = kind === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
         const dots = fam ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${s.owned.outfits.includes(v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
-        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''} ${it.sinister ? 'sin' : ''} ${hid ? 'hid' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
+        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''} ${it.sinister ? 'sin' : ''} ${it.emo ? 'emo' : ''} ${hid ? 'hid' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
           <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
       };
       const grid = (kind, list) => (list.length ? `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>` : '<p class="tip">Nothing here.</p>');
@@ -618,10 +618,11 @@
         const base = SS.OUTFITS.filter((o) => !o.variantOf && fit(o));
         html += `<div class="chips sub">${chip('wb', 'all', 'Everyone', wb === 'all')}${chip('wb', 'm', 'Boys', wb === 'm')}${chip('wb', 'f', 'Girls', wb === 'f')}</div>
         <p class="tip">The dots under a card are its colourways. ${SS.mobile ? 'Tap a dot to buy or wear it.' : 'Hover a dot to try it on, click it to buy or wear it.'}</p>
-        <h2 class="sin-h">Sinister <span>new</span></h2><p class="tip">Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.</p>${grid('outfits', base.filter((o) => o.sinister))}
+        <h2 class="emo-h">Emo <span>new</span></h2><p class="tip">Side fringes over one eye, dyed streaks, eyeliner, studded belts, striped arm warmers and broken hearts.</p>${grid('outfits', base.filter((o) => o.emo))}
+        <h2 class="sin-h">Sinister</h2><p class="tip">Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.</p>${grid('outfits', base.filter((o) => o.sinister))}
         <h2 class="goth-h">Gothic</h2>${grid('outfits', base.filter((o) => o.gothic))}
         <h2 class="night-h">Nightmares</h2>${grid('outfits', base.filter((o) => o.nightmare))}
-        <h2 class="new-h">Everyday</h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && !o.sinister))}
+        <h2 class="new-h">Everyday</h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && !o.sinister && !o.emo))}
         <h2 class="anime-h">Anime collection</h2>${grid('outfits', base.filter((o) => o.anime))}`;
       } else if (ws === 'gear') {
         html += `<p class="tip">Masks hide what would clash with them: a full mask hides all headgear, face masks keep crowns and horns.</p>
