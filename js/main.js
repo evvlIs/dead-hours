@@ -266,7 +266,44 @@
     menu.camP.x += (px - menu.camP.x) * k; menu.camP.y += (py - menu.camP.y) * k; menu.camP.z += (pz - menu.camP.z) * k;
     menu.camL.x += (shot.l[0] + menu.mx * 0.12 - menu.camL.x) * k; menu.camL.y += (shot.l[1] - menu.my * 0.06 - menu.camL.y) * k; menu.camL.z += (shot.l[2] - menu.camL.z) * k;
     menu.cam.position.copy(menu.camP); menu.cam.lookAt(menu.camL);
+    ui3d(dt);
   }
+  // ---- the menu UI in 3D: the panel and the nav lean like slabs in the room and follow the mouse ----
+  const fine3d = matchMedia('(hover: hover) and (pointer: fine)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const tilt = { px: 0, py: 0, nx: 0, ny: 0 };
+  let panelEl = null, tabsEl = null, statsEl = null, logoEl = null;
+  function ui3d(dt) {
+    panelEl = panelEl || document.querySelector('.panel'); tabsEl = tabsEl || document.querySelector('.tabs'); statsEl = statsEl || document.querySelector('.stats'); logoEl = logoEl || document.querySelector('.m-logo');
+    const on = fine3d.matches && !calm.matches && innerWidth >= 821 && innerHeight > 500;
+    document.body.classList.toggle('ui3d', on);
+    if (!on) { for (const el of [panelEl, tabsEl, statsEl, logoEl]) if (el && el.style.rotate) el.style.rotate = ''; return; }
+    const k = 1 - Math.exp(-dt * 5);
+    tilt.px += (menu.my * -7 - tilt.px) * k; tilt.py += (-10 + menu.mx * 9 - tilt.py) * k; // the panel turns toward you, a little more as the mouse nears it
+    tilt.nx += (menu.my * -5 - tilt.nx) * k; tilt.ny += (13 + menu.mx * 7 - tilt.ny) * k;
+    const rot = (x, y) => { const a = Math.hypot(x, y); return a < 0.01 ? 'none' : `${(x / a).toFixed(3)} ${(y / a).toFixed(3)} 0 ${a.toFixed(2)}deg`; };
+    panelEl.style.rotate = rot(tilt.px, tilt.py);
+    tabsEl.style.rotate = rot(tilt.nx, tilt.ny);
+    statsEl.style.rotate = rot(tilt.nx * 0.8, tilt.ny * 0.9);
+    logoEl.style.rotate = rot(tilt.nx * 0.6 + Math.sin(menu.t * 0.7) * 2, tilt.ny * 0.6 + Math.sin(menu.t * 0.45) * 3);
+  }
+  // cards tip toward the cursor and catch the light where it is
+  (function cardTilt() {
+    const SEL = '.item, .map-card:not(.locked), .mode, .upg';
+    let cur = null;
+    const reset = () => { if (cur) { cur.style.rotate = ''; cur.classList.remove('tilting'); } cur = null; };
+    addEventListener('pointermove', (e) => {
+      if (!document.body.classList.contains('ui3d') || e.pointerType !== 'mouse') return reset();
+      const el = e.target.closest && e.target.closest(SEL);
+      if (el !== cur) { reset(); cur = el; if (cur) cur.classList.add('tilting'); }
+      if (!cur) return;
+      const r = cur.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      const big = cur.classList.contains('map-card') || cur.classList.contains('upg') ? 6 : 16, a = Math.hypot(x, y) * big;
+      cur.style.rotate = a < 0.05 ? 'none' : `${(-y).toFixed(3)} ${x.toFixed(3)} 0 ${a.toFixed(2)}deg`;
+      cur.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(1) + '%'); cur.style.setProperty('--gy', ((y + 0.5) * 100).toFixed(1) + '%');
+      if (cur.closest('.panel')) { panelEl.style.setProperty('--gx', ((e.clientX - panelEl.getBoundingClientRect().left) / panelEl.offsetWidth * 100).toFixed(1) + '%'); panelEl.style.setProperty('--gy', ((e.clientY - panelEl.getBoundingClientRect().top) / panelEl.offsetHeight * 100).toFixed(1) + '%'); }
+    }, { passive: true });
+    addEventListener('pointerdown', () => { if (cur) { cur.classList.remove('press'); void cur.offsetWidth; cur.classList.add('press'); } });
+  })();
   const SHOTS = {
     title: { p: [1.6, 1.55, 2.9], l: [1.4, 1.35, -2.2] },   // low and close on the zombie rattling the fence
     lobby: { p: [0.3, 1.5, 3.9], l: [0.42, 1.05, 0] },
