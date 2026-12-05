@@ -32,6 +32,7 @@
     school: phrase([[0, 76], [2, 76], [4, 79], [8, 76], [12, 74], [16, 72], [18, 72], [20, 74], [24, 72], [28, 71], [32, 69], [36, 72], [40, 71], [44, 69], [48, 68], [56, 69]]),   // a nursery tune on a cracked celesta
     forest: phrase([[0, 62, 8], [8, 65, 4], [12, 67, 10], [24, 65, 4], [28, 64, 4], [32, 62, 12], [48, 60, 6], [56, 57, 8]]),                                                          // a lonely wooden flute
     town: phrase([[0, 69, 12], [16, 72, 8], [24, 71, 8], [32, 68, 14], [48, 64, 8], [56, 65, 8]]),                                                                                       // a 1950s theremin
+    carnival: phrase([[0, 67, 2], [2, 66, 2], [4, 67, 2], [6, 71, 6], [16, 69, 2], [18, 68, 2], [20, 69, 2], [22, 72, 6], [32, 74, 2], [34, 73, 2], [36, 74, 2], [38, 79, 4], [42, 78, 2], [44, 76, 4], [48, 75, 4], [52, 74, 4], [56, 70, 8]]), // a calliope waltz, half a step out of tune
     sakura: phrase([[0, 74, 8], [8, 75, 4], [12, 74, 4], [16, 70, 12], [32, 69, 8], [40, 67, 4], [44, 69, 4], [48, 62, 16]]),                                                         // shakuhachi over koto
     asylum: phrase([[0, 72], [4, 71], [8, 67], [12, 68], [16, 67], [20, 63], [24, 65], [28, 67], [32, 72], [36, 71], [40, 68], [44, 67], [48, 63], [56, 60]]),                       // an out-of-tune lullaby
     ravenmoor: phrase([[0, 64, 8], [8, 63, 8], [16, 60, 12], [32, 64, 6], [38, 67, 2], [40, 66, 8], [48, 63, 16]]),
@@ -321,6 +322,12 @@
           if (notes) for (const [n, l] of notes) this.theremin(n, t, l * sd * 1.05, 0.03, dst);
           if (s % 4 === 0) this.bass([45, 48, 52, 51][s / 4], t, sd * 1.5, 0.05, dst, false);                       // a walking bass
           if (s === 4 || s === 12) this.hat(t, 0.014, dst);
+          break;
+        case 'carnival': // a wheezing calliope over an oom-pah bass, a music box tinkling
+          if (notes) for (const [n, l] of notes) this.organ([n - 0.3, n + 12.2], t, l * sd * 0.9, 0.016, dst);
+          if (s % 8 === 0) this.bass([43, 38, 43, 39][bar % 4], t, sd * 1.4, 0.05, dst, false);
+          if (s % 8 === 3 || s % 8 === 6) this.organ([[55, 59, 62], [50, 54, 57], [55, 59, 62], [51, 55, 58]][bar % 4], t, sd * 0.7, 0.008, dst);
+          if (s % 2 === 0 && bar % 8 >= 6 && chance(0.6)) this.koto([79, 83, 86, 91][(bar * 5 + s) % 4], t, 0.03, dst);
           break;
         case 'sakura':
           if (s % 2 === 0 && !(s === 6 || s === 14) && chance(0.85)) this.koto(KOTO[(bar * 3 + s / 2 * (bar % 2 ? 2 : 3)) % KOTO.length] - (s % 8 === 0 ? 12 : 0), t, 0.07, dst);

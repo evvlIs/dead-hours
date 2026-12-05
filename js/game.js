@@ -1165,8 +1165,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic') { // outdoor maps with their own builders
-        this.town = th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival') { // outdoor maps with their own builders
+        this.town = th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -1251,6 +1251,13 @@
         const head = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.22, 12, 1, true), SS.std(0x3a3c40, null, 0.4, { side: THREE.DoubleSide })); head.position.set(1.0, 4.55, 0); g.add(head);
         bulb.position.set(1.0, 4.45, 0); bulb.scale.setScalar(1.6);
         g.rotation.y = rand(0, 6.28);
+      } else if (!inside && th.style === 'carnival') { // a striped carnival pole with a crown of coloured bulbs
+        const pole = new THREE.Mesh(SS.geo('carnPole', () => new THREE.CylinderGeometry(0.07, 0.1, 4.2, 8)), this._carnPole || (this._carnPole = SS.std(0xe8e0d0, SS.tex(16, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#c81e2a' : '#ece2cc'; x.fillRect(0, i * 8, w, 8); } }), 0.6)));
+        pole.position.y = 2.1; pole.castShadow = true; g.add(pole);
+        const cap = new THREE.Mesh(SS.geo('carnCap', () => new THREE.SphereGeometry(0.22, 10, 8)), this._carnGold || (this._carnGold = SS.std(0xd8a838, null, 0.35, { metalness: 0.7 }))); cap.position.y = 4.3; g.add(cap);
+        const cols = [0xffd040, 0xff3a4a, 0x40d0ff, 0x7aff5a];
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, b2 = new THREE.Mesh(SS.geo('carnBulb', () => new THREE.SphereGeometry(0.07, 8, 6)), (this._carnB || (this._carnB = cols.map((c) => new THREE.MeshBasicMaterial({ color: c }))))[i % 4]); b2.position.set(Math.cos(a) * 0.35, 4.05, Math.sin(a) * 0.35); g.add(b2); }
+        bulb.position.y = 4.5; bulb.scale.setScalar(1.4);
       } else if (!inside && th.style === 'sakura') { // stone lantern: base, pillar, glowing fire box, curved cap
         const part = (geom, x, y, z) => [geom, x, y, z, 0, 0, 0, 1, 1, 1];
         const toro = SS.mergeParts('toro', () => [

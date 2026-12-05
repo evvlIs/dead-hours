@@ -2725,6 +2725,12 @@
         paper: std(0xffffff, decalTex(64, 128, (x, w, h) => { x.fillStyle = '#ece4cc'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a8141a'; x.lineCap = 'round'; x.lineWidth = 4; x.strokeRect(5, 5, w - 10, h - 10); x.lineWidth = 3.5; for (let i = 0; i < 6; i++) { const y = 20 + i * 16; x.beginPath(); x.moveTo(18 + rand(-4, 4), y); x.lineTo(46 + rand(-4, 4), y + rand(-3, 6)); x.stroke(); if (i % 2) { x.beginPath(); x.moveTo(32, y - 6); x.lineTo(32 + rand(-6, 6), y + 10); x.stroke(); } } }), 0.9, { side: THREE.DoubleSide }),
         horn: std(0x2a1a14, null, 0.4),
       }; break;
+      case 'carnival': K = { // the carnival never closed: clowns in greasepaint, carnies in striped shirts, a ringmaster's red coat
+        skins: [0xe8e4e0, 0xdcd8d4].map((c) => zskin(c, 0.4)).concat([zskin(0x9a8a7a)]), tops: [fab(0xc81e2a, 'stripes:#ece2cc', 1.2), fab(0x2a3a8a, 'checker:#e8c040', 1.1), fab(0x8a1a1a, 'suit'), fab(0x30a080, 'stripes:#e8c040', 1.1)],
+        legs: [fab(0xe8c040, 'checker:#c81e2a'), fab(0x1a1a22, 'plain'), fab(0x2a3a8a, 'plain')], skirts: [fab(0xe04080, 'pleats', 1, true)], skirtP: 0.2, skirtLen: [0.55, 0.7], shoeCols: [0xc81e2a, 0xe8c040, 0x1a1a1a],
+        hair: hairCol([0xd81e20, 0x30a0e0, 0x50c040, 0xe86a10]), styles: ['emoshag', 'scene', 'hag', 'bald'], eye: glowEye(0xfff0a0),
+        nose: std(0xe01a1a, null, 0.3), ruff: std(0xece2cc, null, 0.9, { side: THREE.DoubleSide }), grin: std(0xb8141e, null, 0.5),
+      }; break;
       case 'abattoir': K = { // the night shift: blood-soaked aprons, hairnets, rubber boots, hooks still through them, some half flayed
         skins: [0x8a7a6a, 0x9a8676].map((c) => zskin(c)).concat([std(0x8a2a22, SS.skinTex(0xffffff, true), 0.35)]), tops: [fab(0xd8d4c8, 'apron', 2.4), fab(0xe8e8e0, 'chef', 2), fab(0xc8c8c0, 'scrubs', 2.2)],
         legs: [fab(0xd8d8d0, 'plain', 1.6), fab(0x2a2a2a, 'plain')], skirtP: 0, shoeCols: [0xe8d020, 0xe8e8e0, 0x1a1a1a],
@@ -2810,6 +2816,11 @@
       case 'sakura':
         if (chance(0.6)) add(J.head, geo('zOfuda', () => new THREE.PlaneGeometry(0.06, 0.13).translate(0, -0.06, 0)), K.paper, 0, 0.1, 0.122, -0.15);
         if (!special && chance(0.3)) both((s) => add(J.head, geo('zOniH', () => new THREE.ConeGeometry(0.014, 0.06, 7).translate(0, 0.03, 0)), K.horn, s * 0.045, 0.1, 0.03, -0.25, 0, s * -0.35));
+        break;
+      case 'carnival':
+        if (chance(0.75)) add(J.head, geo('zClownNose', () => new THREE.SphereGeometry(0.03, 10, 8)), K.nose, 0, 0.0, 0.125);
+        if (chance(0.6)) add(J.head, geo('zGrin', () => new THREE.TorusGeometry(0.06, 0.008, 4, 12, Math.PI)), K.grin, 0, -0.04, 0.112, Math.PI);
+        if (chance(0.55)) add(J.head, geo('zRuff', () => new THREE.CylinderGeometry(0.2, 0.09, 0.06, 14, 1, true)), K.ruff, 0, -0.15, 0);
         break;
       case 'abattoir':
         if (chance(0.5)) add(J.head, geo('zNet', () => new THREE.SphereGeometry(0.128, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.5)), K.net, 0, 0.02, -0.005);

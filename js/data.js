@@ -565,6 +565,37 @@ window.SS = window.SS || {};
       ],
     },
     {
+      // Original map: an abandoned night carnival on a pier over black water.
+      id: 'carnival', name: 'Midway of the Damned', stars: 2, unlock: 0, hpMul: 1.05,
+      desc: 'A dead seaside carnival on a pier over black water. The carousel still turns. Nobody is buying tickets.',
+      theme: { style: 'carnival', wall: 'wood', floor: 'wood', fog: 0x140a1e, fogNear: 14, fogFar: 64, sky: 0x2a1a40, ambient: 0.75, lamp: 0xffb060 },
+      // j big top  h funhouse  k arcade  , sawdust floor  - the midway  o carousel  c prize stall  x crates  w a gap in the pier  L lamp post
+      grid: [
+        '##############################',
+        '#G...x....jjjjjjjjjj....x...G#',
+        '#.........j,,,,,,,,j.........#',
+        '#..L......j,,,F,,,,j......L..#',
+        '#.........j,,,,,,,,j.........#',
+        '#..cc.....jjjj,,jjjj.....cc..#',
+        '#...........L.--.L...........#',
+        '#hhhhh.......----.......kkkk.#',
+        '#h,,,h.....--------.....k,,k.#',
+        '#h,H,,-----.......------,,,k.#',
+        '#h,,,h....-..ooo..-.....kS,k.#',
+        '#hhhhh....-..ooo..-.....kkkk.#',
+        '#G........-..ooo..-.........G#',
+        '#..c......--.....--......c...#',
+        '#..c...L...-------...L....c..#',
+        '#..............-.............#',
+        '#.ww....x......-.......x..ww.#',
+        '#.ww......c.c..-..c.c.....ww.#',
+        '#..........?...-...H.........#',
+        '#...L.........-P-.........L..#',
+        '#G...........-----..........G#',
+        '##############################',
+      ],
+    },
+    {
       // Original map: an abandoned slaughterhouse. Hooks, carcasses, grinders, blood everywhere.
       id: 'abattoir', name: 'Slaughterhouse 9', stars: 3, unlock: 0, hpMul: 1.15,
       desc: 'An abandoned meat plant. The hooks were never empty. Something still runs the grinders.',
