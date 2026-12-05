@@ -292,15 +292,16 @@
   (function cardTilt() {
     const SEL = '.item, .map-card:not(.locked), .mode, .upg';
     let cur = null;
-    const reset = () => { if (cur) { cur.style.rotate = ''; cur.classList.remove('tilting'); } cur = null; };
+    const reset = () => { if (cur) { cur.style.transform = ''; cur.classList.remove('tilting'); } cur = null; };
     addEventListener('pointermove', (e) => {
       if (!document.body.classList.contains('ui3d') || e.pointerType !== 'mouse') return reset();
       const el = e.target.closest && e.target.closest(SEL);
       if (el !== cur) { reset(); cur = el; if (cur) cur.classList.add('tilting'); }
       if (!cur) return;
       const r = cur.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      const big = cur.classList.contains('map-card') || cur.classList.contains('upg') ? 6 : 16, a = Math.hypot(x, y) * big;
-      cur.style.rotate = a < 0.05 ? 'none' : `${(-y).toFixed(3)} ${x.toFixed(3)} 0 ${a.toFixed(2)}deg`;
+      const wide = cur.classList.contains('map-card') || cur.classList.contains('upg'), big = wide ? 6 : 16, a = Math.hypot(x, y) * big;
+      // its own perspective(): a perspective on the scrolling list would shift the card by however far you have scrolled
+      cur.style.transform = `perspective(${wide ? 900 : 600}px) translate3d(${wide ? 6 : 0}px, ${wide ? 0 : -3}px, ${wide ? 18 : 28}px)` + (a < 0.05 ? '' : ` rotate3d(${(-y).toFixed(3)}, ${x.toFixed(3)}, 0, ${a.toFixed(2)}deg)`);
       cur.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(1) + '%'); cur.style.setProperty('--gy', ((y + 0.5) * 100).toFixed(1) + '%');
       if (cur.closest('.panel')) { panelEl.style.setProperty('--gx', ((e.clientX - panelEl.getBoundingClientRect().left) / panelEl.offsetWidth * 100).toFixed(1) + '%'); panelEl.style.setProperty('--gy', ((e.clientY - panelEl.getBoundingClientRect().top) / panelEl.offsetHeight * 100).toFixed(1) + '%'); }
     }, { passive: true });

@@ -749,11 +749,9 @@ body.ui3d .stats { perspective: 600px; }
 body.ui3d .stats .st { transition: translate .3s cubic-bezier(.2,.8,.2,1), filter .3s; }
 body.ui3d .stats .st:hover { translate: 0 -4px 30px; filter: drop-shadow(0 0 10px rgba(200, 20, 30, .5)); }
 /* cards: they tip toward the mouse, lift off the page and catch the light */
-body.ui3d #tabBody { perspective: 700px; }
-body.ui3d .grid, body.ui3d .modes { perspective: 600px; }
+/* no perspective on the scrolling list itself: browsers shift lifted cards by the scroll (parallax), so each card carries its own perspective() */
 body.ui3d .item, body.ui3d .map-card, body.ui3d .mode, body.ui3d .upg { transition: background .2s, transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .2s, rotate .12s ease-out, translate .3s cubic-bezier(.2,.8,.2,1), padding .2s, border-color .25s; }
-body.ui3d .item.tilting, body.ui3d .mode.tilting { translate: 0 0 28px; z-index: 2; box-shadow: inset 0 0 0 1px rgba(232, 200, 140, .45), 0 14px 24px -10px rgba(0, 0, 0, .95), 0 0 18px -6px rgba(220, 30, 40, .6); }
-body.ui3d .map-card.tilting, body.ui3d .upg.tilting { translate: 0 0 18px; }
+body.ui3d .item.tilting, body.ui3d .mode.tilting { z-index: 2; box-shadow: inset 0 0 0 1px rgba(232, 200, 140, .45), 0 14px 24px -10px rgba(0, 0, 0, .95), 0 0 18px -6px rgba(220, 30, 40, .6); }
 body.ui3d .item::after, body.ui3d .map-card::after, body.ui3d .mode::after, body.ui3d .upg::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; mix-blend-mode: screen;
   background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 220, 190, .22), transparent 60%), linear-gradient(115deg, transparent 35%, rgba(255, 240, 220, .07) 48%, transparent 60%); }
 body.ui3d .tilting::after { opacity: 1; }
