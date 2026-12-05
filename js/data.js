@@ -100,6 +100,19 @@ window.SS = window.SS || {};
     { id: 'crowmother', name: 'Crow Mother',     price: 1200, gothic: true, body: 'f', top: [0x101012, 'feathers'], legs: [0x101012, 'plain'], skirt: 0x141216, skirtLen: 0.68, skirtPat: 'rags', shoes: 0x0a0a0a, skin: 0xe2d6d2, hair: [0x08080a, 'longstraight'], sleeves: 'long', eyes: 0x1a1a1a, mask: 'crowcrown', adorn: ['feathers'] },
     { id: 'sister',    name: 'Crypt Sister',     price: 1100, gothic: true, body: 'f', top: [0x0c0c0e, 'habit'], legs: [0x0c0c0e, 'plain'], skirt: 0x0c0c0e, skirtLen: 0.76, skirtPat: 'habitskirt', shoes: 0x080808, skin: 0xe8dcd4, hair: [0x0c0c0e, 'bun'], sleeves: 'long', eyes: 0x2a2a2a, mask: 'wimple' , plainSleeves: true },
     { id: 'saint',     name: 'The Hollow Saint', price: 1400, gothic: true, body: 'm', top: [0xb8ac8e, 'shroud'], legs: [0xa89c80, 'plain'], skirt: 0xb0a486, skirtLen: 0.8, skirtPat: 'habitskirt', shoes: 0x3a2e20, skin: 0xd8c8b0, hair: [0x1a1410, 'bald'], sleeves: 'long', gloves: 0xc8bca0, mask: 'saint' , plainSleeves: true },
+    // ---- Sinister: boys ----
+    { id: 'ferryman', name: 'The Ferryman',      price: 1350, sinister: true, body: 'm', top: [0x1a1812, 'ferryman'], legs: [0x121008, 'plain'], skirt: 0x16140e, skirtLen: 0.84, skirtPat: 'robeskirt', shoes: 0x0a0806, skin: 0x9a948a, hair: [0x0a0a0a, 'bald'], sleeves: 'long', gloves: 0x1a1612, mask: 'ferryman', plainSleeves: 'burlap' },
+    { id: 'finder',   name: 'The Witch Finder',  price: 1150, sinister: true, body: 'm', top: [0x141210, 'finder'], legs: [0x141210, 'plain'], shoes: 0x0e0a08, skin: 0xd8b8a0, hair: [0x3a2a1a, 'long'], sleeves: 'long', gloves: 0x2a1e14, eyes: 0x5a6a7a, mask: 'capotain', plainSleeves: true },
+    { id: 'guest',    name: 'The Masked Guest',  price: 1300, sinister: true, body: 'm', top: [0x0e0c12, 'guest'], legs: [0x0e0c12, 'plain'], shoes: 0x060606, skin: 0xe8dcd0, hair: [0x101010, 'slick'], sleeves: 'long', gloves: 0xe8e2d4, mask: 'volto', adorn: ['cape'], lining: 0xa07a28, plainSleeves: true },
+    { id: 'acolyte',  name: 'The Acolyte',       price: 1200, sinister: true, body: 'm', top: [0x4a0a0e, 'cult'], legs: [0x2a0608, 'plain'], skirt: 0x420a0e, skirtLen: 0.82, skirtPat: 'robeskirt', shoes: 0x0a0606, skin: 0xc8a890, hair: [0x111111, 'bald'], sleeves: 'long', gloves: 0x1a0a0a, mask: 'cowl', plainSleeves: true },
+    { id: 'fool',     name: 'The Fool',          price: 1100, sinister: true, body: 'm', top: [0x5a0c12, 'motley'], legs: [0x5a0c12, 'harlequin'], shoes: 0x0e0a0c, skin: 0xe8dcd4, hair: [0x0e0e0e, 'bald'], sleeves: 'long', gloves: 0xe8e2d8, mask: 'jester' },
+    // ---- Sinister: girls ----
+    { id: 'banshee',  name: 'The Banshee',       price: 1250, sinister: true, body: 'f', top: [0x8a8a86, 'banshee'], legs: [0x6a6a66, 'plain'], skirt: 0x7a7a76, skirtLen: 0.78, skirtPat: 'rags', shoes: 0x2a2a28, skin: 0xd8dcdc, hair: [0xd0d4d6, 'hag'], sleeves: 'long', plainSleeves: true, mask: 'banshee' },
+    { id: 'countess', name: 'The Blood Countess', price: 1400, sinister: true, body: 'f', top: [0x5a0a14, 'countess'], legs: [0x1a0608, 'plain'], skirt: 0x5a0a14, skirtLen: 0.76, skirtPat: 'velvet', shoes: 0x0a0606, skin: 0xf4ece8, hair: [0x2a0e0a, 'bun'], sleeves: 'long', plainSleeves: true, eyes: 0x6a1a10, adorn: ['ruff', 'bloodlips'] },
+    { id: 'drowned',  name: 'The Drowned',       price: 1150, sinister: true, body: 'f', top: [0xa8b0a8, 'drowned'], legs: [0x8a948c, 'plain'], skirt: 0x9aa49c, skirtLen: 0.66, skirtPat: 'drownedskirt', shoes: 0x2a322c, skin: 0xa8b4b4, hair: [0x141a16, 'hag'], sleeves: 'none', eyes: 0xd8e0dc, adorn: ['weeds'] },
+    { id: 'mothqueen', name: 'The Moth Queen',   price: 1300, sinister: true, body: 'f', top: [0x6a5a48, 'moth'], legs: [0x3a3028, 'plain'], skirt: 0x5a4c3c, skirtLen: 0.72, skirtPat: 'mothskirt', shoes: 0x1a1410, skin: 0xe8dcd0, hair: [0xd8ccb0, 'longstraight'], sleeves: 'long', plainSleeves: true, eyes: 0x101010, mask: 'mothcrown' },
+    { id: 'medium',   name: 'The Medium',        price: 1100, sinister: true, body: 'f', top: [0x2a1e2a, 'medium'], legs: [0x1a141a, 'plain'], skirt: 0x2a1e2a, skirtLen: 0.7, skirtPat: 'lace', shoes: 0x0e0a0c, skin: 0xeee2dc, hair: [0x3a1a12, 'bun'], sleeves: 'long', plainSleeves: true, mask: 'blindfold' },
+    { id: 'lamb',     name: 'The Lamb',          price: 1350, sinister: true, body: 'f', top: [0xe0dace, 'lamb'], legs: [0xd8d2c6, 'plain'], skirt: 0xe0dace, skirtLen: 0.64, skirtPat: 'lambskirt', shoes: 0x3a2a22, skin: 0xe8d4c4, hair: [0x1a120e, 'longstraight'], sleeves: 'short', mask: 'lamb' },
   ];
 
   // ---------- Colourways: every look also comes in other colours (the dots under its card in the wardrobe) ----------
@@ -165,6 +178,17 @@ window.SS = window.SS || {};
     widow: [['Bone Lace', { t: 0xd8d0c4, s: 0xd8d0c4, l: 0xc8c0b4, g: 0xd8d0c4, h: 0x2a2024 }], ['Crimson Widow', { t: 0x3a040a, s: 0x3a040a, l: 0x1a0204, g: 0x1a0204, h: 0x0a0a0c, e: 0xb01020 }]],
     crowmother: [['Magpie', { t: 0x16181c, s: 0xd8d8d4, h: 0xe8e8e4, e: 0x3a6ab0 }], ['Raven Blood', { t: 0x1a0608, s: 0x3a0608, h: 0x2a0408, e: 0xc01020 }]],
     sister: [['Grey Order', { t: 0x3a3a3e, s: 0x3a3a3e, l: 0x2a2a2e }], ['Scarlet Order', { t: 0x4a060c, s: 0x4a060c, l: 0x2a0408, e: 0x8a1018 }]],
+    ferryman: [['Styx Grey', { t: 0x3e3e3a, s: 0x3a3a36, l: 0x2a2a28, g: 0x2a2a28 }], ['Bog Oak', { t: 0x2a1e12, s: 0x261a10, l: 0x1a120a, sk: 0x8a9488 }]],
+    finder: [['Puritan Grey', { t: 0x3a3a3c, l: 0x2a2a2c, h: 0x8a8a84 }], ['Burning Times', { t: 0x3a0e0a, l: 0x1a0806, h: 0x1a1410, g: 0x1a0e0a }]],
+    guest: [['Ivory Ball', { t: 0xd0c8b8, l: 0x2a2620, ln: 0x5a0a14, g: 0x1a1414 }], ['Crimson Ball', { t: 0x4a0810, l: 0x1a0406, ln: 0x0c0a0a }]],
+    acolyte: [['Black Rite', { t: 0x121012, s: 0x121012, l: 0x0a0a0a }], ['Bone Rite', { t: 0xb0a690, s: 0xb0a690, l: 0x7a7262, g: 0x3a2e22 }]],
+    fool: [['Plague Motley', { t: 0x2e3a16, l: 0x2e3a16 }], ['Mourning Motley', { t: 0x3a3a40, l: 0x3a3a40, g: 0x101010 }]],
+    banshee: [['Grave Silk', { t: 0x34343a, s: 0x34343a, l: 0x26262a, h: 0x0c0c0e }], ['Wailing Red', { t: 0x5a1014, s: 0x5a1014, l: 0x3a0a0c, h: 0xd8d4d0 }]],
+    countess: [['Black Velvet', { t: 0x141016, s: 0x141016, l: 0x0a080a, h: 0x0c0a0a }], ['Royal Violet', { t: 0x2e1440, s: 0x2e1440, l: 0x180a22, h: 0xc8a060 }]],
+    drowned: [['Bog Body', { t: 0x5a5438, s: 0x5a5438, l: 0x4a4430, sk: 0x8a8670, h: 0x2a1e10 }], ['Lake Ice', { t: 0xc8d4dc, s: 0xc8d4dc, l: 0xa8b8c4, sk: 0xb8c8d4, h: 0xd0d8dc }]],
+    mothqueen: [["Death's-Head", { t: 0x2a2420, s: 0x2a2420, l: 0x1a1612, h: 0x1a1612 }], ['Luna', { t: 0x7a9a84, s: 0x7a9a84, l: 0x4a5a4c, h: 0xe0e8d0 }]],
+    medium: [['Ectoplasm', { t: 0x24362e, s: 0x24362e, l: 0x18241e, h: 0xc8c0b0 }], ['Mourning Rose', { t: 0x3a0e18, s: 0x3a0e18, l: 0x1e080c }]],
+    lamb: [['Black Sheep', { t: 0x1e1a18, s: 0x1e1a18, l: 0x141210, h: 0xd8d0c4 }], ['Altar Red', { t: 0x7a0e16, s: 0x7a0e16, l: 0x4a080c }]],
     saint: [['Ash Saint', { t: 0x5a5a56, l: 0x4a4a46, s: 0x55554f, g: 0x6a6a66 }], ['Martyr Red', { t: 0x6a1212, l: 0x4a0c0c, s: 0x5a0e0e, g: 0x6a1212 }]],
   };
   for (const id in CW) {
@@ -182,18 +206,18 @@ window.SS = window.SS || {};
     { id: 'none',    name: 'Nothing',      price: 0,   icon: '—' },
     { id: 'cap',     name: 'Ball Cap',     price: 80,  icon: '🧢' },
     { id: 'beanie',  name: 'Beanie',       price: 120, icon: '🧶' },
-    { id: 'bandana', name: 'Bandana',      price: 180, icon: '🟥' },
+    { id: 'bandana', name: 'Bandana',      price: 180, icon: '🟥', zone: 'face' },
     { id: 'helmet',  name: 'Army Helmet',  price: 300, icon: '🪖' },
-    { id: 'hockey',  name: 'Hockey Mask',  price: 500, icon: '🎭' },
-    { id: 'gasmask', name: 'Gas Mask',     price: 700, icon: '😷' },
-    { id: 'glasses',   name: 'Cracked Glasses', price: 140, icon: '👓' },
+    { id: 'hockey',  name: 'Hockey Mask',  price: 500, icon: '🎭', zone: 'face' },
+    { id: 'gasmask', name: 'Gas Mask',     price: 700, icon: '😷', zone: 'face' },
+    { id: 'glasses',   name: 'Cracked Glasses', price: 140, icon: '👓', zone: 'face' },
     { id: 'headphones', name: 'Headphones',    price: 220, icon: '🎧' },
-    { id: 'eyepatch',  name: 'Eyepatch',       price: 260, icon: '🏴' },
+    { id: 'eyepatch',  name: 'Eyepatch',       price: 260, icon: '🏴', zone: 'face' },
     { id: 'bandage',   name: 'Head Bandage',   price: 280, icon: '🩹' },
-    { id: 'surgical',  name: 'Surgical Mask',  price: 320, icon: '🩺' },
+    { id: 'surgical',  name: 'Surgical Mask',  price: 320, icon: '🩺', zone: 'face' },
     { id: 'headlamp',  name: 'Miner Headlamp', price: 380, icon: '🔦' },
     { id: 'fedora',    name: 'Old Fedora',     price: 450, icon: '🎩' },
-    { id: 'balaclava', name: 'Balaclava',      price: 520, icon: '🥷' },
+    { id: 'balaclava', name: 'Balaclava',      price: 520, icon: '🥷', zone: 'full' },
     { id: 'crown',     name: 'Rusted Crown',   price: 900, icon: '👑' },
     { id: 'beret',     name: 'Black Beret',    price: 160, icon: '🎨' },
     { id: 'buckethat', name: 'Bucket Hat',     price: 190, icon: '🎣' },
@@ -202,19 +226,26 @@ window.SS = window.SS || {};
     { id: 'ushanka',   name: 'Fur Ushanka',    price: 380, icon: '❄️' },
     { id: 'cowboy',    name: 'Dusty Stetson',  price: 420, icon: '🤠' },
     { id: 'antlers',   name: 'Antlers',        price: 460, icon: '🦌' },
-    { id: 'veil',      name: 'Mourning Veil',  price: 480, icon: '🖤' },
+    { id: 'veil',      name: 'Mourning Veil',  price: 480, icon: '🖤', zone: 'full' },
     { id: 'barbed',    name: 'Barbed Wire',    price: 540, icon: '➰' },
-    { id: 'welder',    name: 'Welding Mask',   price: 560, icon: '🛠️' },
+    { id: 'welder',    name: 'Welding Mask',   price: 560, icon: '🛠️', zone: 'full' },
     { id: 'tophat',    name: 'Top Hat',        price: 600, icon: '🎩' },
-    { id: 'skullmask', name: 'Bone Mask',      price: 640, icon: '💀' },
-    { id: 'pumpkin',   name: 'Jack-o\'-Lantern', price: 680, icon: '🎃' },
-    { id: 'riot',      name: 'Riot Helmet',    price: 720, icon: '🛡️' },
-    { id: 'nvg',       name: 'Night Vision',   price: 820, icon: '🟢' },
+    { id: 'skullmask', name: 'Bone Mask',      price: 640, icon: '💀', zone: 'face' },
+    { id: 'pumpkin',   name: 'Jack-o\'-Lantern', price: 680, icon: '🎃', zone: 'full' },
+    { id: 'riot',      name: 'Riot Helmet',    price: 720, icon: '🛡️', zone: 'full' },
+    { id: 'nvg',       name: 'Night Vision',   price: 820, icon: '🟢', zone: 'full' },
+    // ---- Sinister headgear ----
+    { id: 'thorns',    name: 'Crown of Thorns', price: 520, icon: '🥀', sinister: true },
+    { id: 'ramhorns',  name: 'Ram Horns',       price: 640, icon: '🐏', sinister: true },
+    { id: 'bonecrown', name: 'Bone Crown',      price: 760, icon: '🦴', sinister: true },
+    { id: 'candlecrown', name: 'Black Candle Crown', price: 820, icon: '🕯️', sinister: true },
+    { id: 'nailhalo',  name: 'Halo of Nails',   price: 880, icon: '📌', sinister: true },
+    { id: 'ravenmask', name: 'Raven Mask',      price: 700, icon: '🦅', sinister: true, zone: 'face' },
     // ---- Anime accessories (original designs) ----
     { id: 'catears',  name: 'Cat Ears',      price: 250, icon: '🐱', anime: true },
     { id: 'hachimaki', name: 'Rising Headband', price: 200, icon: '🎌', anime: true },
-    { id: 'foxmask',  name: 'Fox Mask',      price: 450, icon: '🦊', anime: true },
-    { id: 'onimask',  name: 'Oni Mask',      price: 650, icon: '👹', anime: true },
+    { id: 'foxmask',  name: 'Fox Mask',      price: 450, icon: '🦊', anime: true, zone: 'full' },
+    { id: 'onimask',  name: 'Oni Mask',      price: 650, icon: '👹', anime: true, zone: 'full' },
     { id: 'horns',    name: 'Demon Horns',   price: 400, icon: '😈', anime: true },
     { id: 'ribbon',   name: 'Big Ribbon',    price: 220, icon: '🎀', anime: true },
     { id: 'bunnyears', name: 'Bunny Ears',   price: 300, icon: '🐰', anime: true },
@@ -224,9 +255,37 @@ window.SS = window.SS || {};
     { id: 'headset',  name: 'Idol Headset',  price: 260, icon: '🎤', anime: true },
     { id: 'wolfears', name: 'Wolf Ears',     price: 300, icon: '🐺', anime: true },
     { id: 'witchhat', name: 'Witch Hat',     price: 480, icon: '🧙', anime: true },
-    { id: 'cybermask', name: 'Cyber Mask',   price: 520, icon: '🤖', anime: true },
+    { id: 'cybermask', name: 'Cyber Mask',   price: 520, icon: '🤖', anime: true, zone: 'face' },
     { id: 'tiara',    name: 'Moon Tiara',    price: 600, icon: '🌙', anime: true },
   ];
+
+  // ---------- Worn on the back (and one on the shoulder) ----------
+  SS.BACK = [
+    { id: 'none',     name: 'Nothing',          price: 0,    icon: '—' },
+    { id: 'pack',     name: 'Survival Pack',    price: 150,  icon: '🎒' },
+    { id: 'banner',   name: 'Black Banner',     price: 320,  icon: '🏴' },
+    { id: 'lantern',  name: 'Grave Lantern',    price: 380,  icon: '🏮' },
+    { id: 'raven',    name: 'Shoulder Raven',   price: 450,  icon: '🐦' },
+    { id: 'cage',     name: 'Crow Cage',        price: 480,  icon: '🗝️' },
+    { id: 'strings',  name: 'Marionette Cross', price: 520,  icon: '🧵' },
+    { id: 'scythe',   name: "Reaper's Scythe", price: 600,  icon: '🌙' },
+    { id: 'coffin',   name: 'Coffin on Chains', price: 700,  icon: '⚰️' },
+    { id: 'batwings', name: 'Bat Wings',        price: 750,  icon: '🦇', wings: true },
+    { id: 'mothwings', name: 'Moth Wings',      price: 800,  icon: '🦋', wings: true },
+    { id: 'ravenwings', name: 'Raven Wings',    price: 850,  icon: '🪶', wings: true },
+    { id: 'bonewings', name: 'Bone Wings',      price: 900,  icon: '🦴', wings: true },
+    { id: 'hellwings', name: 'Hellfire Wings',  price: 1000, icon: '🔥', wings: true },
+  ];
+  // Which part of the head a look's mask covers. 'top': a hat or hood, glasses and face masks still fit;
+  // 'face': over the face, hats still fit; 'none': nothing (the doll's face is her skin); anything else covers it all.
+  SS.MASK_ZONE = { porcelain: 'none', gravehat: 'top', crowcrown: 'top', wimple: 'top', capotain: 'top', mothcrown: 'top', banshee: 'face', blindfold: 'face' };
+  // can this headgear be worn with this look? (gear has a zone too: 'top' by default, 'face', or 'full')
+  SS.gearFits = (o, gearId) => {
+    if (!gearId || gearId === 'none' || !o || !o.mask) return true;
+    const z = SS.MASK_ZONE[o.mask] || 'full'; if (z === 'none') return true; if (z === 'full') return false;
+    const g = SS.GEAR.find((x) => x.id === gearId), gz = (g && g.zone) || 'top';
+    return gz !== 'full' && gz !== z;
+  };
 
   // ---------- Perks (permanent upgrades) ----------
   SS.UPGRADES = [
@@ -800,8 +859,8 @@ window.SS = window.SS || {};
   const KEY = 'deadHours.save.v2', OLD = 'shutterSpooks.save.v1';
   const fresh = () => ({
     coins: 0, bestWave: 0, best: {}, kills: 0, matches: 0,
-    owned: { outfits: ['survivor'], gear: ['none'] },
-    equip: { outfit: 'survivor', gear: 'none' },
+    owned: { outfits: ['survivor'], gear: ['none'], back: ['none'] },
+    equip: { outfit: 'survivor', gear: 'none', back: 'none' },
     upg: { health: 0, reload: 0, ammo: 0, pulse: 0, start: 0 },
     settings: SS.defaultSettings(),
   });

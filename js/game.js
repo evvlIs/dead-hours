@@ -1384,7 +1384,7 @@
         reloadT: 0, reloadMax: 1, switchT: 0, fireCd: 0, knifeCd: 0, knifeT: 0, dead: false, down: false, bleed: 0, deadT: 0,
         knock: new V3(),
       };
-      const h = SS.buildPlayer(this.sv.equip.outfit, this.sv.equip.gear);
+      const h = SS.buildPlayer(this.sv.equip.outfit, this.sv.equip.gear, this.sv.equip.back, { fold: true });
       this.pRoot = h.root; this.pJ = h.J;
       this.pRoot.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       this.scene.add(this.pRoot);
@@ -1598,8 +1598,8 @@
 
     addRemote(id) {
       if (this.remotes[id] || id === this.myId) return this.remotes[id];
-      const info = (this.net && this.net.players[id]) || { name: 'Survivor', outfit: 'survivor', gear: 'none' };
-      const h = SS.buildPlayer(info.outfit, info.gear);
+      const info = (this.net && this.net.players[id]) || { name: 'Survivor', outfit: 'survivor', gear: 'none', back: 'none' };
+      const h = SS.buildPlayer(info.outfit, info.gear, info.back);
       this.scene.add(h.root);
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.tex(256, 64, (x, w, hh) => {
         x.font = '600 34px Oswald, Arial Narrow, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';

@@ -672,3 +672,36 @@ body.spectating #c { filter: contrast(1.1) saturate(.45) brightness(var(--bright
 .item .pr[data-st="own"] { color: #5a534a; }
 .item .pr[data-st="eq"] { color: #e23a3a; }
 @media (pointer: coarse) { .item .cw { gap: 8px; } .item .cw b { width: 16px; height: 16px; } }
+
+/* ===== The reimagined lobby: a ruined chapel, a grimoire for a panel ===== */
+#menu { --gild: #b89a62; --gild-d: #6a5634; --ink: #e8dcc6; }
+#menu .m-tag { font-family: 'IM Fell English', Georgia, serif; font-style: italic; letter-spacing: 1px; text-transform: none; color: #a89a86; }
+.tabs .tab span { font-family: Cinzel, Georgia, serif; font-weight: 700; letter-spacing: 4px; }
+.tabs .tab small { font-family: 'IM Fell English', Georgia, serif; font-style: italic; letter-spacing: .5px; text-transform: none; }
+.tabs .tab em { font-family: Cinzel, Georgia, serif; font-style: normal; display: inline-grid; place-items: center; width: 26px; height: 26px; transform: rotate(45deg); border: 1px solid var(--gild-d); color: var(--gild); font-size: 10px; margin-right: 14px; }
+.tabs .tab em::first-line { }
+.tabs .tab.active em { background: radial-gradient(circle, rgba(200, 30, 36, .55), rgba(60, 0, 0, .2)); border-color: var(--gild); color: #fff3dc; box-shadow: 0 0 14px rgba(220, 40, 40, .55); }
+.panel { background: linear-gradient(180deg, rgba(20, 12, 14, .9), rgba(8, 5, 7, .94)) !important; border: 1px solid rgba(184, 154, 98, .28); box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .5), inset 0 0 0 5px rgba(184, 154, 98, .14), 0 30px 80px -20px #000, 0 0 60px -20px rgba(120, 20, 40, .5); }
+.panel .corner { border-color: var(--gild) !important; width: 22px; height: 22px; }
+.panel .p-head h2, .panel #pTitle { font-family: Cinzel, Georgia, serif; font-weight: 900; letter-spacing: 5px; color: var(--ink); }
+.panel .p-head em { font-family: Cinzel, Georgia, serif; font-style: normal; color: var(--gild); }
+.panel .p-sub { font-family: 'IM Fell English', Georgia, serif; font-style: italic; text-transform: none; letter-spacing: .5px; }
+.panel .p-line { position: relative; background: linear-gradient(90deg, transparent, var(--gild-d), var(--gild), var(--gild-d), transparent) !important; height: 1px; overflow: visible; }
+.panel .p-orn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%); font-size: 13px; color: var(--gild); background: #0e080a; padding: 0 8px; line-height: 1; text-shadow: 0 0 8px rgba(220, 40, 40, .6); }
+#tabBody h2 { font-family: Cinzel, Georgia, serif; letter-spacing: 3px; }
+#tabBody p, #tabBody .tip { font-family: 'IM Fell English', Georgia, serif; font-size: 13.5px; }
+.stats .st b { font-family: Cinzel, Georgia, serif; }
+.stats .st i { color: var(--gild); }
+/* wardrobe slot chips */
+.chips { display: flex; gap: 6px; margin: 2px 0 10px; flex-wrap: wrap; }
+.chips.sub { margin-top: -4px; }
+.chip { flex: 1; min-width: 0; padding: 8px 6px; font: 700 11px Cinzel, Georgia, serif; letter-spacing: 2px; text-transform: uppercase; color: #a89a86; background: rgba(10, 6, 8, .8); border: 1px solid rgba(184, 154, 98, .22); cursor: pointer; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); transition: color .2s, background .2s; }
+.chips.sub .chip { font-size: 10px; padding: 5px 4px; }
+.chip:hover { color: var(--ink); background: rgba(60, 14, 20, .8); }
+.chip.on { color: #fff3dc; background: linear-gradient(180deg, #6a0c14, #2a0408); border-color: var(--gild); }
+#tabBody h2.sin-h { color: #d8c8a8; font-family: Cinzel, Georgia, serif; text-shadow: 0 0 10px rgba(200, 20, 30, .5); }
+#tabBody h2.sin-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #0a0406; background: var(--gild); padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.item.sin { background: linear-gradient(180deg, rgba(30, 8, 12, .9), rgba(6, 3, 4, .95) 70%); box-shadow: inset 0 0 0 1px rgba(184, 154, 98, .18); }
+.item.sin .nm { font-family: Cinzel, Georgia, serif; }
+.item.hid { opacity: .55; }
+.item.hid .cwn { color: #8a5a5a; font-style: italic; }

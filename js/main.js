@@ -40,55 +40,133 @@
     $('grain').style.backgroundImage = `url(${c.toDataURL()})`;
   })();
 
-  // ================= Lobby: a dark safe room =================
-  const menu = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 60), t: 0 };
+  // ================= Lobby: a ruined chapel at the dead of night =================
+  const menu = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 60), t: 0, anim: [] };
   (function buildLobby() {
-    const sc = menu.scene, D = SS.makeDecals();
-    sc.background = new THREE.Color(0x040303);
-    sc.fog = new THREE.Fog(0x040303, 5, 15);
-    sc.add(new THREE.HemisphereLight(0x3a2a2a, 0x050303, 0.35));
-    const ft = SS.floorTex('tile'); ft.repeat.set(5, 5);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), SS.std(0xffffff, ft, 0.8)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
-    const wt = SS.wallTex('school', 2); wt.repeat.set(4, 1);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(16, 3.4), SS.std(0xffffff, wt, 0.9)); wall.position.set(0, 1.7, -4); wall.receiveShadow = true; sc.add(wall);
+    const sc = menu.scene, D = SS.makeDecals(), M = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; sc.add(o); return o; };
+    sc.background = new THREE.Color(0x030204);
+    sc.fog = new THREE.FogExp2(0x07050a, 0.075);
+    sc.add(new THREE.HemisphereLight(0x2a2440, 0x050303, 0.4));
+    // worn flagstones, every slab its own grey, moss and old blood in the joints
+    const flag = SS.tex(512, 512, (x, s) => {
+      x.fillStyle = '#121014'; x.fillRect(0, 0, s, s);
+      for (let r = 0, y = 0; y < s; r++, y += 64) for (let c = -(r % 2) * 48, xx = c; xx < s; xx += 96) {
+        const v = 34 + Math.floor(rand(-8, 10)); x.fillStyle = `rgb(${v},${v - 2},${v + 2})`; x.fillRect(xx + 2, y + 2, 92, 60);
+        for (let k = 0; k < 30; k++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '120,110,100'},${rand(0.04, 0.12)})`; x.fillRect(xx + rand(2, 90), y + rand(2, 58), rand(2, 10), rand(1, 4)); }
+        if (Math.random() < 0.25) { x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 1; x.beginPath(); x.moveTo(xx + rand(4, 90), y + 2); x.lineTo(xx + rand(4, 90), y + 62); x.stroke(); }
+      }
+    }); flag.wrapS = flag.wrapT = THREE.RepeatWrapping; flag.repeat.set(6, 6);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), SS.std(0xffffff, flag, 0.75)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; sc.add(floor);
+    const ashlar = SS.tex(256, 256, (x, s) => {
+      x.fillStyle = '#0e0c10'; x.fillRect(0, 0, s, s);
+      for (let r = 0, y = 0; y < s; r++, y += 32) for (let xx = -(r % 2) * 40; xx < s; xx += 80) { const v = 30 + Math.floor(rand(-7, 8)); x.fillStyle = `rgb(${v},${v - 3},${v})`; x.fillRect(xx + 2, y + 2, 76, 28); }
+      for (let k = 0; k < 40; k++) { const g = x.createLinearGradient(0, 0, 0, s); const px = rand(0, s); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = g; x.fillRect(px, rand(0, s / 2), rand(2, 6), s); }
+    }); ashlar.wrapS = ashlar.wrapT = THREE.RepeatWrapping;
+    const stone = SS.std(0xffffff, ashlar, 0.92), stoneDark = SS.std(0x6a6470, ashlar, 0.95);
+    const wt = ashlar.clone(); wt.needsUpdate = true; wt.repeat.set(7, 3);
+    M(new THREE.PlaneGeometry(20, 7), SS.std(0xffffff, wt, 0.92), 0, 3.5, -4.6);
+    // the rose window: tracery black against cold moonlit glass
+    const rose = SS.tex(512, 512, (x, s) => {
+      const c = s / 2; x.clearRect(0, 0, s, s);
+      const g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, '#d8c4ff'); g.addColorStop(0.35, '#6a3aa8'); g.addColorStop(0.7, '#8a1020'); g.addColorStop(1, '#2a0610');
+      x.fillStyle = g; x.beginPath(); x.arc(c, c, c - 6, 0, 7); x.fill();
+      x.strokeStyle = '#050307'; x.lineCap = 'round';
+      x.lineWidth = 16; x.beginPath(); x.arc(c, c, c - 12, 0, 7); x.stroke();
+      x.lineWidth = 10; x.beginPath(); x.arc(c, c, c * 0.32, 0, 7); x.stroke(); x.beginPath(); x.arc(c, c, c * 0.1, 0, 7); x.stroke();
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; x.lineWidth = 9; x.beginPath(); x.moveTo(c + Math.cos(a) * c * 0.1, c + Math.sin(a) * c * 0.1); x.lineTo(c + Math.cos(a) * (c - 12), c + Math.sin(a) * (c - 12)); x.stroke();
+        const b = a + Math.PI / 12; x.lineWidth = 7; x.beginPath(); x.arc(c + Math.cos(b) * c * 0.66, c + Math.sin(b) * c * 0.66, c * 0.15, 0, 7); x.stroke(); }
+      for (let k = 0; k < 900; k++) { x.fillStyle = `rgba(0,0,0,${rand(0.1, 0.5)})`; x.fillRect(rand(0, s), rand(0, s), rand(1, 5), rand(1, 5)); }
+      x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(c, c, c - 4, 0, 7); x.fill();
+    });
+    const roseM = new THREE.MeshBasicMaterial({ map: rose, transparent: true, fog: false });
+    M(new THREE.CircleGeometry(1.5, 48), roseM, 0.2, 4.1, -4.55).castShadow = false;
+    M(new THREE.TorusGeometry(1.55, 0.12, 8, 48), stoneDark, 0.2, 4.1, -4.52);
+    // shafts of coloured light falling through it, slowly breathing
+    const shaftTex = SS.tex(64, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); const e = x.createLinearGradient(0, 0, w, 0); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(0.5, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(0,0,0,1)'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = e; x.fillRect(0, 0, w, h); });
+    [[0x8a6aff, -0.5, 0.14], [0xff2a3a, 0.5, 0.1], [0xc8b8ff, 0, 0.18]].forEach(([col, dx, op], i) => {
+      const m = new THREE.MeshBasicMaterial({ map: shaftTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+      const sh = M(new THREE.PlaneGeometry(1.1, 6.4).translate(0, -3.2, 0), m, 0.2 + dx, 4.1, -4.4, -0.62, dx * 0.3, -dx * 0.35); sh.castShadow = false;
+      menu.anim.push((t) => { m.opacity = op * (0.7 + Math.sin(t * 0.6 + i * 2) * 0.3); });
+    });
+    const moon = new THREE.SpotLight(0x9a8acc, 1.6, 14, 0.42, 0.7, 1.2); moon.position.set(0.2, 4.6, -4.2); moon.target.position.set(0.2, 0, 0.4); sc.add(moon, moon.target);
+    // pillars down both sides, cracked, with chains hanging between them
+    for (const [x, z] of [[-2.9, -0.6], [-2.9, -3.2], [3.1, -3.2], [3.4, 0.4]]) {
+      M(new THREE.CylinderGeometry(0.32, 0.36, 6.4, 14), stone, x, 3.2, z);
+      M(new THREE.BoxGeometry(0.9, 0.3, 0.9), stoneDark, x, 0.15, z); M(new THREE.BoxGeometry(0.86, 0.22, 0.86), stoneDark, x, 5.6, z);
+    }
+    // the ritual circle under you: a ring of runes scratched and painted into the stone, glowing faintly
+    const runes = SS.tex(512, 512, (x, s) => {
+      const c = s / 2; x.clearRect(0, 0, s, s); x.strokeStyle = '#ff2a1a'; x.fillStyle = '#ff2a1a'; x.lineCap = 'round';
+      x.lineWidth = 6; x.beginPath(); x.arc(c, c, c * 0.94, 0, 7); x.stroke(); x.lineWidth = 3; x.beginPath(); x.arc(c, c, c * 0.8, 0, 7); x.stroke(); x.beginPath(); x.arc(c, c, c * 0.42, 0, 7); x.stroke();
+      for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; x.save(); x.translate(c + Math.cos(a) * c * 0.87, c + Math.sin(a) * c * 0.87); x.rotate(a + Math.PI / 2); x.lineWidth = 3; x.beginPath();
+        for (let k = 0; k < 3; k++) { const p = Math.floor(rand(0, 4)); if (p === 0) { x.moveTo(-8, -10); x.lineTo(-8, 10); } else if (p === 1) { x.moveTo(-8, -10); x.lineTo(8, 0); x.lineTo(-8, 10); } else if (p === 2) { x.moveTo(8, -10); x.lineTo(-4, 0); x.lineTo(8, 10); } else { x.moveTo(-8, 0); x.lineTo(8, 0); } }
+        x.stroke(); x.restore(); }
+      x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 7; i++) { const a = (i * 3 / 7) * Math.PI * 2 - Math.PI / 2; x[i ? 'lineTo' : 'moveTo'](c + Math.cos(a) * c * 0.8, c + Math.sin(a) * c * 0.8); } x.stroke();
+      x.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 600; k++) { x.fillStyle = `rgba(0,0,0,${rand(0.3, 1)})`; x.fillRect(rand(0, s), rand(0, s), rand(2, 10), rand(1, 4)); }
+    });
+    const circM = new THREE.MeshBasicMaterial({ map: runes, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 });
+    const circ = M(new THREE.PlaneGeometry(2.8, 2.8), circM, 0.1, 0.012, 0.1, -Math.PI / 2); circ.castShadow = false;
+    menu.anim.push((t) => { circM.opacity = 0.42 + Math.sin(t * 1.3) * 0.12 + (titleUp ? 0 : 0.08); circ.rotation.z = t * 0.03; });
     const decal = (key, x, y, z, w, h, rx, rz = 0) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: D[key], transparent: true, depthWrite: false, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2 }));
       m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.set(w, h, 1); m.receiveShadow = true; sc.add(m);
     };
-    decal('write2', -1.6, 2.1, -3.98, 3, 1.1, 0);
-    decal('hand', 0.9, 1.3, -3.98, 0.5, 0.5, 0); decal('drip', 2.2, 2.0, -3.98, 1, 1, 0); decal('smear', -2.6, 1.0, -3.98, 2, 0.5, 0, 0.3);
-    decal('pool', -1.8, 0.01, -1.6, 2.4, 2.2, -Math.PI / 2); decal('splat1', 0.8, 0.012, 0.9, 1.2, 1.2, -Math.PI / 2); decal('smear', -0.6, 0.013, -0.6, 2.4, 0.6, -Math.PI / 2, 0.8);
+    decal('write2', -2.4, 1.6, -4.58, 2.4, 0.9, 0); decal('drip', 2.4, 2.3, -4.58, 1, 1.2, 0); decal('hand', 1.6, 1.2, -4.58, 0.5, 0.5, 0);
+    decal('pool', -1.9, 0.014, -0.7, 2.2, 1.8, -Math.PI / 2); decal('smear', -0.9, 0.015, -0.3, 2.2, 0.5, -Math.PI / 2, 0.7);
 
-    // hanging bulb + spotlight pool
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc070 })); bulb.position.set(0.2, 2.75, 0.4); sc.add(bulb);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1.2, 4), SS.std(0x111111)); cord.position.set(0.2, 3.38, 0.4); sc.add(cord);
-    const spot = new THREE.SpotLight(0xffb870, 3.2, 12, 0.75, 0.6, 1.4); spot.position.copy(bulb.position); spot.target.position.set(0.3, 0, 0.2);
+    // candles everywhere: on the floor round the circle, on the altar, in iron stands
+    const wax = SS.std(0xe6dac0, null, 0.55), iron = SS.std(0x16141a, null, 0.45, { metalness: 0.7 });
+    const candle = (x, z, h, y0 = 0) => { M(new THREE.CylinderGeometry(0.035, 0.04, h, 10), wax, x, y0 + h / 2, z); SS.flame(sc, x, y0 + h, z, 2.2); };
+    for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.3; if (Math.cos(a) > 0.55 && Math.abs(Math.sin(a)) < 0.6) continue; candle(0.1 + Math.sin(a) * 1.55, 0.1 + Math.cos(a) * 1.55, rand(0.12, 0.32)); }
+    for (const [x, z] of [[-1.35, 1.5], [1.75, 1.3]]) { M(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 6), iron, x, 0.6, z); M(new THREE.CylinderGeometry(0.16, 0.05, 0.06, 10), iron, x, 1.2, z); for (let k = 0; k < 3; k++) candle(x + Math.sin(k * 2.1) * 0.08, z + Math.cos(k * 2.1) * 0.08, rand(0.1, 0.22), 1.23); }
+    const warm = new THREE.PointLight(0xff9a40, 1.3, 5, 2); warm.position.set(0.1, 0.5, 1.2); sc.add(warm);
+    menu.anim.push((t) => { warm.intensity = 1.2 + Math.sin(t * 13) * 0.12 + Math.sin(t * 29) * 0.08; });
+
+    // the hanging iron lantern (it is what dies when the lights go out)
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb060 })); bulb.position.set(0.2, 2.75, 0.4); sc.add(bulb);
+    const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.26, 6, 1, true), SS.std(0x111014, null, 0.5, { metalness: 0.8, wireframe: true })); cage.position.copy(bulb.position); sc.add(cage);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.6, 4), iron); cord.position.set(0.2, 4.18, 0.4); sc.add(cord);
+    const spot = new THREE.SpotLight(0xffa860, 3.0, 12, 0.75, 0.6, 1.4); spot.position.copy(bulb.position); spot.target.position.set(0.3, 0, 0.2);
     spot.castShadow = SS.settings().shadows; spot.shadow.mapSize.setScalar(SS.qual().shadowSize); spot.shadow.bias = -0.002; sc.add(spot, spot.target);
     menu.spot = spot; menu.bulb = bulb;
-    const front = new THREE.SpotLight(0xd8b8a0, 2.2, 9, 0.35, 0.8, 1); front.position.set(1.4, 2.2, 3.2); front.target.position.set(0, 1.2, 0); sc.add(front, front.target);
+    const front = new THREE.SpotLight(0xc8b0c0, 2.0, 9, 0.35, 0.8, 1); front.position.set(1.4, 2.2, 3.2); front.target.position.set(0, 1.2, 0); sc.add(front, front.target);
     const red = new THREE.PointLight(0xff1a10, 1.2, 6, 2); red.position.set(3.2, 1.6, -2.2); sc.add(red); menu.red = red;
 
-    // corpse
-    const corpse = SS.buildZombie('walker', true); corpse.root.position.set(-1.8, 0.12, -1.6); corpse.root.rotation.set(-1.52, 0.6, 0);
+    // the altar, a shrouded body laid out on it
+    M(new THREE.BoxGeometry(1.9, 0.86, 0.9), stoneDark, -1.9, 0.43, -1.7, 0, 0.5);
+    M(new THREE.BoxGeometry(2.05, 0.08, 1.02), stone, -1.9, 0.9, -1.7, 0, 0.5);
+    const corpse = SS.buildZombie('walker', true); corpse.root.position.set(-1.9, 1.02, -1.7); corpse.root.rotation.set(-1.52, 0.5 + Math.PI / 2, 0);
     corpse.J.head.visible = false; corpse.J.shL.rotation.set(-1, 0, 1.2); corpse.J.thR.rotation.x = 0.3; sc.add(corpse.root);
-    // chain-link fence with a zombie behind it
-    const pts = [];
-    for (let x = 1.6; x <= 5.01; x += 0.12) { pts.push(x, 0, -1.6, x + 0.6, 2.4, -1.6, x, 2.4, -1.6, x + 0.6, 0, -1.6); }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    sc.add(new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0x3a3a3a })));
-    for (const x of [1.6, 3.3, 5.0]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.5, 6), SS.std(0x444444, null, 0.4, { metalness: 0.6 })); post.position.set(x, 1.25, -1.6); sc.add(post); }
+    for (const [dx, dz] of [[-0.7, -0.15], [0.75, 0.3], [-0.2, 0.42]]) candle(-1.9 + dx, -1.7 + dz, rand(0.14, 0.26), 0.94);
+    // a skull niche in the back wall, rows of skulls staring out
+    const bone = SS.std(0xcfc2a2, null, 0.7), dark = new THREE.MeshBasicMaterial({ color: 0x050403 });
+    for (const nx of [-3.9, 4.0]) {
+      M(new THREE.BoxGeometry(1.4, 1.8, 0.4), SS.std(0x050405, null, 1), nx, 1.6, -4.45);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = nx - 0.48 + c * 0.32, y = 0.95 + r * 0.55, z = -4.3; const sk = M(new THREE.SphereGeometry(0.11, 12, 10), bone, x, y, z); sk.scale.set(1, 1.05, 0.95); for (const s2 of [-1, 1]) M(new THREE.SphereGeometry(0.03, 6, 5), dark, x + s2 * 0.04, y + 0.01, z + 0.09).castShadow = false; }
+    }
+    // a wrought-iron gate with the dead pressing against it
+    const bars = SS.std(0x1a1716, null, 0.5, { metalness: 0.7 });
+    for (let x = 1.6; x <= 5.0; x += 0.17) { M(new THREE.CylinderGeometry(0.014, 0.014, 2.6, 6), bars, x, 1.3, -1.6); M(new THREE.ConeGeometry(0.03, 0.12, 6), bars, x, 2.66, -1.6); }
+    for (const y of [0.25, 1.4, 2.4]) M(new THREE.BoxGeometry(3.5, 0.05, 0.04), bars, 3.3, y, -1.6);
     const z = SS.buildZombie('walker'); z.root.position.set(3.0, 0, -2.2); z.root.rotation.y = -0.3; sc.add(z.root); menu.zombie = z;
+    // fog creeping over the floor
+    const fogT = SS.tex(128, 128, (x, s) => { const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
+    for (let i = 0; i < 14; i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: fogT, color: 0x8a80a0, transparent: true, opacity: 0.22, depthWrite: false }));
+      const bx = rand(-5, 5), bz = rand(-4, 2.5), ph = rand(0, 6); m.rotation.x = -Math.PI / 2; m.position.set(bx, 0.08 + i * 0.01, bz); sc.add(m);
+      menu.anim.push((t) => { m.position.x = bx + Math.sin(t * 0.1 + ph) * 0.8; m.rotation.z = t * 0.02 + ph; });
+    }
   })();
 
-  function setPreview(outfit, gear) {
+  function setPreview(outfit, gear, back = sv().equip.back) {
     if (menu.char) menu.scene.remove(menu.char.root);
-    menu.char = SS.buildPlayer(outfit, gear);
+    menu.char = SS.buildPlayer(outfit, gear, back);
     const gun = SS.buildGun(sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol', 0);
     SS.seatGun(gun); menu.char.J.handR.add(gun);
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
   }
-  const resetPreview = () => setPreview(sv().equip.outfit, sv().equip.gear);
+  const resetPreview = () => { menu.showBack = false; setPreview(sv().equip.outfit, sv().equip.gear, sv().equip.back); };
 
   // ================= The people in your room stand next to you in the safe room =================
   const crew = {}; // player id -> { root, J, tag, key, ph, i (their spot) }
@@ -105,12 +183,12 @@
     const list = N.active ? Object.values(N.players).filter((p) => p && p.id !== N.myId).sort((a, b) => (a.id > b.id ? 1 : -1)).slice(0, 3) : [];
     const keep = {}; let joined = false;
     list.forEach((p, i) => {
-      const key = `${p.name}|${p.outfit}|${p.gear}`;
+      const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}`;
       let c = crew[p.id];
       if (c && c.key !== key) { menu.scene.remove(c.root); c = null; } // new clothes: dress them again
       if (!c) {
         joined = joined || !crew[p.id];
-        const h = SS.buildPlayer(p.outfit, p.gear);
+        const h = SS.buildPlayer(p.outfit, p.gear, p.back);
         const gun = SS.buildGun('pistol', 0); SS.seatGun(gun); h.J.handR.add(gun);
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : ''), transparent: true, depthWrite: false, fog: false }));
         tag.scale.set(0.74, 0.37, 1); tag.position.y = 2.12; h.root.add(tag);
@@ -151,7 +229,8 @@
     const t = menu.t;
     if (menu.char) {
       const J = menu.char.J, r = menu.char.root;
-      r.rotation.y = 0.12 + Math.sin(t * 0.25) * 0.25;
+      menu.turn = (menu.turn || 0) + ((menu.showBack ? Math.PI * 0.85 : 0) - (menu.turn || 0)) * Math.min(1, dt * 4); // turn round to show off what is on your back
+      r.rotation.y = 0.12 + Math.sin(t * 0.25) * 0.25 + menu.turn;
       J.spine.rotation.x = 0.06 + Math.sin(t * 1.6) * 0.015;
       J.head.rotation.y = Math.sin(t * 0.4) * 0.5; J.head.rotation.x = 0.1;
       J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
@@ -159,6 +238,7 @@
       J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
     }
     poseCrew(t);
+    for (const f of menu.anim) f(t);
     const Z = menu.zombie.J, a = t * 2.4, s = Math.sin(a);
     Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
     Z.head.rotation.z = 0.35 + s * 0.08; Z.spine.rotation.x = 0.15 + Math.abs(s) * 0.08;
@@ -471,40 +551,60 @@
     } else if (tab === 'wardrobe') {
       const fams = {}; // a look -> its colourways
       SS.OUTFITS.forEach((o) => { if (o.variantOf) (fams[o.variantOf] = fams[o.variantOf] || []).push(o); });
-      const state = (kind, v) => (s.equip[kind === 'outfits' ? 'outfit' : 'gear'] === v.id ? 'Equipped' : s.owned[kind].includes(v.id) ? 'Owned' : `${v.price} ¢`);
+      const SLOT = { outfits: 'outfit', gear: 'gear', back: 'back' }, LIST = { outfits: SS.OUTFITS, gear: SS.GEAR, back: SS.BACK };
+      const state = (kind, v) => (s.equip[SLOT[kind]] === v.id ? 'Equipped' : s.owned[kind].includes(v.id) ? 'Owned' : `${v.price} ¢`);
       const stCls = (t) => (t === 'Equipped' ? 'eq' : t === 'Owned' ? 'own' : 'buy');
       const swatch = (o) => `<i style="background:${hexs(o.hair[0])}"></i><i style="background:${hexs(o.top[0])}"></i><i style="background:${hexs(o.skirt || o.legs[0])}"></i>`;
+      const myOutfit = SS.OUTFITS.find((o) => o.id === s.equip.outfit) || SS.OUTFITS[0];
       const card = (kind, it) => {
-        const slot = kind === 'outfits' ? 'outfit' : 'gear', fam = kind === 'outfits' && fams[it.id] ? [it, ...fams[it.id]] : null;
+        const slot = SLOT[kind], fam = kind === 'outfits' && fams[it.id] ? [it, ...fams[it.id]] : null;
         const cur = (fam && fam.find((v) => s.equip[slot] === v.id)) || it; // the card shows the colourway you wear
         const owned = s.owned[kind].includes(cur.id), eq = s.equip[slot] === cur.id, st = state(kind, cur);
+        const hid = kind === 'gear' && it.id !== 'none' && !SS.gearFits(myOutfit, it.id);
         const icon = kind === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
         const dots = fam ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${s.owned.outfits.includes(v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
-        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}
+        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''} ${it.sinister ? 'sin' : ''} ${hid ? 'hid' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
           <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
       };
-      const grid = (kind, list) => `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>`;
-      const base = SS.OUTFITS.filter((o) => !o.variantOf);
-      body.innerHTML = `<p class="tip">Every look now comes in more colours: the dots under a card are its colourways. ${SS.mobile ? 'Tap a dot to buy or wear it.' : 'Hover a dot to try it on, click it to buy or wear it.'}</p>
-        <h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && o.body !== 'f'))}
-        <h2 class="new-h">Girls <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && o.body === 'f'))}
-        <h2 class="anime-h">Anime collection <span>new</span></h2>${grid('outfits', base.filter((o) => o.anime))}
-        <h2 class="night-h">Nightmares <span>new</span></h2><p class="tip">Masks and things that should not be walking around. A mask takes the place of headgear.</p>${grid('outfits', base.filter((o) => o.nightmare))}
-        <h2 class="goth-h">Gothic <span>new</span></h2><p class="tip">Dressed for a funeral, and some of them for their own. Veils, hoods and crowns take the place of headgear.</p>${grid('outfits', base.filter((o) => o.gothic))}
-        <h2 class="new-h">Headgear <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => !g.anime))}
-        <h2 class="anime-h">Anime accessories <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}
-        <p class="tip">${SS.mobile ? 'Tap to buy or equip.' : 'Hover to preview. Click to buy or equip.'}</p>`;
+      const grid = (kind, list) => (list.length ? `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>` : '<p class="tip">Nothing here.</p>');
+      const ws = (menu.wslot = menu.wslot || 'outfits'), wb = (menu.wbody = menu.wbody || 'all');
+      const chip = (attr, v, label, on) => `<button class="chip ${on ? 'on' : ''}" data-${attr}="${v}">${label}</button>`;
+      let html = `<div class="chips">${chip('ws', 'outfits', 'Outfits', ws === 'outfits')}${chip('ws', 'gear', 'Headgear', ws === 'gear')}${chip('ws', 'back', 'Back', ws === 'back')}</div>`;
+      if (ws === 'outfits') {
+        const fit = (o) => wb === 'all' || (wb === 'f') === (o.body === 'f');
+        const base = SS.OUTFITS.filter((o) => !o.variantOf && fit(o));
+        html += `<div class="chips sub">${chip('wb', 'all', 'Everyone', wb === 'all')}${chip('wb', 'm', 'Boys', wb === 'm')}${chip('wb', 'f', 'Girls', wb === 'f')}</div>
+        <p class="tip">The dots under a card are its colourways. ${SS.mobile ? 'Tap a dot to buy or wear it.' : 'Hover a dot to try it on, click it to buy or wear it.'}</p>
+        <h2 class="sin-h">Sinister <span>new</span></h2><p class="tip">Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.</p>${grid('outfits', base.filter((o) => o.sinister))}
+        <h2 class="goth-h">Gothic</h2>${grid('outfits', base.filter((o) => o.gothic))}
+        <h2 class="night-h">Nightmares</h2>${grid('outfits', base.filter((o) => o.nightmare))}
+        <h2 class="new-h">Everyday</h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && !o.sinister))}
+        <h2 class="anime-h">Anime collection</h2>${grid('outfits', base.filter((o) => o.anime))}`;
+      } else if (ws === 'gear') {
+        html += `<p class="tip">Masks hide what would clash with them: a full mask hides all headgear, face masks keep crowns and horns.</p>
+        <h2 class="sin-h">Sinister <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.sinister))}
+        <h2 class="new-h">Headgear</h2>${grid('gear', SS.GEAR.filter((g) => !g.anime && !g.sinister))}
+        <h2 class="anime-h">Anime accessories</h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}`;
+      } else {
+        html += `<p class="tip">Worn on your back: packs, banners, cages, a raven, and wings. In third person the wings fold so they never block your aim.</p>
+        <h2 class="sin-h">Wings <span>new</span></h2>${grid('back', SS.BACK.filter((b) => b.wings))}
+        <h2 class="goth-h">Carried <span>new</span></h2>${grid('back', SS.BACK.filter((b) => !b.wings))}`;
+      }
+      body.innerHTML = html + `<p class="tip">${SS.mobile ? 'Tap to buy or equip.' : 'Hover to preview. Click to buy or equip.'}</p>`;
+      body.querySelectorAll('[data-ws]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wslot = b.dataset.ws; renderTab(); }));
+      body.querySelectorAll('[data-wb]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wbody = b.dataset.wb; renderTab(); }));
+      const tryOn = (kind, id) => { menu.showBack = kind === 'back' && id !== 'none'; setPreview(kind === 'outfits' ? id : s.equip.outfit, kind === 'gear' ? id : s.equip.gear, kind === 'back' ? id : s.equip.back); };
       body.querySelectorAll('.item').forEach((el) => {
         const kind = el.dataset.kind, id = el.dataset.id;
-        el.addEventListener('mouseenter', () => (kind === 'outfits' ? setPreview(id, s.equip.gear) : setPreview(s.equip.outfit, id)));
+        el.addEventListener('mouseenter', () => tryOn(kind, id));
         el.addEventListener('mouseleave', resetPreview);
         el.addEventListener('click', () => buyOrEquip(kind, id, el));
         const nm = el.querySelector('.cwn'), pr = el.querySelector('.pr'), sw = el.querySelector('.swatch');
         const show = (v) => { nm.textContent = v.cw || 'Original'; const st = state(kind, v); pr.textContent = st; pr.dataset.st = stCls(st); sw.innerHTML = swatch(v); };
         el.querySelectorAll('.cw b').forEach((d) => { // a colourway: hover to try it on, click to buy or wear it
           const v = SS.OUTFITS.find((o) => o.id === d.dataset.v), mine = SS.OUTFITS.find((o) => o.id === id);
-          d.addEventListener('mouseenter', () => { setPreview(v.id, s.equip.gear); show(v); });
-          d.addEventListener('mouseleave', () => { setPreview(id, s.equip.gear); show(mine); });
+          d.addEventListener('mouseenter', () => { tryOn('outfits', v.id); show(v); });
+          d.addEventListener('mouseleave', () => { tryOn('outfits', id); show(mine); });
           d.addEventListener('click', (e) => { e.stopPropagation(); buyOrEquip(kind, v.id, el); });
         });
       });
@@ -537,6 +637,7 @@
         <p><b>Nattmark:</b> walk onto a staircase, a hatch or a ladder (and the metro stairs on the street) to go to another floor or under the city. Locked doors open for points (stand at the door, press <kbd>E</kbd>): there is always a longer way around. Some walls are cracked: shoot or hit them until they give and find what is hidden behind.</p>
         <p>Zombies no longer drop weapons, and drops are rare now (about 3 kills in 100): ammo, medkits, <span style="color:#8ab4ff">Kevlar Vests</span> (armor), <span style="color:#6aff6a">Adrenaline</span> (faster, no stamina loss, healing), <span style="color:#ff3030">Blood Fury</span> (2× damage), <span style="color:#ffc020">Blood Money</span> (2× points), the <span style="color:#9fd8ff">Stopped Clock</span> (the dead crawl), the <span style="color:#ffa040">Bottomless Mag</span> (no reloading) and <span style="color:#ff5a1a">Last Rites</span> (everything near the cross burns). Bosses always drop a medkit, ammo and Blood Money.</p>
         <p><b>Shockwave</b> (perk): press <kbd>G</kbd> to blast nearby zombies away and stagger them.</p>
+        <p><b>Wardrobe:</b> three slots: Outfits (filter Boys / Girls), Headgear and Back (packs, banners, a raven, wings). Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits, headgear and perks. Every outfit also comes in two other colourways: pick one with the dots under its card in the Wardrobe.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
         <button class="btn small" id="resetSave">Reset save data</button>`;
@@ -545,12 +646,12 @@
   }
   function buyOrEquip(kind, id, el) {
     SS.Audio.init();
-    const s = sv(), list = kind === 'outfits' ? SS.OUTFITS : SS.GEAR, it = list.find((x) => x.id === id);
+    const s = sv(), list = kind === 'outfits' ? SS.OUTFITS : kind === 'back' ? SS.BACK : SS.GEAR, it = list.find((x) => x.id === id);
     if (!s.owned[kind].includes(id)) {
       if (s.coins < it.price) { SS.Audio.deny(); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
       s.coins -= it.price; s.owned[kind].push(id); SS.Audio.coin();
     }
-    s.equip[kind === 'outfits' ? 'outfit' : 'gear'] = id; SS.Save.save();
+    s.equip[kind === 'outfits' ? 'outfit' : kind === 'back' ? 'back' : 'gear'] = id; SS.Save.save();
     N.updateMe();
     resetPreview(); refreshTop(); renderTab();
   }
