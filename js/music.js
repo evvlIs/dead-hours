@@ -39,6 +39,7 @@
     hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
   };
   const KOTO = [62, 63, 67, 69, 70, 74, 75, 79];                       // a Japanese pentatonic on D (koto arpeggios)
+  const DOOM = [35, 35, 36, 33]; // Gehenna: B B C A, as low and slow as a riff goes
   const METAL = [38, 38, 46, 45], CHUG = [1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0]; // D D Bb A power chords, palm-muted 16ths
   const BOSS_RIFF = [50, 51, 50, 0, 53, 51, 50, 0, 50, 51, 53, 55, 56, 55, 53, 51]; // the boss theme's organ riff (D Phrygian)
   const BOSS_MEL = phrase([[0, 62, 6], [6, 63, 2], [8, 65, 8], [16, 63, 4], [20, 62, 4], [24, 61, 8], [32, 62, 6], [38, 63, 2], [40, 67, 8], [48, 68, 4], [52, 67, 4], [56, 63, 8]]);
@@ -373,6 +374,23 @@
             if (s % 2 === 0) this.hat(t, 0.015, dst);
             if (notes && bar % 8 >= 4) for (const [n, l] of notes) this.guitar([n], t, l * sd, 0.025, dst, 3400);
           } else if (s === 0 && bar % 2 === 0) this.guitar(ch, t, sd * 30, 0.035, dst, 1800); // between waves: slow open chords ringing out
+          break;
+        }
+        case 'gehenna': { // doom: one crushing chord a bar, half-time drums, a choir of the damned, a bell; between waves only a heartbeat
+          const root = DOOM[bar % 4], ch = [root, root + 7, root + 12];
+          if (wave) {
+            if (s === 0) this.guitar(ch, t, sd * 7.5, 0.055, dst, 1500);
+            else if (s === 8 && bar % 2 === 0) this.guitar(ch, t, sd * 3.5, 0.045, dst, 1300);
+            else if (s === 12 && bar % 2 === 1) this.guitar([root + 1, root + 8], t, sd * 3.8, 0.045, dst, 1300); // the half step that drags it down
+            if (s === 0 || s === 10) this.kick(t, 0.22, dst, 0.8);
+            if (s === 8) this.snare(t, 0.13, dst);
+            if (s === 0 && bar % 4 === 0) this.choir([root + 36, root + 39, root + 43], t, sd * 60, 0.02, dst);
+            if (s === 0 && bar % 8 === 4) this.toll(root + 24, t, 0.03, dst);
+          } else {
+            if (s === 0 || s === 3) this.kick(t, s ? 0.08 : 0.11, dst, 0.6);
+            if (s === 0 && bar % 4 === 0) { this.pad([root + 12, root + 19], t, sd * 64, 0.035, dst, 260); this.choir([root + 36, root + 39], t, sd * 56, 0.014, dst); }
+            if (s === 8 && bar % 8 === 6) this.toll(root + 24, t, 0.02, dst);
+          }
           break;
         }
       }

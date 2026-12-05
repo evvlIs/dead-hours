@@ -238,6 +238,7 @@
     return g;
   }
 
+  SS.hellKit = { box, limb, horn, skullG, skullAtlas, taperTube, boulderG, basaltTex, boneTex, dotTex, cliffTex }; // (Gehenna, in js/abyss.js, is built from the same parts)
   SS.buildHell = function (game) {
     const sc = game.scene, th = game.map.theme, cols = game.cols, rows = game.rows;
     const W = cols * S, D = rows * S, mobile = SS.mobile;
@@ -248,10 +249,11 @@
     const scan = (ch) => { const out = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (tile(c, r) === ch) out.push({ c, r }); return out; };
     const fire = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
     const flames = []; // small flames that flicker (candles)
+    const gore = th.variant === 'gore', GT = SS.goreTex; // Gehenna, further down: meat for ash, blood for lava, flesh for stone, and the dark
 
     // ---------- ground: ash with glowing cracks, obsidian paths ----------
-    const ash = ashTex(), cracks = glowCrackTex(); const rep = [(cols + 50) / 3, (rows + 50) / 3]; ash.repeat.set(...rep); cracks.repeat.set(...rep);
-    const groundMat = std(0xffffff, ash, 0.95, { emissive: 0xff5a1a, emissiveMap: cracks, emissiveIntensity: 0.9 });
+    const ash = gore ? GT.ground() : ashTex(), cracks = gore ? GT.veins() : glowCrackTex(); const rep = [(cols + 50) / 3, (rows + 50) / 3]; ash.repeat.set(...rep); cracks.repeat.set(...rep);
+    const groundMat = std(0xffffff, ash, gore ? 0.55 : 0.95, { emissive: gore ? 0x9a0806 : 0xff5a1a, emissiveMap: cracks, emissiveIntensity: gore ? 0.45 : 0.9 }); // (Gehenna: veins under the meat, beating with the heart)
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 100, D + 100), groundMat);
     ground.rotation.x = -PI / 2; ground.position.set(W / 2 - S / 2, 0, D / 2 - S / 2); ground.receiveShadow = true; sc.add(ground);
     const tilePlane = new THREE.PlaneGeometry(S, S).rotateX(-PI / 2), path = [];
@@ -262,7 +264,7 @@
     game.instanced(tilePlane, std(0xffffff, obsidianTex(), 0.6, { metalness: 0.1 }), path, false);
 
     // ---------- the lava river (world-space UVs so every pool flows together) ----------
-    const lt = lavaTex(), lavaMat = new THREE.MeshBasicMaterial({ map: lt });
+    const lt = gore ? GT.blood() : lavaTex(), lavaMat = gore ? std(0xffffff, lt, 0.1, { metalness: 0.25, emissive: 0x220000, emissiveIntensity: 1 }) : new THREE.MeshBasicMaterial({ map: lt }); // (blood does not glow: it is lit, and it shines)
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         if (!'wn'.includes(tile(c, r))) continue;
@@ -276,7 +278,7 @@
     }
     const lavaTiles = scan('w');
     const rockGeo = SS.geo('hellRock', () => new THREE.DodecahedronGeometry(1, 0));
-    const rockMat = std(0x1c1412, null, 0.9), bankMat = std(0x1a1210, null, 0.9, { emissive: 0x4a0a00, emissiveIntensity: 0.7 });
+    const rockMat = std(0x1c1412, null, 0.9), bankMat = gore ? std(0x1a0a08, null, 0.4) : std(0x1a1210, null, 0.9, { emissive: 0x4a0a00, emissiveIntensity: 0.7 });
     const bank = [];
     for (const t of lavaTiles) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       if ('wn#'.includes(tile(t.c + dc, t.r + dr))) continue;
@@ -291,7 +293,7 @@
       const sorted = lavaTiles.slice().sort((a, b) => a.c - b.c), n = mobile ? 1 : 3;
       for (let i = 0; i < n; i++) {
         const t = sorted[Math.floor(((i + 0.5) / n) * sorted.length)];
-        const L = new THREE.PointLight(0xff5a14, 1.6, 15, 1.6); L.position.set(t.c * S, 0.9, t.r * S); sc.add(L); lavaLights.push(L);
+        const L = new THREE.PointLight(gore ? 0xa00c06 : 0xff5a14, 1.6, gore ? 12 : 15, 1.6); L.position.set(t.c * S, 0.9, t.r * S); sc.add(L); lavaLights.push(L);
       }
     }
 
@@ -317,14 +319,16 @@
     for (const t of hTiles) (Math.random() < 0.3 ? runed : plain).push(M4(t.c * S, 0, t.r * S));
     const wallTex = basaltTex(); wallTex.repeat.set(1, 1.6);
     const runeWall = std(0x8a7c78, wallTex, 0.85, { emissive: 0xff3010, emissiveMap: runeTex(), emissiveIntensity: 1 });
-    game.instanced(wg, std(0x8a7c78, wallTex, 0.85), plain);
-    game.instanced(wg, runeWall, runed);
+    const fleshT = gore ? GT.fleshWall() : null, fleshWall = gore ? std(0xffffff, fleshT, 0.38, { emissive: 0xc0140a, emissiveMap: GT.wallVeins(), emissiveIntensity: 0.7 }) : null;
+    if (fleshT) { fleshT.repeat.set(1, 1.6); fleshWall.bumpMap = fleshT; fleshWall.bumpScale = 0.025; } // (its own folds give it relief)
+    if (gore) game.instanced(wg, fleshWall, plain.concat(runed)); // walls of living flesh, the veins glowing through
+    else { game.instanced(wg, std(0x8a7c78, wallTex, 0.85), plain); game.instanced(wg, runeWall, runed); }
     const isH = (c, r) => tile(c, r) === 'h';
     for (const t of hTiles) {
       const x = t.c * S, z = t.r * S, horiz = isH(t.c - 1, t.r) || isH(t.c + 1, t.r), vert = isH(t.c, t.r - 1) || isH(t.c, t.r + 1);
       const end = !(isH(t.c - 1, t.r) && isH(t.c + 1, t.r)) && !(isH(t.c, t.r - 1) && isH(t.c, t.r + 1));
       if ((horiz && vert) || end) { // corners and broken ends: tall pillars with a horned skull on top
-        const p = new THREE.Mesh(SS.geo('hPillar', () => new THREE.CylinderGeometry(0.58, 0.68, 4.6, 8).translate(0, 2.3, 0)), stone); p.position.set(x, 0, z); p.castShadow = true; root.add(p);
+        const p = new THREE.Mesh(SS.geo('hPillar', () => new THREE.CylinderGeometry(0.58, 0.68, 4.6, 8).translate(0, 2.3, 0)), gore ? fleshWall : stone); p.position.set(x, 0, z); p.castShadow = true; root.add(p);
         box(root, 1.5, 0.3, 1.5, stone, x, 4.7, z, PI / 4);
         const sk = new THREE.Mesh(skullG(), skullM); sk.position.set(x, 5.1, z); sk.scale.setScalar(2.2); sk.rotation.y = rand(-0.35, 0.35); root.add(sk);
         for (const s of [-1, 1]) horn(root, new V3(x + s * 0.16, 5.15, z), new V3(s * 0.8, 0.6, -0.2), 0.07, 4, 0.18, 0.5, std(0x2a1a14, null, 0.5));
@@ -677,12 +681,12 @@
     }
 
     // ---------- where the river comes from and where it goes: lava falling out of the cliff, a cave that swallows it ----------
-    const boulders = [], noCliff = new Set(), glows = [], fallT = fallTex(), fallT2 = fallT.clone(); fallT.repeat.set(2, 1.2); fallT2.needsUpdate = true; fallT2.repeat.set(1.3, 0.8);
-    const fallMat = new THREE.MeshBasicMaterial({ map: fallT, side: THREE.DoubleSide }), fallMat2 = new THREE.MeshBasicMaterial({ map: fallT2, side: THREE.DoubleSide, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false });
-    const cliffMat = std(0xffffff, cliffTex(), 0.95, { emissive: 0xff4010, emissiveMap: glowCrackTex(5), emissiveIntensity: 0.5 });
+    const boulders = [], noCliff = new Set(), glows = [], fallT = gore ? GT.fall() : fallTex(), fallT2 = fallT.clone(); fallT.repeat.set(2, 1.2); fallT2.needsUpdate = true; fallT2.repeat.set(1.3, 0.8);
+    const fallMat = new THREE.MeshBasicMaterial({ map: fallT, side: THREE.DoubleSide, color: gore ? 0xa08080 : 0xffffff }), fallMat2 = new THREE.MeshBasicMaterial({ map: fallT2, side: THREE.DoubleSide, transparent: true, opacity: gore ? 0.45 : 0.35, blending: gore ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false });
+    const cliffMat = std(0xffffff, cliffTex(), 0.95, { emissive: gore ? 0x6a0606 : 0xff4010, emissiveMap: gore ? GT.veins() : glowCrackTex(5), emissiveIntensity: gore ? 0.4 : 0.5 });
     const ends = (c, inward) => { const rs = []; for (let r = 0; r < rows; r++) if (tile(c, r) === '#' && 'wn'.includes(tile(c + inward, r))) rs.push(r); return rs; };
     const lavaStrip = (xa, xb, za, zb) => { const g = new THREE.PlaneGeometry(xb - xa, zb - za).rotateX(-PI / 2).translate((xa + xb) / 2, 0.03, (za + zb) / 2), Pa = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < Pa.count; i++) U.setXY(i, Pa.getX(i) / 7, -Pa.getZ(i) / 7); sc.add(new THREE.Mesh(g, lavaMat)); };
-    const glow = (x, y, z, sx, sy, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex('255,110,30'), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.set(x, y, z); s.scale.set(sx, sy, 1); s.userData.op = op; sc.add(s); glows.push(s); };
+    const glow = (x, y, z, sx, sy, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex(gore ? '170,14,8' : '255,110,30'), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); s.position.set(x, y, z); s.scale.set(sx, sy, 1); s.userData.op = op; sc.add(s); glows.push(s); };
     const west = ends(0, 1), east = ends(cols - 1, -1);
     if (west.length) {
       const za = west[0] * S - S / 2, zb = west[west.length - 1] * S + S / 2, zc = (za + zb) / 2, span = zb - za, H = 12;
@@ -702,7 +706,7 @@
       lavaStrip(xe - S / 2, xe + 10, za, zb);
       const hw = span / 2 + 0.6, hh = 3.8, x0 = xe + 1.6;
       const face = new THREE.Mesh(cliffFace(x0, zc, 36, 11, -1, { w: hw, h: hh }), cliffMat); face.receiveShadow = true; sc.add(face); // the cliff, with the cave mouth in it
-      const tun = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 9, 18, 1, true, 0, PI).rotateZ(PI / 2), std(0x2a1a16, null, 1, { side: THREE.DoubleSide, emissive: 0x6a1404, emissiveIntensity: 0.6 }));
+      const tun = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 9, 18, 1, true, 0, PI).rotateZ(PI / 2), gore ? std(0xffffff, GT.fleshWall(), 0.4, { side: THREE.DoubleSide, emissive: 0x4a0404, emissiveIntensity: 0.6 }) : std(0x2a1a16, null, 1, { side: THREE.DoubleSide, emissive: 0x6a1404, emissiveIntensity: 0.6 })); // (Gehenna: a throat)
       tun.scale.set(1, hh, hw); tun.position.set(x0 + 4.5, 0, zc); sc.add(tun); // the inside of the tunnel, lit red from below
       for (const s of [-1, 1]) for (let k = 0; k < 4; k++) boulders.push(M4(xe + rand(1.4, 2.6), rand(0, 1.2), zc + s * (hw + rand(0.6, 5)), rand(0, 6), rand(0.9, 1.6), rand(0.9, 1.8), rand(0.9, 1.6)));
       const dark = new THREE.Mesh(new THREE.PlaneGeometry(span + 6, 9), new THREE.MeshBasicMaterial({ color: 0x000000 })); dark.position.set(xe + 9.5, 3.5, zc); dark.rotation.y = -PI / 2; sc.add(dark); // and nothing but dark inside
@@ -715,13 +719,13 @@
       const g = new THREE.Group(); g.position.set(gx, 0, gz); root.add(g);
       for (const s of [-1, 1]) {
         box(g, 3.6, 1.2, 3.6, stone, s * 5.4, 0.6, 0, PI / 8);                                                       // plinth
-        const p = new THREE.Mesh(SS.geo('gatePillar', () => new THREE.CylinderGeometry(1.0, 1.4, 15, 8).translate(0, 7.5, 0)), runeWall); p.position.set(s * 5.4, 1.2, 0); p.castShadow = true; g.add(p);
+        const p = new THREE.Mesh(SS.geo('gatePillar', () => new THREE.CylinderGeometry(1.0, 1.4, 15, 8).translate(0, 7.5, 0)), gore ? fleshWall : runeWall); p.position.set(s * 5.4, 1.2, 0); p.castShadow = true; g.add(p);
         box(g, 3.0, 0.7, 3.0, stone, s * 5.4, 16.55, 0, PI / 8);                                                     // capital
         horn(g, new V3(s * 5.4, 16.9, 0), new V3(-s * 0.27, 1, 0), 0.95, 9, 1.2, s * 0.12, hornM, new V3(0, 0, 1));   // the horns meet, and cross, over the gate
       }
       const sk = new THREE.Mesh(skullG(), skullM); sk.position.set(0, 21.2, 0.7); sk.scale.setScalar(11); g.add(sk); // a skull for a keystone
     }
-    const vt = vortexTex(), vt2 = vt.clone(); vt2.needsUpdate = true; vt.center.set(0.5, 0.5); vt2.center.set(0.5, 0.5);
+    const vt = gore ? GT.vortex() : vortexTex(), vt2 = vt.clone(); vt2.needsUpdate = true; vt.center.set(0.5, 0.5); vt2.center.set(0.5, 0.5);
     const portalMat = (map, op) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
     const portal = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 8.4), portalMat(vt, 0.9)); portal.position.set(gx, 10.6, gz); portal.scale.set(1, 2.1, 1); sc.add(portal);
     const portal2 = new THREE.Mesh(portal.geometry, portalMat(vt2, 0.5)); portal2.position.set(gx, 10.6, gz - 0.3); portal2.scale.set(1.1, 2.2, 1); sc.add(portal2);
@@ -738,23 +742,28 @@
     const cliff = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       if (tile(c, r) !== '#' || noCliff.has(r * cols + c)) continue; // (not where the lava falls in or flows out)
-      for (let k = 0; k < 2; k++) cliff.push(M4(c * S + rand(-0.6, 0.6), rand(-0.2, 0.3), r * S + rand(-0.6, 0.6), rand(0, 6), rand(0.9, 1.4), rand(1.4, 3.2), rand(0.9, 1.4), rand(-0.15, 0.15), rand(-0.15, 0.15)));
+      let ox = 0, oz = 0; for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tile(c + dc, r + dr) !== '#') { ox -= dc; oz -= dr; } // lean away from open ground, so no rock juts into the field
+      for (let k = 0; k < 2; k++) cliff.push(M4(c * S + (ox ? ox * 0.5 : rand(-0.6, 0.6)), rand(-0.2, 0.3), r * S + (oz ? oz * 0.5 : rand(-0.6, 0.6)), rand(0, 6), rand(0.85, 1.2), rand(1.4, 3.2), rand(0.85, 1.2), rand(-0.15, 0.15), rand(-0.15, 0.15)));
     }
     game.instanced(rockGeo, rockMat, cliff); game.instanced(boulderG(), rockMat, boulders);
     const spires = [];
     for (let i = 0; i < (mobile ? 50 : 100); i++) {
       const a = rand(0, PI * 2), x = W / 2 + Math.cos(a) * (W / 2 + rand(3, 30)), z = D / 2 + Math.sin(a) * (D / 2 + rand(3, 30));
       if (Math.hypot(x - gx, z - gz) < 13) continue; // keep the gate clear
+      if (x > -S - 4 && x < W + 3 && z > -S - 4 && z < D + 3) continue; // (and the field: the ring cuts across its corners)
       spires.push(M4(x, -0.5, z, rand(0, 6), rand(1.5, 3.5), rand(4, 13), rand(1.5, 3.5), rand(-0.12, 0.12), rand(-0.12, 0.12)));
     }
     game.instanced(SS.geo('hSpire', () => new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0)), rockMat, spires, false);
 
+    const G = gore && SS.buildAbyss ? SS.buildAbyss(game, { root, sc, scan, skullM, boneM, stone, Z: SS.zombieMats(), mobile, riverMat: lavaMat }) : null; // Gehenna's own horrors (js/abyss.js)
     SS.mergeStatic(root, sc);
 
     // ---------- sky: blood red, a blood moon, black clouds, burning mountains ----------
     const skyTex = SS.tex(16, 512, (x, w, h) => {
       const g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#0a0101'); g.addColorStop(0.3, '#2a0404'); g.addColorStop(0.44, '#6a0c06'); g.addColorStop(0.5, '#b8280a'); g.addColorStop(0.53, '#5a0a04'); g.addColorStop(1, '#120202');
+      const stops = gore ? [[0, '#000000'], [0.3, '#040000'], [0.44, '#140202'], [0.5, '#3a0604'], [0.53, '#120101'], [1, '#030000']] // Gehenna: black, a smear of blood on the horizon
+        : [[0, '#0a0101'], [0.3, '#2a0404'], [0.44, '#6a0c06'], [0.5, '#b8280a'], [0.53, '#5a0a04'], [1, '#120202']];
+      for (const [t, c] of stops) g.addColorStop(t, c);
       x.fillStyle = g; x.fillRect(0, 0, w, h);
     });
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false });
@@ -766,8 +775,8 @@
       x.fillStyle = g; x.fillRect(0, 0, s, s);
       for (let i = 0; i < 12; i++) blot(x, s / 2 + rand(-s * 0.18, s * 0.18), s / 2 + rand(-s * 0.18, s * 0.18), rand(6, 18), '90,0,0', 0.5); // craters
     });
-    const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, fog: false, depthWrite: false, transparent: true }));
-    moon.position.copy(moonDir).multiplyScalar(360).add(new V3(W / 2, 0, D / 2)); moon.scale.setScalar(130); sc.add(moon);
+    const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: gore ? GT.wound() : moonTex, fog: false, depthWrite: false, transparent: true })); // (Gehenna has no moon: the sky is split open)
+    moon.position.copy(moonDir).multiplyScalar(360).add(new V3(W / 2, 0, D / 2)); if (gore) moon.scale.set(52, 200, 1); else moon.scale.setScalar(130); sc.add(moon);
     const cloudTex = SS.tex(128, 64, (x, w, h) => { for (let i = 0; i < 16; i++) blot(x, rand(w * 0.15, w * 0.85), rand(h * 0.3, h * 0.7), rand(12, 26), pick(['20,2,2', '40,6,4', '10,0,0']), 0.7); });
     const clouds = [];
     for (let i = 0; i < 12; i++) {
@@ -785,9 +794,9 @@
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, fog: false, side: THREE.DoubleSide })));
     };
-    ring(330, 46, 0x2a0606); ring(250, 26, 0x120303);
+    ring(330, 46, gore ? 0x0a0101 : 0x2a0606); ring(250, 26, gore ? 0x030000 : 0x120303);
     const glowTex = dotTex('255,90,20'), volcanoes = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (gore ? 0 : 3); i++) {
       const a = moonDir.x < 0 ? rand(0.2, 1.4) + i * 1.9 : i * 2.1, R = rand(270, 310), h = rand(70, 110);
       const v = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.14, h * 0.95, h, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0x160404, fog: false, side: THREE.DoubleSide })); // a volcano with an open crater
       v.position.set(W / 2 + Math.cos(a) * R, h / 2 - 4, D / 2 + Math.sin(a) * R); sc.add(v);
@@ -795,16 +804,16 @@
     }
 
     // ---------- light: red moonlight with shadows, a hot ground glow, lightning ----------
-    game.hemi.color.setHex(0xff7050); game.hemi.groundColor.setHex(0x3a0804);
-    const moonL = new THREE.DirectionalLight(0xff5a3a, 1.05);
+    game.hemi.color.setHex(gore ? 0x8a2018 : 0xff7050); game.hemi.groundColor.setHex(gore ? 0x1a0202 : 0x3a0804);
+    const moonL = new THREE.DirectionalLight(gore ? 0xb02a1a : 0xff5a3a, gore ? 0.62 : 1.05);
     moonL.position.copy(moonDir).multiplyScalar(60).add(new V3(W / 2, 14, D / 2)); moonL.target.position.set(W / 2, 0, D / 2);
     moonL.castShadow = SS.settings().shadows;
     const sh = moonL.shadow; sh.mapSize.setScalar(Math.min(2048, SS.qual().shadowSize * 2)); sh.bias = -0.0008;
     sh.camera.left = -W * 0.75; sh.camera.right = W * 0.75; sh.camera.top = D * 1.0; sh.camera.bottom = -D * 1.0; sh.camera.near = 1; sh.camera.far = 170;
     sc.add(moonL, moonL.target); game.sunLight = moonL;
-    const flashL = new THREE.DirectionalLight(0xffd8d0, 0); flashL.position.set(W / 2 + 40, 90, D / 2 - 60); sc.add(flashL);
+    const flashL = new THREE.DirectionalLight(gore ? 0xff5a48 : 0xffd8d0, 0); flashL.position.set(W / 2 + 40, 90, D / 2 - 60); sc.add(flashL);
     const boltGeo = new THREE.BufferGeometry(), boltP = new Float32Array(26 * 3); boltGeo.setAttribute('position', new THREE.BufferAttribute(boltP, 3));
-    const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: 0xffe8e0, fog: false, transparent: true, opacity: 1 })); bolt.visible = false; bolt.frustumCulled = false; sc.add(bolt);
+    const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: gore ? 0xff7a6a : 0xffe8e0, fog: false, transparent: true, opacity: 1 })); bolt.visible = false; bolt.frustumCulled = false; sc.add(bolt);
     const strike = () => {
       const a = rand(0, PI * 2), R = rand(160, 260); let x = W / 2 + Math.cos(a) * R, z = D / 2 + Math.sin(a) * R, y = 150;
       for (let i = 0; i < 26; i++) { boltP[i * 3] = x; boltP[i * 3 + 1] = y; boltP[i * 3 + 2] = z; x += rand(-9, 9); z += rand(-9, 9); y -= 6; }
@@ -814,18 +823,18 @@
     };
 
     // ---------- embers rising from the lava, ash drifting down ----------
-    const N = mobile ? 220 : 650, ep = new Float32Array(N * 3), ev = [];
+    const N = gore ? (mobile ? 60 : 170) : mobile ? 220 : 650, ep = new Float32Array(N * 3), ev = [];
     for (let i = 0; i < N; i++) { ep[i * 3] = rand(-18, 18); ep[i * 3 + 1] = rand(0, 10); ep[i * 3 + 2] = rand(-18, 18); ev.push(rand(0.6, 1.6)); }
     const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.BufferAttribute(ep, 3));
-    const embers = new THREE.Points(eg, new THREE.PointsMaterial({ map: dotTex('255,140,40'), color: 0xffffff, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const embers = new THREE.Points(eg, new THREE.PointsMaterial({ map: dotTex(gore ? '190,24,12' : '255,140,40'), color: 0xffffff, size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     embers.frustumCulled = false; sc.add(embers);
     const NA = mobile ? 120 : 320, ap = new Float32Array(NA * 3);
     for (let i = 0; i < NA; i++) { ap[i * 3] = rand(-18, 18); ap[i * 3 + 1] = rand(0, 10); ap[i * 3 + 2] = rand(-18, 18); }
     const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.BufferAttribute(ap, 3));
-    const ashP = new THREE.Points(ag, new THREE.PointsMaterial({ map: dotTex('160,150,145'), color: 0xffffff, size: 0.09, transparent: true, depthWrite: false, opacity: 0.8 }));
+    const ashP = new THREE.Points(ag, new THREE.PointsMaterial({ map: dotTex(gore ? '34,22,20' : '160,150,145'), color: 0xffffff, size: 0.09, transparent: true, depthWrite: false, opacity: 0.8 }));
     ashP.frustumCulled = false; sc.add(ashP);
     // smoke rising off the lava
-    const smokeTex = dotTex('60,30,28'), smokes = [];
+    const smokeTex = dotTex(gore ? '46,10,8' : '60,30,28'), smokes = [];
     for (let i = 0; i < (mobile ? 4 : 9) && lavaTiles.length; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false, opacity: 0 })); sc.add(s);
       smokes.push({ s, t: rand(0, 6), life: rand(5, 8), x: 0, z: 0 });
@@ -839,15 +848,17 @@
     let clock = 0, boltT = rand(4, 8), flash = 0, flashes = 0, bubbleT = 1;
     T.update = (dt) => {
       clock += dt;
-      lt.offset.set(clock * 0.018, clock * 0.03);                                              // the lava flows
-      groundMat.emissiveIntensity = 0.75 + Math.sin(clock * 0.9) * 0.2 + Math.sin(clock * 2.3) * 0.08;
+      if (gore) lt.offset.set(-clock * 0.03, Math.sin(clock * 0.2) * 0.01); else lt.offset.set(clock * 0.018, clock * 0.03); // the lava (or the blood) flows
+      const beat = G ? G.beat : 0;
+      groundMat.emissiveIntensity = gore ? 0.28 + beat * 0.4 : 0.75 + Math.sin(clock * 0.9) * 0.2 + Math.sin(clock * 2.3) * 0.08;
+      if (fleshWall) fleshWall.emissiveIntensity = 0.4 + beat * 0.9;
       obMat.emissiveIntensity = 0.75 + Math.sin(clock * 1.7) * 0.35; runeWall.emissiveIntensity = 0.7 + Math.sin(clock * 1.3 + 1) * 0.3;
       idolMat.emissiveIntensity = 0.8 + Math.sin(clock * 1.1) * 0.25;
       for (const s of sigils) { s.rotation.y += dt * 0.08; s.material.opacity = 0.62 + Math.sin(clock * 2.2) * 0.22; }
       for (const e of eyes) { const k = 0.85 + Math.sin(clock * 3) * 0.15 + Math.random() * 0.05; if (e.isSprite) e.scale.setScalar(0.6 * k); }
       for (const f of flames) f.scale.set(1, 0.75 + Math.random() * 0.5, 1);
       if (game.fires) for (const f of game.fires) { f.scale.y = f.scale.x * (0.8 + Math.random() * 0.45); f.rotation.y += dt * 3; } // brazier fires
-      for (const L of lavaLights) L.intensity = 1.4 + Math.sin(clock * 3 + L.position.x) * 0.25 + Math.random() * 0.15;
+      for (const L of lavaLights) L.intensity = (gore ? 0.75 : 1.4) + Math.sin(clock * 3 + L.position.x) * 0.25 + Math.random() * 0.15;
       for (const v of volcanoes) v.material.opacity = 0.7 + Math.sin(clock * 0.7 + v.position.x) * 0.25;
       for (const c of clouds) { c.a += c.sp * dt; c.c.position.set(W / 2 + Math.cos(c.a) * Math.cos(c.e) * 340, Math.sin(c.e) * 340, D / 2 + Math.sin(c.a) * Math.cos(c.e) * 340); }
       // embers and ash follow the camera
@@ -879,13 +890,14 @@
         }
       }
       updateVents(dt, cam);
+      if (G) G.update(dt, cam, clock);
       fallT.offset.y = clock * 0.55; fallT2.offset.y = clock * 0.9;
       for (const gl of glows) gl.material.opacity = gl.userData.op * (0.8 + Math.sin(clock * 2.3 + gl.position.z) * 0.12 + Math.random() * 0.08);
       vt.rotation = clock * 0.2; vt2.rotation = -clock * 0.12; portal.material.opacity = 0.78 + Math.sin(clock * 0.8) * 0.14;
       for (const e of bigEyes) e.scale.setScalar(e.userData.s * (0.8 + Math.sin(clock * 1.3) * 0.2 + Math.random() * 0.05));
       // lightning: one or two flashes, a bolt far away, then thunder
       boltT -= dt;
-      if (boltT <= 0) { boltT = rand(7, 16); flashes = Math.random() < 0.6 ? 2 : 1; flash = 0.16; strike(); }
+      if (boltT <= 0) { boltT = gore ? rand(16, 34) : rand(7, 16); flashes = Math.random() < 0.6 ? 2 : 1; flash = 0.16; strike(); }
       if (flash > 0) {
         flash -= dt; const k = Math.max(0, flash / 0.16);
         flashL.intensity = 2.4 * k; skyMat.color.setScalar(1 + 1.6 * k); bolt.visible = k > 0.2; bolt.material.opacity = k;

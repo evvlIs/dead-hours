@@ -140,7 +140,8 @@
       const n = g.attributes.position.count;
       if (!g.attributes.normal) g.computeVertexNormals();
       let b = buckets.get(o.material);
-      if (!b) { b = { pos: [], nor: [], uv: [], shadow: false }; buckets.set(o.material, b); }
+      if (!b) { b = { pos: [], nor: [], uv: [], shadow: false, nc: true }; buckets.set(o.material, b); }
+      b.nc = b.nc && !!o.userData.noCollide; // tape and the like stay walk-through once merged
       const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv ? g.attributes.uv.array : null;
       for (let i = 0; i < n * 3; i++) { b.pos.push(P[i]); b.nor.push(N[i]); }
       for (let i = 0; i < n * 2; i++) b.uv.push(U ? U[i] : 0);
@@ -153,7 +154,7 @@
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
       geo.computeBoundingSphere();
-      const m = new THREE.Mesh(geo, mat); m.castShadow = b.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false;
+      const m = new THREE.Mesh(geo, mat); m.castShadow = b.shadow; m.receiveShadow = true; m.matrixAutoUpdate = false; if (b.nc) m.userData.noCollide = true;
       scene.add(m);
     }
   }
@@ -329,7 +330,9 @@
 
     // furniture and test dummies inside the houses
     for (const ch of 'hjkg') {
-      const inner = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (game.interior[r * cols + c] && nearWall(c, r, ch)) inner.push({ c, r });
+      const inner = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (game.interior[r * cols + c] && nearWall(c, r, ch) &&
+        ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => !game.interior[(r + dr) * cols + c + dc] && !'#hjkg'.includes(game.tile(c + dc, r + dr))) && // never in a doorway
+        !((game.tile(c - 1, r) === ch && game.tile(c + 1, r) === ch) || (game.tile(c, r - 1) === ch && game.tile(c, r + 1) === ch))) inner.push({ c, r });
       if (!inner.length) continue;
       for (let i = 0; i < 2 && inner.length; i++) {
         const t = inner.splice(Math.floor(Math.random() * inner.length), 1)[0]; const h = dummy();

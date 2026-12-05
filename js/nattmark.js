@@ -670,6 +670,7 @@
     }
     SS.mergeStatic(fixtures, sc);
     if (Y) Y.lamps(lamps, regAt);
+    T.lamps = lamps; // (js/ambience.js puts moths round them)
     const lm = SS.settings().lampsMax, NL = Math.max(4, Math.min(12, lm && lm !== 'auto' ? +lm : SS.qual().lamps || 8));
     const pool = []; for (let i = 0; i < NL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); sc.add(l); pool.push({ l, lamp: null }); }
     const moon = Y ? new THREE.DirectionalLight(0x8a9ac0, 0.16) : new THREE.DirectionalLight(0x7a88b0, 0.12); moon.position.set(W / 2 - 40, 60, -40); moon.target.position.set(W / 2, 0, D / 3); sc.add(moon, moon.target);

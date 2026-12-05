@@ -241,7 +241,7 @@ window.SS = window.SS || {};
     kitsune:  { name: 'Kitsune Fan',     wonder: 'petal', map: 'sakura',    color: 0xff8fc8, dmg: 135, rpm: 160, auto: false, mag: 10, reserve: 70,  reload: 2.2, spread: 0, recoil: 0.025, range: 34, pellets: 5, pen: 3, sound: 'w_petal', desc: 'A fan of blossom blades that cut through' },
     bonesaw:  { name: 'The Ripper',      wonder: 'saw',   map: 'abattoir',  color: 0xffb070, dmg: 165, rpm: 140, auto: false, mag: 6,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.035, range: 40, pellets: 1, pen: 8, sound: 'w_saw', desc: 'Saw blades that ricochet and take limbs' },
     therapy:  { name: 'Shock Therapy',   wonder: 'field', map: 'asylum',    color: 0x6ab8ff, dmg: 100, rpm: 80,  auto: false, mag: 5,  reserve: 35,  reload: 3.2, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_field', desc: 'An electric field that fries them for seconds' },
-    hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
+    hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', maps: ['gehenna'], color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
     cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
     deadair:  { name: 'Dead Air',        wonder: 'wave',  map: 'nattmark',  color: 0xe8dcb8, dmg: 240, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_wave', desc: 'A broken shortwave radio that screams a wall of static through everything in front of you' },
     silentnight: { name: 'Silent Night', wonder: 'frost', map: 'kaltenberg', color: 0xd8ecff, dmg: 200, rpm: 110, auto: false, mag: 8, reserve: 48, reload: 3.0, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_lullaby', desc: 'A cracked music box on a pistol grip. Its lullaby freezes the dead where they stand, then shatters them' },
@@ -263,8 +263,8 @@ window.SS = window.SS || {};
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'] };
-  SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => SS.WEAPONS[t].wonder && SS.WEAPONS[t].map === mapId);
+  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'] };
+  SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
   SS.RARITY = [
@@ -529,6 +529,50 @@ window.SS = window.SS || {};
         '#..x.........L...----...L.........x..#',
         '#.....T......x.........T.......x.....#',
         '######################################',
+      ],
+    },
+    {
+      // Original map: further down than Hellmouth. Built by the Hellmouth builder in its 'gore' variant (js/hell.js) plus js/abyss.js.
+      id: 'gehenna', name: 'Gehenna', stars: 3, unlock: 0, hpMul: 1.3,
+      desc: 'Further down than Hellmouth. A river of blood, a cathedral of living flesh with a heart the size of a house beating in it, the damned on hooks and wheels, and iron grates that punch spikes up through whoever stands on them.',
+      theme: { style: 'hell', variant: 'gore', wall: 'hell', floor: 'ash', fog: 0x0a0202, fogNear: 6, fogFar: 46, sky: 0x6a1410, ambient: 0.5, lamp: 0xff3a10 },
+      // h flesh wall  k ossuary wall  - stone path  w blood  n stone bridge  T dead tree  q impaled body  o obelisk  x bone pile
+      // L brazier  u ritual circle  C gibbet  K spiked barricade  B giant horned skull (2x2)  R ribcage arch over the road
+      // M hook rack (the damned hung up like meat)  W breaking wheel  N chained between two posts  E heap of corpses
+      // U cauldron of boiling blood  Z pillar of fused bodies  Y the heart (2x2)  X spike trap (a grate: every few seconds it
+      // glows and rattles, then spikes punch up through it; they go through you and through the dead)
+      low: { C: [2.2, null], K: [0.9, null], A: [1.05, 0.95], B: [3.0, null], L: [1.3, 0.4], M: [2.0, null], W: [2.2, 0.3], E: [1.0, null], Y: [4.0, null], U: [1.1, 0.75], N: [2.2, null], Z: [3.5, 0.6] },
+      grid: [
+        '########################################',
+        '#G..C..........................x......G#',
+        '#.....q.xhhhhhhhhhhhhhhhhhhhhhh........#',
+        '#..W.....hL------------------Lh.kkk.kk.#',
+        '#.x.X..T.h--M--Z---YY---Z--M--h.k....k.#',
+        '#........h-?-------YY---------h.k.U..k.#',
+        '#.....W..h----------------E---h.k....kq#',
+        '#.q....X.----------------------.k...Ek.#',
+        '#...L....h----------u---------h.kH...k.#',
+        '#T.......h---E----------------h.kk.kkk.#',
+        '#..W.....h--M--Z--------Z--M--h...X..N.#',
+        '#......q.hL------------------Lh..L..x..#',
+        '#G.......hhhhhhhhh----hhhhhhhhh.......G#',
+        '#..................--..................#',
+        '#wwwwnnwwwwwwwwwwwwnnwwwwwwwwwwwwnnwwww#',
+        '#wwwwnnwwwwwwwwwwwwnnwwwwwwwwwwwwnnwwww#',
+        '#wwwwnnwwwwwwwwwwwwnnwwwwwwwwwwwwnnwwww#',
+        '#G....T..www.......--.................G#',
+        '#.E.....K....Z.....--.....Z....K.......#',
+        '#...C..........L...RR...L..........C...#',
+        '#.........X......o.--.o......BB..x.....#',
+        '#.......N..........RR........BB.....q..#',
+        '#....-----------X------X-----------....#',
+        '#.....U....x.......--..................#',
+        '#..q........L..W...--......L.X..N...?..#',
+        '#....X...........F.--...W.........T....#',
+        '#.........C........P-..H..........X....#',
+        '#.....q.....q......--.x....q..C......E.#',
+        '#G........G...........................G#',
+        '########################################',
       ],
     },
     {

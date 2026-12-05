@@ -354,7 +354,9 @@
     // ---------- furniture inside: low tables, cushions, an altar ----------
     const wd = std(0x5a3a22, null, 0.6), cushion = [std(0x8a3a5a, null, 0.9), std(0x3a5a8a, null, 0.9), std(0xc8803a, null, 0.9)];
     for (const ch of 'hjk') {
-      const inner = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (game.interior[r * cols + c] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => tile(c + dc, r + dr) === ch)) inner.push({ c, r });
+      const inner = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (game.interior[r * cols + c] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => tile(c + dc, r + dr) === ch) &&
+        ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => !game.interior[(r + dr) * cols + c + dc] && !'#hjk'.includes(tile(c + dc, r + dr))) && // never in a doorway
+        !((tile(c - 1, r) === ch && tile(c + 1, r) === ch) || (tile(c, r - 1) === ch && tile(c, r + 1) === ch))) inner.push({ c, r });
       for (let i = 0; i < 2 && inner.length; i++) {
         const t = inner.splice(Math.floor(Math.random() * inner.length), 1)[0];
         if (items.some((it) => (it.ch === 'F' || it.ch === 'H') && it.c === t.c && it.r === t.r)) continue;

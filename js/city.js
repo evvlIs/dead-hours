@@ -424,7 +424,7 @@
     }
     const tapeTex = SS.tex(128, 16, (x, w, h) => { x.fillStyle = '#e8c818'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.font = 'bold 11px sans-serif'; x.fillText('DO NOT CROSS  ·  ', 2, 12); x.fillText('DO NOT CROSS', 66, 12); });
     const tape = std(0xffffff, tapeTex, 0.6, { side: THREE.DoubleSide, emissive: 0x302800, emissiveIntensity: 0.4 });
-    for (const [x, z, len, ry, y] of [[67, 18.6, 4.2, 0, 1.0], [67, 18.6, 4.2, 0, 1.35], [20, 33.2, 2.2, 0, 1.1], [45, 40.2, 4, 0, 1.0], [3.1, 18, 2.2, PI / 2, 1.2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.12), tape); m.position.set(x, y, z); m.rotation.set(0, ry, rand(-0.06, 0.06)); root.add(m); }
+    for (const [x, z, len, ry, y] of [[67, 18.6, 4.2, 0, 1.0], [67, 18.6, 4.2, 0, 1.35], [20, 33.2, 2.2, 0, 1.1], [45, 40.2, 4, 0, 1.0], [3.1, 18, 2.2, PI / 2, 1.2]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.12), tape); m.position.set(x, y, z); m.rotation.set(0, ry, rand(-0.06, 0.06)); m.userData.noCollide = true; root.add(m); } // tape: nothing you bump into
     // more blood: trails into the alleys and the hospital, pools on the street
     for (let i = 0; i < 34; i++) { const t = pick(game.floors); if (!t) break; game.fx.decal(pick(['smear', 'pool', 'splat0', 'splat1', 'splat2', 'drip']), new V3(t.c * S + rand(-0.8, 0.8), 0, t.r * S + rand(-0.8, 0.8)), UP, rand(0.6, 2.2), undefined, rand(0, 6), true); }
     for (let i = 0; i < 7; i++) game.fx.decal('smear', new V3(19 + rand(-0.5, 0.5), 0, 25 - i * 0.9), UP, rand(1.2, 1.8), 0.5, PI / 2 + rand(-0.3, 0.3), true); // dragged into the hospital

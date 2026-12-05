@@ -329,6 +329,41 @@
       },
     },
 
+    gehenna: { // a small heart in a jar on a stone, beating in time with the big one. Crush it.
+      place: { wall: true, roof: false, far: 8, inset: 0.4 }, block: 0.3,
+      build(e) {
+        const r = e.root, stone = std(0x2a1c1a, 0.9), iron = std(0x2c2624, 0.55, { metalness: 0.7 });
+        box(r, 0.46, 0.6, 0.46, stone, 0, 0.3, 0); box(r, 0.54, 0.06, 0.54, stone, 0, 0.63, 0);
+        const glass = new THREE.MeshStandardMaterial({ color: 0xd8c8c0, roughness: 0.06, metalness: 0.2, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
+        lathe(r, [[0, 0], [0.12, 0], [0.135, 0.03], [0.135, 0.27], [0.1, 0.31], [0.092, 0.35], [0.108, 0.37]], glass, 0, 0.66, 0, 24);
+        cyl(r, 0.112, 0.112, 0.03, iron, 0, 1.045, 0, 20); add(new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 12), iron), r, 0, 1.07, 0).rotation.x = PI / 2;
+        e.fluid = cyl(r, 0.126, 0.126, 0.2, new THREE.MeshStandardMaterial({ color: 0x4a0806, roughness: 0.1, transparent: true, opacity: 0.5, depthWrite: false }), 0, 0.77, 0, 20);
+        const hm = plain(0x7a1010, 0.25, { emissive: 0x3a0000, emissiveIntensity: 0.6 });
+        e.heart = grp(r, 0, 0.8, 0); ball(e.heart, 0.055, hm, 0, 0, 0, 16).scale.set(1, 1.2, 0.9);
+        cyl(e.heart, 0.014, 0.018, 0.06, plain(0x6a1a20, 0.3), 0.012, 0.075, 0, 8);   // the vessels it was cut from
+        cyl(e.heart, 0.01, 0.012, 0.05, plain(0x3a0a2a, 0.35), -0.02, 0.07, 0.01, 8);
+        e.halo = glow(r, 0xff2010, 0.55, 0, 0.8, 0, 0.2);
+        e.crushT = 0;
+      },
+      prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Crush the <b>heart</b>'),
+      act(e, E, mine, by) { // the big heart stops with it and everything down here stumbles (the host slows the dead); the points go to whoever crushed it
+        e.done = true; const g = E.g;
+        if (g.gehenna) g.gehenna.skip(6);
+        if (g.isHost) for (const z of g.zombies) if (z.state !== 'dead') z.slowT = Math.max(z.slowT || 0, z.boss ? 3 : 7);
+        if (mine) g.addPoints(500, 'SECRET');
+        SS.Audio.splat(0.7, 0);
+        E.found(e, 'IT SKIPPED A BEAT', 'The big one stopped with it. Everything down here stumbles.', mine, by, true);
+      },
+      update(e, dt, E) {
+        const beat = E.g.gehenna ? E.g.gehenna.beat : 0;
+        if (!e.done) { e.heart.scale.setScalar(1 + beat * 0.14); e.halo.material.opacity = 0.14 + beat * 0.3; return; }
+        if (e.crushT >= 1) return;
+        e.crushT = Math.min(1, e.crushT + dt * 5); const k = e.crushT;
+        e.heart.scale.set(1 + k * 0.7, Math.max(0.08, 1 - k * 0.9), 1 + k * 0.7); e.heart.position.y = 0.8 - k * 0.1; // squashed flat
+        e.fluid.material.color.setHex(0x2a0302); e.fluid.material.opacity = 0.5 + k * 0.4; e.halo.material.opacity = 0.3 * (1 - k);
+      },
+    },
+
     ravenmoor: { // a vending machine that still has power
       place: { wall: true, far: 7, inset: 0.38 }, block: 0.5, reach: 1.7,
       build(e) {

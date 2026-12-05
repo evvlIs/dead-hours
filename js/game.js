@@ -24,6 +24,33 @@
   const PROP_R = { T: 0.42, q: 0.42, t: 0.6, o: 0.72, y: 0.62, r: 0.42, e: 0.5, x: 0.58, '?': 0.8, d: 0.55, p: 0.5, D: 1.7, a: 0.75, i: 0.5, s: 0.6 };
   const DEATH_WAIT = 1.6, DEATH_SHOT = 2.5; // death slideshow: wait for the fall, then 4 shots of 2.5 s
   const LOW_H = { d: 0.78, c: 1.25, v: 1.25, p: 1.5, b: 0.85, x: 0.45, q: 1.9, t: 0.9, o: 1.9, y: 0.7, r: 0.6, e: 1.2, '?': 1.0, D: 3.5, a: 0.9, i: 1.1, s: 2.0 }; // ...and stop bullets below this height
+  // collision: 8 cells a metre; what stands between knee and shoulder height blocks you (see buildCollision)
+  const CG_RES = 8, CG_Y0 = 0.36, CG_Y1 = 1.45, CG_WHOLE = 'w'; // ...and lava or water always fills its whole tile
+  const NAV_R = 0.24, OPP8 = [1, 0, 3, 2, 7, 6, 5, 4]; // the room a zombie needs to get through; DIR8's opposite ways
+  const BIG = 1e20;
+  function edt1d(f, n, d, v, zz) { // squared distance transform of one row (Felzenszwalb & Huttenlocher)
+    let k = 0; v[0] = 0; zz[0] = -BIG; zz[1] = BIG;
+    for (let q = 1; q < n; q++) {
+      let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      while (s <= zz[k]) { k--; s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+      k++; v[k] = q; zz[k] = s; zz[k + 1] = BIG;
+    }
+    k = 0;
+    for (let q = 0; q < n; q++) { while (zz[k + 1] < q) k++; d[q] = (q - v[k]) * (q - v[k]) + f[v[k]]; }
+  }
+  function edt2d(feat, W, H, out) { // squared distance (in cells) from every cell to the nearest cell where feat is 1
+    const L = Math.max(W, H), f = new Float64Array(L), d = new Float64Array(L), v = new Int32Array(L), zz = new Float64Array(L + 1);
+    for (let j = 0; j < H; j++) {
+      for (let i = 0; i < W; i++) f[i] = feat[j * W + i] ? 0 : BIG;
+      edt1d(f, W, d, v, zz);
+      for (let i = 0; i < W; i++) out[j * W + i] = d[i];
+    }
+    for (let i = 0; i < W; i++) {
+      for (let j = 0; j < H; j++) f[j] = out[j * W + i];
+      edt1d(f, H, d, v, zz);
+      for (let j = 0; j < H; j++) out[j * W + i] = d[j];
+    }
+  }
   const STAIR_OUT = 0.32, STAIR_IN = 0.5; // taking the stairs: fade to black, move, fade back in
   const JUMP_V = 4.3, GRAV = 13.5, JUMP_COST = 8; // a short hop: about 0.7 m up and 0.65 s in the air
   const rarityCss = (r) => SS.css(SS.RARITY[r].color);
@@ -47,6 +74,7 @@
       this.speed = this.t.speed * (this.boss ? 1 : rand(0.85, 1.15)) * Math.min(1.5, 1 + 0.035 * (wave - 1));
       const h = SS.buildZombie(type); this.J = h.J; this.root = h.root;
       this.scale = o.sc || this.t.scale * (this.boss ? 1 : rand(0.95, 1.05)); this.root.scale.setScalar(this.scale);
+      this.rad = Math.min(0.5, 0.25 * Math.max(1, this.scale)); // the body's footprint (a big boss needs more room)
       this.pos = pos.clone(); this.tx = pos.x; this.tz = pos.z; this.face = o.f !== undefined ? o.f : rand(0, 6.28); this.tf = this.face;
       this.root.position.set(pos.x, -1.8, pos.z);
       g.scene.add(this.root);
@@ -286,16 +314,26 @@
           } else if (this.type === 'bomber' && dist < 1.9) { this.set('windup'); return; } // the fuse
           const hold = this.type === 'spitter' && dist < 6.5 && dist > 1.5 && los(); // spitters keep their distance
           let tx = p.x, tz = p.z;
-          if (!(dist < 7 && g.clearLine(this.pos.x, this.pos.z, p.x, p.z))) {
-            const n = g.nextStep(this.pos.x, this.pos.z);
-            if (n) { tx = n.x; tz = n.z; }
-          }
-          const ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
+          const rad = this.rad || 0.25;
+          if (this.stuckT > 0) this.stuckT -= dt;
+          if (this.sideT > 0) this.sideT -= dt;
+          if (this.stuckT > 0 || !(dist < 9 && g.clearPath(this.pos.x, this.pos.z, p.x, p.z, rad * 0.8))) { // no straight way: follow the flow field
+            this.navT = (this.navT || 0) - dt;
+            if (this.navT <= 0 || !this.navP) { this.navT = 0.2; this.navP = g.pathPoint(this.pos.x, this.pos.z, rad * 0.8); }
+            if (this.navP) { tx = this.navP.x; tz = this.navP.z; }
+          } else this.navP = null;
+          let ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
+          ang = g.steer(this, ang, rad, Math.hypot(tx - this.pos.x, tz - this.pos.z));
           this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
           const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
           if (hold) this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-7 * dt));
-          else if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, 0.25);
+          else if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, rad);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
+          this.stuckAcc = (this.stuckAcc || 0) + dt; // hardly moved for a while although it is trying to: go round the long way
+          if (this.stuckAcc > 0.8) {
+            if (this.lastX !== undefined && !hold && dist > 1.6 && spd > 0.4 && Math.hypot(this.pos.x - this.lastX, this.pos.z - this.lastZ) < 0.2) { this.stuckT = 1.8; this.side = -(this.side || 1); this.sideT = 1.8; this.navT = 0; }
+            this.lastX = this.pos.x; this.lastZ = this.pos.z; this.stuckAcc = 0;
+          }
           if (dist < 1.2 * this.scale && this.stag <= 0) { this.set('attack'); this.attackHit = false; if (Math.random() < 0.5) SS.Audio.screech(0.3, g.sp(this)); }
           break;
         }
@@ -529,7 +567,8 @@
       // camera feel: bob amplitude, roll, recoil kick springs, fov punch, smoothed follow, weapon sway
       this.camFx = { amp: 0, roll: 0, kickP: 0, kickY: 0, kickR: 0, fovPunch: 0, sprint: 0, lastYaw: 0, follow: new V3(), swayX: 0, swayY: 0, lookDX: 0, lookDY: 0, vmKick: 0, vmKickR: 0, landY: 0, landV: 0, vmJump: 0 };
       this.pulseCd = 0; this.pulses = [];
-      this.parse(); this.buildWorld(); this.buildPlayer(); this.buildDecor(); this.buildViewmodel();
+      this.parse(); const pre = new Set(this.scene.children); this.buildWorld(); this.buildPlayer(); this.buildDecor(); this.buildCollision(pre); this.buildViewmodel();
+      this.amb = SS.Ambience ? new SS.Ambience(this) : null; // small touches on every map, in the air and on the floor (js/ambience.js)
       this.box = this.boxSpots.length && SS.MysteryBox ? new SS.MysteryBox(this) : null; // the Mystery Box
       this.wallbuys = SS.WallBuys ? new SS.WallBuys(this) : null; // melee weapons on the walls
       this.eggs = SS.Eggs ? new SS.Eggs(this) : null; // one small secret hidden on every map (js/eggs.js)
@@ -603,6 +642,7 @@
     clearTile(c, r) {
       const roofed = DIR4.some(([dc, dr]) => this.interior[(r + dr) * this.cols + c + dc]);
       this.setTile(c, r, roofed ? ',' : '.'); this.interior[r * this.cols + c] = roofed ? 1 : 0;
+      if (this.cg) { this.cgTile(c, r, 0); this.cgDist(); this.navAround(c, r); }
       if (this.isHost) this.flowT = 0; // the horde finds the new way at once
     }
     // taking the stairs: the screen goes black while the view sinks (or rises), then you are on the other floor
@@ -675,25 +715,313 @@
     tile(c, r) { return r < 0 || c < 0 || r >= this.rows || c >= this.cols ? '#' : this.grid[r][c]; }
     tileAt(x, z) { return this.tile(Math.round(x / S), Math.round(z / S)); }
     walk(c, r) { const ch = this.tile(c, r); return !SOLID.includes(ch) && !LOW.includes(ch) && ch !== 'T' && !this.lowX[ch]; }
-    blocked(x, z) { // walls block their whole tile; props only block a circle the size of the actual object
-      const c = Math.round(x / S), r = Math.round(z / S), ch = this.tile(c, r);
-      if (SOLID.includes(ch)) return true;
+    blocked(x, z) { // is this spot inside something solid?
+      const g = this.cg;
+      if (g) {
+        const i = Math.floor((x - g.x0) * g.res), j = Math.floor((z - g.z0) * g.res);
+        if (i < 0 || j < 0 || i >= g.w || j >= g.h || g.solid[j * g.w + i]) return true;
+      } else { // (only while the map is still being built) walls block their whole tile, props a circle round the tile centre
+        const c = Math.round(x / S), r = Math.round(z / S), ch = this.tile(c, r);
+        if (SOLID.includes(ch)) return true;
+        const X = this.lowX[ch];
+        if (LOW.includes(ch) || ch === 'T' || X) { const R = X ? X[1] : PROP_R[ch]; if (R == null || Math.hypot(x - c * S, z - r * S) < R) return true; }
+      }
       if (this.blockers) for (const b of this.blockers) if ((x - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r) return true; // a secret's prop stands in the way
-      const X = this.lowX[ch]; if (!LOW.includes(ch) && ch !== 'T' && !X) return false;
-      const R = X ? X[1] : PROP_R[ch]; return R == null || Math.hypot(x - c * S, z - r * S) < R;
+      return false;
     }
     wallAt(x, z) { return SOLID.includes(this.tileAt(x, z)); }
     camBlocked(x, z) { const t = this.tileAt(x, z); return SOLID.includes(t) || t === 'T'; }
-    canStand(x, z, r) { return !this.blocked(x - r, z - r) && !this.blocked(x + r, z - r) && !this.blocked(x - r, z + r) && !this.blocked(x + r, z + r); }
+
+    // ---------------- collision ----------------
+    // Hitboxes come from what is really drawn. When a map is built, every solid surface between knee and shoulder
+    // height is flattened onto a fine grid (8 cells a metre), small closed pockets inside props are filled in, and a
+    // signed distance field over the grid says how far any spot is from the nearest solid thing. Players and zombies
+    // are circles pushed back out along that field, so they slide round props, trees and wall corners instead of
+    // sticking to them, and zombies can feel a prop coming before they walk into it.
+    buildCollision(pre) {
+      const R = CG_RES, per = S * R, W = this.cols * per, H = this.rows * per, N = W * H, x0 = -S / 2, z0 = -S / 2, hc = 0.5 / R;
+      const solid = new Uint8Array(N);
+      this.cg = { res: R, per, w: W, h: H, x0, z0, solid, dist: new Float32Array(N), sq: new Float32Array(N) };
+      for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) if (SOLID.includes(this.grid[r][c])) this.cgTile(c, r, 1);
+      // 1. the props: every triangle of every solid mesh, clipped to the band a body takes up, flattened onto the grid
+      const PX = new Float64Array(8), PY = new Float64Array(8), PZ = new Float64Array(8), QX = new Float64Array(8), QY = new Float64Array(8), QZ = new Float64Array(8);
+      const clip = (n, lim, above) => { // Sutherland-Hodgman against one horizontal plane
+        let m = 0;
+        for (let a = 0; a < n; a++) {
+          const b = (a + 1) % n, ia = above ? PY[a] >= lim : PY[a] <= lim, ib = above ? PY[b] >= lim : PY[b] <= lim;
+          if (ia) { QX[m] = PX[a]; QY[m] = PY[a]; QZ[m] = PZ[a]; m++; }
+          if (ia !== ib) { const t = (lim - PY[a]) / (PY[b] - PY[a]); QX[m] = PX[a] + (PX[b] - PX[a]) * t; QY[m] = lim; QZ[m] = PZ[a] + (PZ[b] - PZ[a]) * t; m++; }
+        }
+        for (let k = 0; k < m; k++) { PX[k] = QX[k]; PY[k] = QY[k]; PZ[k] = QZ[k]; }
+        return m;
+      };
+      const raster = (n) => { // mark every cell the flattened polygon touches (an upright wall flattens to a line: still marked)
+        let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+        for (let k = 0; k < n; k++) { if (PX[k] < minx) minx = PX[k]; if (PX[k] > maxx) maxx = PX[k]; if (PZ[k] < minz) minz = PZ[k]; if (PZ[k] > maxz) maxz = PZ[k]; }
+        let i0 = Math.floor((minx - x0) * R), i1 = Math.floor((maxx - x0) * R), j0 = Math.floor((minz - z0) * R), j1 = Math.floor((maxz - z0) * R);
+        if (i1 < 0 || j1 < 0 || i0 >= W || j0 >= H) return;
+        i0 = Math.max(0, i0); j0 = Math.max(0, j0); i1 = Math.min(W - 1, i1); j1 = Math.min(H - 1, j1);
+        if (i1 - i0 <= 1 && j1 - j0 <= 1) { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) solid[j * W + i] = 1; return; }
+        let area = 0; for (let k = 0; k < n; k++) { const b = (k + 1) % n; area += PX[k] * PZ[b] - PX[b] * PZ[k]; }
+        const sg = area > 0 ? 1 : -1, flat = Math.abs(area) < 1e-4, nr2 = hc * hc * 1.2;
+        for (let j = j0; j <= j1; j++) {
+          const cz = z0 + (j + 0.5) / R;
+          for (let i = i0; i <= i1; i++) {
+            const id = j * W + i; if (solid[id]) continue;
+            const cx = x0 + (i + 0.5) / R;
+            let inside = !flat, hit = false;
+            for (let k = 0; k < n; k++) {
+              const b = (k + 1) % n, ex = PX[b] - PX[k], ez = PZ[b] - PZ[k], wx = cx - PX[k], wz = cz - PZ[k];
+              if (inside && (ex * wz - ez * wx) * sg < 0) inside = false;
+              const L = ex * ex + ez * ez, t = L > 0 ? Math.max(0, Math.min(1, (wx * ex + wz * ez) / L)) : 0, dx = wx - ex * t, dz = wz - ez * t;
+              if (dx * dx + dz * dz < nr2) { hit = true; break; }
+            }
+            if (inside || hit) solid[id] = 1;
+          }
+        }
+      };
+      // only what you could really bump into: not glows, flames, glass, fog, decals, leaves or light shafts
+      const solidMat = (m) => !!m && m.visible !== false && !m.transparent && m.depthWrite !== false && !(m.alphaTest > 0) && m.blending === THREE.NormalBlending && !m.isMeshBasicMaterial && m.colorWrite !== false;
+      const mw = new THREE.Matrix4(), mi = new THREE.Matrix4(), sph = new THREE.Sphere(), XW = x0 + W / R, ZH = z0 + H / R;
+      let buf = new Float32Array(3 * 4096);
+      const addMesh = (o) => {
+        const g = o.geometry, pa = g && g.attributes && g.attributes.position; if (!pa || pa.itemSize !== 3 || pa.isInterleavedBufferAttribute) return;
+        const mats = Array.isArray(o.material) ? o.material : null, idx = g.index ? g.index.array : null, n = idx ? idx.length : pa.count;
+        let ranges;
+        if (mats) { ranges = (g.groups || []).filter((gr) => solidMat(mats[gr.materialIndex])).map((gr) => [gr.start, Math.min(n, gr.start + gr.count)]); if (!ranges.length) return; }
+        else { if (!solidMat(o.material)) return; ranges = [[0, n]]; }
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        const P = pa.array, vc = pa.count, inst = o.isInstancedMesh ? o.count : 1;
+        if (buf.length < vc * 3) buf = new Float32Array(vc * 3);
+        for (let q = 0; q < inst; q++) {
+          if (o.isInstancedMesh) { o.getMatrixAt(q, mi); mw.multiplyMatrices(o.matrixWorld, mi); } else mw.copy(o.matrixWorld);
+          sph.copy(g.boundingSphere).applyMatrix4(mw);
+          const sc = sph.center, sr = sph.radius;
+          if (sc.y + sr < CG_Y0 || sc.y - sr > CG_Y1 || sc.x + sr < x0 || sc.z + sr < z0 || sc.x - sr > XW || sc.z - sr > ZH) continue;
+          const e = mw.elements;
+          for (let v = 0; v < vc; v++) {
+            const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+            buf[v * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; buf[v * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; buf[v * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          }
+          for (const [s0, s1] of ranges) for (let t = s0; t + 2 < s1; t += 3) {
+            const a = (idx ? idx[t] : t) * 3, b = (idx ? idx[t + 1] : t + 1) * 3, c = (idx ? idx[t + 2] : t + 2) * 3;
+            const ya = buf[a + 1], yb = buf[b + 1], yc = buf[c + 1];
+            if ((ya < CG_Y0 && yb < CG_Y0 && yc < CG_Y0) || (ya > CG_Y1 && yb > CG_Y1 && yc > CG_Y1)) continue;
+            PX[0] = buf[a]; PY[0] = ya; PZ[0] = buf[a + 2]; PX[1] = buf[b]; PY[1] = yb; PZ[1] = buf[b + 2]; PX[2] = buf[c]; PY[2] = yc; PZ[2] = buf[c + 2];
+            let m = 3;
+            if (ya < CG_Y0 || yb < CG_Y0 || yc < CG_Y0) m = clip(m, CG_Y0, true);
+            if (m && (ya > CG_Y1 || yb > CG_Y1 || yc > CG_Y1)) m = clip(m, CG_Y1, false);
+            if (m) raster(m);
+          }
+        }
+      };
+      this.scene.updateMatrixWorld(true);
+      const walkO = (o) => {
+        if (!o.visible || o.userData.noCollide || o === this.pRoot) return; // (figures that come and go are marked noCollide)
+        if (o.isMesh && !o.isSkinnedMesh) addMesh(o);
+        for (const ch of o.children) walkO(ch);
+      };
+      for (const o of this.scene.children) if (!pre.has(o)) walkO(o);
+      // stairs and ladders stay clear (you step onto them to use them)
+      for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) if (this.grid[r][c] === '^') this.cgTile(c, r, 0);
+      // 2. small closed pockets (inside a car, a cupboard, a trunk drawn only as its outline) are filled in
+      {
+        const seen = new Uint8Array(N), q = new Int32Array(N), keep = new Uint8Array(N), POCKET = 2 * R * R;
+        for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) if ('PG^FH'.includes(this.grid[r][c])) keep[(r * per + per / 2) * W + c * per + per / 2] = 1;
+        for (let s0 = 0; s0 < N; s0++) {
+          if (solid[s0] || seen[s0]) continue;
+          let h = 0, t = 0, kept = 0; q[t++] = s0; seen[s0] = 1;
+          while (h < t) {
+            const k = q[h++], i = k % W; kept |= keep[k];
+            if (i > 0 && !solid[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; q[t++] = k - 1; }
+            if (i < W - 1 && !solid[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; q[t++] = k + 1; }
+            if (k >= W && !solid[k - W] && !seen[k - W]) { seen[k - W] = 1; q[t++] = k - W; }
+            if (k < N - W && !solid[k + W] && !seen[k + W]) { seen[k + W] = 1; q[t++] = k + W; }
+          }
+          if (t < POCKET && !kept) for (let k = 0; k < t; k++) solid[q[k]] = 1;
+        }
+      }
+      // 3. the map's own rules: lava and water fill their tile; a prop with nothing drawn at body height keeps its old circle
+      const count = (c, r) => { let n = 0; for (let j = r * per; j < (r + 1) * per; j++) for (let i = c * per; i < (c + 1) * per; i++) n += solid[j * W + i]; return n; };
+      const disc = (x, z, rad) => {
+        const i0 = Math.max(0, Math.floor((x - rad - x0) * R)), i1 = Math.min(W - 1, Math.floor((x + rad - x0) * R)), j0 = Math.max(0, Math.floor((z - rad - z0) * R)), j1 = Math.min(H - 1, Math.floor((z + rad - z0) * R));
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const cx = x0 + (i + 0.5) / R - x, cz = z0 + (j + 0.5) / R - z; if (cx * cx + cz * cz < rad * rad) solid[j * W + i] = 1; }
+      };
+      for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
+        const ch = this.grid[r][c]; if (SOLID.includes(ch)) continue;
+        const X = this.lowX[ch]; if (!X && !LOW.includes(ch) && ch !== 'T') continue;
+        const rad = X ? X[1] : PROP_R[ch], n = count(c, r);
+        if (ch === '?') disc(c * S, r * S, 0.72);                                // where the Mystery Box stands (or will)
+        else if (CG_WHOLE.includes(ch) || (rad == null && !n)) this.cgTile(c, r, 1); // lava, water, anything drawn flat: the whole tile
+        else if (rad != null && n < 6) disc(c * S, r * S, rad * 0.85);            // nothing drawn at body height: the old circle
+      }
+      this.cgDist();
+      this.buildNav();
+    }
+    cgTile(c, r, v) { const g = this.cg; if (!g || c < 0 || r < 0 || c >= this.cols || r >= this.rows) return; for (let j = r * g.per; j < (r + 1) * g.per; j++) g.solid.fill(v, j * g.w + c * g.per, j * g.w + (c + 1) * g.per); }
+    cgDist() { // the signed distance field: metres to the nearest solid cell outside things, negative inside them
+      const g = this.cg, N = g.w * g.h, hc = 0.5 / g.res, out = g.sq, D = g.dist, free = new Uint8Array(N);
+      edt2d(g.solid, g.w, g.h, out);
+      for (let k = 0; k < N; k++) { D[k] = Math.sqrt(out[k]) / g.res - hc; free[k] = g.solid[k] ? 0 : 1; }
+      edt2d(free, g.w, g.h, out);
+      for (let k = 0; k < N; k++) if (g.solid[k]) D[k] = hc - Math.sqrt(out[k]) / g.res;
+    }
+    clearance(x, z) { // how far (m) from (x, z) to the nearest solid thing; negative inside one
+      const g = this.cg; if (!g) return this.blocked(x, z) ? -0.1 : 1;
+      const fx = (x - g.x0) * g.res - 0.5, fz = (z - g.z0) * g.res - 0.5, i = Math.floor(fx), j = Math.floor(fz);
+      if (i < 0 || j < 0 || i >= g.w - 1 || j >= g.h - 1) return -1;
+      const u = fx - i, v = fz - j, D = g.dist, k = j * g.w + i;
+      return (D[k] * (1 - u) + D[k + 1] * u) * (1 - v) + (D[k + g.w] * (1 - u) + D[k + g.w + 1] * u) * v;
+    }
+    canStand(x, z, r) {
+      if (this.blockers) for (const b of this.blockers) if ((x - b.x) ** 2 + (z - b.z) ** 2 < (b.r + r) * (b.r + r)) return false;
+      if (!this.cg) return !this.blocked(x - r, z - r) && !this.blocked(x + r, z - r) && !this.blocked(x - r, z + r) && !this.blocked(x + r, z + r);
+      return this.clearance(x, z) >= r;
+    }
+    // Move a circle of radius r: in small steps, and after each one push it back out of anything it ran into, along the
+    // distance field. Running into something at an angle turns into sliding along it.
     moveCircle(pos, mx, mz, r) {
-      if (this.canStand(pos.x + mx, pos.z, r)) pos.x += mx;
-      if (this.canStand(pos.x, pos.z + mz, r)) pos.z += mz;
+      if (!this.cg) { if (this.canStand(pos.x + mx, pos.z, r)) pos.x += mx; if (this.canStand(pos.x, pos.z + mz, r)) pos.z += mz; return; }
+      const len = Math.hypot(mx, mz); if (len < 1e-7) return;
+      const n = Math.ceil(len / 0.1), sx = mx / n, sz = mz / n, e = 0.04;
+      for (let s = 0; s < n; s++) {
+        let x = pos.x + sx, z = pos.z + sz;
+        for (let it = 0; it < 4; it++) {
+          let d = this.clearance(x, z) - r, push = false;
+          if (d < 0) {
+            const gx = this.clearance(x + e, z) - this.clearance(x - e, z), gz = this.clearance(x, z + e) - this.clearance(x, z - e), gl = Math.hypot(gx, gz);
+            if (gl > 1e-6) { x += (gx / gl) * (0.002 - d); z += (gz / gl) * (0.002 - d); push = true; }
+          }
+          if (this.blockers) for (const b of this.blockers) {
+            const dx = x - b.x, dz = z - b.z, dd = Math.hypot(dx, dz), m = b.r + r;
+            if (dd < m && dd > 1e-6) { x = b.x + (dx / dd) * m; z = b.z + (dz / dd) * m; push = true; }
+          }
+          if (!push) break;
+        }
+        const now = this.clearance(x, z), was = this.clearance(pos.x, pos.z);
+        if (now < r - 0.02 && now < was + 0.005) break; // wedged: stay put (but anything that gets you out is allowed)
+        pos.x = x; pos.z = z;
+      }
+    }
+    // the player: slide along what you walk into, and when you walk head-on into something narrow (a post, a trunk,
+    // a stake), step round it on the side where the way is open. A wall stays a wall.
+    slideMove(pos, mx, mz, r) {
+      const ox = pos.x, oz = pos.z, L = Math.hypot(mx, mz); if (L < 1e-7) return;
+      this.moveCircle(pos, mx, mz, r);
+      if (!this.cg) return;
+      const fx = mx / L, fz = mz / L;
+      if ((pos.x - ox) * fx + (pos.z - oz) * fz > L * 0.4) return;
+      let best = -1, side = 0;
+      for (const sd of [1, -1]) for (const w of [0.55, 0.95]) {
+        const c = this.clearance(pos.x - fz * sd * w + fx * 0.5, pos.z + fx * sd * w + fz * 0.5);
+        if (c >= r + 0.02 && c - w * 0.1 > best) { best = c - w * 0.1; side = sd; }
+      }
+      if (!side) return;
+      pos.x = ox; pos.z = oz;
+      const dx = fx * 0.35 - fz * side, dz = fz * 0.35 + fx * side, dl = Math.hypot(dx, dz);
+      this.moveCircle(pos, (dx / dl) * L, (dz / dl) * L, r);
     }
     clearLine(x1, z1, x2, z2) {
       const d = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(d / 0.4);
       for (let i = 1; i < n; i++) { const k = i / n; if (this.blocked(x1 + (x2 - x1) * k, z1 + (z2 - z1) * k)) return false; }
       return true;
     }
+    clearPath(x1, z1, x2, z2, r) { // could a body of radius r walk straight from one spot to the other?
+      const d = Math.hypot(x2 - x1, z2 - z1), n = Math.ceil(d / 0.25);
+      for (let i = 1; i <= n; i++) { const k = i / n; if (this.clearance(x1 + (x2 - x1) * k, z1 + (z2 - z1) * k) < r) return false; }
+      return true;
+    }
+    // Where in each tile a zombie can best stand. A tile crowded with props is routed round; one with room only
+    // down one side is walked through on that side.
+    buildNav() {
+      const n = this.rows * this.cols; this.navOK = new Uint8Array(n); this.navPt = new Float32Array(n * 2); this.navLnk = new Uint8Array(n);
+      for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) this.navTile(c, r);
+      for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) this.navLinks(c, r, true);
+    }
+    navAround(c, r) { // a tile changed (a door opened, a wall came down): its neighbours and the ways between them again
+      for (const [dc, dr] of [[0, 0], ...DIR8]) this.navTile(c + dc, r + dr);
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) this.navLinks(c + a, r + b, false);
+    }
+    // Which of the tiles round this one a body can really walk to. Two open tiles side by side can still have
+    // something thin between them (a horn, a chain, a rail, a fallen beam), and the horde must not be sent into it.
+    navLinks(c, r, half) { // half: only the four ways not already worked out from a tile before it (building them all)
+      if (!this.navLnk || c < 0 || r < 0 || c >= this.cols || r >= this.rows) return;
+      const i = r * this.cols + c, L = this.navLnk, P = this.navPt;
+      for (let k = 0; k < 8; k++) {
+        if (half && (k & 1)) continue; // E, S, SE and SW
+        const nc = c + DIR8[k][0], nr = r + DIR8[k][1]; if (nc < 0 || nr < 0 || nc >= this.cols || nr >= this.rows) continue;
+        const j = nr * this.cols + nc, ax = P[i * 2], az = P[i * 2 + 1], bx = P[j * 2], bz = P[j * 2 + 1];
+        const ok = this.navOK[i] && this.navOK[j] && (this.clearPath(ax, az, bx, bz, NAV_R) ||
+          !!this.cellRoute(ax, az, bx, bz, NAV_R, Math.min(c, nc), Math.min(r, nr), Math.max(c, nc), Math.max(r, nr), false));
+        if (ok) { L[i] |= 1 << k; L[j] |= 1 << OPP8[k]; } else { L[i] &= ~(1 << k); L[j] &= ~(1 << OPP8[k]); }
+      }
+    }
+    // A way for a body of radius r from (ax, az) to (bx, bz) over the collision grid's cells, staying inside tiles
+    // c0..c1, r0..r1: true (or, with path, the cells along it from this end) if there is one, else null
+    cellRoute(ax, az, bx, bz, r, c0, r0, c1, r1, path) {
+      const g = this.cg; if (!g) return true;
+      const per = g.per, W = (c1 - c0 + 1) * per, H = (r1 - r0 + 1) * per, N = W * H, i0 = c0 * per, j0 = r0 * per, D = g.dist;
+      if (!this.cPrev || this.cPrev.length < N) { this.cPrev = new Int32Array(N); this.cQ = new Int32Array(N); }
+      const prev = this.cPrev, q = this.cQ;
+      const cell = (x, z) => { const i = Math.floor((x - g.x0) * g.res) - i0, j = Math.floor((z - g.z0) * g.res) - j0; return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
+      const s = cell(ax, az), t = cell(bx, bz); if (s < 0 || t < 0) return null;
+      prev.fill(-2, 0, N); prev[s] = -1;
+      let h = 0, n = 0; q[n++] = s;
+      while (h < n) {
+        const k = q[h++]; if (k === t) break;
+        const i = k % W, j = (k - i) / W;
+        for (let d = 0; d < 4; d++) {
+          const ni = d === 0 ? i + 1 : d === 1 ? i - 1 : i, nj = d === 2 ? j + 1 : d === 3 ? j - 1 : j;
+          if (ni < 0 || nj < 0 || ni >= W || nj >= H) continue;
+          const nk = nj * W + ni; if (prev[nk] !== -2) continue;
+          if (nk !== t && D[(nj + j0) * g.w + ni + i0] < r) continue;
+          prev[nk] = k; q[n++] = nk;
+        }
+      }
+      if (prev[t] === -2) return null;
+      if (!path) return true;
+      const out = []; for (let k = t; k >= 0; k = prev[k]) out.push(g.x0 + (k % W + i0 + 0.5) / g.res, g.z0 + (((k / W) | 0) + j0 + 0.5) / g.res);
+      const fw = []; for (let k = out.length - 2; k >= 0; k -= 2) fw.push(out[k], out[k + 1]);
+      return fw;
+    }
+    navTile(c, r) {
+      if (!this.navOK || c < 0 || r < 0 || c >= this.cols || r >= this.rows) return;
+      const i = r * this.cols + c; this.navOK[i] = 0; this.navPt[i * 2] = c * S; this.navPt[i * 2 + 1] = r * S;
+      if (!this.walk(c, r)) return;
+      // the tile's best open patch, the one that opens onto the most ground round it: a point in a little pocket
+      // among clutter would link to nothing
+      const g = this.cg, per = g ? g.per : 0, lab = g ? new Int16Array(per * per).fill(-1) : null;
+      let big = -1;
+      if (g) {
+        const q = new Int16Array(per * per), i0 = c * per, j0 = r * per, E = per - 1; let most = 0, L = 0;
+        const open = (k) => g.dist[((k / per) | 0) * g.w + j0 * g.w + (k % per) + i0] >= NAV_R;
+        const side = [this.walk(c - 1, r), this.walk(c + 1, r), this.walk(c, r - 1), this.walk(c, r + 1)];
+        for (let s = 0; s < per * per; s++) {
+          if (lab[s] >= 0 || !open(s)) continue;
+          let h = 0, n = 0, edge = 0; q[n++] = s; lab[s] = L;
+          while (h < n) {
+            const k = q[h++], x = k % per, y = (k - x) / per;
+            edge += (x === 0 && side[0]) + (x === E && side[1]) + (y === 0 && side[2]) + (y === E && side[3]);
+            if (x > 0 && lab[k - 1] < 0 && open(k - 1)) { lab[k - 1] = L; q[n++] = k - 1; }
+            if (x < E && lab[k + 1] < 0 && open(k + 1)) { lab[k + 1] = L; q[n++] = k + 1; }
+            if (y > 0 && lab[k - per] < 0 && open(k - per)) { lab[k - per] = L; q[n++] = k - per; }
+            if (y < E && lab[k + per] < 0 && open(k + per)) { lab[k + per] = L; q[n++] = k + per; }
+          }
+          if (n + edge * 4 > most) { most = n + edge * 4; big = L; }
+          L++;
+        }
+      }
+      let best = -1e9, bx = c * S, bz = r * S;
+      for (let pass = big >= 0 ? 0 : 1; pass < 2 && best === -1e9; pass++) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+        const x = c * S + a * 0.4, z = r * S + b * 0.4;
+        if (!pass && lab[Math.floor((z - g.z0) * g.res - r * per) * per + Math.floor((x - g.x0) * g.res - c * per)] !== big) continue;
+        const sc = Math.min(this.clearance(x, z), 0.55) - 0.05 * Math.hypot(a, b);
+        if (sc > best) { best = sc; bx = x; bz = z; }
+      }
+      if (this.clearance(bx, bz) < NAV_R) return; // nowhere in it a body fits
+      this.navOK[i] = 1; this.navPt[i * 2] = bx; this.navPt[i * 2 + 1] = bz;
+    }
+    nav(c, r) { return c >= 0 && r >= 0 && c < this.cols && r < this.rows && (this.navOK ? this.navOK[r * this.cols + c] === 1 : this.walk(c, r)); }
     // Everyone a zombie can chase (alive, not downed)
     targets() {
       const t = [], p = this.player;
@@ -711,17 +1039,16 @@
       const N = this.rows * this.cols;
       if (!this.flow) { this.flow = new Int16Array(N); this.q = new Int32Array(N); }
       this.flow.fill(-1);
-      let h = 0, t = 0;
+      let h = 0, t = 0; const lk = this.navLnk;
       for (const tg of this.targets()) {
         const sc = Math.round(tg.pos.x / S), sr = Math.round(tg.pos.z / S);
-        if (!this.walk(sc, sr)) continue;
-        const si = sr * this.cols + sc; if (this.flow[si] === 0) continue;
-        this.flow[si] = 0; this.q[t++] = si;
+        const seeds = this.nav(sc, sr) ? [[sc, sr]] : DIR8.map(([dc, dr]) => [sc + dc, sr + dr]).filter(([c, r]) => this.nav(c, r)); // standing among props: start from the tiles round you
+        for (const [c, r] of seeds) { const si = r * this.cols + c; if (this.flow[si] === 0) continue; this.flow[si] = 0; this.q[t++] = si; }
       }
       while (h < t) {
         const i = this.q[h++], c = i % this.cols, r = (i / this.cols) | 0, d = this.flow[i];
-        for (const [dc, dr] of DIR4) {
-          const nc = c + dc, nr = r + dr; if (!this.walk(nc, nr)) continue;
+        for (let k = 0; k < 4; k++) { // (DIR4 is DIR8's first four)
+          const nc = c + DIR4[k][0], nr = r + DIR4[k][1]; if (!this.nav(nc, nr) || (lk && !(lk[i] & (1 << k)))) continue;
           const ni = nr * this.cols + nc; if (this.flow[ni] >= 0) continue;
           this.flow[ni] = d + 1; this.q[t++] = ni;
         }
@@ -737,18 +1064,53 @@
       if (fl < 0 || (fi >= 0 && fl >= fi)) return;
       const a = this.arrive[L]; z.pos.x = a.x + rand(-0.25, 0.25); z.pos.z = a.z + rand(-0.25, 0.25); z.face = a.yaw;
     }
-    nextStep(x, z) {
-      const c = Math.round(x / S), r = Math.round(z / S);
-      const cur = this.walk(c, r) ? this.flow[r * this.cols + c] : 9999;
+    nextTile(c, r) { // the neighbouring tile one step closer to the living (that you can really get to from this one)
+      const here = this.nav(c, r), cur = here ? this.flow[r * this.cols + c] : 9999;
       if (cur < 0) return null;
+      const lk = here && this.navLnk ? this.navLnk[r * this.cols + c] : 255;
       let best = null, bd = cur;
-      for (const [dc, dr] of DIR8) {
-        const nc = c + dc, nr = r + dr; if (!this.walk(nc, nr)) continue;
-        if (dc && dr && (!this.walk(c + dc, r) || !this.walk(c, r + dr))) continue;
+      for (let k = 0; k < 8; k++) {
+        const dc = DIR8[k][0], dr = DIR8[k][1], nc = c + dc, nr = r + dr; if (!this.nav(nc, nr) || !(lk & (1 << k))) continue;
+        if (dc && dr && (!this.nav(c + dc, r) || !this.nav(c, r + dr))) continue;
         const v = this.flow[nr * this.cols + nc];
-        if (v >= 0 && v < bd) { bd = v; best = { x: nc * S, z: nr * S }; }
+        if (v >= 0 && v < bd) { bd = v; best = { c: nc, r: nr, i: nr * this.cols + nc }; }
       }
       return best;
+    }
+    nextStep(x, z) { const n = this.nextTile(Math.round(x / S), Math.round(z / S)); return n && { x: this.navPt[n.i * 2], z: this.navPt[n.i * 2 + 1] }; }
+    // the furthest point down the flow field a zombie can walk to in a straight line (so it cuts corners like a person
+    // would, instead of zigzagging from tile to tile)
+    pathPoint(x, z, r) {
+      let c = Math.round(x / S), rr = Math.round(z / S), first = null, best = null;
+      for (let k = 0; k < 4; k++) {
+        const n = this.nextTile(c, rr); if (!n) break;
+        const p = { x: this.navPt[n.i * 2], z: this.navPt[n.i * 2 + 1] };
+        if (!first) first = p;
+        if (this.clearPath(x, z, p.x, p.z, r)) best = p; else if (best) break;
+        c = n.c; rr = n.r;
+      }
+      if (best || !first) return best || first;
+      // the next tile can't be seen from here (something thin in the way, or this is the far side of a prop): find
+      // the way to it through the cells round about, and make for the furthest point along that you can see
+      const tc = Math.round(first.x / S), tr = Math.round(first.z / S), c0 = Math.round(x / S), r0 = Math.round(z / S);
+      const way = this.cellRoute(x, z, first.x, first.z, Math.max(NAV_R, r), Math.max(0, Math.min(c0, tc) - 1), Math.max(0, Math.min(r0, tr) - 1), Math.min(this.cols - 1, Math.max(c0, tc) + 1), Math.min(this.rows - 1, Math.max(r0, tr) + 1), true);
+      if (!way || way === true) return first;
+      let k = 2, see = null;
+      for (; k < way.length && k < 80; k += 4) { if (this.clearPath(x, z, way[k], way[k + 1], r)) see = { x: way[k], z: way[k + 1] }; else if (see) break; }
+      return see || { x: way[Math.min(2, way.length - 2)], z: way[Math.min(3, way.length - 1)] };
+    }
+    // look a step ahead: if something is in the way, turn to the side with more room (and keep to that side a while)
+    steer(zb, ang, r, reach) {
+      const look = Math.min(0.65, reach), x = zb.pos.x, z = zb.pos.z, here = this.clearance(x, z), need = Math.min(r + 0.04, here - 0.03);
+      const ok = (a) => this.clearance(x + Math.sin(a) * look, z + Math.cos(a) * look) >= need;
+      if (ok(ang)) return ang;
+      if (!zb.side || zb.sideT <= 0) zb.side = this.clearance(x + Math.sin(ang + 0.9) * look, z + Math.cos(ang + 0.9) * look) >= this.clearance(x + Math.sin(ang - 0.9) * look, z + Math.cos(ang - 0.9) * look) ? 1 : -1;
+      zb.sideT = 1.2;
+      for (const k of [0.45, 0.9, 1.35, 1.8, 2.3]) {
+        if (ok(ang + zb.side * k)) return ang + zb.side * k;
+        if (ok(ang - zb.side * k)) { zb.side = -zb.side; return ang + zb.side * k; }
+      }
+      return ang;
     }
     // March a ray through the grid; returns first wall/floor/ceiling hit
     rayWall(o, d, range) {
@@ -784,12 +1146,13 @@
 
     // ---------------- world ----------------
     instanced(geom, mat, mats, shadow = true) {
-      if (!mats.length) return;
+      if (!mats.length) return null;
       const im = new THREE.InstancedMesh(geom, mat, mats.length);
       mats.forEach((m, i) => im.setMatrixAt(i, m));
       im.instanceMatrix.needsUpdate = true; im.frustumCulled = false;
       im.castShadow = shadow; im.receiveShadow = true;
       this.scene.add(im);
+      return im;
     }
     buildWorld() {
       const th = this.map.theme, sc = this.scene;
@@ -829,8 +1192,7 @@
         const c2 = new THREE.ConeGeometry(0.8, 2.0, 8); c2.translate(0, 3.8, 0);
         const bark = SS.surf('bark', 64, 64, (x, s) => { x.fillStyle = '#2a1c12'; x.fillRect(0, 0, s, s); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(rand(0, s), 0, 2, s); } });
         this.instanced(trunk, SS.std(0xffffff, bark, 1), trees);
-        this.instanced(c1, SS.std(0x15241a, null, 1), trees);
-        this.instanced(c2, SS.std(0x1a2c1e, null, 1), trees);
+        for (const [cg, col] of [[c1, 0x15241a], [c2, 0x1a2c1e]]) this.instanced(cg, SS.std(col, null, 1), trees).userData.noCollide = true; // (you walk under the branches: only the trunk stops you)
       }
       if (desks.length) {
         const wood = SS.std(0x5a4028, null, 0.7), metal = SS.std(0x3a3e44, null, 0.5, { metalness: 0.4 });
@@ -2207,7 +2569,7 @@
       if (ml > 0) {
         mv.divideScalar(ml);
         const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1);
-        this.moveCircle(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
+        this.slideMove(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
         if (Math.floor(p.walkT / Math.PI) !== before) SS.Audio.step(p.sprint ? 0.14 : 0.08, this.surfaceAt(p.pos.x, p.pos.z));
@@ -2289,6 +2651,7 @@
       if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else this.updateCamera(dt);
       this.updateViewmodel(dt);
       if (this.town) this.town.update(dt);
+      if (this.amb) this.amb.update(dt);
       this.fx.update(dt);
       if (this.wonder) this.wonder.update(dt);
       this.updateAtmosphere(dt);
@@ -2640,6 +3003,7 @@
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
+      if (this.amb) this.amb.dispose();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = ''; $('marks').innerHTML = ''; $('blackout').style.opacity = 0;
       document.body.classList.remove('fury', 'frozen', 'scream', 'deathcam', 'spectating');
       $('deathFx').classList.add('hidden'); $('dfFade').style.opacity = 0;
