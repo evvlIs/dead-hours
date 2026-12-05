@@ -1933,6 +1933,19 @@
     return body;
   };
 
+  // Never leave an empty spot where the character should be: if a look fails to build (a stale cached file, an odd save),
+  // drop the back item, then the headgear, then fall back to the first outfit, and say why in the console
+  const buildPlayerRaw = SS.buildPlayer;
+  SS.buildPlayer = function (outfitId, gearId, backId, opts) {
+    const tries = [[outfitId, gearId, backId], [outfitId, gearId, 'none'], [outfitId, 'none', 'none'], [SS.OUTFITS[0].id, 'none', 'none']];
+    let err = null;
+    for (const [o, g, b] of tries) {
+      try { const h = buildPlayerRaw(o, g, b, opts); if (err) console.error('Dead Hours: could not dress', outfitId, gearId, backId, '- showing', o, g, b, 'instead.', err); return h; }
+      catch (e) { err = err || e; }
+    }
+    throw err;
+  };
+
   // ---------- Gothic: capes and collars worn on the body ----------
   SS.buildAdorn = function (kind, J, o, grit) {
     const add = (p, g, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.castShadow = true; p.add(me); return me; };

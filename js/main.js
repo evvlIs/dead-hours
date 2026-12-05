@@ -159,8 +159,10 @@
   })();
 
   function setPreview(outfit, gear, back = sv().equip.back) {
+    let h;
+    try { h = SS.buildPlayer(outfit, gear, back); } catch (e) { console.error(e); return; } // keep the old one rather than nobody
     if (menu.char) menu.scene.remove(menu.char.root);
-    menu.char = SS.buildPlayer(outfit, gear, back);
+    menu.char = h;
     const gun = SS.buildGun(sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol', 0);
     SS.seatGun(gun); menu.char.J.handR.add(gun);
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
