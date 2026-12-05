@@ -209,6 +209,9 @@ body.at-title #menu { visibility: hidden; }
 #tabBody h2.night-h { color: #9ab0a0; }
 #tabBody h2.night-h span { font-size: 9px; letter-spacing: 2px; color: #060404; background: #8aa898; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
 .item.night { background: linear-gradient(180deg, #060a08, #040404 70%); }
+#tabBody h2.goth-h { color: #c8a0b0; font-family: Georgia, serif; }
+#tabBody h2.goth-h span { font-size: 9px; letter-spacing: 2px; color: #0a0406; background: #9a3a50; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; font-family: sans-serif; }
+.item.goth { background: linear-gradient(180deg, #14060c, #050304 70%); border-color: #3a1420; }
 .item.night:hover { background: #0c1410; }
 .item.night.eq { background: #0a140e; box-shadow: inset 0 -2px 0 #8aa898; }
 .swatch { display: flex; justify-content: center; gap: 4px; }

@@ -480,16 +480,17 @@
         const owned = s.owned[kind].includes(cur.id), eq = s.equip[slot] === cur.id, st = state(kind, cur);
         const icon = kind === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
         const dots = fam ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${s.owned.outfits.includes(v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
-        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}
+        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}
           <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
       };
       const grid = (kind, list) => `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>`;
       const base = SS.OUTFITS.filter((o) => !o.variantOf);
       body.innerHTML = `<p class="tip">Every look now comes in more colours: the dots under a card are its colourways. ${SS.mobile ? 'Tap a dot to buy or wear it.' : 'Hover a dot to try it on, click it to buy or wear it.'}</p>
-        <h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && o.body !== 'f'))}
-        <h2 class="new-h">Girls <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && o.body === 'f'))}
+        <h2 class="new-h">Boys <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && o.body !== 'f'))}
+        <h2 class="new-h">Girls <span>new looks</span></h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && o.body === 'f'))}
         <h2 class="anime-h">Anime collection <span>new</span></h2>${grid('outfits', base.filter((o) => o.anime))}
         <h2 class="night-h">Nightmares <span>new</span></h2><p class="tip">Masks and things that should not be walking around. A mask takes the place of headgear.</p>${grid('outfits', base.filter((o) => o.nightmare))}
+        <h2 class="goth-h">Gothic <span>new</span></h2><p class="tip">Dressed for a funeral, and some of them for their own. Veils, hoods and crowns take the place of headgear.</p>${grid('outfits', base.filter((o) => o.gothic))}
         <h2 class="new-h">Headgear <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => !g.anime))}
         <h2 class="anime-h">Anime accessories <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}
         <p class="tip">${SS.mobile ? 'Tap to buy or equip.' : 'Hover to preview. Click to buy or equip.'}</p>`;

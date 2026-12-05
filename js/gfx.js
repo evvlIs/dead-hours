@@ -417,6 +417,81 @@
           x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(0, s * 0.06, s, 4);
           x.fillStyle = '#60f0ff'; for (const px of [5, s - 5]) { x.beginPath(); x.arc(px, s * 0.2, 4, 0, 7); x.fill(); }
           break;
+        // ---- gothic ----
+        case 'vampire': { // a black tailcoat: satin lapels, a crimson waistcoat at the front, a lace jabot, a ruby pin, silver buttons, a faint damask
+          x.strokeStyle = 'rgba(120,20,30,0.14)'; x.lineWidth = 1;
+          for (let i = 0; i < 14; i++) { const cx = rand(s * 0.22, s * 0.78), cy = rand(10, s - 10); x.beginPath(); x.ellipse(cx, cy, 5, 8, 0, 0, 7); x.moveTo(cx, cy - 8); x.lineTo(cx, cy + 8); x.stroke(); }
+          x.fillStyle = '#4a0a12'; x.fillRect(0, 0, s * 0.09, s * 0.7); x.fillRect(s * 0.91, 0, s * 0.09, s * 0.7);
+          x.fillStyle = 'rgba(255,255,255,0.1)'; for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx + d * s * 0.09, 0); x.lineTo(cx + d * s * 0.2, 0); x.lineTo(cx + d * s * 0.1, s * 0.5); x.lineTo(cx + d * s * 0.09, s * 0.5); x.fill(); }
+          x.fillStyle = '#e6e0d4'; for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 9, 0); for (let y = 0; y <= s * 0.32; y += 4) x.lineTo(cx + d * (9 - y * 0.12 + (y % 8 ? 2 : 0)), y); x.lineTo(cx, s * 0.34); x.fill(); }
+          x.strokeStyle = 'rgba(80,70,60,0.35)'; x.lineWidth = 1; for (let y = 6; y < s * 0.32; y += 6) { x.beginPath(); x.moveTo(0, y); x.quadraticCurveTo(4, y + 3, 8 - y * 0.1, y); x.moveTo(s, y); x.quadraticCurveTo(s - 4, y + 3, s - 8 + y * 0.1, y); x.stroke(); }
+          x.fillStyle = '#9a0c18'; for (const cx of [0, s]) { x.beginPath(); x.arc(cx, 9, 4.5, 0, 7); x.fill(); } x.fillStyle = '#ff7080'; x.fillRect(0, 7, 1.5, 2); x.fillRect(s - 1.5, 7, 1.5, 2);
+          x.fillStyle = '#8a8e96'; for (let y = s * 0.4; y < s * 0.7; y += 9) for (const bx of [5, s - 5]) { x.beginPath(); x.arc(bx, y, 0.9, 0, 7); x.fill(); }
+          break;
+        }
+        case 'gravedigger': { // a long oilcloth coat gone grey with grave dirt: a rope for a belt, an iron key ring, mud caked toward the hem
+          for (let i = 0; i < 20; i++) { x.fillStyle = `rgba(255,255,255,${rand(0.02, 0.06)})`; x.fillRect(rand(0, s), 0, rand(2, 5), s); }
+          x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(0, 0, 7, s); x.fillRect(s - 7, 0, 7, s);
+          x.strokeStyle = '#6a5432'; x.lineWidth = 4; x.beginPath(); for (let i = 0; i <= s; i += 4) x.lineTo(i, s * 0.62 + Math.sin(i * 0.3) * 1.2); x.stroke();
+          x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 1; for (let i = 0; i < s; i += 5) { x.beginPath(); x.moveTo(i, s * 0.62 - 2); x.lineTo(i + 3, s * 0.62 + 2); x.stroke(); }
+          x.strokeStyle = '#5a5a58'; x.lineWidth = 1.5; x.beginPath(); x.arc(s * 0.3, s * 0.68, 5, 0, 7); x.stroke(); for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(s * 0.3 - 3 + k * 2, s * 0.7); x.lineTo(s * 0.3 - 5 + k * 3, s * 0.8); x.stroke(); }
+          const d = x.createLinearGradient(0, s * 0.55, 0, s); d.addColorStop(0, 'rgba(40,30,18,0)'); d.addColorStop(1, 'rgba(40,30,18,0.7)'); x.fillStyle = d; x.fillRect(0, 0, s, s);
+          grime(x, s, s, 14, '46,36,22', 0.5);
+          break;
+        }
+        case 'headsman': // a headsman's leather jerkin: crossed straps with iron rivets, a heavy belt, old blood worked into the grain
+          for (let i = 0; i < 30; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.07)})`; x.lineWidth = rand(1, 3); const y = rand(0, s); x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(s / 3, y + rand(-9, 9), s / 2, y + rand(-9, 9), s, y + rand(-5, 5)); x.stroke(); }
+          for (const ox of [0, s / 2, s]) for (const a of [0.6, -0.6]) {
+            x.save(); x.translate(ox, s * 0.42); x.rotate(a); x.fillStyle = '#0c0806'; x.fillRect(-s * 0.6, -5, s * 1.2, 10);
+            x.fillStyle = '#8a8a86'; for (let k = -6; k <= 6; k++) { x.beginPath(); x.arc(k * 9, 0, 1.5, 0, 7); x.fill(); } x.restore();
+          }
+          x.fillStyle = '#0c0806'; x.fillRect(0, s * 0.78, s, 9); x.fillStyle = '#6a6a66'; x.fillRect(0, s * 0.78, 6, 9); x.fillRect(s - 6, s * 0.78, 6, 9);
+          for (let i = 0; i < 7; i++) blob(x, rand(0, s), rand(s * 0.2, s), rand(5, 12), '50,6,6', 0.55); // old blood, gone dark
+          break;
+        case 'widow': // a black lace wedding bodice: rose lace over net, a high lace collar, jet beads, a dead red rose at the breast
+          x.strokeStyle = 'rgba(150,140,160,0.16)'; x.lineWidth = 1; for (let i = -s; i < s * 2; i += 6) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + s * 0.3, s); x.moveTo(i, 0); x.lineTo(i - s * 0.3, s); x.stroke(); }
+          x.strokeStyle = 'rgba(170,160,180,0.16)'; for (let i = 0; i < 24; i++) { const cx = rand(0, s), cy = rand(12, s); x.beginPath(); for (let a = 0; a < 12; a += 0.4) x.lineTo(cx + Math.cos(a) * a * 0.55, cy + Math.sin(a) * a * 0.55); x.stroke(); }
+          x.fillStyle = '#141016'; x.fillRect(0, 0, s, 8); x.fillStyle = 'rgba(200,190,210,0.5)'; for (let i = 0; i < s; i += 5) { x.beginPath(); x.arc(i + 2.5, 9, 2.5, 0, Math.PI); x.fill(); }
+          x.fillStyle = '#2e2a34'; for (let y = 14; y < s * 0.8; y += 6) { x.beginPath(); x.arc(2, y, 1.5, 0, 7); x.fill(); x.beginPath(); x.arc(s - 2, y, 1.5, 0, 7); x.fill(); }
+          x.fillStyle = '#1a2a14'; x.beginPath(); x.ellipse(s * 0.86 - 6, s * 0.33, 5, 2.5, 0.6, 0, 7); x.fill();
+          for (let k = 3; k >= 0; k--) { x.fillStyle = ['#3a0408', '#5a0810', '#740c16', '#8a1420'][k]; x.beginPath(); x.ellipse(s * 0.86, s * 0.3, 2 + k * 1.6, 1.8 + k * 1.4, k, 0, 7); x.fill(); }
+          break;
+        case 'widowskirt': // the long lace skirt: tiers of scalloped lace, spirals of lace roses, a torn hem dragging behind
+          x.strokeStyle = 'rgba(170,160,180,0.22)'; x.lineWidth = 1; for (let i = 0; i < 16; i++) { const cx = rand(0, s), cy = rand(0, s * 0.85); x.beginPath(); for (let a = 0; a < 12; a += 0.4) x.lineTo(cx + Math.cos(a) * a * 0.55, cy + Math.sin(a) * a * 0.55); x.stroke(); }
+          for (let t = 0; t < 4; t++) { const y = s * (0.18 + t * 0.22); x.fillStyle = 'rgba(180,170,190,0.2)'; for (let i = 0; i < s; i += 8) { x.beginPath(); x.arc(i + 4, y, 4, 0, Math.PI); x.fill(); } }
+          x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < s; i += 7) { const h = rand(3, s * 0.16); x.beginPath(); x.moveTo(i, s); x.lineTo(i + 3.5, s - h); x.lineTo(i + 7, s); x.fill(); } x.globalCompositeOperation = 'source-over';
+          break;
+        case 'feathers': // a mantle of black feathers laid over each other like a crow's, a blue-green sheen on them, the quills showing
+          for (let row = 14; row >= 0; row--) for (let i = 0; i < 13; i++) {
+            const cx = i * (s / 12) + (row % 2) * 5 + rand(-2, 2), cy = row * (s / 13) + rand(-1, 1);
+            x.fillStyle = `rgb(${10 + rand(0, 12) | 0},${10 + rand(0, 14) | 0},${14 + rand(0, 16) | 0})`; x.beginPath(); x.ellipse(cx, cy, 5.5, 9, rand(-0.2, 0.2), 0, 7); x.fill();
+            x.strokeStyle = `rgba(${Math.random() < 0.5 ? '40,70,80' : '50,40,70'},0.3)`; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, cy - 8); x.lineTo(cx, cy + 8); x.stroke();
+          }
+          break;
+        case 'rags': // a skirt of torn strips of different lengths
+          for (let i = 0; i < s; i += 6) { x.fillStyle = `rgba(0,0,0,${rand(0.15, 0.45)})`; x.fillRect(i, 0, rand(2, 5), s); }
+          x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < s; i += 7) { const h = rand(4, s * 0.3); x.beginPath(); x.moveTo(i, s); x.lineTo(i + 3.5, s - h); x.lineTo(i + 7, s); x.fill(); } x.globalCompositeOperation = 'source-over';
+          break;
+        case 'habit': { // a nun's habit: a wide white collar over the shoulders, a string of dark beads with a tarnished medal, old blood dried in runs from the collar
+          x.fillStyle = '#e8e4da'; x.beginPath(); x.moveTo(0, 0); for (let i = 0; i <= s; i += 4) x.lineTo(i, s * 0.14 + Math.cos((i / s) * Math.PI * 2) * s * 0.06 + s * 0.02); x.lineTo(s, 0); x.fill();
+          x.fillStyle = '#3a2a20'; for (let k = 0; k < 14; k++) { const y = s * 0.28 + k * 5, o = Math.sin(k * 0.4) * 2; x.beginPath(); x.arc(4 + o, y, 1.7, 0, 7); x.fill(); x.beginPath(); x.arc(s - 4 - o, y, 1.7, 0, 7); x.fill(); }
+          x.fillStyle = '#8a7a5a'; for (const cx of [3, s - 3]) { x.beginPath(); x.ellipse(cx, s * 0.28 + 74, 3.5, 4.5, 0, 0, 7); x.fill(); }
+          for (let i = 0; i < 6; i++) { const px = rand(0, s), py = s * 0.16 + Math.cos((px / s) * Math.PI * 2) * s * 0.06, L = rand(10, 40); x.strokeStyle = 'rgba(110,8,12,0.9)'; x.lineWidth = rand(1.2, 2.6); x.beginPath(); x.moveTo(px, py - 6); x.lineTo(px + rand(-1.5, 1.5), py + L); x.stroke(); x.fillStyle = 'rgba(110,8,12,0.9)'; x.beginPath(); x.arc(px, py + L, 1.8, 0, 7); x.fill(); }
+          break;
+        }
+        case 'habitskirt': // the habit's long skirt: heavy folds, dust at the hem
+          for (let i = 0; i < 12; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 6, 0, xx + 6, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx - 6, 0, 12, s); }
+          { const d = x.createLinearGradient(0, s * 0.7, 0, s); d.addColorStop(0, 'rgba(90,80,70,0)'); d.addColorStop(1, 'rgba(90,80,70,0.35)'); x.fillStyle = d; x.fillRect(0, 0, s, s); }
+          break;
+        case 'shroud': { // a saint's robe gone yellow in the crypt: gold thread at the neck and hem, a red heart sewn on the breast with nails through it, stains weeping down
+          for (let i = 0; i < 10; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 6, 0, xx + 6, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.14)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx - 6, 0, 12, s); }
+          x.fillStyle = '#b8902a'; x.fillRect(0, 0, s, 4); x.fillRect(0, s - 6, s, 6); x.fillStyle = 'rgba(255,220,120,0.6)'; for (let i = 0; i < s; i += 6) { x.fillRect(i, 1, 3, 1); x.fillRect(i + 3, s - 4, 3, 1); }
+          const hx = s * 0.86, hy = s * 0.3; x.fillStyle = '#7a0a10'; x.beginPath(); x.moveTo(hx, hy + 9); x.bezierCurveTo(hx - 12, hy, hx - 7, hy - 9, hx, hy - 3); x.bezierCurveTo(hx + 7, hy - 9, hx + 12, hy, hx, hy + 9); x.fill();
+          x.strokeStyle = '#3a3a38'; x.lineWidth = 1.4; for (const a of [-0.6, 0.2, 0.9]) { x.beginPath(); x.moveTo(hx + Math.cos(a) * 12, hy + Math.sin(a) * 12 - 4); x.lineTo(hx - Math.cos(a) * 4, hy - Math.sin(a) * 4); x.stroke(); }
+          for (let i = 0; i < 7; i++) { const px = rand(0, s), L = rand(30, 80); const g = x.createLinearGradient(0, 4, 0, 4 + L); g.addColorStop(0, 'rgba(70,40,20,0.45)'); g.addColorStop(1, 'rgba(70,40,20,0)'); x.fillStyle = g; x.fillRect(px, 4, rand(2, 5), L); }
+          grime(x, s, s, 10, '120,96,40', 0.3);
+          break;
+        }
         default: break;
       }
       if (wear > 0) { // lived in for days: creases, sweat and dirt toward the hem, smudges, pilling and scuffs, a few dried spots
@@ -1590,7 +1665,7 @@
 
     const hs = o.hairStyle;
     if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
-    else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair);
+    else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair).userData.hair = true;
     if (o.gear && o.gear !== 'none') { const hg = SS.buildGear(o.gear); head.add(hg); if (hg.userData.hideHead) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); } // a pumpkin hides the whole head
     if (o.mask && SS.buildMask) SS.buildMask(o.mask, head);
 
@@ -1626,17 +1701,45 @@
     const skin = doll ? std(0xf4efe8, SS.porcelainTex(), 0.22) : std(skinC, SS.skinTex(0xffffff, false), o.anime ? 0.6 : 0.7), grim = o.anime || doll ? null : skin.clone(); if (grim) grim.vertexColors = true;
     const hand = o.gloves ? std(o.gloves, null, 0.6) : skin, female = o.body === 'f';
     // sleeves: 'none' = bare arms (tank tops, vests), sleeveColor = two-tone jackets
-    const sleeve = o.sleeves === 'none' ? skin : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), 'plain', 0, W), 0.6) : top;
+    const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), 'plain', 0, W), 0.6) : top;
     const sp = o.skirtPat || 'pleats';
-    return SS.buildHuman({
+    const body = SS.buildHuman({
       skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve,
       shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1],
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
       anime: !!o.anime, female, gear: o.mask && o.mask !== 'porcelain' ? 'none' : gearId, grim, mask: o.mask, // a mask takes the place of headgear
-      skirt: o.skirt ? std(0xffffff, SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W), sp === 'gown' ? 0.4 : 0.85, { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen,
-      belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' ? null : std(0x2a1e16, null, 0.5),
+      skirt: o.skirt ? std(0xffffff, SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W), sp === 'gown' ? 0.4 : 0.85, sp === 'rags' || sp === 'widowskirt' ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen,
+      belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' || o.top[1] === 'gravedigger' ? null : std(0x2a1e16, null, 0.5),
     });
+    if (o.adorn) for (const a of o.adorn) SS.buildAdorn(a, body.J, o, grit);
+    return body;
+  };
+
+  // ---------- Gothic: capes and collars worn on the body ----------
+  SS.buildAdorn = function (kind, J, o, grit) {
+    const add = (p, g, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.castShadow = true; p.add(me); return me; };
+    const back = [Math.PI / 2 + 0.2, Math.PI - 0.4]; // the back half of a cylinder (the body faces +z)
+    if (kind === 'cape') { // a long cape from the shoulders to the calves, blood-red silk inside, and a tall stiff collar standing up behind the head
+      const out = std(0xffffff, SS.fabricTex(grit(o.top[0]), 'plain', 0, 0.6), 0.55, { side: THREE.FrontSide });
+      const lin = std(o.lining || 0x6a0a14, null, 0.3, { side: THREE.BackSide });
+      const capeG = geo('adCape', () => { const g = new THREE.CylinderGeometry(0.2, 0.36, 1.0, 20, 6, true, back[0], back[1]), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -0.3) p.setZ(i, p.getZ(i) + Math.sin(p.getX(i) * 18) * 0.012); } g.computeVertexNormals(); return g; });
+      for (const m of [out, lin]) add(J.chest, capeG, m, 0, -0.48, -0.02);
+      const colG = geo('adCollar', () => new THREE.CylinderGeometry(0.2, 0.12, 0.24, 18, 1, true, back[0] - 0.35, back[1] + 0.7));
+      for (const m of [out, lin]) add(J.chest, colG, m, 0, 0.13, -0.005, -0.12);
+      const clasp = std(0xb8bcc4, null, 0.25, { metalness: 0.9 });
+      for (const sx of [-1, 1]) add(J.chest, geo('adClasp', () => new THREE.SphereGeometry(0.018, 10, 8)), clasp, sx * 0.13, 0.02, 0.09);
+      add(J.chest, geo('adChain', () => new THREE.CylinderGeometry(0.004, 0.004, 0.26, 6).rotateZ(Math.PI / 2)), clasp, 0, 0.0, 0.11);
+    }
+    if (kind === 'feathers') { // a ruff of long black feathers round the shoulders, sticking out and down like a crow's hackles
+      const fm = std(0x0e0e12, null, 0.35, { metalness: 0.3, emissive: 0x04080a, side: THREE.DoubleSide });
+      const fg = geo('adFeather', () => new THREE.ConeGeometry(0.035, 0.22, 4).scale(1, 1, 0.25).translate(0, -0.11, 0));
+      for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2 + ring * 0.14, r = 0.17 + ring * 0.03;
+        const f = add(J.chest, fg, fm, Math.sin(a) * r, 0.06 - ring * 0.05, Math.cos(a) * r * 0.8);
+        f.rotation.order = 'YXZ'; f.rotation.set(-0.42 - ring * 0.22 + rand(-0.1, 0.1), a, rand(-0.1, 0.1)); // out from the neck and down over the shoulders
+      }
+    }
   };
 
   // ---------- Nightmares: masks and faces that are not faces ----------
@@ -1665,7 +1768,9 @@
   SS.buildMask = function (kind, head) {
     const M = maskMats(), add = (g, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.scale.set(sx, sy, sz); me.castShadow = true; head.add(me); return me; };
     const ball = geo('mkBall', () => new THREE.SphereGeometry(1, 10, 8));
-    if (kind !== 'porcelain') head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); // the face (and its hair) is under the mask
+    const face = { porcelain: 1, veil: 1, gravehat: 1, crowcrown: 1, wimple: 1 }; // these frame the face instead of covering it
+    if (!face[kind]) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); // the face (and its hair) is under the mask
+    else if (kind === 'wimple') head.children.forEach((c) => { if (c.isMesh && c.userData.hair) c.visible = false; });
     if (kind === 'sack' || kind === 'scarecrow') {
       add(sackGeo(), M.burlap, 0, 0.022, 0.004);
       add(geo('mkRope', () => new THREE.TorusGeometry(0.064, 0.009, 6, 20)), M.rope, 0, -0.088, 0.0, Math.PI / 2 + 0.15);
@@ -1707,6 +1812,68 @@
       for (const s of [-1, 1]) add(ball, M.dark, s * 0.054, 0.03, 0.11, 0, s * 0.5, 0, 0.022, 0.019, 0.012);
       add(ball, M.dark, 0, -0.043, 0.226, 0.3, 0, 0, 0.015, 0.009, 0.008);
       for (const s of [-1, 1]) SS.antler(head, bone, s, s * 0.05, 0.1, 0.02, 1.2);
+    }
+    // ---- gothic ----
+    const open = (r, k) => geo('mkOpen' + r + k, () => new THREE.SphereGeometry(r, 22, 16, Math.PI / 2 + k, Math.PI * 2 - 2 * k, 0, Math.PI * 0.8)); // a hood round the head, open at the face
+    if (kind === 'hangman') { // a black leather hood laced up the back, two ragged eye holes, a short cape over the shoulders
+      const lea = M.hide || (M.hide = std(0x0e0b0a, null, 0.38));
+      add(geo('mkHang', () => { const g = new THREE.SphereGeometry(0.13, 22, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < -0.04) { const k = 1 + (-0.04 - y) * 0.6; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } } g.computeVertexNormals(); return g; }), lea, 0, 0.018, 0, 0, 0, 0, 1, 1.08, 1.04);
+      add(geo('mkHangCape', () => { const g = new THREE.CylinderGeometry(0.112, 0.2, 0.22, 24, 3, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + (0.11 - y) * 0.25 * Math.sin(a * 7); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k * 0.85); if (y < 0) p.setY(i, y + Math.sin(a * 5) * 0.012); } g.computeVertexNormals(); return g; }), lea, 0, -0.18, 0);
+      for (const s of [-1, 1]) { add(ball, M.dark, s * 0.042, 0.03, 0.122, 0, 0, s * 0.25, 0.024, 0.014, 0.01); add(ball, M.ember || (M.ember = new THREE.MeshBasicMaterial({ color: 0xd8a040 })), s * 0.042, 0.03, 0.127, 0, 0, 0, 0.004, 0.004, 0.002); }
+      for (let i = 0; i < 6; i++) add(geo('mkLace', () => new THREE.BoxGeometry(0.03, 0.004, 0.004)), M.rope, 0, 0.1 - i * 0.03, -0.134, 0, 0, (i % 2 ? 1 : -1) * 0.5);
+      return;
+    }
+    if (kind === 'gravehat') { // a battered wide hat pulled low, a filthy rag tied over the nose and mouth
+      const felt = M.felt || (M.felt = std(0xffffff, SS.fabricTex(0x2a2620, 'burlap', 0), 0.95)), rag = M.rag || (M.rag = std(0xffffff, SS.fabricTex(0x3a3428, 'burlap', 0), 1, { side: THREE.DoubleSide }));
+      add(geo('mkGBrim', () => { const g = new THREE.CylinderGeometry(0.23, 0.24, 0.012, 26), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > 0.15) p.setY(i, p.getY(i) - (r - 0.15) * 0.5 * (1 + Math.sin(Math.atan2(z, x) * 3))); } g.computeVertexNormals(); return g; }), felt, 0, 0.1, 0.01, 0.08);
+      add(geo('mkGCrown', () => new THREE.CylinderGeometry(0.1, 0.118, 0.12, 20)), felt, 0, 0.16, 0, 0.08, 0, 0.06);
+      add(geo('mkGRag', () => new THREE.CylinderGeometry(0.128, 0.122, 0.075, 22, 1, true, -Math.PI / 2 - 0.3, Math.PI + 0.6)), rag, 0, -0.035, 0.004);
+      add(geo('mkGTail', () => new THREE.PlaneGeometry(0.04, 0.16).translate(0, -0.08, 0)), rag, 0.03, -0.03, -0.12, 0.3, 0.3, 0.1);
+      return;
+    }
+    if (kind === 'veil') { // a black lace veil over the face and down the back, held by a little comb of black roses
+      const lace = M.lace || (M.lace = new THREE.MeshStandardMaterial({ color: 0x0c0a0e, roughness: 0.8, transparent: true, depthWrite: false, side: THREE.DoubleSide, map: SS.tex(128, 128, (x, s) => {
+        x.strokeStyle = 'rgba(255,255,255,0.85)'; x.lineWidth = 1; for (let i = -s; i < s * 2; i += 7) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + s * 0.5, s); x.moveTo(i, 0); x.lineTo(i - s * 0.5, s); x.stroke(); }
+        x.lineWidth = 1.4; for (let i = 0; i < 18; i++) { const cx = rand(0, s), cy = rand(0, s); x.beginPath(); for (let a = 0; a < 12; a += 0.4) x.lineTo(cx + Math.cos(a) * a * 0.5, cy + Math.sin(a) * a * 0.5); x.stroke(); }
+        x.fillStyle = 'rgba(255,255,255,0.9)'; for (let i = 0; i < s; i += 6) { x.beginPath(); x.arc(i + 3, s - 3, 3, 0, Math.PI * 2); x.fill(); }
+      }) }));
+      add(geo('mkVeilF', () => new THREE.SphereGeometry(0.142, 22, 14, Math.PI / 2 - 1.1 + Math.PI, 2.2, 0.15, Math.PI * 0.62)), lace, 0, 0.012, 0.004, 0, Math.PI, 0);
+      add(geo('mkVeilB', () => { const g = new THREE.PlaneGeometry(0.3, 0.62, 4, 8).translate(0, -0.31, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (1 + -p.getY(i) * 0.9)); return g; }), lace, 0, 0.11, -0.12, 0.18);
+      const rose = M.rose || (M.rose = std(0x1a0206, null, 0.4, { emissive: 0x0a0002 })), leaf = M.leaf || (M.leaf = std(0x0e1a0c, null, 0.6));
+      for (let i = 0; i < 3; i++) { const a = (i - 1) * 0.45; add(geo('mkRose', () => new THREE.DodecahedronGeometry(0.022, 0)), rose, Math.sin(a) * 0.12, 0.11, -0.03 + Math.cos(a) * 0.02, i, i * 2, 0); add(ball, leaf, Math.sin(a) * 0.12 + 0.015, 0.1, -0.04, 0, 0, 0.6, 0.016, 0.005, 0.01); }
+      return;
+    }
+    if (kind === 'crowcrown') { // a crow's skull worn on the brow, its beak over the forehead, a fan of black feathers rising behind like a crown
+      const bone = M.bone || (M.bone = std(0xffffff, SS.fabricTex(0xe0d4ba, 'plain', 0.35, 1), 0.6));
+      add(geo('mkCrowSk', () => new THREE.SphereGeometry(0.04, 14, 10)), bone, 0, 0.115, 0.07, 0, 0, 0, 1, 0.8, 1.1);
+      add(geo('mkCrowBk', () => new THREE.ConeGeometry(0.018, 0.1, 10).translate(0, 0.05, 0)), bone, 0, 0.11, 0.105, Math.PI / 2 + 0.45);
+      for (const s of [-1, 1]) add(ball, M.dark, s * 0.022, 0.122, 0.098, 0, 0, 0, 0.009, 0.008, 0.006);
+      const fm = M.crowF || (M.crowF = std(0x0c0c10, null, 0.35, { metalness: 0.3, emissive: 0x04080a, side: THREE.DoubleSide }));
+      const fg = geo('mkCrowF', () => new THREE.ConeGeometry(0.024, 0.24, 4).scale(1, 1, 0.25).translate(0, 0.12, 0));
+      for (let i = 0; i < 11; i++) { const t = (i - 5) / 5; add(fg, fm, t * 0.09, 0.09, -0.02 - Math.abs(t) * 0.02, -0.25, 0, -t * 0.75); }
+      add(geo('mkBand2', () => new THREE.TorusGeometry(0.118, 0.008, 6, 26)), fm, 0, 0.07, 0, Math.PI / 2 + 0.25);
+      return;
+    }
+    if (kind === 'wimple') { // a white coif tight round the face, a black veil over it falling down the back
+      const white = M.coif || (M.coif = std(0xe8e4da, null, 0.85, { side: THREE.DoubleSide })), black = M.nunV || (M.nunV = std(0xffffff, SS.fabricTex(0x0c0c0e, 'plain', 0, 0.4), 0.8, { side: THREE.DoubleSide }));
+      add(open(0.128, 0.8), white, 0, 0.004, 0.004, 0, 0, 0, 1, 1.06, 1.04);
+      add(geo('mkBib', () => new THREE.CylinderGeometry(0.098, 0.17, 0.15, 24, 1, true)), white, 0, -0.16, 0.005);
+      add(open(0.142, 1.0), black, 0, 0.02, -0.004, -0.08, 0, 0, 1, 1.04, 1.06);
+      add(geo('mkNunTail', () => { const g = new THREE.CylinderGeometry(0.135, 0.19, 0.36, 16, 3, true, Math.PI / 2 + 0.35, Math.PI - 0.7); g.translate(0, -0.18, 0); return g; }), black, 0, -0.02, 0.0, -0.06);
+      return;
+    }
+    if (kind === 'saint') { // a gilded mask, cracked, eyes shut, black tears running from them; a pale hood; a halo of nails behind the head
+      const gold = M.gold2 || (M.gold2 = std(0xc89838, null, 0.28, { metalness: 0.85, emissive: 0x1a1004 })), cloth = M.saintC || (M.saintC = std(0xffffff, SS.fabricTex(0xb8ac90, 'plain', 0, 0.9), 0.9, { side: THREE.DoubleSide }));
+      add(geo('mkSaint', () => new THREE.SphereGeometry(0.124, 22, 16, Math.PI / 2 + Math.PI - 1.15, 2.3, 0.3, Math.PI * 0.62)), gold, 0, 0.004, 0.006, 0, Math.PI, 0, 1, 1.12, 1.02);
+      add(open(0.138, 1.05), cloth, 0, 0.018, -0.006, 0, 0, 0, 1, 1.08, 1.04);
+      add(geo('mkSaintCape', () => new THREE.CylinderGeometry(0.105, 0.17, 0.16, 22, 1, true)), cloth, 0, -0.16, 0.0);
+      const tar = M.tar || (M.tar = std(0x060404, null, 0.15));
+      for (const s of [-1, 1]) { add(ball, tar, s * 0.04, 0.03, 0.123, 0, 0, s * 0.15, 0.022, 0.0035, 0.004); add(geo('mkTear', () => new THREE.BoxGeometry(0.006, 0.09, 0.004).translate(0, -0.045, 0)), tar, s * 0.042, 0.026, 0.121, -0.15, 0, s * 0.05); }
+      add(geo('mkCrack', () => new THREE.BoxGeometry(0.002, 0.08, 0.003)), tar, 0.018, 0.07, 0.112, -0.5, 0, 0.5);
+      add(geo('mkHalo', () => new THREE.TorusGeometry(0.2, 0.008, 6, 36)), gold, 0, 0.05, -0.12);
+      const nail = M.nail || (M.nail = std(0x3a3632, null, 0.45, { metalness: 0.7 }));
+      for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; add(geo('mkNail', () => new THREE.ConeGeometry(0.006, 0.08, 5).translate(0, 0.04, 0)), nail, Math.cos(a) * 0.2, 0.05 + Math.sin(a) * 0.2, -0.12, 0, 0, a - Math.PI / 2); }
+      return;
     }
   };
   // a porcelain doll: glazed white, hairline cracks, a chip off one cheek

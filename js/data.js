@@ -92,10 +92,18 @@ window.SS = window.SS || {};
     { id: 'doll',     name: 'Porcelain Doll', price: 1400, nightmare: true, body: 'f', top: [0x5a1a2a, 'victorian'], legs: [0xf0ece4, 'plain'], skirt: 0x5a1a2a, skirtLen: 0.5, skirtPat: 'lace', shoes: 0x1a1010, skin: 0xf4efe8, hair: [0xd8b070, 'curly'], sleeves: 'long', eyes: 0x3a7ad8, mask: 'porcelain' },
     { id: 'mummy',    name: 'The Wrapped',    price: 1150, nightmare: true, body: 'm', top: [0xc8b890, 'bandages'], legs: [0xc8b890, 'bandages'], shoes: 0x6a5a40, skin: 0x8a7a5a, hair: [0x2a2016, 'bald'], sleeves: 'long', gloves: 0xb8a880, mask: 'wrapped' },
     { id: 'stag',     name: 'The Stag',       price: 1300, nightmare: true, body: 'm', top: [0x3a2e22, 'trench'], legs: [0x2a2620, 'plain'], shoes: 0x1a120c, skin: 0xc8b8a0, hair: [0x1a1410, 'bald'], sleeves: 'long', gloves: 0x1a1410, mask: 'stag' },
+    // ---- Gothic (dressed for a funeral, some of them their own) ----
+    { id: 'count',     name: 'The Count',        price: 1250, gothic: true, body: 'm', top: [0x121014, 'vampire'], legs: [0x0e0c10, 'plain'], shoes: 0x080808, skin: 0xeee4e2, hair: [0x0a0a0c, 'slick'], sleeves: 'long', gloves: 0xe8e4dc, eyes: 0x9a1018, adorn: ['cape'], lining: 0x6a0a14 , plainSleeves: true },
+    { id: 'digger',    name: 'The Gravedigger',  price: 950,  gothic: true, body: 'm', top: [0x2e2e26, 'gravedigger'], legs: [0x2a261e, 'plain'], shoes: 0x1e160e, skin: 0xc8a890, hair: [0x5a5a54, 'long'], sleeves: 'long', gloves: 0x3a2a1a, eyes: 0x6a7a6a, mask: 'gravehat' },
+    { id: 'headsman',  name: 'The Headsman',     price: 1150, gothic: true, body: 'm', top: [0x2a1a12, 'headsman'], legs: [0x1a1410, 'plain'], shoes: 0x100c08, skin: 0xd0a888, hair: [0x1a1410, 'bald'], sleeves: 'none', gloves: 0x1a1008, mask: 'hangman' },
+    { id: 'widow',     name: 'Black Widow Bride', price: 1300, gothic: true, body: 'f', top: [0x0e0c10, 'widow'], legs: [0x0e0c10, 'plain'], skirt: 0x0e0c10, skirtLen: 0.74, skirtPat: 'widowskirt', shoes: 0x080808, skin: 0xf2e6e2, hair: [0x0a0a0c, 'longstraight'], sleeves: 'long', gloves: 0x0c0a0c, eyes: 0x4a5a6a, mask: 'veil' , plainSleeves: true },
+    { id: 'crowmother', name: 'Crow Mother',     price: 1200, gothic: true, body: 'f', top: [0x101012, 'feathers'], legs: [0x101012, 'plain'], skirt: 0x141216, skirtLen: 0.68, skirtPat: 'rags', shoes: 0x0a0a0a, skin: 0xe2d6d2, hair: [0x08080a, 'longstraight'], sleeves: 'long', eyes: 0x1a1a1a, mask: 'crowcrown', adorn: ['feathers'] },
+    { id: 'sister',    name: 'Crypt Sister',     price: 1100, gothic: true, body: 'f', top: [0x0c0c0e, 'habit'], legs: [0x0c0c0e, 'plain'], skirt: 0x0c0c0e, skirtLen: 0.76, skirtPat: 'habitskirt', shoes: 0x080808, skin: 0xe8dcd4, hair: [0x0c0c0e, 'bun'], sleeves: 'long', eyes: 0x2a2a2a, mask: 'wimple' , plainSleeves: true },
+    { id: 'saint',     name: 'The Hollow Saint', price: 1400, gothic: true, body: 'm', top: [0xb8ac8e, 'shroud'], legs: [0xa89c80, 'plain'], skirt: 0xb0a486, skirtLen: 0.8, skirtPat: 'habitskirt', shoes: 0x3a2e20, skin: 0xd8c8b0, hair: [0x1a1410, 'bald'], sleeves: 'long', gloves: 0xc8bca0, mask: 'saint' , plainSleeves: true },
   ];
 
   // ---------- Colourways: every look also comes in other colours (the dots under its card in the wardrobe) ----------
-  // t top, l legs, s skirt, h hair, hs hair style, sh shoes, sk skin, g gloves, sc sleeves, e eyes
+  // t top, l legs, s skirt, h hair, hs hair style, sh shoes, sk skin, g gloves, sc sleeves, e eyes, ln cape lining
   const CW = {
     survivor: [['Ash Walker', { t: 0x55524a, l: 0x1e2128, h: 0x111111 }], ['Blood Orange', { t: 0x8a3a1a, l: 0x2a2a30, h: 0x6a3a1a }]],
     officer: [['Day Shift', { t: 0x3a4a6a, l: 0x22283a, h: 0x3a2414 }], ['Internal Affairs', { t: 0x2a2a2c, l: 0x18181a, sk: 0xe0b896, h: 0x5a3a1a }]],
@@ -151,13 +159,20 @@ window.SS = window.SS || {};
     doll: [['Mourning Doll', { t: 0x141216, s: 0x141216, h: 0x0c0c0e, e: 0x8a1a1a }], ['Blue Dress', { t: 0x2a3a6a, s: 0x2a3a6a, h: 0x2a1a10 }]],
     mummy: [['Tomb Black', { t: 0x3a3428, l: 0x3a3428, g: 0x3a3428 }], ['Fresh Linen', { t: 0xe0dccc, l: 0xe0dccc, g: 0xe0dccc }]],
     stag: [['Pale Stag', { t: 0x8a8070, l: 0x4a4438 }], ['Blood Stag', { t: 0x3a0e0e, l: 0x2a1010 }]],
+    count: [['Nosferatu', { t: 0x24262a, l: 0x18191c, sk: 0xd8dcd4, h: 0x18181a, hs: 'bald', ln: 0x1a1c20, g: 0x2a2a2e, e: 0xc8a020 }], ['Bloodline', { t: 0x3a0810, l: 0x14080a, ln: 0x0a0a0a, h: 0xe8e4e0, e: 0xd01830 }]],
+    digger: [['Peat', { t: 0x3a2c1c, l: 0x2a2014, h: 0x2a1a10 }], ['Lime Pit', { t: 0x8a8a7a, l: 0x4a4a42, h: 0xc8c8c0 }]],
+    headsman: [['Tar', { t: 0x0e0c0a, l: 0x0e0c0a, g: 0x0a0808 }], ['Oxblood', { t: 0x4a0c0c, l: 0x2a0808, g: 0x2a0606 }]],
+    widow: [['Bone Lace', { t: 0xd8d0c4, s: 0xd8d0c4, l: 0xc8c0b4, g: 0xd8d0c4, h: 0x2a2024 }], ['Crimson Widow', { t: 0x3a040a, s: 0x3a040a, l: 0x1a0204, g: 0x1a0204, h: 0x0a0a0c, e: 0xb01020 }]],
+    crowmother: [['Magpie', { t: 0x16181c, s: 0xd8d8d4, h: 0xe8e8e4, e: 0x3a6ab0 }], ['Raven Blood', { t: 0x1a0608, s: 0x3a0608, h: 0x2a0408, e: 0xc01020 }]],
+    sister: [['Grey Order', { t: 0x3a3a3e, s: 0x3a3a3e, l: 0x2a2a2e }], ['Scarlet Order', { t: 0x4a060c, s: 0x4a060c, l: 0x2a0408, e: 0x8a1018 }]],
+    saint: [['Ash Saint', { t: 0x5a5a56, l: 0x4a4a46, s: 0x55554f, g: 0x6a6a66 }], ['Martyr Red', { t: 0x6a1212, l: 0x4a0c0c, s: 0x5a0e0e, g: 0x6a1212 }]],
   };
   for (const id in CW) {
     const b = SS.OUTFITS.find((o) => o.id === id); if (!b) continue;
     for (const [cw, v] of CW[id]) {
       const o = Object.assign({}, b, { id: id + '_' + cw.toLowerCase().replace(/[^a-z]/g, ''), cw, variantOf: id, price: Math.max(120, Math.round(b.price * 0.06) * 10) });
       o.top = [v.t != null ? v.t : b.top[0], b.top[1]]; o.legs = [v.l != null ? v.l : b.legs[0], b.legs[1]]; o.hair = [v.h != null ? v.h : b.hair[0], v.hs || b.hair[1]];
-      for (const [k, f] of [['s', 'skirt'], ['sh', 'shoes'], ['sk', 'skin'], ['g', 'gloves'], ['sc', 'sleeveColor'], ['e', 'eyes']]) if (v[k] != null) o[f] = v[k];
+      for (const [k, f] of [['s', 'skirt'], ['sh', 'shoes'], ['sk', 'skin'], ['g', 'gloves'], ['sc', 'sleeveColor'], ['e', 'eyes'], ['ln', 'lining']]) if (v[k] != null) o[f] = v[k];
       SS.OUTFITS.push(o);
     }
   }
