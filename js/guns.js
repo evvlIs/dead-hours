@@ -130,10 +130,10 @@
     }
     return (FIN[rar] = F);
   }
-  function dressGun(g, type, rar, A) {
+  function dressGun(g, type, rar, A, skinned) { // skinned: a weapon skin (js/skins.js) paints the gun instead of the rarity finish
     const m = mats(), F = finish(rar), swap = { [m.steel.uuid]: F.steel, [m.park.uuid]: F.park, [m.poly.uuid]: F.poly, [m.polyTan.uuid]: F.polyTan, [m.wood.uuid]: F.wood };
     const meshes = []; g.traverse((o) => { if (o.isMesh) meshes.push(o); });
-    for (const o of meshes) { const n = swap[o.material.uuid]; if (n) o.material = n; }
+    if (!skinned) for (const o of meshes) { const n = swap[o.material.uuid]; if (n) o.material = n; }
     if (rar === 0) return;
     const col = SS.RARITY[rar].color;
     const acc = rar >= 3 ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.5 });
@@ -143,6 +143,7 @@
     const mz = g.userData.muzzle ? g.userData.muzzle.position : new V3(0, A.accentY, A.accentZ + A.accentLen);
     // a glowing ring of runes round the barrel just behind the muzzle
     add(SS.geo('runeRing', () => new THREE.TorusGeometry(0.016, 0.0024, 6, 20)), F.core, mz.x, mz.y, mz.z - 0.03);
+    if (skinned) { g.userData.aura = F.aura; return; } // the skin brings its own charm; the rarity still shows in the strips and the ring
     if (rar === 3) { // Wicked: a barbed crown on the muzzle
       for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; add(SS.geo('wBarb', () => new THREE.ConeGeometry(0.0035, 0.022, 5)), F.steel, mz.x + Math.cos(a) * 0.014, mz.y + Math.sin(a) * 0.014, mz.z + 0.006, PI / 2 - 0.35 * Math.sin(a), 0, -0.35 * Math.cos(a)); }
     } else { // Bloodforged: a gilded spiked muzzle brake, spikes down the top, a little skull charm, and veins that pulse like a heartbeat
@@ -161,9 +162,10 @@
     g.userData.aura = F.aura; // loot and the Mystery Box can glow in the gun's colour
   }
 
-  SS.buildGun = function (type, rar = 0) {
+  // skin: a weapon skin id (js/skins.js) or null; ctx: where the gun is shown ('vm' first person, 'world', 'menu')
+  SS.buildGun = function (type, rar = 0, skin = null, ctx = 'world') {
     if (SS.WEAPONS[type] && SS.WEAPONS[type].wonder && SS.buildWonder) return SS.buildWonder(type); // js/wonder.js
-    if (SS.WEAPONS[type] && SS.WEAPONS[type].melee && SS.buildMelee) return SS.buildMelee(type); // js/melee.js
+    if (SS.WEAPONS[type] && SS.WEAPONS[type].melee && SS.buildMelee) { const me = SS.buildMelee(type); if (skin && SS.Skins) SS.Skins.apply(me, skin, ctx); return me; } // js/melee.js
     const g = new THREE.Group();
     const k = kit(g), m = k.m;
     const { box, cyl, cylY, cylX, sph, guard, rail } = k;
@@ -400,11 +402,13 @@
         break;
       }
     }
-    dressGun(g, type, rar, { accentLen, accentY, accentZ });
+    const skinned = !!(skin && SS.Skins && SS.WSKIN[skin]);
+    dressGun(g, type, rar, { accentLen, accentY, accentZ }, skinned);
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
     const GZ = { revolver: -0.04, rifle: -0.045, lmg: -0.045, sniper: -0.045, battle: -0.04, dbarrel: -0.03, shotgun: -0.03 }; // where the hand closes round the grip
     g.userData.grip = new V3(0, -0.03, GZ[type] !== undefined ? GZ[type] : -0.012);
     g.userData.type = type;
+    if (skinned) SS.Skins.apply(g, skin, ctx, { accentLen, accentY, accentZ });
     return g;
   };
   // a gun in a body's right hand (third person, teammates, the menu): the grip inside the closed fingers, index on the trigger

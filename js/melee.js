@@ -467,6 +467,7 @@
   }
   const model = (type) => SS.geo('melee_' + type, () => (MODELS[type] || MODELS.machete)());
 
+  SS.meleeMats = mats; // js/skins.js swaps these for a skin's
   SS.buildMelee = function (type) {
     const g = new THREE.Group(), k = SS.gunKit(g), M = mats(), [geo, names] = model(type);
     const mesh = new THREE.Mesh(geo, names.map((n) => M[n])); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);

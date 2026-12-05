@@ -15,7 +15,7 @@
     peer: null, hostConn: null, conns: {}, players: {}, nextId: 1, inGame: false,
     onLobby: null, onGame: null, onStatus: null,
 
-    me() { const s = SS.Save.data; return { name: clean(s.name), outfit: s.equip.outfit, gear: s.equip.gear, back: s.equip.back || 'none' }; },
+    me() { const s = SS.Save.data; return { name: clean(s.name), outfit: s.equip.outfit, gear: s.equip.gear, back: s.equip.back || 'none', ws: s.equip.wskins || {} }; }, // ws: weapon skins
     count() { return Object.keys(this.players).length; },
 
     create() {
@@ -56,7 +56,7 @@
         if (m.t === 'chat') { SS.Chat.fromGuest(id, m.text); return; }
         if (m.t === 'hello' || m.t === 'upd') {
           if (m.t === 'hello') { const t = { t: 'chat', sys: 1, text: clean(m.name) + ' joined the room' }; SS.Chat.system(t.text); this.send(t); }
-          this.players[id] = { id, name: clean(m.name), outfit: m.outfit, gear: m.gear, back: m.back || 'none' };
+          this.players[id] = { id, name: clean(m.name), outfit: m.outfit, gear: m.gear, back: m.back || 'none', ws: SS.Skins ? SS.Skins.clean(m.ws) : {} };
           this.emitLobby(); return;
         }
         if (this.onGame) this.onGame(m, id);

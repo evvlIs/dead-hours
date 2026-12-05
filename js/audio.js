@@ -762,8 +762,10 @@
   A.prebake = function (name, ...args) { // queue the sample set this call would need (does nothing once it exists)
     const cfg = WR[name]; if (!cfg || !this.ctx) return;
     const key = cfg.key ? cfg.key.apply(this, args) : name;
-    if (!this.baked[key]) this.bake(key, cfg.n || 4, cfg.sec, cfg.sr || SR_LO, cfg.make.apply(this, args));
+    const n = typeof cfg.n === 'function' ? cfg.n.apply(this, args) : cfg.n || 4, sec = typeof cfg.sec === 'function' ? cfg.sec.apply(this, args) : cfg.sec;
+    if (!this.baked[key]) this.bake(key, n, sec, cfg.sr || SR_LO, cfg.make.apply(this, args));
   };
+  A.wrapBaked = wrap; // for sounds defined in other files (js/skins.js)
   // gore: baked at a typical loudness and scaled at playback
   wrap('fleshHit', { vol: (v = 0.35) => v / 0.35, pan: (v, pan = 0) => pan, sec: 0.32, n: 6, max: 5, gap: 0.025, make: () => function () { A._fleshHit(0.35, 0); } });
   wrap('splat', { vol: (v = 0.4) => v / 0.4, pan: (v, pan = 0) => pan, sec: 1.25, n: 5, max: 4, gap: 0.03, make: () => function () { A._splat(0.4, 0); } });

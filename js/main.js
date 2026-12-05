@@ -162,13 +162,36 @@
     let h;
     try { h = SS.buildPlayer(outfit, gear, back); } catch (e) { console.error(e); return; } // keep the old one rather than nobody
     if (menu.char) menu.scene.remove(menu.char.root);
-    menu.char = h;
-    const gun = SS.buildGun(sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol', 0);
-    SS.seatGun(gun); menu.char.J.handR.add(gun);
+    menu.char = h; menu.gunKey = null; syncGun();
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
   }
   const resetPreview = () => { menu.showBack = false; setPreview(sv().equip.outfit, sv().equip.gear, sv().equip.back); };
+  // the gun in your hand: your starting weapon in the skin it wears, or whatever the Wardrobe or the Shop is showing
+  const startType = () => (sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol');
+  const skinOn = (type, map = sv().equip.wskins) => (SS.Skins ? SS.Skins.forType(map, type) : null);
+  const previewType = (t) => (t === 'all' ? startType() : t === 'melee' ? 'katana' : t);
+  const skinView = () => tab === 'wardrobe' && menu.wslot === 'skins';
+  const wantGun = () => { const t = skinView() ? previewType(menu.wtarget || 'all') : startType(); return [t, skinOn(t)]; };
+  function setPreviewGun(type, skin) {
+    const key = type + '|' + skin;
+    if (!menu.char || (menu.gun && menu.gunKey === key && menu.gunChar === menu.char)) return;
+    if (menu.gun) { if (menu.gun.parent) menu.gun.parent.remove(menu.gun); if (SS.Skins) SS.Skins.free(menu.gun); }
+    const g = menu.gun = SS.buildGun(type, 0, skin, 'menu'); menu.gunKey = key; menu.gunChar = menu.char;
+    const b = new THREE.Box3().setFromObject(g); g.userData.mid = b.getCenter(new THREE.Vector3()); g.userData.len = b.getSize(new THREE.Vector3()).length();
+    holdGun(gunFocus());
+  }
+  // in your hand, or (while you look at skins) turning slowly on a stand in front of you, side-on to the camera
+  menu.stand = new THREE.Group(); menu.stand.position.set(0.5, 1.3, 0.85); menu.scene.add(menu.stand);
+  function holdGun(onStand) {
+    const g = menu.gun; if (!g || !menu.char) return;
+    if (onStand && g.parent !== menu.stand) { menu.stand.add(g); g.rotation.set(0, 0, 0); g.position.copy(g.userData.mid).negate(); }
+    else if (!onStand && g.parent !== menu.char.J.handR) { menu.char.J.handR.add(g); SS.seatGun(g); }
+  }
+  const syncGun = () => setPreviewGun(...wantGun());
+  // the camera moves in close on the gun while you look at weapon skins
+  const gunFocus = () => chestOpen || skinView() || (tab === 'shop' && (menu.shopTab || 'chests') === 'chests');
+  const GP = new THREE.Vector3();
 
   // ================= The people in your room stand next to you in the safe room =================
   const crew = {}; // player id -> { root, J, tag, key, ph, i (their spot) }
@@ -185,13 +208,14 @@
     const list = N.active ? Object.values(N.players).filter((p) => p && p.id !== N.myId).sort((a, b) => (a.id > b.id ? 1 : -1)).slice(0, 3) : [];
     const keep = {}; let joined = false;
     list.forEach((p, i) => {
-      const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}`;
+      const csk = SS.Skins ? SS.Skins.forType(SS.Skins.clean(p.ws), 'pistol') : null; // the skin on their pistol
+      const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}|${csk}`;
       let c = crew[p.id];
-      if (c && c.key !== key) { menu.scene.remove(c.root); c = null; } // new clothes: dress them again
+      if (c && c.key !== key) { menu.scene.remove(c.root); if (SS.Skins) SS.Skins.free(c.root); c = null; } // new clothes: dress them again
       if (!c) {
         joined = joined || !crew[p.id];
         const h = SS.buildPlayer(p.outfit, p.gear, p.back);
-        const gun = SS.buildGun('pistol', 0); SS.seatGun(gun); h.J.handR.add(gun);
+        const gun = SS.buildGun('pistol', 0, csk, 'menu'); SS.seatGun(gun); h.J.handR.add(gun);
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : ''), transparent: true, depthWrite: false, fog: false }));
         tag.scale.set(0.74, 0.37, 1); tag.position.y = 2.12; h.root.add(tag);
         menu.scene.add(h.root);
@@ -199,7 +223,7 @@
       }
       c.i = i; keep[p.id] = 1;
     });
-    for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); delete crew[id]; }
+    for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); if (SS.Skins) SS.Skins.free(crew[id].root); delete crew[id]; }
     // your own name over your head while you are in a room with people
     const mine = list.length ? `${N.me().name}|${N.isHost}` : '';
     if (mine !== menu.myKey) {
@@ -228,7 +252,7 @@
 
   function updateMenu(dt) {
     menu.t += dt;
-    const t = menu.t;
+    const t = menu.t, gf = !titleUp && !(innerWidth < 820 && innerHeight > 500) && gunFocus() && !!menu.gun;
     if (menu.char) {
       const J = menu.char.J, r = menu.char.root;
       menu.turn = (menu.turn || 0) + ((menu.showBack ? Math.PI * 0.85 : 0) - (menu.turn || 0)) * Math.min(1, dt * 4); // turn round to show off what is on your back
@@ -261,9 +285,15 @@
     // the camera glides between shots (title, lobby, close on your character in the wardrobe) and leans with the mouse
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
     const squad = Object.keys(crew).length > 0; // people in your room: pull back so the whole group fits
-    const shot = titleUp ? SHOTS.title : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : tab === 'wardrobe' ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
+    let shot = titleUp ? SHOTS.title : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : tab === 'wardrobe' || tab === 'shop' ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
+    holdGun(gf);
+    if (gf) { // close on the stand: far enough back for the whole gun, the gun left of centre (the panel is on the right)
+      const P = menu.stand.position, d = Math.max(0.55, (menu.gun.userData.len || 0.4) * 1.9);
+      menu.stand.rotation.set(0.08, -Math.PI / 2 + Math.sin(t * 0.45) * 0.55, Math.sin(t * 0.3) * 0.04);
+      shot = { p: [P.x, P.y + d * 0.1, P.z + d], l: [P.x + d * 0.1, P.y - d * 0.02, P.z] };
+    }
     menu.swoop = Math.max(0, menu.swoop - dt);
-    const k = 1 - Math.exp(-dt * (menu.swoop > 0 ? 1.5 : 2.4)), lean = titleUp ? 0.5 : 1;
+    const k = 1 - Math.exp(-dt * (menu.swoop > 0 ? 1.5 : 2.4)), lean = titleUp ? 0.5 : gf ? 0.2 : 1;
     const px = shot.p[0] + menu.mx * 0.35 * lean + (titleUp ? Math.sin(t * 0.17) * 0.25 : 0), py = shot.p[1] - menu.my * 0.16 * lean, pz = shot.p[2] + (titleUp ? Math.sin(t * 0.11) * 0.2 : 0);
     menu.camP.x += (px - menu.camP.x) * k; menu.camP.y += (py - menu.camP.y) * k; menu.camP.z += (pz - menu.camP.z) * k;
     menu.camL.x += (shot.l[0] + menu.mx * 0.12 - menu.camL.x) * k; menu.camL.y += (shot.l[1] - menu.my * 0.06 - menu.camL.y) * k; menu.camL.z += (shot.l[2] - menu.camL.z) * k;
@@ -495,8 +525,8 @@
   // panel header: a roman numeral, a blackletter title and a typed subtitle; the panel wipes in when the section changes
   const TAB_INFO = {
     play: ['I', 'Deploy', 'pick a map. survive the night.'], online: ['II', 'Online', 'bring friends into the dark'],
-    wardrobe: ['III', 'Wardrobe', 'dress for your funeral'], upgrades: ['IV', 'Perks', 'scars that keep you alive'],
-    settings: ['V', 'Settings', 'tune the nightmare'], help: ['VI', 'Help', 'read this before you die'],
+    wardrobe: ['III', 'Wardrobe', 'dress for your funeral'], shop: ['IV', 'Shop', 'chests, skins and finery'], upgrades: ['V', 'Perks', 'scars that keep you alive'],
+    settings: ['VI', 'Settings', 'tune the nightmare'], help: ['VII', 'Help', 'read this before you die'],
   };
   let headTab = null, subTimer = 0;
   function setHead(t, force) {
@@ -591,68 +621,16 @@
       }
     } else if (tab === 'settings') {
       renderSettings(body);
-    } else if (tab === 'wardrobe') {
-      const fams = {}; // a look -> its colourways
-      SS.OUTFITS.forEach((o) => { if (o.variantOf) (fams[o.variantOf] = fams[o.variantOf] || []).push(o); });
-      const SLOT = { outfits: 'outfit', gear: 'gear', back: 'back' }, LIST = { outfits: SS.OUTFITS, gear: SS.GEAR, back: SS.BACK };
-      const state = (kind, v) => (s.equip[SLOT[kind]] === v.id ? 'Equipped' : s.owned[kind].includes(v.id) ? 'Owned' : `${v.price} ¢`);
-      const stCls = (t) => (t === 'Equipped' ? 'eq' : t === 'Owned' ? 'own' : 'buy');
-      const swatch = (o) => `<i style="background:${hexs(o.hair[0])}"></i><i style="background:${hexs(o.top[0])}"></i><i style="background:${hexs(o.skirt || o.legs[0])}"></i>`;
-      const myOutfit = SS.OUTFITS.find((o) => o.id === s.equip.outfit) || SS.OUTFITS[0];
-      const card = (kind, it) => {
-        const slot = SLOT[kind], fam = kind === 'outfits' && fams[it.id] ? [it, ...fams[it.id]] : null;
-        const cur = (fam && fam.find((v) => s.equip[slot] === v.id)) || it; // the card shows the colourway you wear
-        const owned = s.owned[kind].includes(cur.id), eq = s.equip[slot] === cur.id, st = state(kind, cur);
-        const hid = kind === 'gear' && it.id !== 'none' && !SS.gearFits(myOutfit, it.id);
-        const icon = kind === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
-        const dots = fam ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${s.owned.outfits.includes(v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
-        return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''} ${it.sinister ? 'sin' : ''} ${it.emo ? 'emo' : ''} ${it.emogoth ? 'emogoth' : ''} ${hid ? 'hid' : ''}" data-kind="${kind}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
-          <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
-      };
-      const grid = (kind, list) => (list.length ? `<div class="grid">${list.map((x) => card(kind, x)).join('')}</div>` : '<p class="tip">Nothing here.</p>');
-      const ws = (menu.wslot = menu.wslot || 'outfits'), wb = (menu.wbody = menu.wbody || 'all');
-      const chip = (attr, v, label, on) => `<button class="chip ${on ? 'on' : ''}" data-${attr}="${v}">${label}</button>`;
-      let html = `<div class="chips">${chip('ws', 'outfits', 'Outfits', ws === 'outfits')}${chip('ws', 'gear', 'Headgear', ws === 'gear')}${chip('ws', 'back', 'Back', ws === 'back')}</div>`;
-      if (ws === 'outfits') {
-        const fit = (o) => wb === 'all' || (wb === 'f') === (o.body === 'f');
-        const base = SS.OUTFITS.filter((o) => !o.variantOf && fit(o));
-        html += `<div class="chips sub">${chip('wb', 'all', 'Everyone', wb === 'all')}${chip('wb', 'm', 'Boys', wb === 'm')}${chip('wb', 'f', 'Girls', wb === 'f')}</div>
-        <p class="tip">The dots under a card are its colourways. ${SS.mobile ? 'Tap a dot to buy or wear it.' : 'Hover a dot to try it on, click it to buy or wear it.'}</p>
-        <h2 class="emogoth-h">Emo × Gothic <span>new</span></h2><p class="tip">The fringe and the eyeliner meet lace, corsets, velvet, capes and silver crosses.</p>${grid('outfits', base.filter((o) => o.emogoth))}
-        <h2 class="emo-h">Emo</h2><p class="tip">Side fringes over one eye, dyed streaks, eyeliner, studded belts, striped arm warmers and broken hearts.</p>${grid('outfits', base.filter((o) => o.emo))}
-        <h2 class="sin-h">Sinister</h2><p class="tip">Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.</p>${grid('outfits', base.filter((o) => o.sinister))}
-        <h2 class="goth-h">Gothic</h2>${grid('outfits', base.filter((o) => o.gothic))}
-        <h2 class="night-h">Nightmares</h2>${grid('outfits', base.filter((o) => o.nightmare))}
-        <h2 class="new-h">Everyday</h2>${grid('outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && !o.sinister && !o.emo && !o.emogoth))}
-        <h2 class="anime-h">Anime collection</h2>${grid('outfits', base.filter((o) => o.anime))}`;
-      } else if (ws === 'gear') {
-        html += `<p class="tip">Masks hide what would clash with them: a full mask hides all headgear, face masks keep crowns and horns.</p>
-        <h2 class="sin-h">Sinister <span>new</span></h2>${grid('gear', SS.GEAR.filter((g) => g.sinister))}
-        <h2 class="new-h">Headgear</h2>${grid('gear', SS.GEAR.filter((g) => !g.anime && !g.sinister))}
-        <h2 class="anime-h">Anime accessories</h2>${grid('gear', SS.GEAR.filter((g) => g.anime))}`;
-      } else {
-        html += `<p class="tip">Worn on your back: packs, banners, cages, a raven, and wings. In third person the wings fold so they never block your aim.</p>
-        <h2 class="sin-h">Wings <span>new</span></h2>${grid('back', SS.BACK.filter((b) => b.wings))}
-        <h2 class="goth-h">Carried <span>new</span></h2>${grid('back', SS.BACK.filter((b) => !b.wings))}`;
-      }
-      body.innerHTML = html + `<p class="tip">${SS.mobile ? 'Tap to buy or equip.' : 'Hover to preview. Click to buy or equip.'}</p>`;
-      body.querySelectorAll('[data-ws]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wslot = b.dataset.ws; renderTab(); }));
-      body.querySelectorAll('[data-wb]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wbody = b.dataset.wb; renderTab(); }));
-      const tryOn = (kind, id) => { menu.showBack = kind === 'back' && id !== 'none'; setPreview(kind === 'outfits' ? id : s.equip.outfit, kind === 'gear' ? id : s.equip.gear, kind === 'back' ? id : s.equip.back); };
-      body.querySelectorAll('.item').forEach((el) => {
-        const kind = el.dataset.kind, id = el.dataset.id;
-        el.addEventListener('mouseenter', () => tryOn(kind, id));
-        el.addEventListener('mouseleave', resetPreview);
-        el.addEventListener('click', () => buyOrEquip(kind, id, el));
-        const nm = el.querySelector('.cwn'), pr = el.querySelector('.pr'), sw = el.querySelector('.swatch');
-        const show = (v) => { nm.textContent = v.cw || 'Original'; const st = state(kind, v); pr.textContent = st; pr.dataset.st = stCls(st); sw.innerHTML = swatch(v); };
-        el.querySelectorAll('.cw b').forEach((d) => { // a colourway: hover to try it on, click to buy or wear it
-          const v = SS.OUTFITS.find((o) => o.id === d.dataset.v), mine = SS.OUTFITS.find((o) => o.id === id);
-          d.addEventListener('mouseenter', () => { tryOn('outfits', v.id); show(v); });
-          d.addEventListener('mouseleave', () => { tryOn('outfits', id); show(mine); });
-          d.addEventListener('click', (e) => { e.stopPropagation(); buyOrEquip(kind, v.id, el); });
-        });
-      });
+    } else if (tab === 'wardrobe' || tab === 'shop') {
+      const shop = tab === 'shop', view = shop ? (menu.shopTab = menu.shopTab || 'chests') : (menu.wslot = menu.wslot || 'outfits');
+      const chips = shop ? [['chests', '✦ Chests'], ['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back']] : [['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back'], ['skins', '✦ Weapon skins']];
+      const head = `<div class="chips">${chips.map(([v, l]) => `<button class="chip ${view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('')}</div>`;
+      if (view === 'chests') renderChests(body, s, head);
+      else if (view === 'skins') renderSkins(body, s, head);
+      else renderCosmetics(body, s, view, shop, head);
+      body.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); if (shop) menu.shopTab = b.dataset.view; else menu.wslot = b.dataset.view; renderTab(); body.scrollTop = 0; }));
+      body.querySelectorAll('[data-goshop]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); SS.Audio.uiClick(); tab = 'shop'; menu.shopTab = b.dataset.goshop; renderTab(); body.scrollTop = 0; }));
+      body.querySelectorAll('[data-gowar]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); SS.Audio.uiClick(); tab = 'wardrobe'; menu.wslot = b.dataset.gowar; renderTab(); body.scrollTop = 0; }));
     } else if (tab === 'upgrades') {
       body.innerHTML = `<h2>Perks</h2>` + SS.UPGRADES.map((u) => {
         const lv = s.upg[u.id], max = lv >= u.prices.length, price = u.prices[lv];
@@ -686,23 +664,235 @@
         <p><b>New map, Midway of the Damned:</b> a dead carnival on a pier over black water, with a big top, a clown-mouthed funhouse, a carousel that still turns and clowns for zombies. Mind the gaps in the boards.</p>
         <p><b>Every map has its own dead:</b> devils in Hellmouth, the flayed damned in Gehenna, shrine spirits at the Sakura Shrine, draugr in Nattmark, frozen carollers in Kaltenberg, patients in Ward 13 and more. <b>Rarer guns look it:</b> Rusty guns are rusted through, Wicked ones glow with purple filigree, and Bloodforged ones are engraved in gold with bone grips and veins of fire.</p>
         <p><b>Game modes:</b> pick one above the maps. <b>Chaos</b> rolls a new curse every wave (sprinters, giants, big heads, low gravity, exploding corpses, gun roulette...). <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
-        <p><b>Wardrobe:</b> three slots: Outfits (filter Boys / Girls), Headgear and Back (packs, banners, a raven, wings). Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
-        <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits, headgear and perks. Every outfit also comes in two other colourways: pick one with the dots under its card in the Wardrobe.</p>
+        <p><b>Wardrobe:</b> everything you own: Outfits (filter Boys / Girls), Headgear, Back (packs, banners, a raven, wings) and Weapon skins. Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
+        <p><b>Shop:</b> everything you do not own yet. Buy something and you wear it at once, and it moves to the Wardrobe. Every outfit also comes in two other colourways: pick one with the dots under its card.</p>
+        <p><b>✦ Weapon skins:</b> the Shop's six chests (Gothic, Sinister, Cute, Spectral, Neon, Toxic) cost 1000 ¢ each and hold one skin from that collection you do not have yet: <span style="color:#4a9cff">Rare</span> 70%, <span style="color:#b45aff">Epic</span> 24% or <span style="color:#ffb02a">Legendary</span> 6%. A skin repaints your gun and gives it a swinging charm, an aura, its own muzzle flash and tracers, sounds on every shot, kill and equip, and an effect on every kill. In the Wardrobe's Weapon skins slot, wear one on every weapon or give each weapon its own (melee weapons share one). Wonder weapons keep their look. Your teammates see and hear your skins.</p>
+        <p>When you die, kills, headshots and waves reached turn into coins (¢) for the Shop and for perks.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
         <button class="btn small" id="resetSave">Reset save data</button>`;
       $('resetSave').addEventListener('click', () => { if (confirm('Erase all coins, items and progress?')) { SS.Save.reset(); resetPreview(); refreshTop(); renderTab(); } });
     }
+    syncGun();
+  }
+
+  // ================= Wardrobe and Shop =================
+  // Outfits, headgear and back items: the Wardrobe shows what you own, the Shop sells everything else. Buy something and
+  // it moves over to the Wardrobe (and you are wearing it).
+  function renderCosmetics(body, s, kind, shop, head) {
+    const fams = {}; // a look -> its colourways
+    SS.OUTFITS.forEach((o) => { if (o.variantOf) (fams[o.variantOf] = fams[o.variantOf] || []).push(o); });
+    const SLOT = { outfits: 'outfit', gear: 'gear', back: 'back' };
+    const has = (k, id) => s.owned[k].includes(id), here = (k, id) => has(k, id) !== shop; // belongs on this page
+    const state = (k, v) => (s.equip[SLOT[k]] === v.id ? 'Equipped' : has(k, v.id) ? 'Owned' : `${v.price} ¢`);
+    const stCls = (t) => (t === 'Equipped' ? 'eq' : t === 'Owned' ? 'own' : 'buy');
+    const swatch = (o) => `<i style="background:${hexs(o.hair[0])}"></i><i style="background:${hexs(o.top[0])}"></i><i style="background:${hexs(o.skirt || o.legs[0])}"></i>`;
+    const myOutfit = SS.OUTFITS.find((o) => o.id === s.equip.outfit) || SS.OUTFITS[0];
+    const famOf = (k, it) => (k === 'outfits' && fams[it.id] ? [it, ...fams[it.id]].filter((v) => here(k, v.id)) : null);
+    const shown = (k, it) => { const f = famOf(k, it); return f ? f.length > 0 : here(k, it.id); };
+    const card = (k, it) => {
+      const slot = SLOT[k], fam = famOf(k, it);
+      const cur = (fam && (fam.find((v) => s.equip[slot] === v.id) || fam[0])) || it; // the card shows the colourway you wear (or the first one on this page)
+      const owned = has(k, cur.id), eq = s.equip[slot] === cur.id, st = state(k, cur);
+      const hid = k === 'gear' && it.id !== 'none' && !SS.gearFits(myOutfit, it.id);
+      const icon = k === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
+      const dots = fam && fam.length > 1 ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${has('outfits', v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
+      return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''} ${it.sinister ? 'sin' : ''} ${it.emo ? 'emo' : ''} ${it.emogoth ? 'emogoth' : ''} ${hid ? 'hid' : ''}" data-kind="${k}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
+        <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
+    };
+    let any = false;
+    const sec = (cls, title, tip, k, list) => { const l = list.filter((x) => shown(k, x)); if (!l.length) return ''; any = true; return `<h2 class="${cls}">${title}</h2>${tip ? `<p class="tip">${tip}</p>` : ''}<div class="grid">${l.map((x) => card(k, x)).join('')}</div>`; };
+    const wb = (menu.wbody = menu.wbody || 'all'), chip = (v, label) => `<button class="chip ${wb === v ? 'on' : ''}" data-wb="${v}">${label}</button>`;
+    let html = head;
+    if (kind === 'outfits') {
+      const fit = (o) => wb === 'all' || (wb === 'f') === (o.body === 'f'), base = SS.OUTFITS.filter((o) => !o.variantOf && fit(o));
+      html += `<div class="chips sub">${chip('all', 'Everyone')}${chip('m', 'Boys')}${chip('f', 'Girls')}</div>
+        <p class="tip">The dots under a card are its colourways${shop ? ' you do not own yet' : ' you own'}. ${SS.mobile ? 'Tap a dot to ' + (shop ? 'buy' : 'wear') + ' it.' : 'Hover a dot to try it on, click it to ' + (shop ? 'buy' : 'wear') + ' it.'}</p>`;
+      html += sec('emogoth-h', 'Emo × Gothic <span>new</span>', 'The fringe and the eyeliner meet lace, corsets, velvet, capes and silver crosses.', 'outfits', base.filter((o) => o.emogoth))
+        + sec('emo-h', 'Emo', 'Side fringes over one eye, dyed streaks, eyeliner, studded belts, striped arm warmers and broken hearts.', 'outfits', base.filter((o) => o.emo))
+        + sec('sin-h', 'Sinister', 'Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.', 'outfits', base.filter((o) => o.sinister))
+        + sec('goth-h', 'Gothic', '', 'outfits', base.filter((o) => o.gothic))
+        + sec('night-h', 'Nightmares', '', 'outfits', base.filter((o) => o.nightmare))
+        + sec('new-h', 'Everyday', '', 'outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && !o.sinister && !o.emo && !o.emogoth))
+        + sec('anime-h', 'Anime collection', '', 'outfits', base.filter((o) => o.anime));
+    } else if (kind === 'gear') {
+      html += `<p class="tip">Masks hide what would clash with them: a full mask hides all headgear, face masks keep crowns and horns.</p>`;
+      html += sec('sin-h', 'Sinister <span>new</span>', '', 'gear', SS.GEAR.filter((g) => g.sinister)) + sec('new-h', 'Headgear', '', 'gear', SS.GEAR.filter((g) => !g.anime && !g.sinister)) + sec('anime-h', 'Anime accessories', '', 'gear', SS.GEAR.filter((g) => g.anime));
+    } else {
+      html += `<p class="tip">Worn on your back: packs, banners, cages, a raven, and wings. In third person the wings fold so they never block your aim.</p>`;
+      html += sec('sin-h', 'Wings <span>new</span>', '', 'back', SS.BACK.filter((b) => b.wings)) + sec('goth-h', 'Carried <span>new</span>', '', 'back', SS.BACK.filter((b) => !b.wings));
+    }
+    const what = { outfits: 'outfits', gear: 'headgear', back: 'back items' }[kind];
+    if (!any) html += shop ? `<div class="empty"><p>You own every one of the ${what}${kind === 'outfits' && wb !== 'all' ? ' here' : ''}.</p><button class="btn go" data-gowar="${kind}">To the Wardrobe</button></div>`
+      : `<div class="empty"><p>No ${what} of your own here yet.</p><button class="btn go" data-goshop="${kind}">Open the Shop</button></div>`;
+    else html += shop ? `<p class="tip">${SS.mobile ? 'Tap' : 'Hover to try it on, click'} to buy. What you buy goes on at once and moves to your <a href="#" data-gowar="${kind}">Wardrobe</a>.</p>`
+      : `<p class="tip">Only what you own is here: the rest waits in the <a href="#" data-goshop="${kind}">Shop</a>. ${SS.mobile ? 'Tap to wear.' : 'Hover to preview, click to wear.'}</p>`;
+    body.innerHTML = html;
+    body.querySelectorAll('[data-wb]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wbody = b.dataset.wb; renderTab(); }));
+    const tryOn = (k, id) => { menu.showBack = k === 'back' && id !== 'none'; setPreview(k === 'outfits' ? id : s.equip.outfit, k === 'gear' ? id : s.equip.gear, k === 'back' ? id : s.equip.back); };
+    body.querySelectorAll('.item').forEach((el) => {
+      const k = el.dataset.kind, id = el.dataset.id;
+      el.addEventListener('mouseenter', () => tryOn(k, id));
+      el.addEventListener('mouseleave', resetPreview);
+      el.addEventListener('click', () => buyOrEquip(k, id, el));
+      const nm = el.querySelector('.cwn'), pr = el.querySelector('.pr'), sw = el.querySelector('.swatch');
+      const show = (v) => { nm.textContent = v.cw || 'Original'; const st = state(k, v); pr.textContent = st; pr.dataset.st = stCls(st); sw.innerHTML = swatch(v); };
+      el.querySelectorAll('.cw b').forEach((d) => { // a colourway: hover to try it on, click to buy or wear it
+        const v = SS.OUTFITS.find((o) => o.id === d.dataset.v), mine = SS.OUTFITS.find((o) => o.id === id);
+        d.addEventListener('mouseenter', () => { tryOn('outfits', v.id); show(v); });
+        d.addEventListener('mouseleave', () => { tryOn('outfits', id); show(mine); });
+        d.addEventListener('click', (e) => { e.stopPropagation(); buyOrEquip(k, v.id, el); });
+      });
+    });
+  }
+  // Weapon skins you own, put on every weapon at once or weapon by weapon (melee weapons as one group)
+  const wTypes = () => [...Object.keys(SS.WEAPONS).filter((k) => !SS.WEAPONS[k].wonder && !SS.WEAPONS[k].melee), 'melee'];
+  const W_SHORT = { all: 'All weapons', pistol: 'Pistol', revolver: 'Revolver', smg: 'SMG', shotgun: 'Shotgun', rifle: 'Rifle', lmg: 'LMG', dbarrel: 'Double barrel', sniper: 'Marksman', battle: 'Battle rifle', melee: 'Melee' };
+  const wName = (t) => W_SHORT[t] || SS.WEAPONS[t].name;
+  function skinCard(k, on) {
+    const R = SS.SKIN_RARITY[k.rar], C = SS.SKIN_CATS.find((c) => c.id === k.cat);
+    return `<div class="item skin r-${k.rar} own ${on ? 'eq' : ''}" data-skin="${k.id}" style="--rc:${R.css};--cc:${C.color}"><img class="sk-ic" data-ic="${k.id}" alt="">
+      <div class="nm">${k.name}</div><div class="cwn">${C.icon} ${C.name} · <b>${R.name}</b></div><div class="pr" data-st="${on ? 'eq' : 'own'}">${on ? 'Equipped' : 'Equip'}</div></div>`;
+  }
+  function renderSkins(body, s, head) {
+    const map = s.equip.wskins, tg = (menu.wtarget = menu.wtarget || 'all'), mine = SS.WSKINS.filter((k) => s.owned.wskins.includes(k.id));
+    const pt = previewType(tg), set = map[tg], nameOf = (v) => (SS.WSKIN[v] ? SS.WSKIN[v].name : 'no skin');
+    let html = head;
+    if (!mine.length) {
+      body.innerHTML = html + `<div class="empty"><p>You have no weapon skins yet.</p><p class="tip">Every chest in the Shop costs ${SS.SKIN_PRICE} ¢ and holds one Rare, Epic or Legendary skin: its own look, glow, charm, aura, muzzle flash, tracers, sounds and kill effect.</p><button class="btn go" data-goshop="chests">Open the Shop</button></div>`;
+      return;
+    }
+    const over = wTypes().filter((t) => map[t] !== undefined).map((t) => `${wName(t)}: <b>${nameOf(map[t])}</b>`);
+    const plainAll = tg === 'all' && !SS.WSKIN[set], inherited = tg === 'melee' ? map.all : map.all; // what "same as all" means here
+    html += `<p class="tip sk-sum">Every weapon: <b>${nameOf(map.all)}</b>${over.length ? ' · ' + over.join(' · ') : ''}. Wonder weapons keep their own look.</p>
+      <div class="chips sub wt">${['all', ...wTypes()].map((t) => `<button class="chip ${t === tg ? 'on' : ''} ${t !== 'all' && map[t] !== undefined ? 'set' : ''}" data-wt="${t}">${wName(t)}</button>`).join('')}</div>
+      <p class="tip sk-desc" id="skDesc">${tg === 'all' ? 'Pick a skin for every weapon at once, or pick a weapon above to give it its own.' : `The ${wName(tg)} wears ${set === undefined ? 'the same as every weapon' : nameOf(set)}.`}</p>
+      <div class="grid skins">
+        <div class="item own ${set === 'none' || plainAll ? 'eq' : ''}" data-skin="none"><div class="emoji">∅</div><div class="nm">No skin</div><div class="cwn">the plain gun</div><div class="pr">${set === 'none' || plainAll ? 'Equipped' : 'Equip'}</div></div>
+        ${tg === 'all' ? '' : `<div class="item own ${set === undefined ? 'eq' : ''}" data-skin="inherit"><div class="emoji">↺</div><div class="nm">Same as all</div><div class="cwn">${nameOf(inherited)}</div><div class="pr">${set === undefined ? 'Equipped' : 'Equip'}</div></div>`}
+      </div>`;
+    for (const C of SS.SKIN_CATS) {
+      const l = mine.filter((k) => k.cat === C.id); if (!l.length) continue;
+      html += `<h2 class="sk-h" style="--cc:${C.color}">${C.icon} ${C.name}</h2><div class="grid skins">${l.map((k) => skinCard(k, set === k.id)).join('')}</div>`;
+    }
+    const left = SS.WSKINS.length - mine.length;
+    html += `<p class="tip">${left ? `${left} more skin${left > 1 ? 's' : ''} to find in the <a href="#" data-goshop="chests">Shop</a>'s chests.` : 'You have every skin there is.'} ${SS.mobile ? 'Tap to put it on.' : 'Hover to see it on the gun, click to put it on.'}</p>`;
+    body.innerHTML = html;
+    body.querySelectorAll('img[data-ic]').forEach((im) => SS.Skins.iconLater(im.dataset.ic, (u) => { im.src = u; }));
+    body.querySelectorAll('[data-wt]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wtarget = b.dataset.wt; const st = body.scrollTop; renderTab(); body.scrollTop = st; }));
+    const as = (v) => { if (v === 'inherit') { const m = Object.assign({}, map); delete m[tg]; return skinOn(pt, m); } return v === 'none' ? null : v; };
+    const desc = $('skDesc'), desc0 = desc.innerHTML;
+    body.querySelectorAll('[data-skin]').forEach((el) => {
+      const v = el.dataset.skin, k = SS.WSKIN[v];
+      el.addEventListener('mouseenter', () => { setPreviewGun(pt, as(v)); if (k) desc.innerHTML = `<b style="color:${SS.SKIN_RARITY[k.rar].css}">${k.name}</b> — ${k.desc}`; });
+      el.addEventListener('mouseleave', () => { syncGun(); desc.innerHTML = desc0; });
+      el.addEventListener('click', () => {
+        SS.Audio.init(); SS.Audio.uiClick();
+        if (v === 'inherit') delete map[tg]; else map[tg] = v;
+        SS.Save.save(); N.updateMe();
+        if (k) SS.Skins.equipSound(v, 0.6);
+        const st = body.scrollTop; renderTab(); body.scrollTop = st;
+      });
+    });
+  }
+  // The chests: one per collection, 1000 ¢ each, one skin you do not have yet from that collection
+  function renderChests(body, s, head) {
+    const owned = s.owned.wskins, RAR = SS.SKIN_RARITY, r = (k) => `<b style="color:${RAR[k].css}">${RAR[k].name}</b>`;
+    let html = head + `<p class="tip">A chest costs <b>${SS.SKIN_PRICE} ¢</b> and holds one weapon skin from its collection that you do not have yet: ${r('rare')}, ${r('epic')} or ${r('legendary')}. A skin repaints the gun and gives it a charm, an aura, its own muzzle flash, tracers and sounds, and a kill effect. Wear them from the <a href="#" data-gowar="skins">Wardrobe</a>.</p><div class="chests">`;
+    for (const C of SS.SKIN_CATS) {
+      const all = SS.WSKINS.filter((k) => k.cat === C.id), got = all.filter((k) => owned.includes(k.id)).length, done = got === all.length, od = SS.Skins.odds(C.id, owned);
+      html += `<div class="chest ${done ? 'done' : ''}" style="--c:${C.color}">
+        <div class="ch-top"><i class="ch-ic">${C.icon}</i><div><h3>${C.name}</h3><small>${got} / ${all.length} collected</small></div></div>
+        <p>${C.desc}</p>
+        <div class="ch-skins">${all.map((k) => `<span class="ch-sk ${owned.includes(k.id) ? 'got' : ''}" data-sk="${k.id}" style="--rc:${RAR[k.rar].css}">${owned.includes(k.id) ? '✓ ' : ''}${k.name}<i>${RAR[k.rar].name}</i></span>`).join('')}</div>
+        ${done ? '' : `<div class="ch-odds">${Object.keys(RAR).filter((x) => od[x]).map((x) => `<span style="color:${RAR[x].css}">${RAR[x].name} ${od[x]}%</span>`).join('')}</div>`}
+        <button class="btn ${done ? '' : 'go'}" data-chest="${C.id}" ${done ? 'disabled' : ''}>${done ? 'All collected' : `Open · ${SS.SKIN_PRICE} ¢`}</button>
+      </div>`;
+    }
+    body.innerHTML = html + `</div><p class="tip sk-desc" id="skDesc">${SS.mobile ? '' : 'Hover a skin name to see it on your gun.'}</p>`;
+    const desc = $('skDesc'), desc0 = desc.innerHTML;
+    body.querySelectorAll('[data-sk]').forEach((el) => {
+      const k = SS.WSKIN[el.dataset.sk];
+      el.addEventListener('mouseenter', () => { setPreviewGun(startType(), k.id); desc.innerHTML = `<b style="color:${RAR[k.rar].css}">${k.name}</b> — ${k.desc}`; });
+      el.addEventListener('mouseleave', () => { syncGun(); desc.innerHTML = desc0; });
+    });
+    body.querySelectorAll('[data-chest]').forEach((b) => b.addEventListener('click', () => openChest(b.dataset.chest, b)));
+  }
+  // ---- opening a chest: a reel of skins spins past and stops on the one you won ----
+  let chestOpen = false;
+  function openChest(cat, btn) {
+    SS.Audio.init();
+    if (chestOpen) return;
+    const s = sv();
+    if (s.coins < SS.SKIN_PRICE) { SS.Audio.deny(); if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); } return; }
+    const win = SS.Skins.roll(cat, s.owned.wskins); if (!win) return;
+    s.coins -= SS.SKIN_PRICE; s.owned.wskins.push(win.id); SS.Save.save(); refreshTop(); SS.Audio.coin(); // paid for and kept before the show starts
+    SS.Skins.prebake([win.id]);
+    spinReel(cat, win);
+  }
+  function spinReel(cat, win) {
+    const C = SS.SKIN_CATS.find((c) => c.id === cat), RAR = SS.SKIN_RARITY, pool = SS.WSKINS.filter((k) => k.cat === cat);
+    const fill = () => { let x = Math.random() * 100; for (const r of ['legendary', 'epic', 'rare']) { const l = pool.filter((k) => k.rar === r); if (!l.length) continue; x -= RAR[r].w; if (x <= 0) return l[Math.floor(Math.random() * l.length)]; } return pool[Math.floor(Math.random() * pool.length)]; };
+    const COUNT = 42, WIN = 35, STEP = 160, CW = 150, cards = [];
+    for (let i = 0; i < COUNT; i++) cards.push(i === WIN ? win : fill());
+    const el = $('chestFx');
+    el.innerHTML = `<div class="cx-box" style="--c:${C.color}"><div class="cx-title"><i>${C.icon}</i> ${C.name} chest</div>
+      <div class="cx-reel"><div class="cx-strip">${cards.map((k) => `<div class="cx-card" style="--rc:${RAR[k.rar].css}"><img data-ic="${k.id}" alt=""><b>${k.name}</b><small>${RAR[k.rar].name}</small></div>`).join('')}</div><i class="cx-mark"></i></div>
+      <div class="cx-res"></div><p class="cx-skip">${SS.mobile ? 'Tap' : 'Click'} to skip</p></div>`;
+    el.classList.remove('hidden'); chestOpen = true; if (SS.Audio.uiOpen) SS.Audio.uiOpen();
+    el.querySelectorAll('img[data-ic]').forEach((im) => SS.Skins.iconLater(im.dataset.ic, (u) => { im.src = u; }));
+    const strip = el.querySelector('.cx-strip'), reelEl = el.querySelector('.cx-reel'), res = el.querySelector('.cx-res');
+    const target = -(WIN * STEP + 5 + CW / 2 - reelEl.clientWidth / 2 + (Math.random() - 0.5) * CW * 0.75);
+    strip.style.transform = 'translateX(0px)'; void strip.offsetWidth;
+    strip.style.transition = 'transform 5.6s cubic-bezier(.08,.62,.12,1)'; strip.style.transform = `translateX(${target}px)`;
+    let last = -1, raf = 0, done = false;
+    const tick = () => {
+      if (done) return;
+      const m = new DOMMatrix(getComputedStyle(strip).transform), at = Math.floor((-m.m41 + reelEl.clientWidth / 2) / STEP);
+      if (at !== last) { last = at; SS.Audio.boxTick(); }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const finish = () => {
+      if (done) return; done = true; cancelAnimationFrame(raf);
+      strip.style.transition = 'none'; strip.style.transform = `translateX(${target}px)`;
+      const R = RAR[win.rar], s = sv(); strip.children[WIN].classList.add('win');
+      el.classList.add('won'); el.querySelector('.cx-box').classList.add('won', 'r-' + win.rar); el.querySelector('.cx-skip').remove();
+      SS.Audio.boxReveal(); if (win.rar === 'legendary' && SS.Audio.power) SS.Audio.power();
+      setTimeout(() => { if (chestOpen) SS.Skins.equipSound(win.id, 0.7); }, 500);
+      setPreviewGun(startType(), win.id); // and there it is, in your hand
+      const more = SS.WSKINS.some((k) => k.cat === cat && !s.owned.wskins.includes(k.id));
+      res.innerHTML = `<div class="cx-win" style="--rc:${R.css}"><img data-ic="${win.id}" alt=""><div><small>${R.name} · ${C.name}</small><h3>${win.name}</h3><p>${win.desc}</p></div></div>
+        <div class="cx-btns"><button class="btn go" data-x="equip">Wear it on every weapon</button>${more ? `<button class="btn" data-x="again" ${s.coins < SS.SKIN_PRICE ? 'disabled' : ''}>Open another · ${SS.SKIN_PRICE} ¢</button>` : ''}<button class="btn" data-x="done">Done</button></div>`;
+      SS.Skins.iconLater(win.id, (u) => { const im = res.querySelector('img'); if (im) im.src = u; });
+      res.querySelector('[data-x="equip"]').addEventListener('click', (e) => { s.equip.wskins.all = win.id; SS.Save.save(); N.updateMe(); SS.Audio.uiClick(); e.currentTarget.textContent = 'Worn on every weapon'; e.currentTarget.disabled = true; });
+      const again = res.querySelector('[data-x="again"]'); if (again) again.addEventListener('click', () => { closeChest(true); openChest(cat); });
+      res.querySelector('[data-x="done"]').addEventListener('click', () => closeChest());
+    };
+    strip.addEventListener('transitionend', finish, { once: true });
+    el.onclick = () => { if (!done) finish(); };
+  }
+  function closeChest(quiet) {
+    const el = $('chestFx'); el.classList.add('hidden'); el.classList.remove('won'); el.innerHTML = ''; el.onclick = null; chestOpen = false;
+    if (!quiet) { SS.Audio.uiClick(); renderTab(); }
+  }
+  function menuToast(text) { // a short note at the bottom of the lobby
+    let el = $('mToast'); if (!el) { el = document.createElement('div'); el.id = 'mToast'; $('menu').appendChild(el); }
+    el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(menuToast.t); menuToast.t = setTimeout(() => el.classList.remove('on'), 2800);
   }
   function buyOrEquip(kind, id, el) {
     SS.Audio.init();
     const s = sv(), list = kind === 'outfits' ? SS.OUTFITS : kind === 'back' ? SS.BACK : SS.GEAR, it = list.find((x) => x.id === id);
+    let bought = false;
     if (!s.owned[kind].includes(id)) {
       if (s.coins < it.price) { SS.Audio.deny(); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; }
-      s.coins -= it.price; s.owned[kind].push(id); SS.Audio.coin();
+      s.coins -= it.price; s.owned[kind].push(id); SS.Audio.coin(); bought = true;
     }
     s.equip[kind === 'outfits' ? 'outfit' : kind === 'back' ? 'back' : 'gear'] = id; SS.Save.save();
     N.updateMe();
-    resetPreview(); refreshTop(); renderTab();
+    const st = $('tabBody').scrollTop;
+    resetPreview(); refreshTop(); renderTab(); $('tabBody').scrollTop = st;
+    if (bought) menuToast(`${it.name}${it.cw ? ' (' + it.cw + ')' : ''} is yours and on. It is in your Wardrobe now.`);
   }
   function buyUpgrade(id, btn) {
     SS.Audio.init();
@@ -728,6 +918,7 @@
   $('pClose').addEventListener('click', () => { SS.Audio.init(); setPanel(false); });
   addEventListener('keydown', (e) => {
     if (e.code !== 'Escape' || mode !== 'menu' || $('menu').classList.contains('hidden') || !$('result').classList.contains('hidden')) return;
+    if (chestOpen) { if (!$('chestFx').querySelector('.cx-skip')) closeChest(); return; } // Esc closes a chest once it has stopped
     setPanel($('menu').classList.contains('closed'));
   });
 
@@ -742,8 +933,14 @@
       const hid = []; g.scene.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
       const extra = g.specials && g.specials.warm ? g.specials.warm() : null;
       if (extra) { extra.position.copy(g.camera.position); g.scene.add(extra); }
+      // weapon skins: yours and your room's, in both scenes (the world and the first-person view are lit differently); their sounds bake now too
+      const ids = SS.Skins ? SS.Skins.ids(sv().equip.wskins, ...(N.active ? Object.values(N.players).map((p) => p && p.ws) : [])) : [];
+      const sw = ids.length ? [SS.Skins.warm(ids), g.vmScene ? SS.Skins.warm(ids) : null] : null;
+      if (sw) { sw[0].position.copy(g.camera.position); g.scene.add(sw[0]); if (sw[1]) g.vmScene.add(sw[1]); }
       renderer.compile(g.scene, g.camera); if (g.vmScene) renderer.compile(g.vmScene, g.vmCam);
       if (extra) g.scene.remove(extra);
+      if (sw) { g.scene.remove(sw[0]); if (sw[1]) g.vmScene.remove(sw[1]); }
+      if (ids.length) SS.Skins.prebake(ids);
       for (const o of hid) o.visible = false;
     } catch (e) { console.warn('shader warm-up', e); }
   }

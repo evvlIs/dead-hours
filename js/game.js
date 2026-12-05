@@ -555,6 +555,7 @@
       this.camera.rotation.order = 'YXZ';
       this.indoor = map.theme.style === 'indoor';
       this.fx = new SS.FX(this.scene, this);
+      this.skinFx = SS.SkinFX ? new SS.SkinFX(this) : null; // weapon-skin kill effects (js/skins.js)
       this.wonder = SS.Wonder ? new SS.Wonder(this) : null; // wonder weapon shots and effects
       SS.Audio.setRoom(map.theme.style === 'indoor' ? 'indoor' : 'outdoor');
       this.rc = new THREE.Raycaster();
@@ -1403,10 +1404,12 @@
       this.scene.add(this.pRoot);
       this.equipModel();
     }
+    skinFor(type) { return SS.Skins ? SS.Skins.forType(this.sv.equip.wskins, type) : null; } // the weapon skin this weapon wears
     equipModel() {
       const w = this.player.weapons[this.player.cur];
-      if (this.gunMesh) this.pJ.handR.remove(this.gunMesh);
-      this.gunMesh = SS.buildGun(w.type, w.rar);
+      if (this.gunMesh) { this.pJ.handR.remove(this.gunMesh); if (SS.Skins) SS.Skins.free(this.gunMesh); }
+      this.curSkin = this.skinFor(w.type);
+      this.gunMesh = SS.buildGun(w.type, w.rar, this.curSkin, 'world');
       this.gunMesh.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       SS.seatGun(this.gunMesh);
       this.pJ.handR.add(this.gunMesh);
@@ -1436,8 +1439,9 @@
     }
     equipViewmodel() {
       const vm = this.vm, w = this.weapon;
-      if (vm.gun) vm.root.remove(vm.gun);
-      const g = vm.gun = SS.buildGun(w.type, w.rar);
+      if (vm.gun) { vm.root.remove(vm.gun); if (SS.Skins) SS.Skins.free(vm.gun); }
+      this.curSkin = this.skinFor(w.type);
+      const g = vm.gun = SS.buildGun(w.type, w.rar, this.curSkin, 'vm');
       g.rotation.y = Math.PI; // barrel points away from the camera
       g.add(vm.foreR, vm.foreL, vm.handR, vm.handL);
       g.userData.muzzle.add(vm.flash);
@@ -1446,7 +1450,8 @@
       const d = SS.WEAPONS[w.type], s = g.userData.sight, long = d.wonder || ['shotgun', 'rifle', 'lmg', 'dbarrel', 'sniper', 'battle'].includes(w.type);
       vm.hip = new V3(long ? 0.15 : 0.13, long ? -0.14 : -0.12, long ? -0.44 : -0.36);
       vm.adsDist = g.userData.scope || (w.rar >= 2 && !d.wonder && !['pistol', 'revolver', 'shotgun', 'dbarrel'].includes(w.type)) ? 0.2 : 0.27;
-      vm.flash.material.color.setHex(d.wonder ? d.color : 0xffffff); this.vmMuzzleLight.color.setHex(d.wonder ? d.color : 0xffb060); // wonder weapons flash in their own color
+      const sf = this.curSkin ? SS.Skins.flash(this.curSkin) : null; // a skin flashes in its own colour
+      vm.flash.material.color.setHex(d.wonder ? d.color : sf !== null ? sf : 0xffffff); this.vmMuzzleLight.color.setHex(d.wonder ? d.color : sf !== null ? sf : 0xffb060); // wonder weapons flash in their own color
       vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
       vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
       vm.melee = !!d.melee; vm.handL.visible = vm.foreL.visible = true; // both hands on every weapon
@@ -1635,10 +1640,11 @@
       return r;
     }
     setRemoteGun(r, type, rar) {
-      if (r.w === type && r.rar === rar) return;
-      r.w = type; r.rar = rar;
-      if (r.gun) r.J.handR.remove(r.gun);
-      r.gun = SS.seatGun(SS.buildGun(type, rar));
+      const info = this.net && this.net.players[r.id], sk = SS.Skins && info ? SS.Skins.forType(SS.Skins.clean(info.ws), type) : null; // the skins they wear
+      if (r.w === type && r.rar === rar && r.sk === sk) return;
+      r.w = type; r.rar = rar; r.sk = sk;
+      if (r.gun) { r.J.handR.remove(r.gun); if (SS.Skins) SS.Skins.free(r.gun); }
+      r.gun = SS.seatGun(SS.buildGun(type, rar, sk, 'world'));
       r.J.handR.add(r.gun);
     }
     applyRemoteState(id, s) {
@@ -1836,6 +1842,7 @@
       if (i === undefined) i = 1 - p.cur;
       if (this.isOut() || i === p.cur || !p.weapons[i]) return;
       p.cur = i; p.reloadT = 0; p.switchT = 0.45; SS.Audio.swap(); this.equipModel();
+      if (this.curSkin && SS.WSKIN[this.curSkin].rar !== 'rare') SS.Skins.equipSound(this.curSkin, 0.3); // the better skins announce themselves
     }
     knife() {
       const p = this.player;
@@ -1867,6 +1874,7 @@
       if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0) return;
       p.swingT = p.swingMax = d.swing; p.fireCd = d.swing; p.sprint = false; p.sprintLock = 0.3;
       SS.Audio.swing(d.heavy, 0.8, 0);
+      if (this.curSkin) SS.Skins.fireSound(this.curSkin, 0.7);
       this.camFx.kickY += (Math.random() < 0.5 ? -1 : 1) * 0.015;
       setTimeout(() => { if (!this.over && !this.isOut() && SS.WEAPONS[this.weapon.type] === d) this.meleeHit(d); }, d.swing * 330); // the blow lands mid-swing
     }
@@ -2000,14 +2008,17 @@
       if (!(this.bottomless > 0)) w.mag--; // Bottomless Mag: the magazine never empties
       p.fireCd = 60 / d.rpm; p.sprint = false; p.sprintLock = 0.35;
       SS.Audio.shot(d.sound);
+      const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : undefined; // a weapon skin: its own flash, tracer and shot layer
+      if (sk) SS.Skins.fireSound(sk, 0.75);
       this.pRoot.updateMatrixWorld(true);
       let mz = new V3();
       if (this.fp) { // first person: flash on the viewmodel, tracers start where the barrel appears
         this.vm.root.updateMatrixWorld(true);
         mz = this.vmMuzzleWorld(); this.vm.flashT = 0.05; this.vm.flash.material.rotation = rand(0, 6.28);
-        this.fx.flashLight.color.setHex(d.wonder ? d.color : 0xffb060);
+        if (sk) { this.vm.flash.material.color.setHex(fcol); this.vmMuzzleLight.color.setHex(fcol); }
+        this.fx.flashLight.color.setHex(d.wonder ? d.color : sk ? fcol : 0xffb060);
         this.fx.flashLight.position.copy(mz); this.fx.flashLight.intensity = 3.5; this.fx.flashT = 0.05;
-      } else { this.gunMesh.userData.muzzle.getWorldPosition(mz); if (!d.wonder) this.fx.muzzle(mz); }
+      } else { this.gunMesh.userData.muzzle.getWorldPosition(mz); if (!d.wonder) this.fx.muzzle(mz, fcol); }
       this.scene.updateMatrixWorld();
       // spent casing flies out to the right (no casings from the revolver, the double barrel or a wonder weapon)
       if (d.sound !== 'magnum' && !d.noEject && !d.wonder) {
@@ -2045,9 +2056,9 @@
           if (--pen <= 0) { end = it.point; break; }
         }
         if (pen > 0 && wall.hit) { this.fx.decal('hole', wall.point, wall.normal, rand(0.06, 0.1)); this.fx.spark(wall.point, wall.normal); if (this.secrets.length) this.hitWall(wall.point, wall.normal, d.dmg * mult); }
-        if (i < 3) { this.fx.tracer(mz, end); ends.push(arr(end)); }
+        if (i < 3) { this.fx.tracer(mz, end, sk ? SS.Skins.tracer(sk) : undefined); ends.push(arr(end)); }
       }
-      if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound });
+      if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound, k: sk || undefined });
       let killed = false;
       for (const [z, h] of hits) {
         this.dealDamage(z, Math.round(h.dmg), h.head ? 'head' : h.part, h.point, fwd, h.dist);
@@ -2070,9 +2081,10 @@
     }
     // Another player's shot: flash, tracers, sound
     remoteShot(m) {
-      const mz = vec(m.m), d = mz.distanceTo(this.player.pos);
-      if (d < 30) { this.fx.muzzle(mz); for (const e of m.e) this.fx.tracer(mz, vec(e)); }
+      const mz = vec(m.m), d = mz.distanceTo(this.player.pos), k = typeof m.k === 'string' && SS.WSKIN && SS.WSKIN[m.k] ? m.k : null; // k: their weapon skin
+      if (d < 30) { this.fx.muzzle(mz, k ? SS.Skins.flash(k) : undefined); for (const e of m.e) this.fx.tracer(mz, vec(e), k ? SS.Skins.tracer(k) : undefined); }
       SS.Audio.shot(m.s, clamp(1.2 - d / 28, 0.08, 1), mz);
+      if (k) SS.Skins.fireSound(k, clamp(1.1 - d / 28, 0.05, 0.8), mz);
     }
     splatterBehind(point, dir) {
       const r = this.rayWall(point, dir, 2.8);
@@ -2089,7 +2101,16 @@
       $('popups').appendChild(el); setTimeout(() => el.remove(), 900);
     }
     // Host: a zombie died. Loot is decided here; points go to whoever killed it.
+    // a kill with a skinned weapon: the skin's own effect and sting where the zombie fell (every client shows it)
+    skinKill(z, by) {
+      if (!this.skinFx || !SS.Skins) return;
+      const id = by === this.myId ? this.curSkin : this.remotes[by] && this.remotes[by].sk; if (!id) return;
+      const p = new V3(z.pos.x, (z.pos.y || 0) + 1.15 * (z.scale || 1), z.pos.z);
+      this.skinFx.kill(id, p);
+      SS.Skins.killSound(id, clamp(1.1 - p.distanceTo(this.player.pos) / 30, 0.1, 1), p);
+    }
     onKill(z, head, overkill, by) {
+      this.skinKill(z, by);
       if (z.boss) { // no weapons from zombies any more: bosses leave a medkit, ammo and Blood Money (spend it at the Mystery Box)
         this.spawnLoot('bounty', z.pos.x, z.pos.z, {});
         this.spawnLoot('medkit', z.pos.x + 0.7, z.pos.z, {}); this.spawnLoot('ammo', z.pos.x - 0.7, z.pos.z, {});
@@ -2539,7 +2560,7 @@
         case 'zd': if (m.by !== this.myId) { const z = this.zmap[m.id]; if (z && m.a) this.fx.spark(vec(m.p), vec(m.d).negate()); else if (z) this.hitFx(vec(m.p), vec(m.d), m.pt); } break;
         case 'zsv': { const z = this.zmap[m.id]; if (z) z.sever(m.s, vec(m.d)); break; }
         case 'zcr': { const z = this.zmap[m.id]; if (z) z.cripple(); break; }
-        case 'zk': { const z = this.zmap[m.id]; if (z) { z.kill(m.h, m.o, vec(m.d)); if (m.by === this.myId) this.credit(z, m.h, m.o); } break; }
+        case 'zk': { const z = this.zmap[m.id]; if (z) { z.kill(m.h, m.o, vec(m.d)); this.skinKill(z, m.by); if (m.by === this.myId) this.credit(z, m.h, m.o); } break; }
         case 'ln': if (!this.findLoot(m.id)) this.addLoot(m.id, m.k, m.x, m.z, { type: m.ty, rar: m.r, state: m.st, life: m.l }); break;
         case 'lr': { const l = this.findLoot(m.id); if (l) { this.removeLoot(l); if (m.by) this.applyLoot(l, m.by); } break; }
         case 'wave': this.waveStarted(m.n, m.c, m.b, m.mu); break;
@@ -2698,9 +2719,11 @@
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
       if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else this.updateCamera(dt);
       this.updateViewmodel(dt);
+      if (this.vm && this.vm.gun) this.vm.gun.userData.adsFade = 1 - (this.ads || 0) * 0.85; // a skin's aura thins out while you aim
       if (this.town) this.town.update(dt);
       if (this.amb) this.amb.update(dt);
       this.fx.update(dt);
+      if (this.skinFx) this.skinFx.update(dt);
       if (this.wonder) this.wonder.update(dt);
       this.updateAtmosphere(dt);
       this.netTick(dt);
@@ -3047,6 +3070,7 @@
     }
 
     dispose() {
+      if (this.skinFx) this.skinFx.dispose();
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.
       this.scene.traverse((o) => {
         if (o.isInstancedMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); }

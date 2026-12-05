@@ -115,14 +115,16 @@
     dirtBurst(pos, n = 20) {
       for (let i = 0; i < n; i++) this.dirt.emit(pos, new V3(rand(-1.5, 1.5), rand(1.5, 4), rand(-1.5, 1.5)), rand(0.5, 1.1), rand(0.02, 0.05));
     }
-    muzzle(pos) {
+    muzzle(pos, col) { // col: a weapon skin's flash colour
       this.flashSprite.position.copy(pos); this.flashSprite.visible = true;
       this.flashSprite.material.rotation = rand(0, 6.28);
       this.flashSprite.scale.setScalar(rand(0.25, 0.4));
-      this.flashLight.color.setHex(0xffb060); this.flashLight.position.copy(pos); this.flashLight.intensity = 3.5; this.flashT = 0.05;
+      this.flashSprite.material.color.setHex(col === undefined ? 0xffffff : col);
+      this.flashLight.color.setHex(col === undefined ? 0xffb060 : col); this.flashLight.position.copy(pos); this.flashLight.intensity = 3.5; this.flashT = 0.05;
     }
-    tracer(a, b) {
+    tracer(a, b, col) {
       const t = this.tracers.find((x) => x.t <= 0) || this.tracers[0];
+      t.l.material.color.setHex(col === undefined ? 0xffe0a0 : col);
       const p = t.l.geometry.attributes.position;
       p.setXYZ(0, a.x, a.y, a.z); p.setXYZ(1, b.x, b.y, b.z); p.needsUpdate = true;
       t.l.visible = true; t.t = 0.05;

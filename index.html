@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&family=Nosifer&family=Oswald:wght@300;400;500;600;700&family=Pirata+One&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261205j">
+  <link rel="stylesheet" href="style.css?v=20261205k">
 </head>
 <body class="at-title">
   <canvas id="c"></canvas>
@@ -73,9 +73,10 @@
       <button class="tab active" data-tab="play" style="--i:0"><em>I</em><span>Play</span><small>choose where to die</small></button>
       <button class="tab" data-tab="online" style="--i:1"><em>II</em><span>Online</span><small>bring friends into the dark</small></button>
       <button class="tab" data-tab="wardrobe" style="--i:2"><em>III</em><span>Wardrobe</span><small>dress for your funeral</small></button>
-      <button class="tab" data-tab="upgrades" style="--i:3"><em>IV</em><span>Perks</span><small>scars that keep you alive</small></button>
-      <button class="tab" data-tab="settings" style="--i:4"><em>V</em><span>Settings</span><small>tune the nightmare</small></button>
-      <button class="tab" data-tab="help" style="--i:5"><em>VI</em><span>Help</span><small>read this before you die</small></button>
+      <button class="tab" data-tab="shop" style="--i:3"><em>IV</em><span>Shop</span><small>chests, skins and finery</small></button>
+      <button class="tab" data-tab="upgrades" style="--i:4"><em>V</em><span>Perks</span><small>scars that keep you alive</small></button>
+      <button class="tab" data-tab="settings" style="--i:5"><em>VI</em><span>Settings</span><small>tune the nightmare</small></button>
+      <button class="tab" data-tab="help" style="--i:6"><em>VII</em><span>Help</span><small>read this before you die</small></button>
     </nav>
     <div class="stats">
       <span class="st"><i>¢</i><b id="coins">0</b><small>coins</small></span>
@@ -97,6 +98,9 @@
   </div>
 
   <div id="result" class="screen modal hidden"><div class="card"></div></div>
+
+  <!-- ===== Shop chest opening ===== -->
+  <div id="chestFx" class="hidden"></div>
 
   <!-- ===== In-game HUD ===== -->
   <div id="hud" class="screen hidden">
@@ -176,34 +180,35 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="js/data.js?v=20261205j"></script>
-  <script src="js/gfx.js?v=20261205j"></script>
-  <script src="js/surface.js?v=20261205j"></script>
-  <script src="js/audio.js?v=20261205j"></script>
-  <script src="js/guns.js?v=20261205j"></script>
-  <script src="js/fx.js?v=20261205j"></script>
-  <script src="js/post.js?v=20261205j"></script>
-  <script src="js/net.js?v=20261205j"></script>
-  <script src="js/chat.js?v=20261205j"></script>
-  <script src="js/touch.js?v=20261205j"></script>
-  <script src="js/music.js?v=20261205j"></script>
-  <script src="js/town.js?v=20261205j"></script>
-  <script src="js/sakura.js?v=20261205j"></script>
-  <script src="js/carnival.js?v=20261205j"></script>
-  <script src="js/horror.js?v=20261205j"></script>
-  <script src="js/box.js?v=20261205j"></script>
-  <script src="js/wonder.js?v=20261205j"></script>
-  <script src="js/melee.js?v=20261205j"></script>
-  <script src="js/specials.js?v=20261205j"></script>
-  <script src="js/horde.js?v=20261205j"></script>
-  <script src="js/hell.js?v=20261205j"></script>
-  <script src="js/abyss.js?v=20261205j"></script>
-  <script src="js/city.js?v=20261205j"></script>
-  <script src="js/nattmark.js?v=20261205j"></script>
-  <script src="js/yule.js?v=20261205j"></script>
-  <script src="js/eggs.js?v=20261205j"></script>
-  <script src="js/ambience.js?v=20261205j"></script>
-  <script src="js/game.js?v=20261205j"></script>
-  <script src="js/main.js?v=20261205j"></script>
+  <script src="js/data.js?v=20261205k"></script>
+  <script src="js/gfx.js?v=20261205k"></script>
+  <script src="js/surface.js?v=20261205k"></script>
+  <script src="js/audio.js?v=20261205k"></script>
+  <script src="js/guns.js?v=20261205k"></script>
+  <script src="js/fx.js?v=20261205k"></script>
+  <script src="js/post.js?v=20261205k"></script>
+  <script src="js/net.js?v=20261205k"></script>
+  <script src="js/chat.js?v=20261205k"></script>
+  <script src="js/touch.js?v=20261205k"></script>
+  <script src="js/music.js?v=20261205k"></script>
+  <script src="js/town.js?v=20261205k"></script>
+  <script src="js/sakura.js?v=20261205k"></script>
+  <script src="js/carnival.js?v=20261205k"></script>
+  <script src="js/horror.js?v=20261205k"></script>
+  <script src="js/box.js?v=20261205k"></script>
+  <script src="js/wonder.js?v=20261205k"></script>
+  <script src="js/melee.js?v=20261205k"></script>
+  <script src="js/skins.js?v=20261205k"></script>
+  <script src="js/specials.js?v=20261205k"></script>
+  <script src="js/horde.js?v=20261205k"></script>
+  <script src="js/hell.js?v=20261205k"></script>
+  <script src="js/abyss.js?v=20261205k"></script>
+  <script src="js/city.js?v=20261205k"></script>
+  <script src="js/nattmark.js?v=20261205k"></script>
+  <script src="js/yule.js?v=20261205k"></script>
+  <script src="js/eggs.js?v=20261205k"></script>
+  <script src="js/ambience.js?v=20261205k"></script>
+  <script src="js/game.js?v=20261205k"></script>
+  <script src="js/main.js?v=20261205k"></script>
 </body>
 </html>
