@@ -705,3 +705,15 @@ body.spectating #c { filter: contrast(1.1) saturate(.45) brightness(var(--bright
 .item.sin .nm { font-family: Cinzel, Georgia, serif; }
 .item.hid { opacity: .55; }
 .item.hid .cwn { color: #8a5a5a; font-style: italic; }
+
+/* game modes */
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 6px; }
+.mode { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px 7px; cursor: pointer; color: #a89a86; background: rgba(10, 6, 8, .8); border: 1px solid rgba(184, 154, 98, .22); transition: background .2s, color .2s, transform .2s; }
+.mode i { font-style: normal; font-size: 18px; line-height: 1.1; }
+.mode b { font: 700 11px Cinzel, Georgia, serif; letter-spacing: 1.5px; text-transform: uppercase; }
+.mode small { font-size: 9px; letter-spacing: 1px; color: #a8873a; }
+.mode:hover { color: #e8dcc6; background: rgba(60, 14, 20, .8); transform: translateY(-2px); }
+.mode.on { color: #fff3dc; background: linear-gradient(180deg, #6a0c14, #2a0408); border-color: #b89a62; box-shadow: 0 0 14px -4px rgba(220, 40, 40, .7); }
+#tabBody .mode-desc { min-height: 2.6em; margin-bottom: 10px; }
+#modeTag { font: 700 11px Oswald, sans-serif; letter-spacing: 2px; color: #ff6a4a; margin-top: 3px; text-shadow: 0 0 8px rgba(255, 40, 20, .6); }
+#modeTag:empty { display: none; }

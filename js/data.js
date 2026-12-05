@@ -297,6 +297,32 @@ window.SS = window.SS || {};
   ];
 
   // ---------- Weapons ----------
+  // ---------- Game modes (picked in Play; the host's choice counts in co-op) ----------
+  // coins: the reward multiplier at the end of a match
+  SS.MODES = [
+    { id: 'classic',  name: 'Classic',     icon: '☠', coins: 1,    desc: 'Waves of the dead, a break between them. How long can you last?' },
+    { id: 'chaos',    name: 'Chaos',       icon: '🎲', coins: 1.3,  desc: 'Every wave rolls a new curse: sprinting dead, giants, big heads, low gravity, exploding corpses, a gun that changes in your hands...' },
+    { id: 'gungame',  name: 'Gun Game',    icon: '🔫', coins: 1.25, desc: 'Kills move you up a ladder of guns, from the pistol to the wonder weapon of the map. Bottomless ammo, no Mystery Box.' },
+    { id: 'headhunter', name: 'Headhunter', icon: '🎯', coins: 1.4, desc: 'Only headshots really hurt. Body shots barely scratch them, so aim high.' },
+    { id: 'blitz',    name: 'Blitz',       icon: '⚡', coins: 1.3,  desc: 'Barely a breath between waves, the dead pour in twice as fast, and every point counts double.' },
+    { id: 'hardcore', name: 'Hardcore',    icon: '🩸', coins: 1.75, desc: 'No health regeneration, the dead hit harder and drops are rarer. Medkits are all you have.' },
+  ];
+  // Chaos curses: one rolls at the start of every wave
+  SS.MUTATORS = [
+    { id: 'sprint',   name: 'SPRINTERS',      sub: 'All of them run.' },
+    { id: 'giants',   name: 'GIANTS',         sub: 'Fewer, but huge and hard to kill.' },
+    { id: 'tiny',     name: 'SWARM',          sub: 'Small, quick, and so many of them.' },
+    { id: 'bigheads', name: 'BIG HEADS',      sub: 'Their heads are swollen. Easy targets.' },
+    { id: 'vampire',  name: 'BLOOD THIRST',   sub: 'No regeneration. Every kill heals you.' },
+    { id: 'fury',     name: 'BERSERK',        sub: 'Blood Fury for the whole wave.' },
+    { id: 'roulette', name: 'GUN ROULETTE',   sub: 'Your gun changes every 15 seconds.' },
+    { id: 'blackout', name: 'BLACKOUT',       sub: 'The dark closes in.' },
+    { id: 'volatile', name: 'VOLATILE',       sub: 'Some of them explode when they die. Keep your distance.' },
+    { id: 'lowgrav',  name: 'LOW GRAVITY',    sub: 'Jump. Really jump.' },
+    { id: 'lootrain', name: 'LOOT RAIN',      sub: 'They drop something far more often.' },
+  ];
+  SS.GUN_LADDER = ['pistol', 'smg', 'revolver', 'shotgun', 'rifle', 'dbarrel', 'battle', 'lmg', 'sniper']; // then the map's wonder weapon, then round again
+
   SS.WEAPONS = {
     pistol:   { name: 'Service Pistol', dmg: 34,  rpm: 380, auto: false, mag: 12, reserve: 96,  reload: 1.3, spread: 0.012, recoil: 0.018, range: 45, pellets: 1, pen: 1, sound: 'pistol' },
     revolver: { name: '.44 Revolver',   dmg: 120, rpm: 140, auto: false, mag: 6,  reserve: 42,  reload: 2.3, spread: 0.006, recoil: 0.06,  range: 60, pellets: 1, pen: 3, sound: 'magnum' },

@@ -474,7 +474,9 @@
     const s = sv(), body = $('tabBody');
     if (tab === 'play') {
       const guest = N.active && !N.isHost;
-      body.innerHTML = `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2>` + SS.MAPS.map((m) => {
+      const md = SS.MODES.find((x) => x.id === s.mode) || SS.MODES[0];
+      const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b>${x.coins > 1 ? `<small>×${x.coins} ¢</small>` : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}</p>`;
+      body.innerHTML = modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2>` + SS.MAPS.map((m) => {
         const locked = s.bestWave < m.unlock;
         const label = locked ? `Reach wave ${m.unlock}` : guest ? 'Host picks' : N.active ? 'Deploy squad' : 'Deploy';
         return `<div class="map-card ${locked ? 'locked' : ''}" data-map="${m.id}">
@@ -486,6 +488,7 @@
         </div>`;
       }).join('');
       body.querySelectorAll('.map-card:not(.locked) .btn:not([disabled])').forEach((b) => b.addEventListener('click', (e) => startMatch(e.target.closest('.map-card').dataset.map)));
+      body.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); s.mode = b.dataset.mode; SS.Save.save(); const st = body.scrollTop; renderTab(); body.scrollTop = st; }));
     } else if (tab === 'online') {
       if (!N.active) {
         body.innerHTML = `<h2>Play online with friends — free</h2>
@@ -637,6 +640,7 @@
         <p><b>Nattmark:</b> walk onto a staircase, a hatch or a ladder (and the metro stairs on the street) to go to another floor or under the city. Locked doors open for points (stand at the door, press <kbd>E</kbd>): there is always a longer way around. Some walls are cracked: shoot or hit them until they give and find what is hidden behind.</p>
         <p>Zombies no longer drop weapons, and drops are rare now (about 3 kills in 100): ammo, medkits, <span style="color:#8ab4ff">Kevlar Vests</span> (armor), <span style="color:#6aff6a">Adrenaline</span> (faster, no stamina loss, healing), <span style="color:#ff3030">Blood Fury</span> (2× damage), <span style="color:#ffc020">Blood Money</span> (2× points), the <span style="color:#9fd8ff">Stopped Clock</span> (the dead crawl), the <span style="color:#ffa040">Bottomless Mag</span> (no reloading) and <span style="color:#ff5a1a">Last Rites</span> (everything near the cross burns). Bosses always drop a medkit, ammo and Blood Money.</p>
         <p><b>Shockwave</b> (perk): press <kbd>G</kbd> to blast nearby zombies away and stagger them.</p>
+        <p><b>Game modes:</b> pick one above the maps. <b>Chaos</b> rolls a new curse every wave (sprinters, giants, big heads, low gravity, exploding corpses, gun roulette...). <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
         <p><b>Wardrobe:</b> three slots: Outfits (filter Boys / Girls), Headgear and Back (packs, banners, a raven, wings). Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for outfits, headgear and perks. Every outfit also comes in two other colourways: pick one with the dots under its card in the Wardrobe.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
@@ -686,13 +690,13 @@
   function fade(then) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { then(); f.classList.remove('on'); }, 500); }
   // Online: messages that arrive while the match is still loading wait here
   let starting = false, queue = [];
-  function startMatch(mapId, fromNet) {
+  function startMatch(mapId, fromNet, netMode) {
     if (starting || mode === 'game' || mode === 'loading') return;
     if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
     SS.Audio.init();
     const def = SS.MAPS.find((m) => m.id === mapId);
     starting = true; queue = [];
-    if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId }); } // the public listing shows the map being played
+    if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: sv().mode || 'classic' }); } // the public listing shows the map being played
     if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
     // the loading screen covers everything for about 5 seconds while the world is built behind it
     const t0 = performance.now();
@@ -701,7 +705,7 @@
     setTimeout(() => {
       $('menu').classList.add('hidden'); $('result').classList.add('hidden');
       document.body.classList.add('ingame');
-      game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null });
+      game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: fromNet ? netMode : sv().mode });
       game.onViewChange = () => post.reset();
       post.reset(); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
       mode = 'loading';
@@ -753,7 +757,7 @@
     setTimeout(() => { L.classList.add('hidden'); L.classList.remove('in', 'out'); }, 1000);
   }
   N.onGame = (m, from) => {
-    if (m.t === 'start') { if (!N.isHost) startMatch(m.map, true); return; }
+    if (m.t === 'start') { if (!N.isHost) startMatch(m.map, true, m.mode); return; }
     if (game) game.onNet(m, from);
     else if (starting) queue.push([m, from]);
   };
