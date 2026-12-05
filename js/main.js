@@ -305,7 +305,7 @@
       cur.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(1) + '%'); cur.style.setProperty('--gy', ((y + 0.5) * 100).toFixed(1) + '%');
       if (cur.closest('.panel')) { panelEl.style.setProperty('--gx', ((e.clientX - panelEl.getBoundingClientRect().left) / panelEl.offsetWidth * 100).toFixed(1) + '%'); panelEl.style.setProperty('--gy', ((e.clientY - panelEl.getBoundingClientRect().top) / panelEl.offsetHeight * 100).toFixed(1) + '%'); }
     }, { passive: true });
-    addEventListener('pointerdown', () => { if (cur) { cur.classList.remove('press'); void cur.offsetWidth; cur.classList.add('press'); } });
+    addEventListener('pointerdown', () => { if (cur) { cur.classList.remove('card-press'); void cur.offsetWidth; cur.classList.add('card-press'); } });
   })();
   const SHOTS = {
     title: { p: [1.6, 1.55, 2.9], l: [1.4, 1.35, -2.2] },   // low and close on the zombie rattling the fence

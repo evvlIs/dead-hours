@@ -758,5 +758,5 @@ body.ui3d .tilting::after { opacity: 1; }
 body.ui3d .mode, body.ui3d .upg { position: relative; }
 body.ui3d .item .emoji, body.ui3d .item .swatch { transition: translate .3s cubic-bezier(.2,.8,.2,1), scale .3s; }
 body.ui3d .item.tilting .emoji, body.ui3d .item.tilting .swatch { translate: 0 -3px; scale: 1.18; }
-.press { animation: pressIn .25s ease; }
+.card-press { animation: pressIn .25s ease; } /* not .press: that is the title screen's PRESS ANY KEY */
 @keyframes pressIn { 40% { scale: .94; } }
