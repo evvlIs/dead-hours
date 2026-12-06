@@ -13,15 +13,15 @@
   // ---------------- the drinks ----------------
   // crown: the shape of the machine's top (0 an arch, 1 stepped, 2 a gable). fresh: a perk that is new to this kind of game.
   SS.PERKS = [
-    { id: 'lazarus', name: 'Lazarus Fizz', sign: 'LAZARUS', cost: 1500, solo: 500, color: 0x46d2ff, crown: 0, tag: 'Rise and shine', desc: 'Solo: when you die you get back up, three times a match. Co-op: revive teammates twice as fast and bleed out slower.' },
-    { id: 'iron', name: 'Ironhide Stout', sign: 'IRONHIDE', cost: 2500, color: 0xd0242c, crown: 1, tag: 'Thick as a coffin lid', desc: '+150 max health: you can take well over twice the hits.' },
-    { id: 'quick', name: 'Quicksilver Soda', sign: 'QUICKSILVER', cost: 3000, color: 0x48f0a0, crown: 2, tag: 'Faster than the grave', desc: 'Reload twice as fast and swap weapons faster.' },
-    { id: 'hammer', name: 'Hammerfall Ale', sign: 'HAMMERFALL', cost: 2000, color: 0xff9a1a, crown: 1, tag: 'Hits like a coffin nail', desc: 'Every gun fires a third faster.' },
-    { id: 'jack', name: 'Jackrabbit Juice', sign: 'JACKRABBIT', cost: 2000, color: 0xffe23a, crown: 0, tag: 'Run, rabbit, run', desc: 'Sprint 20% faster and twice as long, and jumping costs half the breath.' },
-    { id: 'blood', name: 'Bloodwine', sign: 'BLOODWINE', cost: 2000, color: 0xb0143e, crown: 2, fresh: true, tag: 'A vintage of the damned', desc: 'Every kill heals you (a headshot more), and you start healing sooner after a hit.' },
-    { id: 'third', name: 'Third Hand Tonic', sign: 'THIRD HAND', cost: 4000, color: 0x3cb46a, crown: 1, tag: 'Grow a spare', desc: 'Carry a third weapon (press 3, or Q / the wheel to cycle).' },
-    { id: 'phantom', name: 'Phantom Phosphate', sign: 'PHANTOM', cost: 2500, color: 0xb48cff, crown: 0, fresh: true, tag: 'Now you see me', desc: 'Drop below a third of your health and you fade away: the dead lose you for 4 seconds (once every 30 s).' },
-    { id: 'lucky', name: 'Lucky Seven Sarsaparilla', sign: 'LUCKY 7', cost: 2000, color: 0x2ed6c4, crown: 2, fresh: true, tag: 'Fortune favours the dead', desc: 'Every 7th shot costs no ammo and hits three times as hard.' },
+    { id: 'lazarus', name: 'Lazarus Fizz', sign: 'LAZARUS', cost: 2000, solo: 750, color: 0x46d2ff, crown: 0, tag: 'Rise and shine', desc: 'Solo: when you die you get back up, three times a match. Co-op: revive teammates twice as fast and bleed out slower.' },
+    { id: 'iron', name: 'Ironhide Stout', sign: 'IRONHIDE', cost: 3000, color: 0xd0242c, crown: 1, tag: 'Thick as a coffin lid', desc: '+150 max health: you can take well over twice the hits.' },
+    { id: 'quick', name: 'Quicksilver Soda', sign: 'QUICKSILVER', cost: 3500, color: 0x48f0a0, crown: 2, tag: 'Faster than the grave', desc: 'Reload twice as fast and swap weapons faster.' },
+    { id: 'hammer', name: 'Hammerfall Ale', sign: 'HAMMERFALL', cost: 2500, color: 0xff9a1a, crown: 1, tag: 'Hits like a coffin nail', desc: 'Every gun fires a third faster.' },
+    { id: 'jack', name: 'Jackrabbit Juice', sign: 'JACKRABBIT', cost: 2500, color: 0xffe23a, crown: 0, tag: 'Run, rabbit, run', desc: 'Sprint 20% faster and twice as long, and jumping costs half the breath.' },
+    { id: 'blood', name: 'Bloodwine', sign: 'BLOODWINE', cost: 2500, color: 0xb0143e, crown: 2, fresh: true, tag: 'A vintage of the damned', desc: 'Every kill heals you (a headshot more), and you start healing sooner after a hit.' },
+    { id: 'third', name: 'Third Hand Tonic', sign: 'THIRD HAND', cost: 4500, color: 0x3cb46a, crown: 1, tag: 'Grow a spare', desc: 'Carry a third weapon (press 3, or Q / the wheel to cycle).' },
+    { id: 'phantom', name: 'Phantom Phosphate', sign: 'PHANTOM', cost: 3000, color: 0xb48cff, crown: 0, fresh: true, tag: 'Now you see me', desc: 'Drop below a third of your health and you fade away: the dead lose you for 4 seconds (once every 30 s).' },
+    { id: 'lucky', name: 'Lucky Seven Sarsaparilla', sign: 'LUCKY 7', cost: 2500, color: 0x2ed6c4, crown: 2, fresh: true, tag: 'Fortune favours the dead', desc: 'Every 7th shot costs no ammo and hits three times as hard.' },
   ];
   SS.PERK_MAX = 4;
   const PK = {}; SS.PERKS.forEach((k, i) => { k.i = i; PK[k.id] = k; });
