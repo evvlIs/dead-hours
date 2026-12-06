@@ -505,6 +505,70 @@
         k.point('muzzle', 0, 0.05, 0.39); k.point('eject', 0.03, 0.09, 0.0);
         break;
       }
+      // ---------- Midway of the Damned: a candy-striped helium tank with a clown horn for a barrel and balloons tied to the back ----------
+      case 'partycrash': {
+        const white = W.white, red = W.red;
+        cyl(0.036, 0.2, 0, 0.05, 0.03, red, 20);                                                        // the tank, in candy stripes
+        for (let i = 0; i < 5; i++) cyl(0.0362, 0.018, 0, 0.05, -0.05 + i * 0.04, white, 20);
+        ball(0.036, 1, 1, 0.55, 0, 0.05, -0.07, red, undefined, 18); ball(0.036, 1, 1, 0.55, 0, 0.05, 0.13, red, undefined, 18); // domed ends
+        k.ring(0.037, 0.003, 0, 0.05, -0.068, W.brass); k.ring(0.037, 0.003, 0, 0.05, 0.128, W.brass);
+        const gauge = cylY(0.016, 0.014, 0, 0.093, 0.02, W.brass, 18); gauge.castShadow = false;            // a pressure gauge on top
+        mesh(SS.geo('wpcDial', () => new THREE.CircleGeometry(0.0135, 20)), W.dial, 0, 0.1005, 0.02, -PI / 2, 0, 0);
+        const needle = box(0.0015, 0.001, 0.011, 0, 0.101, 0.024, W.redGlow); cylY(0.004, 0.014, 0, 0.08, 0.02, W.brass, 8);
+        const wheel = new THREE.Group(); wheel.position.set(0.045, 0.05, 0.1); g.add(wheel);              // the valve wheel on the right
+        torus(0.014, 0.0025, 0, 0, 0, W.red, 0, PI / 2, 0, PI * 2, wheel); for (let i = 0; i < 3; i++) mesh(SS.geo('wpcSpoke', () => new THREE.BoxGeometry(0.002, 0.026, 0.002)), W.brass, 0, 0, 0, i * PI / 3, 0, 0, wheel);
+        cylX(0.004, 0.012, 0.038, 0.05, 0.1, W.brass, 8);
+        cyl(0.011, 0.1, 0, 0.05, 0.19, W.brass, 14); k.ring(0.012, 0.002, 0, 0.05, 0.17, W.brassDark);   // the brass neck
+        cyl(0.012, 0.06, 0, 0.05, 0.27, W.brass, 22, 0.042); k.ring(0.042, 0.003, 0, 0.05, 0.3, W.brassDark); // the horn's bell: the muzzle
+        const bulb = ball(0.019, 1, 1, 1.2, 0, 0.083, 0.2, W.redBakelite, undefined, 14); cylY(0.006, 0.018, 0, 0.066, 0.2, W.black, 8); // the honk bulb
+        const balloons = [];                                                                               // three balloons on strings, tied to the back
+        stringMat = stringMat || new THREE.MeshBasicMaterial({ color: 0xe8e0d0 });
+        for (let i = 0; i < 3; i++) {
+          const a = (i - 1) * 0.55, top = new V3(Math.sin(a) * 0.055, 0.15 + (i % 2) * 0.02, -0.11 - (i % 2) * 0.015), base = new V3(0, 0.07, -0.09);
+          const s = mesh(SS.geo('wpcStr', () => new THREE.CylinderGeometry(0.0012, 0.0012, 1, 4).translate(0, 0.5, 0)), stringMat, base.x, base.y, base.z); s.scale.y = top.distanceTo(base); aim(s, top.clone().sub(base));
+          const b = ball(0.024, 1, 1.2, 1, top.x, top.y + 0.026, top.z, balloonMat(PARTY[i * 2]), undefined, 14); b.castShadow = false; balloons.push({ b, s, top, base, ph: i * 2.1 });
+        }
+        k.grip(W.redBakelite, -0.03, -0.02, { w: 0.03 }); guard(0.018, 0, 0.012, 0.02); k.trig(0.016, 0.012, W.steelDark);
+        box(0.024, 0.05, 0.026, 0, 0.0, 0.17, W.redBakelite, 0.2);                                          // a front handle
+        box(0.004, 0.008, 0.004, 0, 0.096, 0.29, W.brassDark);                                              // front bead
+        anim.push((dt, t) => {
+          for (const B of balloons) { const sx = Math.sin(t * 1.6 + B.ph) * 0.012, sy = Math.sin(t * 2.3 + B.ph) * 0.006; B.b.position.set(B.top.x + sx, B.top.y + 0.026 + sy, B.top.z); const tip = new V3(B.top.x + sx, B.top.y + sy, B.top.z); B.s.scale.y = tip.distanceTo(B.base); aim(B.s, tip.sub(B.base)); }
+          needle.rotation.y = -0.6 + Math.sin(t * 3) * 0.15; wheel.rotation.x = Math.sin(t * 0.7) * 0.2; bulb.scale.y = 1.2 - Math.max(0, Math.sin(t * 1.3)) * 0.05;
+        });
+        sight = [0, 0.118, -0.06]; fore = [0, 0.0, 0.17]; mag = [0, 0.05, -0.07];
+        k.point('muzzle', 0, 0.05, 0.31); k.point('eject', 0.04, 0.06, 0.0);
+        break;
+      }
+      // ---------- the Midway's secret: a lacquered steam organ with a rank of brass pipes, a punched roll turning in a glass window ----------
+      case 'calliope': {
+        const lacq = W.lacquer, gold = W.gold;
+        box(0.07, 0.07, 0.2, 0, 0.045, 0.02, lacq);                                                         // the organ case
+        for (const z of [-0.075, 0.115]) box(0.074, 0.074, 0.008, 0, 0.045, z, gold);                       // gilded end frames
+        for (const s of [-1, 1]) for (let i = 0; i < 3; i++) torus(0.012, 0.0018, s * 0.0352, 0.045, -0.04 + i * 0.05, gold, 0, PI / 2, 0); // scrollwork medallions
+        const win = mesh(SS.geo('wclWin', () => new THREE.PlaneGeometry(0.05, 0.034)), W.glass, 0.0355, 0.05, 0.03, 0, PI / 2, 0); win.renderOrder = 2; // a window onto the music roll
+        const roll = cylX(0.012, 0.05, 0.022, 0.05, 0.03, W.cream, 12);
+        const pipes = [];                                                                                      // a rank of brass pipes up the left side, short to tall
+        for (let i = 0; i < 6; i++) {
+          const h = 0.04 + i * 0.011, z = -0.06 + i * 0.03, x = -0.03;
+          cylY(0.0075, h, x, 0.08 + h / 2, z, W.brass, 12); box(0.009, 0.004, 0.005, x, 0.088, z + 0.0075, W.socket); // the mouth of the pipe
+          pipes.push(ball(0.007, 1, 1, 1, x, 0.08 + h + 0.003, z, own(W.lavaAdd), undefined, 8));
+        }
+        for (let i = 0; i < 5; i++) cylY(0.0048, 0.025 + i * 0.007, 0.03, 0.08 + (0.025 + i * 0.007) / 2, -0.04 + i * 0.03, W.brassDark, 10); // a smaller rank on the right
+        cyl(0.012, 0.12, 0, 0.045, 0.18, W.brass, 14); cyl(0.013, 0.06, 0, 0.045, 0.26, W.brass, 22, 0.036); torus(0.036, 0.0028, 0, 0.045, 0.29, gold); // the horn: the muzzle
+        const crank = new THREE.Group(); crank.position.set(0.04, 0.03, -0.04); g.add(crank);
+        mesh(SS.geo('wclAxle', () => new THREE.CylinderGeometry(0.003, 0.003, 0.012, 6).rotateZ(PI / 2)), W.brass, 0.004, 0, 0, 0, 0, 0, crank);
+        mesh(SS.geo('wclArm', () => new THREE.BoxGeometry(0.004, 0.03, 0.006)), W.brass, 0.01, 0.013, 0, 0, 0, 0, crank); ball(0.006, 1, 1.4, 1, 0.015, 0.028, 0, W.ebony, crank, 8);
+        for (const s of [-1, 1]) torus(0.006, 0.0015, s * 0.036, 0.08, -0.07, W.brass, 0, 0, PI / 2); // strap rings
+        k.grip(W.ebony, -0.03, -0.03, { w: 0.03 }); guard(0.018, 0, 0.012, 0.01); k.trig(0.008, 0.01, W.steelDark);
+        box(0.004, 0.008, 0.004, 0, 0.092, 0.11, gold);
+        anim.push((dt, t) => {
+          roll.rotation.x = t * 3; crank.rotation.x = -t * 3;
+          pipes.forEach((p, i) => { const on = Math.sin(t * 5 - i * 0.9) > 0.55; p.material.opacity = on ? 0.75 : 0.15; p.scale.setScalar(on ? 1.4 : 1); });
+        });
+        sight = [0, 0.1, -0.06]; fore = [0, -0.005, 0.16]; mag = [0.04, 0.05, 0.03];
+        k.point('muzzle', 0, 0.045, 0.3); k.point('eject', 0.04, 0.08, 0.0);
+        break;
+      }
     }
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
     g.userData.type = type; g.userData.wonder = true;
@@ -565,8 +629,13 @@
     field: { speed: 24, grav: 0.45, life: 2.2, r: 0.18, color: 0x6ab8ff, dmg: 100 },
     skull: { speed: 18, grav: 0, life: 3.0, r: 0.34, color: 0xff6a1a, home: 1.2, dmg: 240, boom: { r: 3.4, dmg: 280, n: 64, light: 7, f: 'burn' } },
     frost: { speed: 26, grav: 0, life: 2.4, r: 0.22, color: 0x9fe8ff, boom: { r: 3.0, dmg: 190, n: 54, light: 4, f: 'freeze' } },
+    balloon: { speed: 15, grav: -0.03, life: 2.6, r: 0.3, color: 0xff5aa8, home: 0.9, dmg: 30, boom: { r: 3.3, dmg: 330, n: 50, light: 5, f: 'stun' } }, // ties itself on; the pop is what hurts
+    note: { speed: 19, grav: 0, life: 2.4, r: 0.22, color: 0xffd040, home: 4.2, dmg: 150 },
   };
-  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8 };
+  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8, balloon: 0xff5aa8, note: 0xffd040 };
+  const PARTY = [0xff4a8a, 0x4ad0ff, 0xffd040, 0x7aff5a, 0xb070ff, 0xff8a3a];
+  const balloonMats = {}, balloonMat = (c) => balloonMats[c] || (balloonMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.22, metalness: 0.05, emissive: c, emissiveIntensity: 0.3 }));
+  let stringMat = null, noteMat = null;
 
   let PG = null; // projectile geometries and materials
   function pgeo() {
@@ -778,6 +847,20 @@
           for (let i = 0; i < 3; i++) { const f = new THREE.Mesh(P.flame, W.fire); f.position.set((i - 1) * 0.05, 0.06, -0.08); f.rotation.x = -1.2; g.add(f); }
           g.add(halo(0xff7a20, 1.1, 0.75)); break;
         }
+        case 'balloon': { // a party balloon on a curl of string
+          const col = pick(PARTY), b = new THREE.Mesh(SS.geo('wBalloon', () => new THREE.SphereGeometry(0.12, 14, 10).scale(1, 1.2, 1)), balloonMat(col)); g.add(b);
+          const knot = new THREE.Mesh(SS.geo('wBKnot', () => new THREE.ConeGeometry(0.022, 0.035, 8).rotateX(PI)), balloonMat(col)); knot.position.y = -0.155; g.add(knot);
+          stringMat = stringMat || new THREE.MeshBasicMaterial({ color: 0xe8e0d0 });
+          const str = new THREE.Mesh(SS.geo('wBStr', () => new THREE.CylinderGeometry(0.003, 0.003, 0.36, 4).translate(0, -0.18, 0)), stringMat); str.position.y = -0.17; g.add(str); g.userData.str = str;
+          g.add(halo(col, 0.45, 0.3)); g.userData.col = col; break;
+        }
+        case 'note': { // a golden eighth note
+          noteMat = noteMat || new THREE.MeshBasicMaterial({ color: 0xffe070 });
+          const head = new THREE.Mesh(SS.geo('wNoteH', () => new THREE.SphereGeometry(0.055, 12, 8).scale(1.3, 0.85, 0.6)), noteMat); head.rotation.z = 0.45; g.add(head);
+          const stem = new THREE.Mesh(SS.geo('wNoteS', () => new THREE.BoxGeometry(0.014, 0.21, 0.014)), noteMat); stem.position.set(0.062, 0.1, 0); g.add(stem);
+          const flag = new THREE.Mesh(SS.geo('wNoteF', () => new THREE.BoxGeometry(0.08, 0.02, 0.012)), noteMat); flag.position.set(0.09, 0.17, 0); flag.rotation.z = -0.75; g.add(flag);
+          g.add(halo(KIND.note.color, 0.6, 0.7)); break;
+        }
         case 'frost': { // a spinning shard of ice
           const shard = new THREE.Mesh(SS.geo('frostShard', () => new THREE.OctahedronGeometry(0.07, 0).scale(0.7, 0.7, 2.4)), W.ice); g.add(shard);
           g.add(new THREE.Mesh(SS.geo('frostHalo', () => new THREE.SphereGeometry(0.12, 10, 8).scale(1, 1, 1.8)), W.iceAdd), halo(KIND.frost.color, 0.6, 0.7)); break;
@@ -853,6 +936,15 @@
           G.emit(pos, rndDir().multiplyScalar(0.25), rand(0.3, 0.5), rand(0.12, 0.22), pick([0x9fe8ff, 0xe8fbff]), { drag: 2 });
           if (Math.random() < 0.5) G.emit(pos, new V3(rand(-0.4, 0.4), rand(-0.6, -0.2), rand(-0.4, 0.4)), rand(0.6, 1.0), 0.04, 0xffffff, { g: 0.08, s1: 0.04 }); // frost falling off it
           break;
+        case 'balloon': // it bobs and turns, the string trailing behind
+          m.rotation.set(0, p.t * 2.2, Math.sin(p.t * 7) * 0.15);
+          if (m.userData.str) m.userData.str.rotation.x = Math.sin(p.t * 9) * 0.35;
+          if (Math.random() < 0.35) G.emit(pos.clone().add(rndDir().multiplyScalar(0.1)), rndDir().multiplyScalar(0.3), rand(0.3, 0.5), rand(0.04, 0.08), Math.random() < 0.5 ? 0xffffff : m.userData.col, { drag: 2 });
+          break;
+        case 'note': // it always faces you and wags in time
+          m.quaternion.copy(this.g.camera.quaternion); m.rotateZ(Math.sin(p.t * 11 + p.idx) * 0.35);
+          G.emit(pos, rndDir().multiplyScalar(0.25), rand(0.25, 0.45), rand(0.1, 0.18), pick([0xffd040, 0xfff0a0, 0xffb030]), { drag: 2 });
+          break;
         case 'skull':
           m.quaternion.setFromUnitVectors(FWD, dir); if (m.userData.jaw) m.userData.jaw.rotation.x = Math.max(0, Math.sin(p.t * 18)) * 0.5;
           for (let i = 0; i < 3; i++) G.emit(pos.clone().add(rndDir().multiplyScalar(0.08)).addScaledVector(dir, -0.08), new V3(rand(-0.3, 0.3), rand(0.4, 1.2), rand(-0.3, 0.3)).addScaledVector(dir, -2), rand(0.25, 0.45), rand(0.2, 0.36), pick([0xff8a1a, 0xffc040, 0xff4a10]), { drag: 1.5 });
@@ -865,6 +957,14 @@
         case 'orb': case 'frost': this.blast(p.kind, pt, p.mine); return 'stop';
         case 'thorn': this.blast('thorn', new V3(pt.x, 0.05, pt.z), p.mine); return 'stop';
         case 'skull': if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'burn', null, 2); this.blast('skull', pt, p.mine); return 'stop';
+        case 'balloon': // the string ties itself round the zombie; it floats up and pops a few seconds later (mark 'lift')
+          if (p.mine) { z.liftBy = true; this.hit(z, C.dmg * mul, pt, dir, 'lift', null, 2); if (z.state === 'dead') { z.liftBy = false; this.blast('balloon', pt, true); } }
+          this.confetti(pt, 10, 1.5); SS.Audio.wBoom('squeak', this.vol(pt), { x: pt.x, y: pt.y, z: pt.z });
+          return 'stop';
+        case 'note': // a note lands: it bursts and the zombie starts to dance (mark 'dance')
+          if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'dance', null, 2);
+          this.burst(pt, KIND.note.color, 14, 2.2, 0.18, 0.4); SS.Audio.wBoom('note', this.vol(pt) * 0.7, { x: pt.x, y: pt.y, z: pt.z });
+          return 'stop';
         case 'field': if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'stun'); this.field(new V3(pt.x, 0, pt.z), p.mine); return 'stop';
         case 'petal':
           if (p.mine) this.hit(z, C.dmg * mul, pt, dir, null);
@@ -884,6 +984,8 @@
       const g = this.g, pt = w.point, n = w.normal || UP;
       switch (p.kind) {
         case 'orb': case 'skull': case 'frost': this.blast(p.kind, pt.clone().addScaledVector(n, 0.15), p.mine); return 'stop';
+        case 'balloon': this.confetti(pt.clone().addScaledVector(n, 0.15), 24, 2.5); SS.Audio.wBoom('pop', this.vol(pt) * 0.6, { x: pt.x, y: pt.y, z: pt.z }); return 'stop';
+        case 'note': this.burst(pt.clone().addScaledVector(n, 0.1), KIND.note.color, 10, 1.6, 0.14, 0.35); return 'stop';
         case 'thorn': { const q = pt.clone().addScaledVector(n, 0.3); this.blast('thorn', new V3(q.x, 0.05, q.z), p.mine); return 'stop'; }
         case 'field': { const q = pt.clone().addScaledVector(n, 0.35); this.field(new V3(q.x, 0, q.z), p.mine); return 'stop'; }
         case 'petal': this.stick(p, pt, n, 1.6); this.burst(pt, KIND.petal.color, 6, 1.5, 0.12, 0.3); return 'stop';
@@ -901,6 +1003,7 @@
       if (p.kind === 'orb' || p.kind === 'skull' || p.kind === 'frost') this.blast(p.kind, p.pos, p.mine);
       else if (p.kind === 'thorn') this.blast('thorn', new V3(p.pos.x, 0.05, p.pos.z), p.mine);
       else if (p.kind === 'field') this.field(new V3(p.pos.x, 0, p.pos.z), p.mine);
+      else if (p.kind === 'balloon') { this.confetti(p.pos, 18, 2); SS.Audio.wBoom('pop', this.vol(p.pos) * 0.5, { x: p.pos.x, y: p.pos.y, z: p.pos.z }); }
       else this.burst(p.pos, p.C.color, 8, 1.5, 0.12, 0.3);
     }
     remove(p) { this.g.scene.remove(p.mesh); const i = this.proj.indexOf(p); if (i >= 0) this.proj.splice(i, 1); }
@@ -917,6 +1020,7 @@
       if (kind === 'skull') { this.burst(pos, 0xffd070, 24, R, 0.3, 0.5); g.fx.dirtBurst(new V3(pos.x, 0.05, pos.z), 40); }
       if (kind === 'orb') for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; this.glow.emit(pos, new V3(Math.cos(a) * 4, rand(0.5, 2.5), Math.sin(a) * 4), 0.9, 0.3, 0xd8fff4, { drag: 2.2 }); }
       if (kind === 'frost') { this.iceShards(pos, 26, 5); this.burst(pos, 0xffffff, 30, R * 0.8, 0.5, 1.4, -0.02); } // a burst of ice and a cold cloud that hangs in the air
+      if (kind === 'balloon') this.confetti(pos, 110, 6); // a storm of confetti
       this.ring(pos, hex, R);
       if (kind === 'thorn') this.roots(pos, R, 16);
       this.flash(pos.clone().add(new V3(0, 0.5, 0)), hex, B.light, 0.16);
@@ -988,6 +1092,8 @@
     mark(z, f) {
       const w = z.wfx || (z.wfx = { burn: 0, shock: 0, slow: 0, freeze: 0 });
       if (f === 'burn') w.burn = 4; else if (f === 'stun') w.shock = 0.9; else if (f === 'daze') w.shock = z.boss ? 0.6 : 3.5;
+      else if (f === 'lift') { if (z.state !== 'dead' && !(w.lift > 0)) { w.lift = w.liftMax = z.boss ? 0.9 : 2.4; this.tie(z); } }
+      else if (f === 'dance') w.dance = z.boss ? 0.8 : 3.5;
       else if (f === 'slow') { if (w.slow <= 0) this.roots(z.pos, 0.45, 5, 3.4); w.slow = 3.5; }
       else if (f === 'freeze') { // frozen solid inside a shell of ice
         w.freeze = z.boss ? 1.2 : 3;
@@ -999,6 +1105,26 @@
     }
     iceShards(pos, n, force) { // white and pale blue splinters flying everywhere
       for (let i = 0; i < n; i++) this.glow.emit(pos, rndDir().multiplyScalar(rand(0.3, 1) * force).add(new V3(0, 1.5, 0)), rand(0.5, 1.1), rand(0.05, 0.12), pick([0xffffff, 0xcff6ff, 0x9fe8ff]), { g: 0.6, s1: 0.04 });
+    }
+    confetti(pos, n, force) { // paper in every colour, drifting down slowly
+      for (let i = 0; i < n; i++) this.glow.emit(pos, rndDir().multiplyScalar(rand(0.3, 1) * force).add(new V3(0, force * 0.35, 0)), rand(0.9, 1.8), rand(0.05, 0.1), pick(PARTY), { g: 0.18, drag: 1.6, s1: 0.05 });
+    }
+    tie(z) { // three balloons on strings, tied round the zombie's neck
+      const grp = new THREE.Group(); grp.position.y = 1.75; z.root.add(grp); z.balloons = grp;
+      stringMat = stringMat || new THREE.MeshBasicMaterial({ color: 0xe8e0d0 });
+      for (let i = 0; i < 3; i++) {
+        const a = i * 2.1 + rand(-0.3, 0.3), col = PARTY[(i * 2 + Math.floor(rand(0, 6))) % PARTY.length], to = new V3(Math.cos(a) * 0.3, 0.8 + i * 0.1, Math.sin(a) * 0.3);
+        const b = new THREE.Mesh(SS.geo('wBalloonBig', () => new THREE.SphereGeometry(0.2, 14, 10).scale(1, 1.2, 1)), balloonMat(col)); b.position.copy(to).add(new V3(0, 0.24, 0)); grp.add(b);
+        const s = new THREE.Mesh(SS.geo('wBString', () => new THREE.CylinderGeometry(0.005, 0.005, 1, 4).translate(0, 0.5, 0)), stringMat); s.scale.y = to.length(); s.quaternion.setFromUnitVectors(UP, to.clone().normalize()); grp.add(s);
+      }
+      SS.Audio.wBoom('squeak', this.vol(z.pos), { x: z.pos.x, y: 2, z: z.pos.z });
+    }
+    pop(z) { // the balloons burst: confetti and a blast where the zombie hangs; whoever tied them on does the damage
+      const w = z.wfx; if (w) w.lift = 0;
+      const pos = new V3(z.pos.x, z.root.position.y + 1.6 * (z.scale || 1), z.pos.z);
+      if (z.balloons) { z.root.remove(z.balloons); z.balloons = null; }
+      z.root.position.y = 0;
+      this.blast('balloon', pos, !!z.liftBy); z.liftBy = false;
     }
     shatter(z) { // a frozen zombie that dies breaks into ice
       const c = this.center(z); this.iceShards(c, 50, 6); this.burst(c, 0xcff6ff, 20, 2, 0.4, 0.8);
@@ -1012,8 +1138,21 @@
       this.fx = this.fx.filter((e) => e.update(dt) !== false);
       for (const z of g.zombies) {
         const w = z.wfx; if (!w) continue;
+        if (w.lift > 0 && z.state === 'dead') this.pop(z); // killed while it hung there: it all goes off at once
+        if (w.dance > 0 && z.state === 'dead') { w.dance = 0; z.root.rotation.z = 0; }
         if (z.state === 'dead' && z.deadT > 1.2) { z.wfx = null; continue; }
         const s = z.scale || 1;
+        if (w.lift > 0) { // floating up on its balloons, legs kicking
+          w.lift -= dt; const k = 1 - Math.max(0, w.lift) / w.liftMax;
+          z.root.position.y = Math.min(2.2, k * k * 2.6) * (z.boss ? 0.25 : 1);
+          if (z.balloons) z.balloons.rotation.y += dt * 1.3;
+          if (Math.random() < 0.25) this.glow.emit(new V3(z.pos.x + rand(-0.3, 0.3), z.root.position.y + rand(1.8, 2.8) * s, z.pos.z + rand(-0.3, 0.3)), new V3(0, rand(0.2, 0.6), 0), 0.6, 0.06, pick(PARTY));
+          if (w.lift <= 0) this.pop(z);
+        }
+        if (w.dance > 0) { // the tune has hold of it: it sways and stamps where it stands
+          w.dance -= dt; z.root.rotation.z = w.dance > 0 ? Math.sin(g.clock * 9 + z.pos.x) * 0.2 * Math.min(1, w.dance) : 0;
+          if (Math.random() < dt * 5) this.glow.emit(new V3(z.pos.x + rand(-0.3, 0.3), 2.1 * s, z.pos.z + rand(-0.3, 0.3)), new V3(rand(-0.3, 0.3), rand(0.5, 0.9), rand(-0.3, 0.3)), rand(0.6, 1), rand(0.1, 0.16), pick([0xffd040, 0xfff0a0]), { drag: 1 });
+        }
         if (w.burn > 0) {
           w.burn -= dt;
           for (let i = 0; i < 2; i++) this.glow.emit(new V3(z.pos.x + rand(-0.22, 0.22) * s, rand(0.15, 1.7) * s, z.pos.z + rand(-0.22, 0.22) * s), new V3(rand(-0.2, 0.2), rand(0.8, 1.7), rand(-0.2, 0.2)), rand(0.3, 0.55), rand(0.16, 0.3) * s, pick([0xff8a1a, 0xffc040, 0xff4a10]), { drag: 1 });
@@ -1025,7 +1164,7 @@
           if (z.ice) { z.ice.material = w.freeze < 0.6 ? pgeo().iceThaw : pgeo().iceMat; if (Math.random() < 0.15) this.glow.emit(new V3(z.pos.x + rand(-0.3, 0.3) * s, rand(0.2, 1.8) * s, z.pos.z + rand(-0.3, 0.3) * s), new V3(0, rand(-0.3, 0.1), 0), 0.8, 0.06, 0xe8fbff); }
           if (w.freeze <= 0 && z.ice) { this.iceShards(this.center(z), 12, 2); z.root.remove(z.ice); z.ice = null; } // thawed: the shell cracks off
         }
-        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0 && !(w.freeze > 0)) z.wfx = null;
+        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0 && !(w.freeze > 0) && !(w.lift > 0) && !(w.dance > 0)) z.wfx = null;
       }
       // the guns themselves are alive: spinning blades, flickering arcs, breathing pods
       const t = g.clock;
@@ -1111,6 +1250,19 @@
           this.tone(55, 0.35, 'sine', 0.35 * vol, 35, 0, out);
           break;
         }
+        case 'balloon': { // a hiss of helium, a rubber squeak and the clown horn on the end of the barrel
+          this.noise(0.35, 0.16 * vol, 2600, 'bandpass', 0, out, 1.2, 5200);
+          this.wobble(O('triangle', 520, 820, 0.18, 0.05 * vol, 0.02, out), 30, 60, 0.2);
+          const h = this.dirty(out, 25, 0.4); O('sawtooth', 330, 300, 0.22, 0.05 * vol, 0.12, h); O('sawtooth', 415, 380, 0.22, 0.035 * vol, 0.12, h); // HONK
+          this.tone(90, 0.15, 'sine', 0.2 * vol, 60, 0, out);
+          break;
+        }
+        case 'note': { // one note on the steam organ, a different one every shot, and a puff of steam
+          const n = pick([261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3]);
+          if (this.calliope) this.calliope(n, this.ctx.currentTime, 0.22, 0.12 * vol, out); else O('square', n, null, 0.2, 0.04 * vol, 0, out);
+          this.noise(0.18, 0.08 * vol, 3200, 'bandpass', 0, out, 1, 1800); this.tone(110, 0.1, 'sine', 0.15 * vol, 70, 0, out);
+          break;
+        }
         case 'skull': { // a demon screams out of the barrel in a gust of fire
           this.noise(0.6, 0.3 * vol, 300, 'lowpass', 0, out, 0.7, 1800);
           const d = this.dirty(out, 50, 0.32); O('sawtooth', 160, 70, 0.6, 0.07 * vol, 0, d); O('sawtooth', 240, 95, 0.55, 0.045 * vol, 0.02, d);
@@ -1147,6 +1299,22 @@
         case 'field':
           this.tone(60, 0.4, 'sine', 0.3 * vol, 35, 0, out);
           for (let i = 0; i < 8; i++) this.noise(0.025, rand(0.15, 0.3) * vol, rand(3000, 7000), 'highpass', i * 0.03, out, 0.8);
+          break;
+        case 'balloon': // BANG: the balloons go, then a party blower and paper raining down
+          this.noise(0.08, 0.6 * vol, 1800, 'highpass', 0, out, 0.6); this.noise(0.5, 0.35 * vol, 900, 'lowpass', 0, out, 0.7, 160); this.tone(60, 0.4, 'sine', 0.4 * vol, 34, 0, out);
+          for (let i = 0; i < 3; i++) this.noise(0.05, 0.3 * vol, 2400, 'highpass', 0.06 + i * rand(0.05, 0.09), out, 0.6);
+          { const b = O('square', 520, 640, 0.5, 0.03 * vol, 0.2, this.dirty(out, 20, 0.5)); this.wobble(b, 18, 30, 0.7); }
+          for (let i = 0; i < 14; i++) this.noise(0.03, rand(0.02, 0.05) * vol, rand(3000, 6000), 'bandpass', 0.3 + rand(0, 1.2), out, 2);
+          break;
+        case 'pop': // one balloon bursting
+          this.noise(0.05, 0.45 * vol, 2000, 'highpass', 0, out, 0.6); this.tone(110, 0.12, 'sine', 0.2 * vol, 60, 0, out);
+          break;
+        case 'squeak': // rubber knotting itself round something
+          for (let i = 0; i < 3; i++) this.wobble(O('triangle', rand(600, 900), rand(900, 1300), 0.08, 0.03 * vol, i * 0.07, out), 40, 80, 0.1);
+          break;
+        case 'note': // the note bursts into a little chord
+          { const n = pick([523.3, 587.3, 659.3, 784]); for (const [m, d] of [[1, 0], [1.26, 0.03], [1.5, 0.06]]) O('triangle', n * m, null, 0.35, 0.025 * vol, d, out); }
+          for (let i = 0; i < 4; i++) this.noise(0.02, 0.08 * vol, rand(4000, 7000), 'highpass', i * 0.03, out, 0.8);
           break;
       }
     },

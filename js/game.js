@@ -578,6 +578,8 @@
       this.box = this.boxSpots.length && SS.MysteryBox ? new SS.MysteryBox(this) : null; // the Mystery Box
       this.wallbuys = SS.WallBuys ? new SS.WallBuys(this) : null; // melee weapons on the walls
       this.eggs = SS.Eggs ? new SS.Eggs(this) : null; // one small secret hidden on every map (js/eggs.js)
+      this.perks = SS.Perks ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
+      this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
@@ -1032,8 +1034,8 @@
     // Everyone a zombie can chase (alive, not downed)
     targets() {
       const t = [], p = this.player;
-      if (!p.down && !p.dead) t.push({ id: this.myId, pos: p.pos, yaw: p.yaw });
-      for (const id in this.remotes) { const r = this.remotes[id]; if (!r.dn && !r.dd) t.push({ id, pos: r.pos, yaw: (r.last && r.last.y) || 0 }); }
+      if (!p.down && !p.dead && !(p.ghostT > 0)) t.push({ id: this.myId, pos: p.pos, yaw: p.yaw }); // (faded with Phantom Phosphate: they lose you)
+      for (const id in this.remotes) { const r = this.remotes[id]; if (!r.dn && !r.dd && !r.gh) t.push({ id, pos: r.pos, yaw: (r.last && r.last.y) || 0 }); }
       return t;
     }
     targetFor(pos) {
@@ -1392,7 +1394,7 @@
       const yaw = Math.atan2(-(cx - pos.x), -(cz - pos.z));
       const second = [null, 'revolver', 'smg', 'rifle'][u.start];
       this.player = {
-        pos, yaw, pitch: -0.05, hp: 100 + 25 * u.health, maxHp: 100 + 25 * u.health, stamina: 100, regenT: 0,
+        pos, yaw, pitch: -0.05, hp: 100, maxHp: 100, stamina: 100, regenT: 0,
         walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0, jy: 0, vy: 0,
         weapons: [this.makeWeapon('pistol', 0), second ? this.makeWeapon(second, 0) : null], cur: second ? 1 : 0,
         reloadT: 0, reloadMax: 1, switchT: 0, fireCd: 0, knifeCd: 0, knifeT: 0, dead: false, down: false, bleed: 0, deadT: 0,
@@ -1581,6 +1583,8 @@
         handL = vm.foreGrip.clone().lerp(vm.magPt.clone().add(new V3(0, -0.06 - Math.sin(t * Math.PI * 2) * 0.04, 0)), m);
       }
       if (p.switchT > 0) { const e = p.switchT / 0.45; pos.y -= e * 0.25; rot.x -= e * 0.7; }
+      const dl = this.perks ? this.perks.vmLower() : 0; // drinking a perk: the gun goes down out of sight
+      if (dl > 0) { pos.y -= dl * 0.34; pos.x += dl * 0.05; rot.x -= dl * 0.9; rot.z -= dl * 0.3; }
       vm.knife.visible = p.knifeT > 0;
       if (p.knifeT > 0) {
         const t = 1 - p.knifeT / 0.35;
@@ -1604,6 +1608,7 @@
       this.vmLimb(vm.foreL, wl, wl.clone().add(vm.elbowLd)); vm.handL.position.copy(wl);
       vm.flashT -= dt; vm.flash.visible = vm.flashT > 0; this.vmMuzzleLight.intensity = vm.flashT > 0 ? 2.5 : 0;
       if (vm.flashT > 0) { g.userData.muzzle.getWorldPosition(this.vmMuzzleLight.position); }
+      if (this.perks) this.perks.updateVM(); // the hand and the bottle
     }
     // World position of the muzzle as seen in first person (viewmodel space → world)
     vmMuzzleWorld() {
@@ -1613,6 +1618,8 @@
     }
     get weapon() { return this.player.weapons[this.player.cur]; }
     isOut() { return this.player.down || this.player.dead; }
+    perk(id) { return !!(this.perks && this.perks.has(id)); } // do you hold this perk drink?
+    reviveTime() { return this.perks ? this.perks.reviveTime() : 3; }
 
     addRemote(id) {
       if (this.remotes[id] || id === this.myId) return this.remotes[id];
@@ -1651,6 +1658,7 @@
       const r = this.addRemote(id); if (!r) return;
       r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
+      r.dk = s.dk || 0; r.gh = !!s.gh; // drinking a perk; faded with Phantom Phosphate
       r.wType = s.w; const wd = SS.WEAPONS[s.w];
       if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); SS.Audio.swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings
       if (s.dn && !r.dn) r.deadT = 0;
@@ -1675,6 +1683,8 @@
         rl: p.reloadT > 0 ? 1 : 0, kn: p.knifeT > 0 ? 1 : 0, sw: p.swingT > 0 ? 1 : 0, dn: p.down ? 1 : 0, dd: p.dead ? 1 : 0, h: Math.round((100 * p.hp) / p.maxHp) };
       if (p.jy > 0) s.j = r2(p.jy); // mid-jump
       if (p.down) s.bl = r2(p.bleed); // seconds left before you bleed out (the team's revive marker shows it)
+      if (p.drinkT > 0 && this.perks && this.perks.drink) s.dk = this.perks.drink.k.i + 1; // drinking a perk (which one)
+      if (p.ghostT > 0) s.gh = 1; // faded: the host's zombies lose you
       return s;
     }
     updateRemotes(dt) {
@@ -1833,21 +1843,21 @@
     snapAssist() { this.assist(1, 0.32); }
     reload() {
       const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
-      if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut()) return;
-      p.reloadMax = p.reloadT = d.reload * (1 - 0.15 * this.upg.reload);
+      if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut() || p.drinkT > 0) return;
+      p.reloadMax = p.reloadT = d.reload * (this.perk('quick') ? 0.5 : 1); // Quicksilver Soda
       SS.Audio.reload(p.reloadT, d.sound === 'magnum' ? 'revolver' : w.type);
     }
     switchWeapon(i) {
       const p = this.player;
-      if (i === undefined) i = 1 - p.cur;
-      if (this.isOut() || i === p.cur || !p.weapons[i]) return;
+      if (i === undefined) { const n = p.weapons.length; for (let k = 1; k < n; k++) { const j = (p.cur + k) % n; if (p.weapons[j]) { i = j; break; } } } // the next gun you carry (two, or three with Third Hand Tonic)
+      if (this.isOut() || i === undefined || i === p.cur || !p.weapons[i] || p.drinkT > 0) return;
       p.cur = i; p.reloadT = 0; p.switchT = 0.45; SS.Audio.swap(); this.equipModel();
       if (this.curSkin && SS.WSKIN[this.curSkin].rar !== 'rare') SS.Skins.equipSound(this.curSkin, 0.3); // the better skins announce themselves
     }
     knife() {
       const p = this.player;
-      if (this.isOut() || p.knifeCd > 0) return;
-      p.knifeCd = 0.75; p.knifeT = 0.35; SS.Audio.knife();
+      if (this.isOut() || p.knifeCd > 0 || p.drinkT > 0) return;
+      p.knifeCd = 0.75 - 0.08 * (this.upg.edge || 0); p.knifeT = 0.35; SS.Audio.knife(); // Butcher's Edge (menu perk): a quicker knife
       setTimeout(() => {
         if (this.over || this.isOut()) return;
         const fwd = new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
@@ -1859,7 +1869,7 @@
         }
         if (best) {
           const c = new V3(); best.z.J.chest.getWorldPosition(c);
-          this.dealDamage(best.z, 150 * (this.fury > 0 ? 2 : 1), 'body', c, fwd, best.d);
+          this.dealDamage(best.z, 150 * (1 + 0.5 * (this.upg.edge || 0)) * (this.fury > 0 ? 2 : 1), 'body', c, fwd, best.d); // Butcher's Edge: +50% a level
           this.hitmark(false);
         } else if (this.secrets.length || (this.eggs && this.eggs.shootable)) { // a stab at a cracked wall (or at a secret)
           const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, 2.2);
@@ -1871,7 +1881,7 @@
     // ---------------- melee weapons (bought from the walls): hold fire to keep swinging ----------------
     swing(d) {
       const p = this.player;
-      if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0) return;
+      if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0) return;
       p.swingT = p.swingMax = d.swing; p.fireCd = d.swing; p.sprint = false; p.sprintLock = 0.3;
       SS.Audio.swing(d.heavy, 0.8, 0);
       if (this.curSkin) SS.Skins.fireSound(this.curSkin, 0.7);
@@ -1980,6 +1990,8 @@
       else if (f === 'daze') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 3.5); if (z.state === 'attack') z.set('chase'); } // rung like a bell (melee specials)
       else if (f === 'burn') { z.burnT = 4; z.burnBy = by; }
       else if (f === 'freeze') { z.freezeT = z.boss ? 1.2 : 3; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // frozen solid: no moving, no attacking
+      else if (f === 'lift') { if (z.boss) z.stag = Math.max(z.stag, 0.9); else z.freezeT = 2.4; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // carried up on balloons: its feet off the ground
+      else if (f === 'dance') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 3.5); if (z.state === 'attack') z.set('chase'); } // the Calliope's tune: it dances instead of biting
       if (this.wonder) this.wonder.mark(z, f);
       if (this.net) this.net.send({ t: 'zf', id: z.id, f });
     }
@@ -1993,6 +2005,7 @@
       if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
       if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
       if (this.eggs && this.eggs.near && this.eggs.interact()) return; // a secret
+      if (this.perks && this.perks.near && this.perks.interact()) return; // a perk machine
       if (this.box && this.mode.id !== 'gungame' && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
       if (this.nearLoot) this.requestTake(this.nearLoot);
     }
@@ -2001,12 +2014,13 @@
     fire() {
       const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
       if (d.melee) { this.swing(d); return; } // a melee weapon swings instead of firing
-      if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0) return;
+      if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0) return;
       if (!d.auto && !this.triggerFresh) return;
       this.triggerFresh = false;
       if (w.mag <= 0) { SS.Audio.dry(); p.fireCd = 0.25; if (w.reserve > 0) this.reload(); return; }
-      if (!(this.bottomless > 0)) w.mag--; // Bottomless Mag: the magazine never empties
-      p.fireCd = 60 / d.rpm; p.sprint = false; p.sprintLock = 0.35;
+      const lucky = this.perks ? this.perks.luckyShot() : false; // Lucky Seven: every 7th shot is free and hits three times as hard
+      if (!(this.bottomless > 0) && !lucky) w.mag--; // Bottomless Mag: the magazine never empties
+      p.fireCd = 60 / d.rpm / (this.perk('hammer') ? 1.33 : 1); p.sprint = false; p.sprintLock = 0.35; // Hammerfall Ale: a third faster
       SS.Audio.shot(d.sound);
       const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : undefined; // a weapon skin: its own flash, tracer and shot layer
       if (sk) SS.Skins.fireSound(sk, 0.75);
@@ -2032,7 +2046,7 @@
       const cam = this.camera, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
       const base = d.hip && this.ads < 0.5 ? d.hip : d.spread; // the marksman rifle is only precise when aiming
       const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (p.jy > 0.05 ? 1.8 : 1);
-      const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1);
+      const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1) * (lucky ? 3 : 1);
       const hitboxes = []; for (const z of this.zombies) if (z.state !== 'dead' && z.state !== 'blink') hitboxes.push(...z.hit);
       const hits = new Map(), ends = [];
       for (let i = 0; i < d.pellets; i++) {
@@ -2056,7 +2070,7 @@
           if (--pen <= 0) { end = it.point; break; }
         }
         if (pen > 0 && wall.hit) { this.fx.decal('hole', wall.point, wall.normal, rand(0.06, 0.1)); this.fx.spark(wall.point, wall.normal); if (this.secrets.length) this.hitWall(wall.point, wall.normal, d.dmg * mult); }
-        if (i < 3) { this.fx.tracer(mz, end, sk ? SS.Skins.tracer(sk) : undefined); ends.push(arr(end)); }
+        if (i < 3) { this.fx.tracer(mz, end, lucky ? 0x40fff0 : sk ? SS.Skins.tracer(sk) : undefined); ends.push(arr(end)); }
       }
       if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound, k: sk || undefined });
       let killed = false;
@@ -2121,6 +2135,7 @@
       this.kills++; if (head) this.headshots++;
       if (this.specials) this.specials.onKill(); // a kill with a melee weapon in hand charges its special
       if (this.mut === 'vampire') { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + (head ? 12 : 7)); }
+      if (this.perks) this.perks.onKill(head); // Bloodwine
       if (this.mode.id === 'gungame') { this.ggKills++; if (this.ggKills >= 4 + this.ggLevel) this.gunGame(this.ggLevel + 1); else if (this.weapon) this.weapon.reserve = this.weapon.max; }
       this.addPoints(z.t.points * (head ? 1.5 : 1), z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
       if (z.dist < 2.6) this.screenBlood(head || overkill ? 3 : 1);
@@ -2217,16 +2232,18 @@
       if (this.mode.id === 'hardcore') dmg *= 1.5;
       if (p.armor > 0) { const soak = Math.min(p.armor, dmg * 0.7); p.armor -= soak; dmg -= soak; if (p.armor <= 0) { p.armor = 0; this.toast('ARMOR BROKEN'); } } // the vest takes most of it
       p.hp -= dmg; p.regenT = 0;
+      if (this.perks) this.perks.onHurt(); // Phantom Phosphate
       if (kx || kz) p.knock.set(kx, 0, kz);
       this.shake = Math.max(0.6, Math.min(1.4, dmg / 40)); this.hurtFx = 1;
       this.camFx.kickP += 0.05 + dmg * 0.0015; this.camFx.kickR += rand(-0.09, 0.09);
       SS.Audio.hurt(); this.screenBlood(dmg > 30 ? 3 : 2);
       this.fx.bleed(new V3(p.pos.x, 1.3, p.pos.z), new V3(rand(-1, 1), 0.5, rand(-1, 1)), 10, 2);
-      if (p.hp <= 0) { p.hp = 0; if (this.net) this.goDown(); else this.die(); }
+      if (p.hp <= 0) { p.hp = 0; if (this.net) this.goDown(); else if (!(this.perks && this.perks.selfRevive())) this.die(); } // solo: Lazarus Fizz gets you back up
     }
     goDown() {
       const p = this.player;
-      p.down = true; p.bleed = 30; p.deadT = 0; this.firing = false; this.adsHeld = false; p.reloadT = 0;
+      p.down = true; p.bleed = this.perks ? this.perks.bleedTime() : 30; p.deadT = 0; this.firing = false; this.adsHeld = false; p.reloadT = 0;
+      if (this.perks) this.perks.lose(); // going down costs you every drink
       SS.Audio.death();
       this.message("YOU'RE DOWN", 'A teammate can revive you — hold E next to you.', true);
     }
@@ -2390,8 +2407,8 @@
         p.weapons[have].reserve = p.weapons[have].max; this.toast('Ammo refilled');
       } else if (have >= 0) {
         p.weapons[have] = nw; p.cur = have; this.equipModel();
-      } else if (!p.weapons[1]) {
-        p.weapons[1] = nw; p.cur = 1; this.equipModel();
+      } else if (p.weapons.indexOf(null, 1) > 0) { // an empty hand (the second, or the third with Third Hand Tonic)
+        const i = p.weapons.indexOf(null, 1); p.weapons[i] = nw; p.cur = i; this.equipModel();
       } else {
         const old = p.weapons[p.cur], x = p.pos.x + rand(-0.3, 0.3), z = p.pos.z + rand(-0.3, 0.3);
         if (this.isHost) this.spawnLoot('weapon', x, z, { type: old.type, rar: old.rar, state: old });
@@ -2545,6 +2562,7 @@
         case 'door': if (host && this.net) this.net.sendExcept(from, m); this.openDoor(m.i); break; // someone paid: the door opens for everyone
         case 'sec': if (host && this.net) this.net.sendExcept(from, m); this.breakSecret(m.i); break; // a cracked wall came down
         case 'egg': if (host && this.net) this.net.sendExcept(from, m); if (this.eggs) this.eggs.onNet(m); break; // a teammate set off the map's secret
+        case 'perk': if (host && this.net) this.net.sendExcept(from, m); if (this.perks) this.perks.onNet(m); break; // a teammate bought a drink: the machine plays its tune
         // --- host → guests ---
         case 'pl': for (const id in m.a) if (id !== this.myId) this.applyRemoteState(id, m.a[id]); break;
         case 'zn': if (!this.zmap[m.id]) { const z = new Zombie(this, m.ty, new V3(m.x, 0, m.z), this.wave, { id: m.id, puppet: true, sc: m.sc, au: m.au, tl: m.tl, f: m.f }); this.zombies.push(z); this.zmap[m.id] = z; } break;
@@ -2602,7 +2620,7 @@
       this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.frozen = Math.max(0, (this.frozen || 0) - dt); this.bottomless = Math.max(0, (this.bottomless || 0) - dt); p.adren = Math.max(0, (p.adren || 0) - dt); this.pulseCd = Math.max(0, this.pulseCd - dt);
       if (this.mut === 'fury' && this.phase === 'wave') this.fury = Math.max(this.fury, 1); // Berserk: Blood Fury all wave
       if (this.mut === 'roulette' && this.phase === 'wave' && !this.isOut() && (this.rouletteT -= dt) <= 0) this.roulette();
-      p.fireCd = Math.max(0, p.fireCd - dt); p.switchT = Math.max(0, p.switchT - dt);
+      p.fireCd = Math.max(0, p.fireCd - dt); p.switchT = Math.max(0, p.switchT - dt * (this.perk('quick') ? 1.8 : 1)); // Quicksilver: quicker swaps
       p.knifeCd = Math.max(0, p.knifeCd - dt); p.knifeT = Math.max(0, p.knifeT - dt); p.swingT = Math.max(0, (p.swingT || 0) - dt);
       p.kick = Math.max(0, p.kick - dt * 2); p.bloom = Math.max(0, p.bloom - dt * (this.firing ? 0.8 : 3));
       p.sprintLock = Math.max(0, (p.sprintLock || 0) - dt);
@@ -2628,15 +2646,15 @@
           ix = this.stick.x; iz = this.stick.y; analog = Math.min(1, Math.hypot(ix, iz));
         }
       }
-      this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, Math.min(1, dt * 12)); // no aiming down a blade
+      this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint && !(p.drinkT > 0) && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, Math.min(1, dt * 12)); // no aiming down a blade
       const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
       const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
-      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0;
+      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0);
       if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1);
         this.slideMove(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
@@ -2649,8 +2667,9 @@
       }
       // jumping: Space (or the phone's jump button) gives a short hop; a press just before landing still counts
       this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
-      if (this.jumpBuf > 0 && p.jy <= 0 && p.vy <= 0 && !this.isOut() && !this.stair && !this.paused && p.stamina >= JUMP_COST) {
-        this.jumpBuf = 0; p.vy = JUMP_V * (this.mut === 'lowgrav' ? 1.35 : 1); p.stamina -= JUMP_COST; p.regenT = Math.min(p.regenT, 4);
+      const jumpCost = JUMP_COST * (this.perk('jack') ? 0.5 : 1); // Jackrabbit Juice: half the breath
+      if (this.jumpBuf > 0 && p.jy <= 0 && p.vy <= 0 && !this.isOut() && !this.stair && !this.paused && p.stamina >= jumpCost) {
+        this.jumpBuf = 0; p.vy = JUMP_V * (this.mut === 'lowgrav' ? 1.35 : 1); p.stamina -= jumpCost; p.regenT = Math.min(p.regenT, 4);
         SS.Audio.jump(this.surfaceAt(p.pos.x, p.pos.z));
       }
       if (p.jy > 0 || p.vy > 0) {
@@ -2667,14 +2686,14 @@
         if (this.stair) this.updateStairs(dt);
         else if (!this.isOut() && !this.over) { const i = Math.round(p.pos.z / S) * this.cols + Math.round(p.pos.x / S); if (this.links[i] !== undefined) this.useStairs(i); }
       }
-      p.stamina = clamp(p.stamina + (p.sprint && !(p.adren > 0) ? -24 : 34) * dt, 0, 100); // refills fast while you are not sprinting
+      p.stamina = clamp(p.stamina + (p.sprint && !(p.adren > 0) ? -24 * (this.perk('jack') ? 0.5 : 1) : 34) * dt, 0, 100); // Jackrabbit: twice the run // refills fast while you are not sprinting
       if (p.stamina <= 1 && !p.winded) { // ran dry: drop straight to walking, no sprinting until the bar is full again
         p.winded = true; p.sprint = false; // the arms and camera ease back into the walking pose
         this.toast('OUT OF BREATH'); SS.Audio.breathe(0.5, 0);
       }
       else if (p.stamina >= 100 && p.winded) { p.winded = false; p.sprintLock = Math.max(p.sprintLock, 0.25); } // a short beat before you can run again
       p.regenT += dt; if (p.adren > 0 && !this.isOut()) p.hp = Math.min(p.maxHp, p.hp + 4 * dt); // adrenaline: healing while it lasts
-      if (!this.isOut() && p.regenT > 5 && p.hp < p.maxHp && this.mode.id !== 'hardcore' && this.mut !== 'vampire') p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
+      if (!this.isOut() && p.regenT > (this.perks ? this.perks.regenDelay() : 5) && p.hp < p.maxHp && this.mode.id !== 'hardcore' && this.mut !== 'vampire') p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
       if (SS.mobile && SS.settings().aimAssist && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
       if (!this.isOut() && this.firing && !this.paused && !this.stair) this.fire();
@@ -2687,7 +2706,7 @@
       }
       if (this.reviveTarget && k.KeyE) {
         this.reviveT += dt;
-        if (this.reviveT >= 3) {
+        if (this.reviveT >= this.reviveTime()) { // (Lazarus Fizz: twice as fast)
           this.reviveT = 0; this.addPoints(100, 'REVIVE');
           if (this.isHost) this.net.sendTo(this.reviveTarget.id, { t: 'rev', id: this.reviveTarget.id });
           else this.net.send({ t: 'rev', id: this.reviveTarget.id });
@@ -2712,6 +2731,7 @@
       if (this.box) this.box.update(dt);
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
+      if (this.perks) this.perks.update(dt);
       if (this.horde) this.horde.update(dt);
       this.updatePulses(dt);
       if (this.specials) this.specials.update(dt);
@@ -2784,7 +2804,9 @@
         return;
       }
       J.spine.rotation.set(0.05 + breathe - p.kick * 0.4, 0, 0);
-      const wType = p.weapons ? (p.weapons[p.cur] && p.weapons[p.cur].type) : p.wType, wDef = SS.WEAPONS[wType];
+      const dkT = p === this.player ? (this.perks && this.perks.drink ? this.perks.drink.t : -1) : (p.dk > 0 && p.drinkT !== undefined ? p.drinkT : -1);
+      if (dkT >= 0 && SS.Perks) { SS.Perks.pose(J, dkT); return; } // drinking a perk: the bottle to the mouth, the head back
+      const wType =p.weapons ? (p.weapons[p.cur] && p.weapons[p.cur].type) : p.wType, wDef = SS.WEAPONS[wType];
       if (wDef && wDef.melee && !p.sprint && !(p.switchT > 0)) { this.poseMelee(p, J, wType); return; }
       if (p.sprint) {
         J.spine.rotation.x = 0.25;
@@ -3009,18 +3031,22 @@
       $('wAmmo').textContent = d.melee ? '∞' : w.mag; $('wAmmo').classList.toggle('low', !d.melee && w.mag <= Math.ceil(d.mag * 0.25));
       $('wReserve').textContent = d.melee ? 'melee' : w.reserve;
       $('reloadBar').style.width = p.reloadT > 0 ? (100 * (1 - p.reloadT / p.reloadMax)) + '%' : '0%';
-      for (let i = 0; i < 2; i++) {
-        const sw = p.weapons[i], el = $('slot' + i);
+      for (let i = 0; i < 3; i++) {
+        const sw = p.weapons[i], el = $('slot' + i); if (!el) continue;
+        el.style.display = i < p.weapons.length ? '' : 'none'; // the third slot only with Third Hand Tonic
+        if (i >= p.weapons.length) continue;
         el.textContent = sw ? `${i + 1}  ${SS.WEAPONS[sw.type].name}` : `${i + 1}  —`;
         el.style.borderColor = sw ? SS.css(SS.wcolor(sw.type, sw.rar)) : '#444'; el.classList.toggle('on', i === p.cur);
       }
       let prompt = '';
-      if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / 3) * 100) + '%' : ''}</span>`;
+      if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / this.reviveTime()) * 100) + '%' : ''}</span>`;
+      else if (p.down && p.selfRevT > 0) prompt = `<b style="color:#46d2ff">LAZARUS FIZZ</b> <span>getting back up in ${Math.ceil(p.selfRevT)}s</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
       else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
       else if (this.eggs && this.eggs.near && !this.isOut()) prompt = this.eggs.prompt();
+      else if (this.perks && this.perks.near && !this.isOut() && this.perks.prompt()) prompt = this.perks.prompt();
       else if (this.box && this.mode.id !== 'gungame' && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
         const l = this.nearLoot, ld = SS.WEAPONS[l.type];

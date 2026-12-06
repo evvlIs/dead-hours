@@ -473,6 +473,84 @@
         e.head.rotation.z = Math.sin(e.pop * 9) * 0.3 * Math.exp(-e.pop * 1.2) + Math.sin(E.clock * 0.7) * 0.06;
       },
     },
+
+    carnival: { // five tin ducks hidden round the pier: shoot them all and the strongman's bell will finally ring (it pays out the Calliope).
+      // Madame Vesna, in her glass case at the end of the pier, reads your fortune for 500 points, as often as you dare.
+      again: true,
+      spot(g) { const T = g.town, s = T && T.striker; return s ? { c: Math.round(s.x / S), r: Math.round(s.z / S), x: s.x, y: 0, z: s.z, ry: 0 } : null; }, // the props are carnival.js's
+      build(e, E) { e.T = E.g.town; e.hit = (e.T.ducks || []).map(() => false); e.n = 0; e.swingT = 0; e.readT = 0; e.rung = false; },
+      live: (e) => e.n < e.hit.length,
+      shots(e, E, o, d, max) { // a bullet's path against every duck still standing
+        e.T.ducks.forEach((dk, i) => {
+          if (e.hit[i]) return;
+          const cx = dk.x - o.x, cy = dk.y - o.y, cz = dk.z - o.z, t = cx * d.x + cy * d.y + cz * d.z;
+          if (t < 0 || t > max + 0.3) return;
+          const mx = cx - d.x * t, my = cy - d.y * t, mz = cz - d.z * t;
+          if (mx * mx + my * my + mz * mz < 0.22 * 0.22) E.act(e, { k: 'duck', i });
+        });
+      },
+      near(e, E) { // two places to stand: at the high striker, or in front of Madame Vesna
+        const p = E.g.player.pos, T = e.T; e.at = null;
+        if (T.striker && Math.hypot(p.x - T.striker.x, p.z - T.striker.z) < 2.2) e.at = 'bell';
+        else if (T.teller && Math.hypot(p.x - T.teller.x, p.z - T.teller.z) < 2.1) e.at = 'vesna';
+        return !!e.at;
+      },
+      prompt(e, E) {
+        if (e.at === 'bell') return e.swingT > 0 || e.rung ? '' : '<kbd>E</kbd> Swing the <b>mallet</b>';
+        if (e.at === 'vesna') return e.readT > 0 ? '' : E.g.points >= 500 ? '<kbd>E</kbd> Ask <b>Madame Vesna</b> your fortune <span>500 points</span>' : '<b>Madame Vesna</b> <span style="color:#ff6a5a">500 points needed</span>';
+        return '';
+      },
+      use(e, E) {
+        const g = E.g;
+        if (e.at === 'bell') { if (e.swingT > 0 || e.rung) return; E.act(e, { k: 'swing', p: e.n >= e.hit.length ? 1 : Math.round(rand(0.12, 0.86) * 100) / 100 }); return; }
+        if (e.at === 'vesna') {
+          if (e.readT > 0) return;
+          if (g.points < 500) { SS.Audio.deny(); g.toast('You need 500 points'); return; }
+          g.points -= 500; E.act(e, { k: 'fate', x: Math.random() }); // what she sees is decided here and sent along
+        }
+      },
+      act(e, E, mine, by, d) {
+        const g = E.g, T = e.T;
+        if (d.k === 'duck') {
+          if (e.hit[d.i]) return; e.hit[d.i] = true; e.n++; T.popDuck(d.i);
+          if (mine) g.addPoints(100, 'TIN DUCK');
+          if (e.n < e.hit.length) g.toast(`✦ TIN DUCK ${e.n} / ${e.hit.length}`);
+          else { g.message('FIVE FOR FIVE', 'Somewhere out on the end of the pier, a bell is waiting to be rung.', true); SS.Audio.power(); }
+          return;
+        }
+        if (d.k === 'swing') {
+          e.swingT = 2.6; T.strike(d.p);
+          if (d.p >= 1 && !e.rung) { // DING: the Calliope for whoever swung
+            e.rung = true; e.done = true;
+            E.after(1.0, () => {
+              const s = T.striker; if (g.wonder && g.wonder.confetti) g.wonder.confetti(new V3(s.x, 4.7, s.z), 140, 5);
+              if (mine) g.giveWeapon({ type: 'calliope', rar: 0 });
+              E.found(e, 'THE BELL RINGS', mine ? 'Forty years it waited. The Calliope is yours: play them the carousel tune.' : `${E.who(by)} rang the bell and won the Calliope.`, mine, by, true);
+            });
+          } else if (mine) {
+            const RUNG = ['GOOD GRIEF', 'WET NOODLE', 'LIGHTWEIGHT', 'NOT BAD', 'TOUGH COOKIE', 'BRUISER', 'IRON ARM', 'STRONGMAN'];
+            E.after(0.9, () => g.toast(`${RUNG[Math.min(7, Math.floor(d.p * 9))]}!${e.n < e.hit.length ? '  The bell will not ring for you. Not yet.' : ''}`));
+          }
+          return;
+        }
+        if (d.k === 'fate') { // a card drops out of the slot: what is on it is what you get
+          e.readT = 3.4; const x = d.x, kind = x < 0.3 ? 'gift' : x < 0.55 ? 'ammo' : x < 0.8 ? 'cash' : 'curse';
+          T.fortune(kind);
+          E.after(2.0, () => {
+            if (!mine) return;
+            const p = g.player;
+            if (kind === 'gift') {
+              const pool = SS.PERKS ? SS.PERKS.filter((k) => g.perks && !g.perks.has(k.id)) : [], k = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+              if (k && g.perks.gift(k.id)) g.message('THE STAR', `A drink on the house: ${k.name}.`, true);
+              else { g.addPoints(1500, 'FORTUNE'); g.message('THE STAR', 'Nothing left to pour you. She pays you instead.', true); }
+            } else if (kind === 'ammo') { p.weapons.forEach((w) => w && (w.reserve = w.max)); SS.Audio.ammo(); g.message('THE CHARIOT', 'Every gun you carry, full to the brim.', true); }
+            else if (kind === 'cash') { g.addPoints(1000, 'FORTUNE'); SS.Audio.coins({ x: T.teller.x, y: 1, z: T.teller.z }); g.message('WHEEL OF FORTUNE', 'It turns your way tonight.', true); }
+            else { p.hp = Math.max(1, Math.round(p.hp * 0.5)); SS.Audio.scream(); g.message('THE TOWER', 'She takes half your blood. Do not ask her again tonight.', true); }
+          });
+        }
+      },
+      update(e, dt) { e.swingT = Math.max(0, e.swingT - dt); e.readT = Math.max(0, e.readT - dt); },
+    },
   };
 
   class Eggs {
@@ -481,7 +559,7 @@
       this.flashBase = g.flashlight ? g.flashlight.intensity : 3.4;
       const def = EGGS[g.map.id]; if (!def) return;
       try {
-        const spot = this.findSpot(def.place || {}, g.map.id); if (!spot) return;
+        const spot = def.spot ? def.spot(g, this) : this.findSpot(def.place || {}, g.map.id); if (!spot) return; // (a map can put its secret on its own props)
         const e = Object.assign({ id: g.map.id, def, done: false, d: 99 }, spot);
         e.root = new THREE.Group(); e.root.position.set(e.x, e.y, e.z); e.root.rotation.y = e.ry; g.scene.add(e.root);
         def.build(e, this);
@@ -489,7 +567,7 @@
         this.list.push(e);
       } catch (err) { console.error('easter egg:', err); }
     }
-    get shootable() { return this.list.some((e) => e.def.shoot && !e.done); }
+    get shootable() { return this.list.some((e) => (e.def.shoot && !e.done) || (e.def.shots && (!e.def.live || e.def.live(e)))); }
     at(e, y = 1) { return { x: e.x, y, z: e.z }; }
     after(t, fn) { this.timers.push({ t, fn }); }
     // a reachable tile for the egg: walk the map from the start (through doors and cracked walls that can be opened,
@@ -578,7 +656,7 @@
         for (const e of this.list) {
           e.d = Math.hypot(g.player.pos.x - e.x, g.player.pos.z - e.z);
           if (e.def.update) e.def.update(e, dt, this);
-          if (!g.isOut() && e.def.prompt && e.d < (e.def.reach || 1.5) && e.def.prompt(e, this)) this.near = e;
+          if (!g.isOut() && e.def.prompt && (e.def.near ? e.def.near(e, this) : e.d < (e.def.reach || 1.5)) && e.def.prompt(e, this)) this.near = e;
         }
         for (const d of this.debris) {
           if (d.rest) continue;
@@ -598,6 +676,7 @@
     }
     shot(o, d, max) { // a bullet's path from o along d, up to the wall it hits
       for (const e of this.list) {
+        if (e.def.shots) { if (!e.def.live || e.def.live(e)) e.def.shots(e, this, o, d, max); continue; } // several targets of its own
         const s = e.def.shoot; if (!s || e.done) continue;
         const cx = e.x - o.x, cy = e.y + s.y - o.y, cz = e.z - o.z, t = cx * d.x + cy * d.y + cz * d.z;
         if (t < 0 || t > max + s.r) continue;

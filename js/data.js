@@ -313,10 +313,13 @@ window.SS = window.SS || {};
     return gz !== 'full' && gz !== z;
   };
 
-  // ---------- Perks (permanent upgrades) ----------
+  // ---------- Perks (permanent upgrades, bought with coins in the menu) ----------
+  // None of them does what a perk drink does (js/perks.js): health, reloading, fire rate, sprinting, reviving and the
+  // third weapon belong to the drinks you buy with points in a match. (Nest Egg and Butcher's Edge replaced Thick Skin
+  // and Quick Hands; saves keep the levels they paid for, see SS.Save.load.)
   SS.UPGRADES = [
-    { id: 'health', name: 'Thick Skin',      icon: '❤', desc: '+25 max health per level',                prices: [120, 260, 480] },
-    { id: 'reload', name: 'Quick Hands',     icon: '✋', desc: 'Reload 15% faster per level',             prices: [100, 220, 400] },
+    { id: 'nest',   name: 'Nest Egg',        icon: '💰', desc: 'Start every match with +500 points per level: an early perk drink, a door or a spin of the Mystery Box', prices: [120, 260, 480] },
+    { id: 'edge',   name: "Butcher's Edge",  icon: '🔪', desc: 'Your knife (V) hits 50% harder per level and comes back faster', prices: [100, 220, 400] },
     { id: 'ammo',   name: 'Ammo Belt',       icon: '▤', desc: '+30% max reserve ammo per level',         prices: [90, 200, 380] },
     { id: 'pulse',  name: 'Shockwave',       icon: '💥', desc: 'Ability: press G (⚡ on phones) to blast nearby zombies away. Bigger, stronger blast and shorter cooldown per level', prices: [150, 320, 600] },
     { id: 'start',  name: 'Starting Arsenal', icon: '✚', desc: 'Spawn with Revolver → SMG → Assault Rifle', prices: [200, 450, 800] },
@@ -371,6 +374,8 @@ window.SS = window.SS || {};
     cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
     deadair:  { name: 'Dead Air',        wonder: 'wave',  map: 'nattmark',  color: 0xe8dcb8, dmg: 240, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_wave', desc: 'A broken shortwave radio that screams a wall of static through everything in front of you' },
     silentnight: { name: 'Silent Night', wonder: 'frost', map: 'kaltenberg', color: 0xd8ecff, dmg: 200, rpm: 110, auto: false, mag: 8, reserve: 48, reload: 3.0, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_lullaby', desc: 'A cracked music box on a pistol grip. Its lullaby freezes the dead where they stand, then shatters them' },
+    partycrash: { name: 'Party Crasher', wonder: 'balloon', map: 'carnival', color: 0xff5aa8, dmg: 240, rpm: 100, auto: false, mag: 6, reserve: 42, reload: 2.8, spread: 0, recoil: 0.035, range: 36, pellets: 1, pen: 1, sound: 'w_balloon', desc: 'A brass helium tank with a clown horn for a barrel. Balloons tie themselves to the dead, carry them up and pop in a blast of confetti' },
+    calliope: { name: 'The Calliope', wonder: 'note', quest: 'carnival', color: 0xffd040, dmg: 150, rpm: 300, auto: true, mag: 30, reserve: 180, reload: 3.2, spread: 0, recoil: 0.02, range: 40, pellets: 1, pen: 1, sound: 'w_note', desc: 'A steam organ you wear on a strap. It plays the carousel tune: every note hunts a zombie, bursts and leaves it dancing' },
     // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
     // dmg grows with the wave; swing = seconds per swing; reach in meters; arc = how wide (lower = wider);
     // hits = how many zombies one swing cuts through; kb = knockback; head/limbs = chance to hit the head or take a limb
@@ -567,33 +572,47 @@ window.SS = window.SS || {};
     {
       // Original map: an abandoned night carnival on a pier over black water.
       id: 'carnival', name: 'Midway of the Damned', stars: 2, unlock: 0, hpMul: 1.05,
-      desc: 'A dead seaside carnival on a pier over black water. The carousel still turns. Nobody is buying tickets.',
-      theme: { style: 'carnival', wall: 'wood', floor: 'wood', fog: 0x140a1e, fogNear: 14, fogFar: 64, sky: 0x2a1a40, ambient: 0.75, lamp: 0xffb060 },
-      // j big top  h funhouse  k arcade  , sawdust floor  - the midway  o carousel  c prize stall  x crates  w a gap in the pier  L lamp post
+      desc: 'A dead seaside carnival on a long pier over black water. Buy your way in through the turnstiles, past the carousel that still turns, into the big top, the ghost train and out to the end of the pier, where the strongman bell has not rung in forty years.',
+      theme: { style: 'carnival', wall: 'wood', floor: 'wood', fog: 0x140a1e, fogNear: 14, fogFar: 70, sky: 0x2a1a40, ambient: 0.75, lamp: 0xffb060, nearSpawns: true },
+      // j big top  h funhouse and ghost train  k arcade  g painted hoardings between the zones  O a paid gate
+      // , sawdust / inside  - the midway  o carousel  c prize stall  x crates  w a gap in the pier  L lamp post
+      // E ticket booth  R a ghost train car  Y the strongman's high striker  U the fortune teller's booth
       grid: [
-        '##############################',
-        '#G...x....jjjjjjjjjj....x...G#',
-        '#.........j,,,,,,,,j.........#',
-        '#..L......j,,,F,,,,j......L..#',
-        '#.........j,,,,,,,,j.........#',
-        '#..cc.....jjjj,,jjjj.....cc..#',
-        '#...........L.--.L...........#',
-        '#hhhhh.......----.......kkkk.#',
-        '#h,,,h.....--------.....k,,k.#',
-        '#h,H,,-----.......------,,,k.#',
-        '#h,,,h....-..ooo..-.....kS,k.#',
-        '#hhhhh....-..ooo..-.....kkkk.#',
-        '#G........-..ooo..-.........G#',
-        '#..c......--.....--......c...#',
-        '#..c...L...-------...L....c..#',
-        '#..............-.............#',
-        '#.ww....x......-.......x..ww.#',
-        '#.ww......c.c..-..c.c.....ww.#',
-        '#..........?...-...H.........#',
-        '#...L.........-P-.........L..#',
-        '#G...........-----..........G#',
-        '##############################',
+        '########################################',
+        '#hhhhhhhhhhhjjjjjjjjjjjjjjjjG...ww.....#',
+        '#h,,,,h,,,,hjG,,,,,,,,,,,,,j..L.....x..#',
+        '#hR,,,h,,,Rhj,,,,,,F,,,,,,,j.......H...#',
+        '#h,,,,h,,,,hj,,,,,,,,,,,,,,jx...ww.....#',
+        '#h,,,,,,,,,hj,,,,,,,,,,,,,,j.........L.#',
+        '#h,,G,,,,,,hj,,,,,,,,,,,,,,j?.........G#',
+        '#hhhhhOhhhhhjjjjjjjjOjjjjjjjgggggOggggg#',
+        '#G.........L.......---......L........xG#',
+        '#hhhhhhhhh.c...L...---...L..cGkkkkkkkkk#',
+        '#h,,,h,,,h.......------.......k,,,,,,,k#',
+        '#h,,,h,,,h..c....-oooo-....c..k,,,,,,,k#',
+        '#h,,,,,,,,--------oooo--------,,,,,,,,k#',
+        '#hhh,,,,,h..L....-oooo-....L..k,,,,,,,k#',
+        '#h,,,,h,,h.......-oooo-.......k,,,,,,,k#',
+        '#h,H,,h,,h.c.....------.....c.k,,,,,,,k#',
+        '#hhhh,hhhhG...x....--....x....kkkkOkkkk#',
+        '#..L......g..L.....--....?..Lg.L.......#',
+        '#G....x...gggggggggOgggggggggg......ww.#',
+        '#.ww......g......E.-.E.......g........U#',
+        '#.ww...c..g..L....---.....L..g.ww......#',
+        '#.........g.c......-.......c.g......x..#',
+        '#..c......O---------.......x.gG........#',
+        '#......ww.g........-.........g...L...ww#',
+        '#.L....ww.g.L......-...?..L..g.........#',
+        '#..x......g.......---........g....Y....#',
+        '#G...?...GgG......-P-.......GgG.......G#',
+        '########################################',
       ],
+      doors: [[19, 18, 750, 'Turnstiles'], [10, 22, 750, 'West Boardwalk'], [20, 7, 1000, 'Big Top'], [6, 7, 1000, 'Ghost Train'], [34, 16, 1250, 'Pier End'], [33, 7, 1250, 'Wheel Dock']],
+      low: { E: [2.4, null], R: [1.0, 0.75], Y: [4.5, 0.6], U: [2.4, null] },
+      rides: [[3, 5, 'ghost']], // the 'h' building that holds this tile is the ghost train (the other one is the funhouse)
+      ducks: [[10, 3, 0.98], 'trapeze', [8, 10, 0], [28, 4, 1.36], [2, 19, -0.3]], // five tin ducks hidden round the pier (eggs.js)
+      perkSpots: [[15, 19], [24, 19], [16, 17], [1, 22], [2, 11], [31, 15], [10, 5], [26, 4], [35, 1]], // two at the gate, then one in each paid part of the pier
+      perkOrder: ['lazarus', 'jack', 'hammer', 'quick', 'third', 'lucky', 'phantom', 'blood', 'iron'],
     },
     {
       // Original map: an abandoned slaughterhouse. Hooks, carcasses, grinders, blood everywhere.
@@ -944,7 +963,7 @@ window.SS = window.SS || {};
     coins: 0, bestWave: 0, best: {}, kills: 0, matches: 0,
     owned: { outfits: ['survivor'], gear: ['none'], back: ['none'], wskins: [] }, // wskins: weapon skins won from Shop chests
     equip: { outfit: 'survivor', gear: 'none', back: 'none', wskins: {} }, // wskins: { all | melee | <weapon type>: skin id or 'none' }
-    upg: { health: 0, reload: 0, ammo: 0, pulse: 0, start: 0 },
+    upg: { nest: 0, edge: 0, ammo: 0, pulse: 0, start: 0 },
     settings: SS.defaultSettings(),
   });
   SS.Save = {
@@ -961,6 +980,10 @@ window.SS = window.SS || {};
           });
           if (this.data.upg.luck && !this.data.upg.pulse) this.data.upg.pulse = this.data.upg.luck; // Scavenger perk became Shockwave: keep the level you paid for
           delete this.data.upg.luck;
+          const u = this.data.upg; // Thick Skin and Quick Hands became Nest Egg and Butcher's Edge (the drinks do health and reloading now): same prices, so keep the levels
+          if (u.health) u.nest = Math.max(u.nest || 0, u.health);
+          if (u.reload) u.edge = Math.max(u.edge || 0, u.reload);
+          delete u.health; delete u.reload;
         } else {
           const old = JSON.parse(localStorage.getItem(OLD)); // carry coins over from the cartoon version
           if (old && old.coins) { this.data.coins = old.coins; this.save(); }
