@@ -526,7 +526,7 @@
   const TAB_INFO = {
     play: ['I', 'Deploy', 'pick a map. survive the night.'], online: ['II', 'Online', 'bring friends into the dark'],
     wardrobe: ['III', 'Wardrobe', 'dress for your funeral'], shop: ['IV', 'Shop', 'chests, skins and finery'], upgrades: ['V', 'Perks', 'scars that keep you alive'],
-    settings: ['VI', 'Settings', 'tune the nightmare'], help: ['VII', 'Help', 'read this before you die'],
+    settings: ['VI', 'Settings', 'tune the nightmare'], account: ['VII', 'Account', 'your save, on every device'], help: ['VIII', 'Help', 'read this before you die'],
   };
   let headTab = null, subTimer = 0;
   function setHead(t, force) {
@@ -621,6 +621,8 @@
       }
     } else if (tab === 'settings') {
       renderSettings(body);
+    } else if (tab === 'account') {
+      if (SS.Cloud) SS.Cloud.render(body);
     } else if (tab === 'wardrobe' || tab === 'shop') {
       const shop = tab === 'shop', view = shop ? (menu.shopTab = menu.shopTab || 'chests') : (menu.wslot = menu.wslot || 'outfits');
       const chips = shop ? [['chests', '✦ Chests'], ['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back']] : [['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back'], ['skins', '✦ Weapon skins']];
@@ -665,6 +667,7 @@
         <p><b>Midway of the Damned</b> (reworked and bigger): buy your way through the pier gate by gate, past the turnstiles and the carousel into the funhouse, the arcade, the big top, the ghost train, the wheel dock and out to the end of the pier. Mind the gaps in the boards, and the coffins on the ghost train. Madame Vesna reads your fortune for 500 points, and the strongman's bell has not rung in forty years: something on this pier has to be shot first.</p>
         <p><b>Every map has its own dead:</b> devils in Hellmouth, the flayed damned in Gehenna, shrine spirits at the Sakura Shrine, draugr in Nattmark, frozen carollers in Kaltenberg, patients in Ward 13 and more. <b>Rarer guns look it:</b> Rusty guns are rusted through, Wicked ones glow with purple filigree, and Bloodforged ones are engraved in gold with bone grips and veins of fire.</p>
         <p><b>Game modes:</b> pick one above the maps. <b>Chaos</b> rolls a new curse every wave (sprinters, giants, big heads, low gravity, exploding corpses, gun roulette...). <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
+        <p><b>Account</b> (optional): create an account with an email and a password and your save is kept in the cloud. Log in with it on your phone, in the browser or in the desktop app and you play on with the same coins, outfits, perks and records. If a device already has other progress, the game asks which save to keep. Without an account everything stays on this device as before.</p>
         <p><b>Wardrobe:</b> everything you own: Outfits (filter Boys / Girls), Headgear, Back (packs, banners, a raven, wings) and Weapon skins. Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
         <p><b>Shop:</b> everything you do not own yet. Buy something and you wear it at once, and it moves to the Wardrobe. Every outfit also comes in two other colourways: pick one with the dots under its card.</p>
         <p><b>✦ Weapon skins:</b> the Shop's nine chests (Gothic, Sinister, Cute, Spectral, Neon, Toxic, Frostbite, Infernal, Midway) cost 1000 ¢ each and hold one skin from that collection you do not have yet: <span style="color:#4a9cff">Rare</span> 70%, <span style="color:#b45aff">Epic</span> 24% or <span style="color:#ffb02a">Legendary</span> 6%. A skin repaints the whole gun, down to the grip panels, pads, trim and slots, and gives it a swinging charm, an aura, its own muzzle flash and tracers, sounds on every shot, kill and equip, and an effect on every kill. In the Wardrobe's Weapon skins slot, wear one on every weapon or give each weapon its own (melee weapons share one). Wonder weapons keep their look. Your teammates see and hear your skins.</p>
@@ -1169,6 +1172,7 @@
   SS.Music.loadTracks().then(() => { SS.Music.refresh(); if (tab === 'settings') renderTab(); }); // your own music, saved on this device
   requestAnimationFrame(loop);
   // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it
+  if (SS.Cloud) SS.Cloud.onChange = () => { refreshTop(); if (tab === 'account' || tab === 'wardrobe' || tab === 'shop' || tab === 'upgrades' || tab === 'play') { if (!document.activeElement || !document.activeElement.closest('#clForm')) renderTab(); } }; // a save pulled from the cloud shows at once
   SS.debug = {
     get game() { return game; }, startMatch, net: N, menu, SHOTS,
     step(n = 1) { for (let i = 0; i < n && game; i++) game.update(1 / 60); if (game) renderGame(game, 1 / 60); },

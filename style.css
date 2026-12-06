@@ -875,3 +875,13 @@ body.touch #perkRow img { width: 28px; height: 28px; }
 .perklist img { width: 40px; height: 40px; flex: none; }
 .perklist b { display: block; color: var(--pc, #ddd); letter-spacing: 1px; }
 .perklist small { opacity: .8; font-size: 12px; line-height: 1.3; display: block; }
+
+/* Account tab and the which-save choice (js/cloud.js) */
+.cl-msg { font-size: 13px; color: #9ad88a; margin: 6px 0 10px; }
+.cl-msg.bad { color: #ff6a5a; }
+.cl-who { font-size: 15px; color: var(--bone); }
+.cp-row { display: flex; gap: 12px; margin: 16px 0 8px; flex-wrap: wrap; }
+.cp-opt { flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; text-align: left; background: #120c0c; border: 1px solid #3a2a2a; color: #a8a29a; padding: 14px; cursor: pointer; font-family: inherit; font-size: 13px; }
+.cp-opt b { color: var(--bone); font-size: 15px; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+.cp-opt:hover { border-color: var(--blood-l); color: #fff; }
+#cloudPick { z-index: 80; }
