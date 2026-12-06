@@ -255,7 +255,7 @@
         if (nr < 0 || nc < 0 || nr >= rows || nc >= cols || solidT(nc, nr) || doorAt.has(nr * cols + nc)) continue;
         const ex = c * S + dc * (S / 2 - 0.1), ez = r * S + dr * (S / 2 - 0.1), along = dc === 0;
         posts.push(M4(ex + (along ? -0.9 : 0), 0.6, ez + (along ? 0 : -0.9)));
-        for (const y of [0.55, 1.15]) rails.push(M4(ex, y, ez, along ? Math.PI / 2 : 0));
+        for (const y of [0.55, 1.15]) rails.push(M4(ex, y, ez, along ? 0 : Math.PI / 2)); // the rail runs along the edge
         for (let i = 0; i < 3; i++) addBulb(ex + (along ? -0.66 + i * 0.66 : 0), 1.25 + Math.sin(i * 1.4) * 0.03, ez + (along ? 0 : -0.66 + i * 0.66), edgeN++);
         if ((c * 7 + r * 3) % 11 === 0) { // a life ring hung on the rail
           const ring = new THREE.Mesh(SS.geo('lifering', () => new THREE.TorusGeometry(0.32, 0.09, 8, 16)), std(0xe0e0d8, stripeTex('#e8e4dc', '#c81e24', 8), 0.7));
