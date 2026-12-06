@@ -450,7 +450,7 @@
       <h2>Controls</h2>
       ${SS.mobile ? slider('touchSens', 'Look sensitivity', 0.2, 3, 0.05) : slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05)}
       ${slider('adsSens', 'Aiming sensitivity (AIM)', 0.2, 1.5, 0.05)}
-      ${slider('fov', 'Field of view', 55, 95, 1)}
+      ${slider('fov', 'Field of view', 55, 120, 1)}
       ${toggle('invertY', 'Invert look up / down')}
       ${SS.mobile ? toggle('aimAssist', 'Aim assist') : ''}
       <h2>Gore &amp; sound</h2>
