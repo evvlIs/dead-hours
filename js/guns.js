@@ -6,7 +6,7 @@
   let M = null;
   function mats() {
     if (M) return M;
-    const tex = (draw) => { const t = SS.tex(128, 128, draw); t.anisotropy = 4; return t; };
+    const tex = (draw) => { const t = SS.tex(128, 128, draw); t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
     const noise = (x, s, n, a) => { for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${a * Math.random()})`; x.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
     const brushed = tex((x, s) => { x.fillStyle = '#808080'; x.fillRect(0, 0, s, s); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? 255 : 0},${Math.random() < 0.5 ? 255 : 0},${Math.random() < 0.5 ? 255 : 0},0.05)`; x.fillRect(0, Math.random() * s, s, 1); } noise(x, s, 400, 0.12); });
     const stipple = tex((x, s) => { x.fillStyle = '#808080'; x.fillRect(0, 0, s, s); noise(x, s, 2600, 0.35); });
@@ -34,48 +34,160 @@
   }
   SS.gunMats = mats;
 
+  // ---------- refined shapes: rounded boxes, round parts with chamfered ends, bevelled side profiles ----------
+  // a box whose edges and corners are rounded (radius r), with normals that follow the round
+  function rboxGeo(w, h, d, r, seg) {
+    const s = seg * 2 + 1, g = new THREE.BoxGeometry(1, 1, 1, s, s, s), p = g.attributes.position, n = g.attributes.normal, hs = 0.5 / s, v = new V3(), sg = Math.sign;
+    const bx = w / 2 - r, by = h / 2 - r, bz = d / 2 - r;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      v.set(x - sg(x) * hs, y - sg(y) * hs, z - sg(z) * hs).normalize();
+      p.setXYZ(i, sg(x) * bx + v.x * r, sg(y) * by + v.y * r, sg(z) * bz + v.z * r); n.setXYZ(i, v.x, v.y, v.z);
+    }
+    return g;
+  }
+  // how round a part's edges are: small parts a touch, big housings more, hair-thin plates not at all
+  const autoR = (w, h, d) => { const mn = Math.min(w, h, d); return mn < 0.003 ? 0 : Math.min(mn * 0.25, 0.0045 + Math.max(0, mn - 0.03) * 0.08); };
+  const boxGeo = (w, h, d, r) => {
+    if (r === undefined) r = autoR(w, h, d);
+    return r > 0.0004 ? SS.geo(`rb${w}_${h}_${d}_${r}`, () => rboxGeo(w, h, d, r, r > 0.003 ? 2 : 1)) : SS.geo(`b${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d));
+  };
+  // a round part along y, radius r at -y and r2 at +y, with small chamfers that catch the light on both ends
+  function lcylGeo(r, len, r2, seg) {
+    const h = len / 2, c = Math.min(0.0025, Math.min(r, r2) * 0.2, len * 0.18), P = [], pt = (x, y) => P.push(new THREE.Vector2(x, y));
+    pt(0, -h); pt(r - c, -h); pt(r - c, -h); pt(r, -h + c); pt(r2, h - c); pt(r2 - c, h); pt(r2 - c, h); pt(0, h); // the doubled points keep the flat ends flat
+    return new THREE.LatheGeometry(P, seg);
+  }
+  const cylGeo = (r, len, r2, seg, axis) => {
+    const fine = seg > 8 && Math.min(r, r2) >= 0.0035; // 6 and 8 sided parts (hex flash hiders, octagonal brakes) stay faceted
+    return SS.geo(`${fine ? 'L' : 'c'}${axis}${r}_${r2}_${len}_${seg}`, () => {
+      const g = fine ? lcylGeo(r, len, r2, Math.max(seg, r > 0.014 ? 28 : 20)) : new THREE.CylinderGeometry(r2, r, len, seg);
+      return axis === 'z' ? g.rotateX(PI / 2) : axis === 'x' ? g.rotateZ(PI / 2) : g;
+    });
+  };
+  // smooth normals over soft bends (bevels, filleted corners) but keep the flat side faces flat
+  function smoothN(geo, crease) {
+    geo.computeVertexNormals();
+    const pos = geo.attributes.position, nor = geo.attributes.normal, fn = Float32Array.from(nor.array), out = nor.array, cos = Math.cos(crease), map = new Map();
+    const key = (i) => `${Math.round(pos.getX(i) * 1e6)}_${Math.round(pos.getY(i) * 1e6)}_${Math.round(pos.getZ(i) * 1e6)}`;
+    for (let i = 0; i < pos.count; i++) { const k = key(i); let a = map.get(k); if (!a) map.set(k, (a = [])); a.push(i); }
+    const cap = (i) => Math.abs(fn[i * 3]) > 0.9995;
+    for (const a of map.values()) for (const i of a) {
+      if (cap(i)) continue;
+      let x = 0, y = 0, z = 0;
+      for (const j of a) { if (cap(j)) continue; const d = fn[i * 3] * fn[j * 3] + fn[i * 3 + 1] * fn[j * 3 + 1] + fn[i * 3 + 2] * fn[j * 3 + 2]; if (d >= cos) { x += fn[j * 3]; y += fn[j * 3 + 1]; z += fn[j * 3 + 2]; } }
+      const l = Math.hypot(x, y, z) || 1; out[i * 3] = x / l; out[i * 3 + 1] = y / l; out[i * 3 + 2] = z / l;
+    }
+    nor.needsUpdate = true; return geo;
+  }
+  // texture coordinates projected from the side each face looks at: one 12 cm tile, so grain and stipple keep their scale on big parts
+  function projUV(geo) {
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox, L = 0.12, pos = geo.attributes.position, nor = geo.attributes.normal, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const x = (pos.getX(i) - bb.min.x) / L, y = (pos.getY(i) - bb.min.y) / L, z = (pos.getZ(i) - bb.min.z) / L, ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i)), az = Math.abs(nor.getZ(i));
+      if (ax >= ay && ax >= az) { uv[i * 2] = z; uv[i * 2 + 1] = y; } else if (ay >= az) { uv[i * 2] = z; uv[i * 2 + 1] = x; } else { uv[i * 2] = x; uv[i * 2 + 1] = y; }
+    }
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo;
+  }
+  // an outline through [z, y(, fillet)] points, every corner rounded by its own fillet (or the default one)
+  function outline(path, pts, rad) {
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const [x, y, rr] = pts[i], r = rr !== undefined ? rr : rad;
+      if (!r) { if (i) path.lineTo(x, y); else path.moveTo(x, y); continue; }
+      const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], la = Math.hypot(a[0] - x, a[1] - y), lb = Math.hypot(b[0] - x, b[1] - y), d = Math.min(r, la * 0.45, lb * 0.45);
+      const x0 = x + ((a[0] - x) / la) * d, y0 = y + ((a[1] - y) / la) * d, x1 = x + ((b[0] - x) / lb) * d, y1 = y + ((b[1] - y) / lb) * d;
+      if (i) path.lineTo(x0, y0); else path.moveTo(x0, y0);
+      path.quadraticCurveTo(x, y, x1, y1);
+    }
+  }
+  // a part drawn as a side view (z forward, y up), w thick across x, its edges bevelled round; holes cut right through
+  function profGeo(pts, w, o) {
+    const b = o.b !== undefined ? o.b : Math.min(w * 0.2, 0.004), s = new THREE.Shape();
+    outline(s, pts, o.r !== undefined ? o.r : 0.0012);
+    for (const hp of o.holes || []) { const p = new THREE.Path(); outline(p, hp, o.hr !== undefined ? o.hr : 0.002); s.holes.push(p); }
+    const depth = Math.max(0.0004, w - 2 * b);
+    const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 3, curveSegments: 4, steps: 1 });
+    g.rotateY(-PI / 2); g.translate(depth / 2, 0, 0);
+    return projUV(smoothN(g, 0.7));
+  }
+
   // Small builder for one gun
   function kit(g) {
     const geo = SS.geo, m = mats();
     const add = (mesh, x, y, z, rx = 0, ry = 0, rz = 0) => { mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz); mesh.castShadow = true; g.add(mesh); return mesh; };
+    const shape = (pts, w, mat, o = {}) => add(new THREE.Mesh(geo('p' + JSON.stringify([pts, w, o.b, o.r, o.holes, o.hr]), () => profGeo(pts, w, o)), mat), o.x || 0, o.y || 0, o.z || 0, o.rx || 0, o.ry || 0, o.rz || 0);
     return {
-      m,
-      box: (w, h, d, x, y, z, mat, rx, ry, rz) => add(new THREE.Mesh(geo(`b${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d)), mat), x, y, z, rx, ry, rz),
-      // cylinder along z
-      cyl: (r, len, x, y, z, mat, seg = 16, r2 = r) => add(new THREE.Mesh(geo(`c${r}_${r2}_${len}_${seg}`, () => new THREE.CylinderGeometry(r2, r, len, seg).rotateX(PI / 2)), mat), x, y, z),
+      m, shape,
+      // rounded box (radius picked from its size); rbox takes the radius; pbox is a crisp plain box for inlays, slots and serrations
+      box: (w, h, d, x, y, z, mat, rx, ry, rz) => add(new THREE.Mesh(boxGeo(w, h, d), mat), x, y, z, rx, ry, rz),
+      rbox: (w, h, d, r, x, y, z, mat, rx, ry, rz) => add(new THREE.Mesh(boxGeo(w, h, d, r), mat), x, y, z, rx, ry, rz),
+      pbox: (w, h, d, x, y, z, mat, rx, ry, rz) => add(new THREE.Mesh(boxGeo(w, h, d, 0), mat), x, y, z, rx, ry, rz),
+      // cylinder along z (r at the back, r2 at the front)
+      cyl: (r, len, x, y, z, mat, seg = 16, r2 = r) => add(new THREE.Mesh(cylGeo(r, len, r2, seg, 'z'), mat), x, y, z),
       // cylinder along y
-      cylY: (r, len, x, y, z, mat, seg = 12) => add(new THREE.Mesh(geo(`cy${r}_${len}_${seg}`, () => new THREE.CylinderGeometry(r, r, len, seg)), mat), x, y, z),
+      cylY: (r, len, x, y, z, mat, seg = 12) => add(new THREE.Mesh(cylGeo(r, len, r, seg, 'y'), mat), x, y, z),
       // cylinder along x
-      cylX: (r, len, x, y, z, mat, seg = 10) => add(new THREE.Mesh(geo(`cx${r}_${len}_${seg}`, () => new THREE.CylinderGeometry(r, r, len, seg).rotateZ(PI / 2)), mat), x, y, z),
-      sph: (r, x, y, z, mat) => add(new THREE.Mesh(geo(`s${r}`, () => new THREE.SphereGeometry(r, 10, 8)), mat), x, y, z),
+      cylX: (r, len, x, y, z, mat, seg = 10) => add(new THREE.Mesh(cylGeo(r, len, r, seg, 'x'), mat), x, y, z),
+      sph: (r, x, y, z, mat) => add(new THREE.Mesh(geo(`s2${r}`, () => new THREE.SphereGeometry(r, 16, 12)), mat), x, y, z),
+      // a ring round the z axis (grooves, scope rings, swivels)
+      ring: (R, t, x, y, z, mat, rx = 0, ry = 0, rz = 0) => add(new THREE.Mesh(geo(`rg${R}_${t}`, () => new THREE.TorusGeometry(R, t, 8, 28)), mat), x, y, z, rx, ry, rz),
       // trigger guard loop under the frame (in the y/z plane)
-      guard: (r, x, y, z) => add(new THREE.Mesh(geo(`t${r}`, () => new THREE.TorusGeometry(r, 0.0032, 6, 16, PI)), m.park), x, y, z, 0, PI / 2, PI),
+      guard: (r, x, y, z) => add(new THREE.Mesh(geo(`t2${r}`, () => new THREE.TorusGeometry(r, 0.0032, 8, 20, PI)), m.park), x, y, z, 0, PI / 2, PI),
+      // a curved trigger blade hanging from (z, y)
+      trig: (z, y, mat) => shape([[z - 0.003, y + 0.009], [z + 0.002, y + 0.009], [z - 0.0005, y, 0.006], [z + 0.003, y - 0.008, 0.002], [z, y - 0.0095, 0.002], [z - 0.0045, y - 0.001, 0.006]], 0.0045, mat, { b: 0.0012, r: 0.001 }),
+      // a contoured pistol grip: finger grooves up the front, a palm swell at the back, a flared heel; (y, z) is its centre
+      grip: (mat, y, z, o = {}) => {
+        const w = o.w || 0.032, h = o.h || 0.095, d = o.d || 0.046, f = d / 2, bk = -d / 2, H = h / 2;
+        return shape([[bk + 0.003, H], [f, H], [f + 0.0015, H * 0.55, 0.006], [f - 0.0035, H * 0.3, 0.007], [f + 0.0015, H * 0.03, 0.007], [f - 0.0035, -H * 0.24, 0.007], [f + 0.001, -H * 0.5, 0.007], [f - 0.001, -H * 0.86, 0.006], [f + 0.0015, -H, 0.003], [bk - 0.002, -H, 0.004], [bk - 0.0035, -H * 0.4, 0.016], [bk - 0.001, H * 0.4, 0.016]],
+          w, mat, { b: Math.min(0.0045, w * 0.15), x: o.x || 0, y, z, rx: o.rake !== undefined ? o.rake : 0.3 });
+      },
+      // a magazine hanging from (z, y): h long, d deep, w wide, curving forward by `curve` at the bottom, with a base plate
+      mag: (mat, o) => {
+        const n = 8, F = [], B = [], c = o.curve || 0, d = o.d;
+        let L0 = null;
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, cz = o.z + c * t * t, cy = o.y - o.h * t, tz = 2 * c * t, ty = -o.h, L = Math.hypot(tz, ty), nz = -ty / L, ny = tz / L;
+          F.push([cz + (nz * d) / 2, cy + (ny * d) / 2]); B.push([cz - (nz * d) / 2, cy - (ny * d) / 2]);
+          L0 = { cz, cy, tz: tz / L, ty: ty / L };
+        }
+        F[n].push(0.003); B[n].push(0.003);
+        const body = shape(F.concat(B.reverse()), o.w, mat, { b: Math.min(0.004, o.w * 0.15), r: 0 });
+        add(new THREE.Mesh(boxGeo(o.w + 0.004, 0.008, d + 0.008), o.base || mat), 0, L0.cy + L0.ty * 0.003, L0.cz + L0.tz * 0.003, Math.atan2(-L0.tz, -L0.ty));
+        return body;
+      },
+      // a stock drawn from the receiver (zf) back to the butt (zb): top and bottom heights at both ends
+      stock: (mat, o) => shape([[o.zf, o.yt], [o.zb, o.ytb, 0.012], [o.zb, o.ybb, 0.01], [o.zf + (o.zb - o.zf) * 0.4, (o.yb + o.ybb) / 2, 0.03], [o.zf, o.yb]], o.w, mat, { b: Math.min(0.008, o.w * 0.2) }),
       // picatinny rail: base + teeth
       rail: (len, x, y, z, w = 0.022) => {
-        add(new THREE.Mesh(geo(`b${w}_0.006_${len}`, () => new THREE.BoxGeometry(w, 0.006, len)), m.park), x, y, z);
+        add(new THREE.Mesh(boxGeo(w, 0.006, len, 0.0012), m.park), x, y, z);
         const n = Math.floor(len / 0.01);
-        for (let i = 0; i < n; i++) add(new THREE.Mesh(geo(`b${w + 0.002}_0.004_0.005`, () => new THREE.BoxGeometry(w + 0.002, 0.004, 0.005)), m.park), x, y + 0.005, z - len / 2 + 0.005 + i * 0.01);
+        for (let i = 0; i < n; i++) add(new THREE.Mesh(boxGeo(w + 0.002, 0.004, 0.005, 0.0008), m.park), x, y + 0.005, z - len / 2 + 0.005 + i * 0.01);
       },
       redDot: (x, y, z) => {
-        add(new THREE.Mesh(geo('rdBase', () => new THREE.BoxGeometry(0.026, 0.012, 0.05)), m.park), x, y + 0.006, z);
-        add(new THREE.Mesh(geo('rdTube', () => new THREE.CylinderGeometry(0.017, 0.017, 0.05, 18, 1, true).rotateX(PI / 2)), m.poly), x, y + 0.03, z);
-        add(new THREE.Mesh(geo('rdRing', () => new THREE.TorusGeometry(0.017, 0.003, 6, 18)), m.poly), x, y + 0.03, z + 0.025);
-        add(new THREE.Mesh(geo('rdRing', () => new THREE.TorusGeometry(0.017, 0.003, 6, 18)), m.poly), x, y + 0.03, z - 0.025);
+        add(new THREE.Mesh(boxGeo(0.026, 0.012, 0.05), m.park), x, y + 0.006, z);
+        add(new THREE.Mesh(geo('rdTube2', () => new THREE.CylinderGeometry(0.017, 0.017, 0.05, 24, 1, true).rotateX(PI / 2)), m.poly), x, y + 0.03, z);
+        add(new THREE.Mesh(geo('rdRing2', () => new THREE.TorusGeometry(0.017, 0.003, 8, 24)), m.poly), x, y + 0.03, z + 0.025);
+        add(new THREE.Mesh(geo('rdRing2', () => new THREE.TorusGeometry(0.017, 0.003, 8, 24)), m.poly), x, y + 0.03, z - 0.025);
+        add(new THREE.Mesh(boxGeo(0.012, 0.012, 0.03), m.poly), x, y + 0.018, z); // the post that holds the tube up
         const lens = add(new THREE.Mesh(geo('rdLens', () => new THREE.CircleGeometry(0.0155, 18)), new THREE.MeshStandardMaterial({ color: 0x9ab8d0, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false })), x, y + 0.03, z + 0.01);
         add(new THREE.Mesh(geo('rdDot', () => new THREE.CircleGeometry(0.0016, 8)), m.dot), x, y + 0.03, z + 0.009, 0, PI, 0);
-        add(new THREE.Mesh(geo('rdKnob', () => new THREE.CylinderGeometry(0.006, 0.006, 0.008, 10).rotateZ(PI / 2)), m.poly), x + 0.02, y + 0.03, z);
+        add(new THREE.Mesh(cylGeo(0.006, 0.008, 0.006, 16, 'x'), m.poly), x + 0.02, y + 0.03, z);
         return lens;
       },
       scope: (x, y, z) => {
         g.userData.scope = true; // marks a scoped gun (keeps the crosshair as reticle)
-        for (const dz of [-0.035, 0.035]) add(new THREE.Mesh(geo('scRing', () => new THREE.BoxGeometry(0.03, 0.03, 0.012)), m.park), x, y + 0.012, z + dz);
-        add(new THREE.Mesh(geo('scTubeO', () => new THREE.CylinderGeometry(0.013, 0.013, 0.16, 18, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z);
-        add(new THREE.Mesh(geo('scObjO', () => new THREE.CylinderGeometry(0.021, 0.014, 0.05, 18, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z + 0.1);
-        add(new THREE.Mesh(geo('scEyeO', () => new THREE.CylinderGeometry(0.014, 0.018, 0.04, 18, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z - 0.095);
+        for (const dz of [-0.035, 0.035]) { add(new THREE.Mesh(boxGeo(0.014, 0.022, 0.012), m.park), x, y + 0.008, z + dz); add(new THREE.Mesh(geo('scRing2', () => new THREE.TorusGeometry(0.0145, 0.003, 8, 24)), m.park), x, y + 0.032, z + dz); }
+        add(new THREE.Mesh(geo('scTubeO', () => new THREE.CylinderGeometry(0.013, 0.013, 0.16, 24, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z);
+        add(new THREE.Mesh(geo('scObjO2', () => new THREE.CylinderGeometry(0.021, 0.014, 0.05, 24, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z + 0.1);
+        add(new THREE.Mesh(geo('scEyeO2', () => new THREE.CylinderGeometry(0.014, 0.018, 0.04, 24, 1, true).rotateX(PI / 2)), m.steel), x, y + 0.032, z - 0.095);
+        add(new THREE.Mesh(geo('scObjR', () => new THREE.TorusGeometry(0.0205, 0.0018, 8, 24)), m.steel), x, y + 0.032, z + 0.125);
+        add(new THREE.Mesh(geo('scEyeR', () => new THREE.TorusGeometry(0.0178, 0.0024, 8, 24)), m.rubber), x, y + 0.032, z - 0.115);
         add(new THREE.Mesh(geo('scLensF', () => new THREE.CircleGeometry(0.019, 18)), m.lens), x, y + 0.032, z + 0.126);
         add(new THREE.Mesh(geo('scLensB', () => new THREE.CircleGeometry(0.016, 18)), m.lens), x, y + 0.032, z - 0.116, 0, PI, 0);
-        add(new THREE.Mesh(geo('scTur', () => new THREE.CylinderGeometry(0.008, 0.008, 0.016, 12)), m.steel), x, y + 0.05, z);
-        add(new THREE.Mesh(geo('scTurS', () => new THREE.CylinderGeometry(0.008, 0.008, 0.016, 12).rotateZ(PI / 2)), m.steel), x + 0.018, y + 0.032, z);
+        add(new THREE.Mesh(cylGeo(0.008, 0.016, 0.008, 20, 'y'), m.steel), x, y + 0.05, z); add(new THREE.Mesh(cylGeo(0.0085, 0.005, 0.0085, 20, 'y'), m.rubber), x, y + 0.055, z);
+        add(new THREE.Mesh(cylGeo(0.008, 0.016, 0.008, 20, 'x'), m.steel), x + 0.018, y + 0.032, z); add(new THREE.Mesh(cylGeo(0.0085, 0.005, 0.0085, 20, 'x'), m.rubber), x + 0.024, y + 0.032, z);
       },
       point: (name, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); g.add(o); g.userData[name] = o; return o; },
     };
@@ -138,7 +250,7 @@
     const col = SS.RARITY[rar].color;
     const acc = rar >= 3 ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.5 });
     const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); g.add(me); return me; };
-    for (const s of [-1, 1]) add(SS.geo(`acc${A.accentLen}`, () => new THREE.BoxGeometry(0.003, 0.006, A.accentLen)), acc, s * 0.0245, A.accentY, A.accentZ);
+    for (const s of [-1, 1]) add(SS.geo(`acc${A.accentLen}`, () => new THREE.BoxGeometry(0.003, 0.006, A.accentLen)), acc, s * (A.accentX || 0.0245), A.accentY, A.accentZ);
     if (rar < 3) return;
     const mz = g.userData.muzzle ? g.userData.muzzle.position : new V3(0, A.accentY, A.accentZ + A.accentLen);
     // a glowing ring of runes round the barrel just behind the muzzle
@@ -168,242 +280,268 @@
     if (SS.WEAPONS[type] && SS.WEAPONS[type].melee && SS.buildMelee) { const me = SS.buildMelee(type); if (skin && SS.Skins) SS.Skins.apply(me, skin, ctx); return me; } // js/melee.js
     const g = new THREE.Group();
     const k = kit(g), m = k.m;
-    const { box, cyl, cylY, cylX, sph, guard, rail } = k;
+    const { box, rbox, pbox, shape, cyl, cylY, cylX, sph, rail } = k;
     const optic = rar >= 2; // Tuned and better come with a red dot / scope
-    let sight = [0, 0.08, 0], fore = [0, -0.04, 0], mag = [0, -0.08, 0], accentLen = 0.15, accentY = 0.05, accentZ = 0.05;
+    let sight = [0, 0.08, 0], fore = [0, -0.04, 0], mag = [0, -0.08, 0], accentLen = 0.15, accentY = 0.05, accentZ = 0.05, accentX = 0.0245;
     switch (type) {
-      case 'pistol': {
-        box(0.03, 0.105, 0.048, 0, -0.035, -0.012, m.poly, 0.2);                          // grip
-        box(0.032, 0.07, 0.04, 0, -0.03, -0.006, m.poly, 0.2);   // grip panels
-        for (let i = 0; i < 4; i++) box(0.033, 0.004, 0.035, 0, -0.06 + i * 0.018, -0.004 + i * 0.0035, m.black, 0.2); // finger grooves texture
-        box(0.028, 0.028, 0.15, 0, 0.024, 0.055, m.poly);                                  // frame
-        box(0.031, 0.033, 0.19, 0, 0.055, 0.058, m.steel);                                 // slide
-        for (let i = 0; i < 7; i++) box(0.0325, 0.026, 0.0025, 0, 0.055, -0.028 + i * 0.006, m.black); // rear serrations
-        box(0.002, 0.012, 0.034, 0.0158, 0.062, 0.085, m.black);                           // ejection port
-        box(0.0025, 0.01, 0.028, 0.0158, 0.06, 0.086, m.brass);                            // barrel hood visible in port
-        cyl(0.0075, 0.012, 0, 0.055, 0.152, m.steel);
-        cyl(0.0045, 0.013, 0, 0.055, 0.153, m.black, 10);                                  // bore
-        box(0.004, 0.008, 0.007, 0, 0.076, 0.14, m.park); sph(0.0016, 0, 0.078, 0.1438, m.tritium); // front sight + dot
-        box(0.008, 0.008, 0.008, -0.0075, 0.076, -0.022, m.park); box(0.008, 0.008, 0.008, 0.0075, 0.076, -0.022, m.park); // rear sight notch
-        box(0.006, 0.012, 0.008, 0, 0.064, -0.042, m.steel, -0.4);                          // hammer
-        guard(0.017, 0, 0.004, 0.038); box(0.004, 0.017, 0.004, 0, 0.004, 0.034, m.park, 0.3); // trigger guard + trigger
-        box(0.034, 0.009, 0.052, 0, -0.091, -0.024, m.park, 0.2);                           // magazine baseplate
-        box(0.003, 0.008, 0.012, 0.016, 0.027, 0.02, m.park);                               // slide stop
-        rail(0.04, 0, 0.006, 0.11, 0.018);
+      case 'pistol': { // striker pistol: one-piece polymer frame, chamfered slide with angled serrations
+        // frame: dust cover, trigger guard, raked grip and beavertail in one moulding
+        shape([[-0.034, 0.04], [0.13, 0.04], [0.13, 0.017, 0.003], [0.069, 0.014, 0.004], [0.065, -0.007, 0.009], [0.05, -0.016, 0.006], [0.026, -0.015, 0.004], [0.019, 0.0, 0.004], [0.012, -0.035, 0.012], [0.004, -0.083, 0.006], [0.0, -0.09, 0.003], [-0.05, -0.088, 0.005], [-0.047, -0.07, 0.012], [-0.032, -0.004, 0.012], [-0.05, 0.026, 0.006], [-0.045, 0.034, 0.003]],
+          0.029, m.poly, { b: 0.0035, holes: [[[0.029, 0.008], [0.058, 0.008], [0.057, -0.003, 0.005], [0.049, -0.0075, 0.004], [0.031, -0.007, 0.003]]] });
+        shape([[0.011, -0.012], [0.004, -0.076], [-0.042, -0.074], [-0.031, -0.012]], 0.0312, m.rubber, { b: 0.0012, r: 0.006 }); // stippled grip panels
+        for (let i = 0; i < 3; i++) pbox(0.0292, 0.0022, 0.004, 0, 0.0158, 0.09 + i * 0.013, m.black);                 // accessory slots under the dust cover
+        box(0.031, 0.007, 0.054, 0, -0.0915, -0.024, m.park, 0.04);                                                  // magazine baseplate
+        // slide
+        shape([[-0.037, 0.0395], [0.153, 0.0395], [0.153, 0.062, 0.003], [0.145, 0.0715, 0.004], [-0.033, 0.0715, 0.003], [-0.037, 0.066, 0.002]], 0.03, m.steel, { b: 0.003 });
+        for (let i = 0; i < 6; i++) pbox(0.0306, 0.021, 0.0014, 0, 0.0555, -0.029 + i * 0.0045, m.black, -0.2);     // rear serrations
+        for (let i = 0; i < 4; i++) pbox(0.0306, 0.018, 0.0014, 0, 0.0555, 0.118 + i * 0.0045, m.black, 0.2);      // front serrations
+        pbox(0.0016, 0.012, 0.032, 0.0147, 0.0625, 0.086, m.black); pbox(0.011, 0.0016, 0.032, 0.0085, 0.0712, 0.086, m.black); // ejection port
+        pbox(0.0012, 0.008, 0.024, 0.0154, 0.0625, 0.087, m.brass);                                                // barrel hood in the port
+        cyl(0.0068, 0.006, 0, 0.055, 0.1545, m.steel, 20); cyl(0.0042, 0.0064, 0, 0.055, 0.155, m.black, 16);       // crown + bore
+        cyl(0.0036, 0.004, 0, 0.0445, 0.1535, m.steel, 12);                                                       // recoil spring guide
+        box(0.022, 0.005, 0.008, 0, 0.074, -0.024, m.park); for (const s of [-1, 1]) { box(0.0075, 0.006, 0.008, s * 0.0073, 0.0795, -0.024, m.park); sph(0.0012, s * 0.0073, 0.0795, -0.0282, m.tritium); } // rear sight + dots
+        box(0.004, 0.009, 0.007, 0, 0.0755, 0.14, m.park); sph(0.0013, 0, 0.0785, 0.1363, m.tritium);               // front sight + dot
+        shape([[-0.034, 0.06], [-0.029, 0.069], [-0.04, 0.08, 0.003], [-0.047, 0.078, 0.002], [-0.042, 0.062]], 0.0065, m.steel, { b: 0.0015 }); // hammer
+        k.trig(0.036, 0.004, m.park);
+        box(0.003, 0.006, 0.02, 0.0158, 0.036, 0.016, m.park); box(0.003, 0.008, 0.008, 0.016, 0.034, 0.008, m.park); // slide stop
+        box(0.0026, 0.005, 0.012, 0.0155, 0.031, 0.08, m.park);                                                    // takedown lever
+        box(0.0032, 0.007, 0.007, 0.0155, 0.01, 0.014, m.park);                                                    // magazine release
+        cylX(0.0019, 0.0296, 0, 0.026, 0.006, m.steel, 12); cylX(0.0019, 0.0296, 0, 0.03, 0.064, m.steel, 12);      // frame pins
         sight = [0, 0.079, -0.02]; fore = [-0.01, -0.05, -0.005]; mag = [0, -0.09, -0.02];
         k.point('muzzle', 0, 0.055, 0.162); k.point('eject', 0.02, 0.064, 0.085);
-        accentLen = 0.12; accentY = 0.055; accentZ = 0.06;
+        accentLen = 0.12; accentY = 0.055; accentZ = 0.06; accentX = 0.0152;
         break;
       }
       case 'revolver': {
-        box(0.03, 0.1, 0.042, 0, -0.036, -0.04, m.wood, 0.38);                             // wood grip
-        box(0.031, 0.075, 0.02, 0, -0.03, -0.03, m.steel, 0.38);                           // grip frame strap
-        box(0.03, 0.046, 0.09, 0, 0.046, 0.006, m.steel);                                  // frame
-        cyl(0.023, 0.046, 0, 0.05, 0.022, m.steel, 18);                                    // cylinder
+        // frame with the cylinder window and the trigger guard cut through it
+        shape([[-0.046, 0.068, 0.006], [-0.032, 0.081, 0.004], [0.053, 0.081, 0.002], [0.053, 0.02, 0.003], [0.038, 0.016, 0.004], [0.032, -0.001, 0.008], [0.016, -0.012, 0.006], [-0.004, -0.009, 0.006], [-0.02, 0.012, 0.005], [-0.05, 0.026, 0.008], [-0.058, 0.048, 0.008]],
+          0.03, m.steel, { b: 0.0018, holes: [[[-0.004, 0.026], [0.046, 0.026], [0.046, 0.0745], [-0.004, 0.0745]], [[0.002, 0.016], [0.027, 0.018], [0.025, 0.002, 0.005], [0.013, -0.004, 0.004], [0.003, -0.001, 0.003]]] });
+        cyl(0.023, 0.046, 0, 0.05, 0.022, m.steel, 28);                                                            // cylinder
         for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; cyl(0.0048, 0.047, Math.cos(a) * 0.013, 0.05 + Math.sin(a) * 0.013, 0.022, m.black, 8); } // chambers
-        for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2 + PI / 6; box(0.004, 0.004, 0.03, Math.cos(a) * 0.022, 0.05 + Math.sin(a) * 0.022, 0.022, m.park, 0, 0, a); } // flutes
-        cyl(0.0105, 0.16, 0, 0.063, 0.125, m.steel, 16);                                   // barrel
-        box(0.013, 0.014, 0.15, 0, 0.051, 0.122, m.steel);                                 // full under-lug
-        box(0.0065, 0.004, 0.16, 0, 0.0745, 0.125, m.park);                                // top rib
-        cyl(0.0055, 0.162, 0, 0.063, 0.126, m.black, 10);                                  // bore
-        box(0.003, 0.013, 0.014, 0, 0.083, 0.195, m.park); sph(0.0015, 0, 0.088, 0.1885, m.dot); // front blade + insert
-        box(0.008, 0.022, 0.013, 0, 0.078, -0.042, m.steel, -0.55);                        // hammer
-        box(0.004, 0.004, 0.012, 0, 0.09, -0.05, m.park, -0.55);                           // hammer spur
-        guard(0.017, 0, 0.012, 0.01); box(0.004, 0.018, 0.004, 0, 0.012, 0.006, m.park, 0.3);
-        cylX(0.003, 0.034, 0, 0.044, -0.012, m.park);                                      // cylinder release
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2 + PI / 6; pbox(0.005, 0.0028, 0.028, Math.cos(a) * 0.0222, 0.05 + Math.sin(a) * 0.0222, 0.022, m.black, 0, 0, a); } // flutes
+        cyl(0.0045, 0.006, 0, 0.05, 0.0465, m.steel, 14);                                                          // centre pin
+        cyl(0.0105, 0.155, 0, 0.063, 0.1275, m.steel, 24); cyl(0.0055, 0.157, 0, 0.063, 0.1275, m.black, 14);       // barrel + bore
+        shape([[0.05, 0.061], [0.205, 0.061], [0.205, 0.047, 0.004], [0.07, 0.043, 0.012], [0.05, 0.042]], 0.013, m.steel, { b: 0.003 }); // full under-lug
+        box(0.0068, 0.005, 0.152, 0, 0.0745, 0.129, m.park);                                                       // top rib
+        shape([[0.188, 0.076], [0.205, 0.076], [0.199, 0.0885, 0.001], [0.19, 0.0885, 0.001]], 0.0035, m.park, { b: 0.0008 }); pbox(0.0037, 0.006, 0.0016, 0, 0.0835, 0.1885, m.dot); // ramp front sight + insert
+        pbox(0.0036, 0.0022, 0.016, 0, 0.0813, -0.024, m.black);                                                   // rear notch
+        shape([[-0.034, 0.07], [-0.028, 0.078], [-0.04, 0.093, 0.003], [-0.056, 0.098, 0.002], [-0.059, 0.092, 0.002], [-0.046, 0.084, 0.003], [-0.044, 0.066]], 0.008, m.steel, { b: 0.0018 }); // hammer
+        k.trig(0.013, 0.008, m.steel);
+        shape([[-0.004, 0.0], [-0.014, -0.035, 0.012], [-0.024, -0.075, 0.012], [-0.03, -0.098, 0.008], [-0.062, -0.096, 0.01], [-0.074, -0.07, 0.016], [-0.07, -0.02, 0.02], [-0.058, 0.03, 0.008], [-0.036, 0.024]], 0.033, m.wood, { b: 0.006 }); // wood grip
+        cylX(0.0055, 0.0336, 0, -0.04, -0.045, m.brass, 16);                                                       // grip medallions
+        box(0.004, 0.008, 0.014, -0.0165, 0.046, -0.014, m.steel);                                                 // cylinder release
+        cylX(0.0022, 0.031, 0, 0.008, -0.008, m.steel, 12); cylX(0.0022, 0.031, 0, 0.056, -0.03, m.steel, 12);      // side plate screws
         sight = [0, 0.083, -0.03]; fore = [-0.01, -0.05, -0.02]; mag = [0, 0.05, 0.022];
         k.point('muzzle', 0, 0.063, 0.208); k.point('eject', 0.02, 0.05, 0.02);
-        accentLen = 0.14; accentY = 0.052; accentZ = 0.12;
+        accentLen = 0.14; accentY = 0.052; accentZ = 0.12; accentX = 0.0072;
         break;
       }
       case 'smg': {
-        box(0.044, 0.058, 0.26, 0, 0.045, 0.06, m.steel);                                  // receiver
-        box(0.046, 0.012, 0.24, 0, 0.012, 0.06, m.park);                                   // lower seam
-        box(0.05, 0.048, 0.12, 0, 0.035, 0.215, m.poly);                                   // handguard
-        for (let i = 0; i < 5; i++) box(0.051, 0.003, 0.1, 0, 0.018 + i * 0.008, 0.215, m.black); // grip grooves
-        cyl(0.0085, 0.06, 0, 0.052, 0.3, m.steel); cyl(0.013, 0.035, 0, 0.052, 0.335, m.park); // barrel + muzzle device
-        for (let i = 0; i < 4; i++) box(0.0135 * 2.05, 0.002, 0.018, 0, 0.052, 0.335, m.black, 0, 0, (i * PI) / 4); // device slots
-        cyl(0.0055, 0.036, 0, 0.052, 0.336, m.black, 10);
-        box(0.026, 0.07, 0.036, 0, -0.03, 0.135, m.park, 0.08);                            // magazine (curved in 2 parts)
-        box(0.026, 0.06, 0.036, 0, -0.088, 0.145, m.park, 0.25);
-        box(0.03, 0.008, 0.04, 0, -0.12, 0.153, m.poly, 0.25);
-        box(0.032, 0.025, 0.05, 0, 0.003, 0.135, m.steel);                                 // magwell
-        box(0.032, 0.095, 0.045, 0, -0.03, -0.012, m.poly, 0.28);                          // pistol grip
-        guard(0.018, 0, 0.004, 0.045); box(0.004, 0.017, 0.004, 0, 0.004, 0.04, m.park, 0.3);
-        for (const s of [-1, 1]) box(0.004, 0.004, 0.18, s * 0.02, 0.05, -0.155, m.steel); // folding wire stock
-        box(0.05, 0.06, 0.012, 0, 0.03, -0.245, m.rubber);
-        cylY(0.009, 0.014, 0, 0.088, -0.045, m.park); box(0.016, 0.012, 0.012, 0, 0.08, -0.045, m.park); // drum rear sight
-        box(0.003, 0.014, 0.004, 0, 0.087, 0.265, m.park);                          // front post
-        const hood = new THREE.Mesh(SS.geo('hood', () => new THREE.TorusGeometry(0.011, 0.002, 6, 14, PI)), m.park); hood.position.set(0, 0.083, 0.265); g.add(hood);
-        cylX(0.004, 0.03, -0.035, 0.065, 0.19, m.park); sph(0.006, -0.05, 0.065, 0.19, m.poly);  // charging handle
-        box(0.002, 0.014, 0.04, 0.0225, 0.055, 0.07, m.black);                             // ejection port
+        shape([[-0.072, 0.024], [0.19, 0.024], [0.192, 0.068, 0.004], [0.182, 0.0745, 0.004], [-0.062, 0.0745, 0.004], [-0.072, 0.066, 0.006]], 0.044, m.steel, { b: 0.004 }); // upper receiver
+        shape([[-0.066, 0.028], [0.168, 0.028], [0.168, 0.008, 0.003], [0.163, -0.014, 0.003], [0.107, -0.014, 0.003], [0.1, 0.004, 0.004], [0.074, 0.006, 0.004], [0.07, -0.006, 0.008], [0.054, -0.017, 0.006], [0.026, -0.016, 0.004], [0.016, 0.0, 0.004], [-0.02, 0.006, 0.004], [-0.06, 0.012, 0.006]],
+          0.046, m.park, { b: 0.003, holes: [[[0.028, 0.009], [0.064, 0.009], [0.063, -0.003, 0.005], [0.053, -0.009, 0.004], [0.03, -0.008, 0.003]]] }); // lower: magwell + guard
+        k.mag(m.park, { z: 0.135, y: -0.006, h: 0.114, d: 0.034, w: 0.026, curve: 0.018, base: m.poly });
+        shape([[0.155, 0.058], [0.272, 0.058, 0.004], [0.278, 0.03, 0.008], [0.272, 0.008, 0.005], [0.155, 0.01]], 0.05, m.poly, { b: 0.006 }); // handguard
+        for (let i = 0; i < 4; i++) pbox(0.0504, 0.0024, 0.08, 0, 0.022 + i * 0.009, 0.215, m.black);             // grip grooves
+        cyl(0.0085, 0.06, 0, 0.052, 0.3, m.steel, 20); cyl(0.013, 0.035, 0, 0.052, 0.335, m.park, 24);             // barrel + muzzle device
+        for (let i = 0; i < 3; i++) pbox(0.0268, 0.0026, 0.016, 0, 0.052, 0.337, m.black, 0, 0, (i * PI) / 3);      // device ports
+        cyl(0.0055, 0.0362, 0, 0.052, 0.3352, m.black, 14);
+        box(0.01, 0.026, 0.012, 0, 0.07, 0.265, m.park); box(0.003, 0.012, 0.004, 0, 0.088, 0.265, m.park);        // front sight tower + post
+        const hood = new THREE.Mesh(SS.geo('hood2', () => new THREE.TorusGeometry(0.011, 0.002, 8, 16, PI)), m.park); hood.position.set(0, 0.083, 0.265); g.add(hood);
+        box(0.018, 0.008, 0.014, 0, 0.0785, -0.045, m.park); cylY(0.009, 0.014, 0, 0.089, -0.045, m.park, 20);    // drum rear sight
+        cylX(0.004, 0.03, -0.035, 0.065, 0.19, m.park); sph(0.006, -0.05, 0.065, 0.19, m.poly);                    // charging handle
+        pbox(0.0012, 0.006, 0.12, -0.0222, 0.065, 0.13, m.black);                                                  // its slot
+        pbox(0.0016, 0.014, 0.04, 0.0222, 0.055, 0.07, m.black);                                                   // ejection port
+        cylX(0.0045, 0.047, 0, 0.018, -0.03, m.steel, 14); box(0.003, 0.004, 0.014, -0.0245, 0.018, -0.024, m.steel, 0.6); // selector
+        cylX(0.0019, 0.0466, 0, 0.016, 0.0, m.steel, 10); cylX(0.0019, 0.0466, 0, 0.016, 0.1, m.steel, 10);        // pins
+        k.grip(m.poly, -0.03, -0.012, { rake: 0.28, w: 0.032, h: 0.095, d: 0.045 });
+        k.trig(0.04, 0.004, m.park);
+        for (const s of [-1, 1]) { cyl(0.0035, 0.18, s * 0.02, 0.05, -0.155, m.steel, 12); cylY(0.005, 0.016, s * 0.02, 0.05, -0.066, m.steel, 14); } // folding wire stock + hinges
+        box(0.05, 0.062, 0.012, 0, 0.032, -0.246, m.rubber);
         if (optic) { rail(0.1, 0, 0.078, 0.06); k.redDot(0, 0.082, 0.06); sight = [0, 0.112, 0.04]; }
         else sight = [0, 0.094, -0.045];
         fore = [0, 0.002, 0.22]; mag = [0, -0.06, 0.14];
         k.point('muzzle', 0, 0.052, 0.355); k.point('eject', 0.03, 0.06, 0.07);
-        accentLen = 0.2; accentY = 0.05; accentZ = 0.06;
+        accentLen = 0.2; accentY = 0.05; accentZ = 0.06; accentX = 0.0225;
         break;
       }
       case 'shotgun': {
-        box(0.042, 0.064, 0.2, 0, 0.047, 0.0, m.steel);                                    // receiver
-        box(0.002, 0.024, 0.06, 0.0215, 0.058, 0.02, m.black);                             // ejection port
-        box(0.024, 0.004, 0.07, 0, 0.0145, 0.03, m.black);                                 // loading port
-        cyl(0.0115, 0.5, 0, 0.073, 0.33, m.steel, 18);                                     // barrel
-        cyl(0.008, 0.502, 0, 0.073, 0.331, m.black, 10);                                   // bore
-        box(0.006, 0.004, 0.5, 0, 0.087, 0.33, m.park);                                    // vent rib
-        sph(0.0035, 0, 0.092, 0.575, m.brass);                                             // bead sight
-        cyl(0.011, 0.42, 0, 0.046, 0.3, m.steel, 14);                                      // magazine tube
-        cyl(0.014, 0.02, 0, 0.06, 0.5, m.park); box(0.012, 0.03, 0.02, 0, 0.06, 0.5, m.park); // barrel clamp
-        box(0.046, 0.042, 0.15, 0, 0.044, 0.25, m.wood);                                   // pump
-        for (let i = 0; i < 6; i++) box(0.047, 0.04, 0.004, 0, 0.044, 0.19 + i * 0.023, m.black); // pump ribs
-        box(0.036, 0.052, 0.09, 0, 0.02, -0.08, m.wood, 0.3);                              // wrist
-        box(0.04, 0.072, 0.2, 0, 0.022, -0.2, m.wood, -0.06);                              // stock
-        box(0.042, 0.085, 0.018, 0, 0.012, -0.305, m.rubber, -0.06);                       // recoil pad
-        guard(0.019, 0, 0.012, 0.03); box(0.004, 0.018, 0.004, 0, 0.011, 0.026, m.park, 0.3);
-        for (let i = 0; i < 4; i++) { cyl(0.0095, 0.05, 0.026, 0.035 + (i % 2) * 0.0, -0.035 + i * 0.022, m.shellRed, 10).rotation.set(PI / 2, 0, 0); } // side saddle shells
-        box(0.006, 0.05, 0.1, 0.0225, 0.045, -0.002, m.poly);
+        shape([[-0.1, 0.016], [0.1, 0.016], [0.1, 0.079, 0.004], [-0.084, 0.079, 0.008], [-0.1, 0.062, 0.012]], 0.042, m.steel, { b: 0.004 }); // receiver
+        shape([[-0.085, 0.022], [0.058, 0.022], [0.058, 0.01, 0.003], [0.052, 0.006, 0.004], [0.05, -0.004, 0.007], [0.034, -0.012, 0.006], [0.012, -0.011, 0.004], [0.004, 0.004, 0.004], [-0.03, 0.01, 0.008], [-0.08, 0.012, 0.006]],
+          0.038, m.park, { b: 0.0025, holes: [[[0.014, 0.012], [0.044, 0.012], [0.043, 0.0, 0.005], [0.034, -0.005, 0.004], [0.016, -0.004, 0.003]]] }); // trigger group + guard
+        pbox(0.0016, 0.024, 0.06, 0.0212, 0.058, 0.02, m.black);                                                   // ejection port
+        pbox(0.026, 0.0016, 0.036, 0, 0.0152, 0.079, m.black);                                                     // loading port
+        cyl(0.0115, 0.5, 0, 0.073, 0.33, m.steel, 24); cyl(0.008, 0.502, 0, 0.073, 0.331, m.black, 16);            // barrel + bore
+        box(0.007, 0.0034, 0.49, 0, 0.0885, 0.335, m.park); for (let i = 0; i < 10; i++) pbox(0.0035, 0.003, 0.004, 0, 0.0855, 0.1 + i * 0.05, m.park); // vent rib on posts
+        sph(0.0032, 0, 0.0918, 0.575, m.brass);                                                                    // bead
+        cyl(0.011, 0.42, 0, 0.046, 0.3, m.steel, 20); cyl(0.0122, 0.022, 0, 0.046, 0.515, m.steel, 20);            // magazine tube + cap
+        box(0.014, 0.04, 0.018, 0, 0.0595, 0.5, m.park);                                                           // barrel clamp
+        const pump = cyl(0.0235, 0.15, 0, 0.044, 0.25, m.wood, 28); pump.scale.y = 0.8;                           // pump
+        for (let i = 0; i < 7; i++) k.ring(0.0228, 0.0012, 0, 0.044, 0.19 + i * 0.02, m.black).scale.y = 0.8;
+        for (const s of [-1, 1]) pbox(0.002, 0.004, 0.11, s * 0.0205, 0.038, 0.12, m.steel);                       // action bars
+        shape([[-0.06, 0.03], [-0.096, 0.07, 0.01], [-0.2, 0.06, 0.04], [-0.3, 0.057, 0.008], [-0.302, -0.028, 0.008], [-0.2, -0.012, 0.06], [-0.12, -0.003, 0.03], [-0.075, 0.012, 0.012]], 0.04, m.wood, { b: 0.008 }); // stock
+        box(0.042, 0.088, 0.016, 0, 0.0145, -0.309, m.rubber, -0.012); pbox(0.0405, 0.084, 0.0016, 0, 0.0145, -0.3008, m.black); // recoil pad + spacer
+        k.ring(0.005, 0.0012, 0, -0.022, -0.27, m.steel, 0, PI / 2, 0);                                            // sling swivel
+        k.trig(0.027, 0.006, m.park);
+        cylX(0.0028, 0.04, 0, 0.018, -0.006, m.steel, 12);                                                         // cross-bolt safety
+        box(0.005, 0.05, 0.1, 0.0235, 0.045, -0.002, m.poly);                                                      // side saddle with four shells
+        for (let i = 0; i < 4; i++) { cylY(0.0092, 0.044, 0.0335, 0.047, -0.036 + i * 0.023, m.shellRed, 16); cylY(0.0096, 0.009, 0.0335, 0.0215, -0.036 + i * 0.023, m.brass, 16); }
         sight = [0, 0.092, -0.02]; fore = [0, 0.01, 0.25]; mag = [0, 0.012, 0.03];
         k.point('muzzle', 0, 0.073, 0.585); k.point('eject', 0.03, 0.06, 0.02);
-        accentLen = 0.16; accentY = 0.047; accentZ = 0.0;
+        accentLen = 0.16; accentY = 0.047; accentZ = 0.0; accentX = 0.0215;
         break;
       }
       case 'rifle': {
-        box(0.038, 0.044, 0.2, 0, 0.068, 0.03, m.park);                                    // upper receiver
-        box(0.034, 0.042, 0.13, 0, 0.025, 0.02, m.park);                                   // lower receiver
-        box(0.032, 0.05, 0.05, 0, 0.004, 0.08, m.park);                                    // magwell
-        box(0.002, 0.016, 0.05, 0.0195, 0.07, 0.05, m.black);                              // ejection port
-        box(0.006, 0.01, 0.014, 0.022, 0.07, -0.02, m.park);                               // forward assist
-        box(0.03, 0.008, 0.02, 0, 0.088, -0.075, m.park);                                  // charging handle
-        rail(0.2, 0, 0.093, 0.03);
-        cyl(0.024, 0.22, 0, 0.068, 0.24, m.poly, 8);                                       // octagonal handguard
-        for (let i = 0; i < 6; i++) { box(0.0495, 0.006, 0.018, 0, 0.068, 0.17 + i * 0.03, m.black); } // vent slots
-        rail(0.2, 0, 0.096, 0.24, 0.02);
-        cyl(0.0085, 0.13, 0, 0.068, 0.415, m.steel);                                       // barrel
-        cyl(0.0115, 0.045, 0, 0.068, 0.49, m.park, 6);                                     // flash hider
-        cyl(0.005, 0.047, 0, 0.068, 0.491, m.black, 8);
-        box(0.014, 0.034, 0.012, 0, 0.095, 0.37, m.park); box(0.004, 0.014, 0.004, 0, 0.12, 0.37, m.park); // front sight post
-        box(0.026, 0.07, 0.036, 0, -0.035, 0.088, m.poly, 0.12);                           // curved magazine
-        box(0.026, 0.06, 0.036, 0, -0.095, 0.105, m.poly, 0.32);
-        box(0.029, 0.008, 0.04, 0, -0.127, 0.117, m.rubber, 0.32);
-        box(0.03, 0.09, 0.042, 0, -0.03, -0.045, m.poly, 0.32);                            // pistol grip
-        guard(0.018, 0, 0.006, 0.03); box(0.004, 0.017, 0.004, 0, 0.006, 0.026, m.park, 0.3);
-        cyl(0.013, 0.15, 0, 0.06, -0.15, m.park);                                          // buffer tube
-        box(0.04, 0.065, 0.11, 0, 0.045, -0.215, m.poly);                                  // stock
-        box(0.042, 0.09, 0.014, 0, 0.035, -0.272, m.rubber);
-        box(0.016, 0.014, 0.012, 0, 0.103, -0.05, m.park);                                 // rear sight
+        shape([[-0.072, 0.046], [0.13, 0.046], [0.13, 0.089, 0.002], [-0.066, 0.089, 0.002], [-0.072, 0.08, 0.003]], 0.038, m.park, { b: 0.003 }); // upper receiver
+        shape([[-0.062, 0.047], [0.108, 0.047], [0.108, 0.024, 0.003], [0.104, -0.014, 0.003], [0.062, -0.016, 0.003], [0.054, -0.012, 0.004], [0.012, -0.014, 0.005], [0.002, 0.0, 0.004], [-0.022, 0.008, 0.004], [-0.056, 0.02, 0.006], [-0.064, 0.036, 0.006]],
+          0.034, m.park, { b: 0.0025, holes: [[[0.014, 0.011], [0.05, 0.011], [0.05, 0.0, 0.004], [0.044, -0.006, 0.003], [0.016, -0.006, 0.003]]] }); // lower: flared magwell + integral guard
+        k.mag(m.poly, { z: 0.083, y: -0.008, h: 0.12, d: 0.036, w: 0.026, curve: 0.022, base: m.rubber });
+        pbox(0.0016, 0.014, 0.05, 0.0192, 0.068, 0.05, m.black); cyl(0.0018, 0.05, 0.0195, 0.06, 0.05, m.steel, 8);  // ejection port + dust cover hinge
+        box(0.01, 0.016, 0.03, 0.019, 0.074, -0.016, m.park); cyl(0.0055, 0.012, 0.024, 0.074, -0.034, m.park, 16); // forward assist
+        box(0.012, 0.006, 0.026, 0, 0.087, -0.082, m.park); box(0.036, 0.007, 0.008, 0, 0.087, -0.094, m.park);     // charging handle
+        rail(0.2, 0, 0.092, 0.03);
+        box(0.003, 0.012, 0.007, -0.0175, 0.03, 0.066, m.park); box(0.003, 0.007, 0.007, 0.0178, 0.022, 0.058, m.park); // bolt catch, magazine release
+        cylX(0.005, 0.0355, 0, 0.036, -0.028, m.park, 16); box(0.003, 0.004, 0.014, -0.0185, 0.036, -0.022, m.park, -0.4); // selector
+        for (const [y, z] of [[0.034, 0.0], [0.03, 0.03], [0.04, -0.055], [0.04, 0.1]]) cylX(0.0019, 0.0346, 0, y, z, m.steel, 10); // pins
+        rbox(0.044, 0.046, 0.22, 0.009, 0, 0.068, 0.24, m.poly);                                                   // handguard
+        for (const y of [0.058, 0.078]) for (let i = 0; i < 5; i++) pbox(0.0446, 0.006, 0.024, 0, y, 0.162 + i * 0.04, m.black); // M-LOK slots
+        rail(0.2, 0, 0.094, 0.24, 0.02);
+        cyl(0.0085, 0.13, 0, 0.068, 0.415, m.steel, 20);                                                          // barrel
+        box(0.014, 0.03, 0.014, 0, 0.083, 0.372, m.park); for (const s of [-1, 1]) box(0.003, 0.014, 0.008, s * 0.0065, 0.104, 0.372, m.park); pbox(0.0024, 0.012, 0.0024, 0, 0.105, 0.372, m.park); // front sight block, ears, post
+        cyl(0.011, 0.045, 0, 0.068, 0.49, m.park, 20); for (let i = 0; i < 3; i++) pbox(0.0226, 0.0024, 0.026, 0, 0.068, 0.494, m.black, 0, 0, (i * PI) / 3 + PI / 6); // birdcage flash hider
+        cyl(0.0052, 0.0455, 0, 0.068, 0.4903, m.black, 12);
+        k.grip(m.poly, -0.03, -0.045, { rake: 0.32, w: 0.03, h: 0.09, d: 0.042 });
+        k.trig(0.028, 0.006, m.park);
+        cyl(0.0135, 0.15, 0, 0.06, -0.15, m.park, 20); cyl(0.016, 0.008, 0, 0.06, -0.078, m.park, 10); box(0.03, 0.03, 0.004, 0, 0.055, -0.0735, m.park); // buffer tube, castle nut, end plate
+        shape([[-0.158, 0.08], [-0.266, 0.082, 0.006], [-0.268, 0.0, 0.006], [-0.25, -0.004, 0.01], [-0.2, 0.026, 0.02], [-0.158, 0.036, 0.006]], 0.04, m.poly, { b: 0.006 }); // collapsible stock
+        box(0.042, 0.088, 0.012, 0, 0.039, -0.274, m.rubber); box(0.006, 0.006, 0.036, 0, 0.043, -0.14, m.poly);    // butt pad, lock lever
+        k.ring(0.005, 0.0012, 0, -0.008, -0.26, m.steel, 0, PI / 2, 0);                                            // sling loop
+        box(0.016, 0.014, 0.012, 0, 0.103, -0.05, m.park);                                                         // rear sight
         if (rar >= 4) { k.scope(0, 0.096, 0.03); sight = [0, 0.128, -0.01]; }
         else if (optic) { k.redDot(0, 0.096, 0.03); sight = [0, 0.126, 0.01]; }
         else sight = [0, 0.112, -0.05];
         fore = [0, 0.04, 0.25]; mag = [0, -0.07, 0.1];
         k.point('muzzle', 0, 0.068, 0.515); k.point('eject', 0.03, 0.07, 0.05);
-        accentLen = 0.18; accentY = 0.068; accentZ = 0.24;
+        accentLen = 0.18; accentY = 0.068; accentZ = 0.24; accentX = 0.0225;
         break;
       }
       case 'lmg': {
-        box(0.058, 0.075, 0.3, 0, 0.05, 0.05, m.park);                                     // receiver
-        box(0.06, 0.018, 0.17, 0, 0.096, 0.04, m.steel);                                   // feed cover
-        box(0.012, 0.01, 0.03, 0.03, 0.098, -0.03, m.steel);                               // cover latch
-        cyl(0.012, 0.46, 0, 0.062, 0.43, m.steel, 16);                                     // barrel
-        cyl(0.022, 0.26, 0, 0.062, 0.31, m.steel, 18);                                     // heat shield
+        shape([[-0.1, 0.014], [0.2, 0.014], [0.205, 0.08, 0.004], [0.19, 0.088, 0.004], [-0.09, 0.088, 0.006], [-0.1, 0.075, 0.006]], 0.058, m.park, { b: 0.005 }); // receiver
+        shape([[-0.045, 0.087], [0.125, 0.087], [0.125, 0.098, 0.003], [0.1, 0.106, 0.004], [-0.035, 0.106, 0.004], [-0.045, 0.097, 0.003]], 0.06, m.steel, { b: 0.003 }); // feed cover
+        box(0.012, 0.01, 0.03, 0.03, 0.098, -0.03, m.steel);                                                       // cover latch
+        shape([[-0.075, 0.016], [0.056, 0.016], [0.054, 0.0, 0.004], [0.048, -0.008, 0.007], [0.03, -0.014, 0.006], [0.012, -0.012, 0.004], [0.002, 0.002, 0.004], [-0.03, 0.006, 0.006], [-0.07, 0.008, 0.004]],
+          0.04, m.park, { b: 0.0025, holes: [[[0.014, 0.01], [0.046, 0.01], [0.045, 0.0, 0.004], [0.038, -0.006, 0.003], [0.016, -0.006, 0.003]]] }); // trigger housing + guard
+        cyl(0.012, 0.46, 0, 0.062, 0.43, m.steel, 24);                                                             // barrel
+        cyl(0.022, 0.26, 0, 0.062, 0.31, m.steel, 28);                                                             // heat shield
         for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) cylX(0.0045, 0.046, 0, 0.068 - j * 0.014, 0.2 + i * 0.03, m.black, 8); // vent holes
-        cyl(0.016, 0.05, 0, 0.062, 0.66, m.park, 8); cyl(0.006, 0.052, 0, 0.062, 0.661, m.black, 8); // muzzle brake
-        const handle = new THREE.Mesh(SS.geo('lmgH', () => new THREE.TorusGeometry(0.04, 0.006, 6, 16, PI)), m.poly); handle.position.set(0, 0.105, 0.26); handle.rotation.set(0, PI / 2, 0); g.add(handle);
-        box(0.085, 0.1, 0.11, -0.01, -0.035, 0.07, m.park);                                // ammo box
-        box(0.087, 0.012, 0.112, -0.01, 0.014, 0.07, m.steel);
-        for (let i = 0; i < 5; i++) { const s = cyl(0.0045, 0.024, -0.032 + i * 0.002, 0.03 + i * 0.012, 0.12, m.brass, 8); s.rotation.set(0, PI / 2, 0); } // belt
+        cyl(0.016, 0.05, 0, 0.062, 0.66, m.park, 8); cyl(0.006, 0.052, 0, 0.062, 0.661, m.black, 8);               // muzzle brake
+        const handle = new THREE.Mesh(SS.geo('lmgH2', () => new THREE.TorusGeometry(0.04, 0.006, 8, 20, PI)), m.poly); handle.position.set(0, 0.105, 0.26); handle.rotation.set(0, PI / 2, 0); g.add(handle);
+        for (const z of [0.22, 0.3]) box(0.012, 0.024, 0.012, 0, 0.093, z, m.park);                               // carry handle mounts
+        box(0.085, 0.1, 0.11, -0.01, -0.035, 0.108, m.park);                                                       // ammo box
+        box(0.087, 0.012, 0.112, -0.01, 0.014, 0.108, m.steel); box(0.006, 0.014, 0.012, 0.034, 0.0, 0.108, m.steel); // lid + latch
+        for (let i = 0; i < 2; i++) pbox(0.0856, 0.004, 0.09, -0.01, -0.06 + i * 0.03, 0.108, m.park);             // stamped ribs
+        for (let i = 0; i < 5; i++) { const s = cyl(0.0045, 0.024, -0.032 + i * 0.002, 0.03 + i * 0.012, 0.15, m.brass, 8); s.rotation.set(0, PI / 2, 0); } // belt
         for (const s of [-1, 1]) { const leg = cyl(0.004, 0.2, s * 0.012, 0.035, 0.5, m.steel, 8); leg.rotation.x = 0.06; } // folded bipod
-        box(0.032, 0.09, 0.044, 0, -0.03, -0.045, m.poly, 0.3);                            // grip
-        guard(0.019, 0, 0.008, 0.03);
-        box(0.044, 0.06, 0.2, 0, 0.04, -0.2, m.poly);                                      // stock
-        box(0.05, 0.1, 0.016, 0, 0.035, -0.3, m.rubber);
-        rail(0.12, 0, 0.106, 0.02);
-        if (optic) { k.redDot(0, 0.108, 0.01); sight = [0, 0.139, -0.01]; } else { box(0.016, 0.02, 0.01, 0, 0.12, -0.04, m.park); sight = [0, 0.13, -0.05]; }
-        fore = [-0.01, -0.0, 0.25]; mag = [-0.01, -0.04, 0.07];
+        k.grip(m.poly, -0.03, -0.045, { rake: 0.3, w: 0.032, h: 0.09, d: 0.044 });
+        k.trig(0.028, 0.004, m.park);
+        shape([[-0.095, 0.072], [-0.29, 0.07, 0.008], [-0.292, 0.0, 0.006], [-0.2, 0.012, 0.03], [-0.098, 0.02, 0.008]], 0.044, m.poly, { b: 0.007 }); // stock
+        box(0.046, 0.074, 0.016, 0, 0.035, -0.298, m.rubber);
+        rail(0.12, 0, 0.109, 0.02);
+        if (optic) { k.redDot(0, 0.111, 0.01); sight = [0, 0.142, -0.01]; } else { box(0.016, 0.02, 0.01, 0, 0.116, -0.04, m.park); sight = [0, 0.13, -0.05]; }
+        fore = [-0.01, -0.0, 0.25]; mag = [-0.01, -0.04, 0.108];
         k.point('muzzle', 0, 0.062, 0.69); k.point('eject', 0.035, 0.05, 0.03);
-        accentLen = 0.2; accentY = 0.05; accentZ = 0.05;
+        accentLen = 0.2; accentY = 0.05; accentZ = 0.05; accentX = 0.0295;
         break;
       }
       case 'dbarrel': { // side-by-side double barrel with exposed hammers
-        box(0.05, 0.05, 0.11, 0, 0.045, 0.0, m.steel);                                     // action
-        box(0.051, 0.002, 0.08, 0, 0.056, 0.005, m.brass); box(0.051, 0.002, 0.08, 0, 0.034, 0.005, m.brass); // engraved inlay lines
-        for (const s of [-1, 1]) { cyl(0.012, 0.46, s * 0.0125, 0.06, 0.29, m.steel, 18); cyl(0.0085, 0.462, s * 0.0125, 0.06, 0.291, m.black, 10); }
-        box(0.008, 0.006, 0.44, 0, 0.074, 0.29, m.park);                                   // top rib
-        box(0.02, 0.012, 0.42, 0, 0.046, 0.29, m.park);                                    // bottom rib
-        sph(0.0035, 0, 0.08, 0.505, m.brass);                                              // bead
-        box(0.044, 0.038, 0.17, 0, 0.038, 0.2, m.wood);                                    // splinter forend
-        cylX(0.004, 0.052, 0, 0.045, 0.05, m.steel);                                       // hinge pin
-        box(0.012, 0.01, 0.03, 0, 0.074, -0.035, m.steel, -0.3);                           // top lever
-        for (const s of [-1, 1]) { box(0.007, 0.022, 0.012, s * 0.014, 0.078, -0.048, m.steel, -0.6); box(0.009, 0.004, 0.008, s * 0.014, 0.09, -0.056, m.park, -0.6); } // hammers
-        box(0.036, 0.05, 0.09, 0, 0.022, -0.09, m.wood, 0.3);                              // wrist
-        box(0.042, 0.075, 0.22, 0, 0.02, -0.22, m.wood, -0.08);                            // stock
-        box(0.044, 0.088, 0.016, 0, 0.008, -0.335, m.rubber, -0.08);
-        guard(0.019, 0, 0.012, 0.02); box(0.004, 0.016, 0.004, 0, 0.012, 0.026, m.park, 0.3); box(0.004, 0.016, 0.004, 0, 0.012, 0.012, m.park, 0.3); // two triggers
+        shape([[-0.06, 0.024], [0.052, 0.024, 0.004], [0.06, 0.034, 0.006], [0.058, 0.064, 0.006], [0.05, 0.072, 0.004], [-0.03, 0.072, 0.006], [-0.062, 0.05, 0.012]], 0.05, m.steel, { b: 0.004 }); // box-lock action
+        pbox(0.0505, 0.0016, 0.07, 0, 0.058, 0.0, m.brass); pbox(0.0505, 0.0016, 0.07, 0, 0.034, 0.0, m.brass);      // engraved inlay lines
+        cylX(0.008, 0.0506, 0, 0.046, -0.022, m.brass, 20);                                                        // medallion
+        for (const s of [-1, 1]) { cyl(0.012, 0.46, s * 0.0125, 0.06, 0.29, m.steel, 24); cyl(0.0085, 0.462, s * 0.0125, 0.06, 0.291, m.black, 16); }
+        box(0.008, 0.006, 0.44, 0, 0.074, 0.29, m.park);                                                           // top rib
+        box(0.02, 0.012, 0.42, 0, 0.046, 0.29, m.park);                                                            // bottom rib
+        sph(0.0035, 0, 0.08, 0.505, m.brass);                                                                      // bead
+        shape([[0.112, 0.05], [0.29, 0.05, 0.004], [0.297, 0.034, 0.008], [0.28, 0.021, 0.008], [0.13, 0.021, 0.008], [0.108, 0.032, 0.006]], 0.046, m.wood, { b: 0.008 }); // splinter forend
+        box(0.008, 0.004, 0.014, 0, 0.0195, 0.25, m.steel);                                                        // forend latch
+        cylX(0.0045, 0.052, 0, 0.044, 0.05, m.steel, 16);                                                          // hinge pin
+        shape([[-0.012, 0.0715], [-0.03, 0.0715], [-0.05, 0.075, 0.004], [-0.052, 0.079, 0.002], [-0.03, 0.078, 0.003]], 0.012, m.steel, { b: 0.002 }); // top lever
+        for (const s of [-1, 1]) shape([[-0.045, 0.064], [-0.04, 0.072], [-0.05, 0.087, 0.003], [-0.062, 0.091, 0.002], [-0.064, 0.085, 0.002], [-0.054, 0.079, 0.003], [-0.054, 0.058]], 0.007, m.steel, { b: 0.0015, x: s * 0.014 }); // hammers
+        shape([[-0.045, 0.026], [0.05, 0.026], [0.046, 0.008, 0.008], [0.032, -0.008, 0.008], [0.0, -0.008, 0.006], [-0.03, 0.01, 0.01]], 0.012, m.park, { b: 0.002, holes: [[[0.0, 0.02], [0.04, 0.02], [0.037, 0.006, 0.006], [0.029, -0.002, 0.005], [0.006, -0.002, 0.004]]] }); // trigger guard strap
+        k.trig(0.026, 0.012, m.park); k.trig(0.012, 0.012, m.park);                                                // two triggers
+        shape([[-0.055, 0.03], [-0.062, 0.05, 0.004], [-0.1, 0.064, 0.02], [-0.33, 0.052, 0.008], [-0.332, -0.038, 0.008], [-0.2, -0.018, 0.06], [-0.12, 0.002, 0.03], [-0.07, 0.018, 0.01]], 0.042, m.wood, { b: 0.008 }); // straight English stock
+        box(0.044, 0.09, 0.016, 0, 0.007, -0.338, m.rubber, -0.02);
         sight = [0, 0.085, -0.04]; fore = [0, 0.012, 0.2]; mag = [0, 0.06, 0.03];
         k.point('muzzle', 0, 0.06, 0.52); k.point('eject', 0.02, 0.06, 0.04);
-        accentLen = 0.1; accentY = 0.045; accentZ = 0.0;
+        accentLen = 0.1; accentY = 0.045; accentZ = 0.0; accentX = 0.0255;
         break;
       }
-      case 'sniper': { // marksman rifle: long fluted barrel, thumbhole stock, always a long scope
-        box(0.04, 0.05, 0.22, 0, 0.06, 0.03, m.steel);                                     // receiver
-        box(0.002, 0.016, 0.06, 0.0205, 0.066, 0.04, m.black);                             // ejection port
-        cylX(0.005, 0.05, 0.035, 0.066, -0.02, m.steel); sph(0.009, 0.062, 0.066, -0.02, m.steel); // bolt handle + knob
-        cyl(0.011, 0.5, 0, 0.065, 0.39, m.steel, 18);                                      // barrel
-        for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; box(0.003, 0.003, 0.3, Math.cos(a) * 0.0105, 0.065 + Math.sin(a) * 0.0105, 0.36, m.black); } // flutes
+      case 'sniper': { // marksman rifle: round receiver, long fluted barrel, thumbhole stock, always a long scope
+        shape([[0.3, 0.054, 0.004], [-0.09, 0.054], [-0.13, 0.088, 0.02], [-0.335, 0.098, 0.01], [-0.36, 0.094, 0.006], [-0.362, -0.02, 0.006], [-0.33, -0.024, 0.006], [-0.12, -0.075, 0.03], [-0.085, -0.088, 0.006], [-0.045, -0.088, 0.005], [-0.036, -0.072, 0.006], [-0.012, 0.002, 0.006], [0.12, 0.004, 0.01], [0.29, 0.014, 0.01], [0.302, 0.032, 0.006]],
+          0.046, m.polyTan, { b: 0.007, holes: [[[-0.056, 0.024, 0.008], [-0.078, -0.058, 0.01], [-0.11, -0.054, 0.012], [-0.14, 0.03, 0.015], [-0.118, 0.05, 0.01]]] }); // thumbhole stock
+        box(0.048, 0.118, 0.016, 0, 0.037, -0.369, m.rubber);                                                     // butt pad
+        shape([[-0.004, 0.006], [0.058, 0.006], [0.054, -0.01, 0.008], [0.04, -0.02, 0.006], [0.008, -0.019, 0.005], [-0.004, -0.006, 0.004]], 0.016, m.park, { b: 0.002, holes: [[[0.006, 0.003], [0.047, 0.003], [0.044, -0.007, 0.004], [0.036, -0.013, 0.003], [0.01, -0.012, 0.003]]] }); // trigger guard
+        k.trig(0.024, 0.0, m.park);
+        box(0.026, 0.045, 0.05, 0, 0.0, 0.085, m.park); box(0.028, 0.006, 0.054, 0, -0.025, 0.085, m.poly);        // box magazine
+        cyl(0.019, 0.22, 0, 0.065, 0.03, m.steel, 28); cyl(0.0205, 0.01, 0, 0.065, 0.13, m.steel, 28);            // round receiver + front ring
+        cyl(0.011, 0.026, 0, 0.065, -0.093, m.steel, 20, 0.016);                                                   // bolt shroud
+        pbox(0.002, 0.012, 0.05, 0.0186, 0.07, 0.03, m.black);                                                     // ejection port
+        const bh = cylX(0.0042, 0.036, 0.036, 0.058, -0.04, m.steel, 14); bh.rotation.z = -0.5; sph(0.0085, 0.056, 0.047, -0.04, m.steel); // bolt handle + knob
+        cyl(0.011, 0.5, 0, 0.065, 0.39, m.steel, 24);                                                              // barrel
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; pbox(0.003, 0.003, 0.3, Math.cos(a) * 0.0105, 0.065 + Math.sin(a) * 0.0105, 0.36, m.black); } // flutes
         cyl(0.017, 0.06, 0, 0.065, 0.665, m.park, 8); for (let i = 0; i < 3; i++) cylX(0.004, 0.036, 0, 0.065, 0.65 + i * 0.012, m.black); // muzzle brake
-        box(0.046, 0.05, 0.34, 0, 0.03, 0.13, m.polyTan);                                  // forend
-        box(0.044, 0.07, 0.12, 0, 0.022, -0.11, m.polyTan, 0.15);                          // wrist
-        box(0.046, 0.09, 0.22, 0, 0.03, -0.25, m.polyTan);                                 // butt
-        box(0.03, 0.022, 0.12, 0, 0.086, -0.22, m.polyTan);                                // cheek rest
-        box(0.05, 0.1, 0.016, 0, 0.03, -0.365, m.rubber);
-        box(0.03, 0.09, 0.042, 0, -0.03, -0.045, m.poly, 0.32);                            // grip
-        box(0.026, 0.045, 0.05, 0, 0.0, 0.08, m.park); box(0.028, 0.006, 0.054, 0, -0.024, 0.08, m.poly); // box magazine
-        guard(0.018, 0, 0.008, 0.03); box(0.004, 0.017, 0.004, 0, 0.008, 0.026, m.park, 0.3);
-        for (const s of [-1, 1]) { const leg = cyl(0.004, 0.18, s * 0.012, 0.0, 0.36, m.steel, 8); leg.rotation.x = 0.05; } // folded bipod
-        for (const dz of [-0.06, 0.06]) box(0.03, 0.03, 0.014, 0, 0.098, 0.03 + dz, m.park);  // scope rings
-        const tube = (r, len, x, y, z, r2 = r) => { const t = new THREE.Mesh(SS.geo(`tb${r}_${r2}_${len}`, () => new THREE.CylinderGeometry(r2, r, len, 18, 1, true).rotateX(PI / 2)), m.steel); t.position.set(x, y, z); g.add(t); return t; }; // open tubes: aiming looks straight through
-        tube(0.016, 0.26, 0, 0.122, 0.03);                                                 // long scope
+        box(0.02, 0.012, 0.02, 0, 0.012, 0.285, m.steel);                                                          // bipod mount
+        for (const s of [-1, 1]) { const leg = cyl(0.004, 0.18, s * 0.012, 0.012, 0.37, m.steel, 8); leg.rotation.x = -0.12; } // folded bipod
+        box(0.022, 0.006, 0.2, 0, 0.085, 0.03, m.park);                                                            // scope base
+        for (const dz of [-0.06, 0.06]) { box(0.014, 0.024, 0.012, 0, 0.096, 0.03 + dz, m.park); k.ring(0.0175, 0.0035, 0, 0.122, 0.03 + dz, m.park); } // scope rings
+        const tube = (r, len, x, y, z, r2 = r) => { const t = new THREE.Mesh(SS.geo(`tb2${r}_${r2}_${len}`, () => new THREE.CylinderGeometry(r2, r, len, 28, 1, true).rotateX(PI / 2)), m.steel); t.position.set(x, y, z); g.add(t); return t; }; // open tubes: aiming looks straight through
+        tube(0.016, 0.26, 0, 0.122, 0.03);                                                                         // long scope
         tube(0.017, 0.07, 0, 0.122, 0.19, 0.027); tube(0.027, 0.03, 0, 0.122, 0.235);
         tube(0.02, 0.05, 0, 0.122, -0.115, 0.016);
+        k.ring(0.027, 0.002, 0, 0.122, 0.25, m.steel); k.ring(0.02, 0.0028, 0, 0.122, -0.14, m.rubber);              // objective rim, eyecup
         const lensF = new THREE.Mesh(SS.geo('snLensF', () => new THREE.CircleGeometry(0.025, 18)), m.lens); lensF.position.set(0, 0.122, 0.251); g.add(lensF);
         const lensB = new THREE.Mesh(SS.geo('snLensB', () => new THREE.CircleGeometry(0.018, 18)), m.lens); lensB.position.set(0, 0.122, -0.141); lensB.rotation.y = PI; g.add(lensB);
-        cylY(0.009, 0.02, 0, 0.145, 0.03, m.steel); cylX(0.009, 0.02, 0.022, 0.122, 0.03, m.steel); // turrets
+        cylY(0.009, 0.02, 0, 0.145, 0.03, m.steel, 20); cylY(0.0095, 0.006, 0, 0.151, 0.03, m.rubber, 20);         // elevation turret
+        cylX(0.009, 0.02, 0.022, 0.122, 0.03, m.steel, 20); cylX(0.0095, 0.006, 0.028, 0.122, 0.03, m.rubber, 20);  // windage turret
+        cylX(0.008, 0.016, -0.02, 0.122, 0.03, m.steel, 20);                                                       // parallax knob
         g.userData.scope = true;
-        sight = [0, 0.122, -0.04]; fore = [0, 0.01, 0.2]; mag = [0, -0.01, 0.08];
+        sight = [0, 0.122, -0.04]; fore = [0, 0.01, 0.2]; mag = [0, -0.01, 0.085];
         k.point('muzzle', 0, 0.065, 0.7); k.point('eject', 0.03, 0.066, 0.04);
-        accentLen = 0.2; accentY = 0.03; accentZ = 0.13;
+        accentLen = 0.2; accentY = 0.03; accentZ = 0.13; accentX = 0.0235;
         break;
       }
       case 'battle': { // battle rifle: wood furniture, straight 20-round mag, slotted flash hider
-        box(0.04, 0.05, 0.24, 0, 0.065, 0.03, m.steel);                                    // receiver
-        box(0.002, 0.016, 0.05, 0.0205, 0.07, 0.05, m.black);
-        cylX(0.004, 0.03, -0.034, 0.07, 0.08, m.steel); sph(0.006, -0.05, 0.07, 0.08, m.steel); // charging handle
-        box(0.044, 0.046, 0.26, 0, 0.052, 0.29, m.wood);                                   // handguard
-        for (let i = 0; i < 4; i++) box(0.045, 0.004, 0.012, 0, 0.072, 0.21 + i * 0.05, m.black);
-        cyl(0.006, 0.2, 0, 0.088, 0.33, m.steel, 8);                                       // gas tube
-        cyl(0.009, 0.2, 0, 0.065, 0.52, m.steel);                                          // barrel
-        cyl(0.013, 0.06, 0, 0.065, 0.645, m.park, 6);                                      // flash hider
-        for (let i = 0; i < 4; i++) box(0.0275, 0.002, 0.04, 0, 0.065, 0.65, m.black, 0, 0, (i * PI) / 4);
+        shape([[-0.095, 0.04], [0.155, 0.04], [0.158, 0.084, 0.004], [0.15, 0.09, 0.003], [-0.08, 0.09, 0.006], [-0.095, 0.078, 0.008]], 0.04, m.steel, { b: 0.0035 }); // receiver
+        pbox(0.0016, 0.016, 0.05, 0.0202, 0.07, 0.05, m.black);
+        cylX(0.004, 0.03, -0.034, 0.07, 0.08, m.steel); sph(0.006, -0.05, 0.07, 0.08, m.steel);                    // charging handle
+        shape([[-0.07, 0.042], [0.122, 0.042], [0.122, 0.016, 0.003], [0.118, 0.004, 0.003], [0.064, 0.004, 0.003], [0.058, 0.008, 0.004], [0.056, -0.004, 0.007], [0.042, -0.011, 0.006], [0.012, -0.009, 0.004], [0.004, 0.006, 0.004], [-0.03, 0.012, 0.006], [-0.068, 0.026, 0.006]],
+          0.036, m.park, { b: 0.0025, holes: [[[0.014, 0.017], [0.048, 0.017], [0.047, 0.005, 0.004], [0.04, -0.002, 0.003], [0.016, -0.002, 0.003]]] }); // trigger group, magwell, guard
+        k.mag(m.park, { z: 0.091, y: 0.008, h: 0.1, d: 0.048, w: 0.03, curve: 0.006, base: m.poly });
+        shape([[0.158, 0.075], [0.42, 0.075, 0.006], [0.426, 0.034, 0.008], [0.4, 0.028, 0.006], [0.158, 0.03, 0.004]], 0.046, m.wood, { b: 0.008 }); // handguard
+        for (let i = 0; i < 4; i++) pbox(0.026, 0.002, 0.014, 0, 0.0752, 0.22 + i * 0.05, m.black);
+        box(0.048, 0.05, 0.008, 0, 0.052, 0.43, m.steel);                                                          // handguard cap
+        cyl(0.006, 0.2, 0, 0.088, 0.33, m.steel, 12); box(0.018, 0.032, 0.02, 0, 0.076, 0.44, m.park);             // gas tube + block
+        cyl(0.009, 0.2, 0, 0.065, 0.52, m.steel, 20);                                                              // barrel
+        cyl(0.013, 0.06, 0, 0.065, 0.645, m.park, 6);                                                              // flash hider
+        for (let i = 0; i < 4; i++) pbox(0.0275, 0.002, 0.04, 0, 0.065, 0.65, m.black, 0, 0, (i * PI) / 4);
         cyl(0.005, 0.062, 0, 0.065, 0.646, m.black, 8);
-        box(0.026, 0.008, 0.012, 0, 0.082, 0.6, m.park);                                   // front sight with ears
+        box(0.014, 0.02, 0.014, 0, 0.072, 0.6, m.park); box(0.026, 0.008, 0.012, 0, 0.082, 0.6, m.park);           // front sight with ears
         for (const s of [-1, 1]) box(0.004, 0.022, 0.006, s * 0.011, 0.094, 0.6, m.park);
-        box(0.003, 0.016, 0.003, 0, 0.093, 0.6, m.park);
-        box(0.03, 0.11, 0.05, 0, -0.03, 0.09, m.park, 0.05); box(0.032, 0.008, 0.054, 0, -0.087, 0.093, m.poly, 0.05); // straight mag
-        box(0.032, 0.085, 0.045, 0, -0.025, -0.04, m.wood, 0.35);                          // grip
-        box(0.036, 0.05, 0.1, 0, 0.042, -0.12, m.wood, 0.25);                              // wrist
-        box(0.042, 0.085, 0.2, 0, 0.032, -0.25, m.wood, -0.06);                            // stock
-        box(0.044, 0.096, 0.014, 0, 0.026, -0.352, m.rubber, -0.06);
-        guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, m.park, 0.3);
-        if (rar >= 4) { rail(0.12, 0, 0.091, 0.03); k.scope(0, 0.094, 0.03); sight = [0, 0.126, -0.01]; }
-        else if (optic) { rail(0.12, 0, 0.091, 0.03); k.redDot(0, 0.094, 0.03); sight = [0, 0.124, 0.01]; }
+        pbox(0.003, 0.016, 0.003, 0, 0.093, 0.6, m.park);
+        k.grip(m.wood, -0.025, -0.04, { rake: 0.35, w: 0.032, h: 0.085, d: 0.045 });
+        k.trig(0.03, 0.01, m.park);
+        shape([[-0.07, 0.03], [-0.092, 0.082, 0.01], [-0.12, 0.08, 0.02], [-0.345, 0.07, 0.008], [-0.347, -0.02, 0.008], [-0.22, -0.006, 0.05], [-0.13, 0.016, 0.03], [-0.08, 0.022, 0.01]], 0.042, m.wood, { b: 0.008 }); // stock
+        box(0.044, 0.094, 0.014, 0, 0.025, -0.353, m.rubber);
+        if (rar >= 4) { rail(0.12, 0, 0.093, 0.03); k.scope(0, 0.096, 0.03); sight = [0, 0.128, -0.01]; }
+        else if (optic) { rail(0.12, 0, 0.093, 0.03); k.redDot(0, 0.096, 0.03); sight = [0, 0.126, 0.01]; }
         else { box(0.018, 0.022, 0.014, 0, 0.1, -0.06, m.park); sight = [0, 0.104, -0.08]; }
         fore = [0, 0.02, 0.3]; mag = [0, -0.07, 0.1];
         k.point('muzzle', 0, 0.065, 0.68); k.point('eject', 0.03, 0.07, 0.05);
-        accentLen = 0.18; accentY = 0.065; accentZ = 0.03;
+        accentLen = 0.18; accentY = 0.065; accentZ = 0.03; accentX = 0.0205;
         break;
       }
     }
     const skinned = !!(skin && SS.Skins && SS.WSKIN[skin]);
-    dressGun(g, type, rar, { accentLen, accentY, accentZ }, skinned);
+    dressGun(g, type, rar, { accentLen, accentY, accentZ, accentX }, skinned);
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
     const GZ = { revolver: -0.04, rifle: -0.045, lmg: -0.045, sniper: -0.045, battle: -0.04, dbarrel: -0.03, shotgun: -0.03 }; // where the hand closes round the grip
     g.userData.grip = new V3(0, -0.03, GZ[type] !== undefined ? GZ[type] : -0.012);

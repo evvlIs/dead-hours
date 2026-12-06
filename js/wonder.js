@@ -91,9 +91,9 @@
     switch (type) {
       // ---------- Hollow Manor: a brass blunderbuss with a ghost trapped in a glass lantern ----------
       case 'wraith': {
-        box(0.032, 0.1, 0.044, 0, -0.036, -0.036, W.ebony, 0.32);                                      // carved grip
-        for (let i = 0; i < 3; i++) box(0.034, 0.005, 0.046, 0, -0.062 + i * 0.022, -0.03 + i * 0.0075, W.brass, 0.32);
-        box(0.038, 0.055, 0.21, 0, 0.032, -0.19, W.ebony, -0.04);                                      // stock
+        k.grip(W.ebony, -0.036, -0.036, { rake: 0.32, w: 0.032, h: 0.1, d: 0.044 });                                      // carved grip
+        for (let i = 0; i < 3; i++) { const ly = -0.03 + i * 0.022; box(0.035, 0.005, 0.05, 0, -0.036 + ly * Math.cos(0.32), -0.037 + ly * Math.sin(0.32), W.brass, 0.32); } // bands round the grip
+        k.stock(W.ebony, { w: 0.038, zf: -0.085, zb: -0.295, yt: 0.056, ytb: 0.066, yb: 0.012, ybb: -0.004 });                                      // stock
         box(0.041, 0.042, 0.05, 0, 0.034, -0.105, W.brass, -0.04);                                     // brass collar
         box(0.042, 0.072, 0.018, 0, 0.027, -0.3, W.brass, -0.04);                                      // butt plate
         cylX(0.015, 0.042, 0, 0.034, -0.2, W.brass, 16);                                                // medallions with ghost gems
@@ -101,7 +101,7 @@
         box(0.044, 0.05, 0.13, 0, 0.048, 0.0, W.brass);                                                // receiver
         box(0.046, 0.012, 0.13, 0, 0.026, 0.0, W.ebony);
         box(0.008, 0.026, 0.014, 0, 0.083, -0.05, W.brassDark, -0.6);                                  // hammer
-        guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.brass, 0.3);
+        guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.brass);
         // the lantern: a glass chamber, brass caps and cage, a ghost light swirling inside
         cyl(0.05, 0.016, 0, 0.05, 0.085, W.brass, 20); cyl(0.05, 0.016, 0, 0.05, 0.235, W.brass, 20);
         cyl(0.042, 0.135, 0, 0.05, 0.16, W.glass, 20);
@@ -135,9 +135,9 @@
         box(0.05, 0.07, 0.2, 0, 0.045, 0.0, W.steelDark);                                              // receiver
         box(0.052, 0.012, 0.2, 0, 0.083, 0.0, W.copper);
         for (let i = 0; i < 5; i++) box(0.053, 0.004, 0.012, 0, 0.058, -0.07 + i * 0.03, W.black);    // vents
-        box(0.034, 0.095, 0.046, 0, -0.03, -0.045, W.bakelite, 0.3);                                  // grip
-        guard(0.018, 0, 0.006, 0.03); box(0.004, 0.017, 0.004, 0, 0.006, 0.026, W.copper, 0.3);
-        box(0.04, 0.06, 0.18, 0, 0.035, -0.19, W.bakelite); box(0.044, 0.08, 0.014, 0, 0.03, -0.285, W.rubber);
+        k.grip(W.bakelite, -0.03, -0.045, { w: 0.034 });                                  // grip
+        guard(0.018, 0, 0.006, 0.03); k.trig(0.026, 0.006, W.copper);
+        k.stock(W.bakelite, { w: 0.04, zf: -0.1, zb: -0.28, yt: 0.065, ytb: 0.068, yb: 0.02, ybb: -0.006 }); box(0.044, 0.08, 0.014, 0, 0.03, -0.285, W.rubber);
         // battery pack (the fore-grip) with hazard stripes and terminals
         box(0.046, 0.05, 0.1, 0, -0.015, 0.15, W.hazard);
         for (let i = 0; i < 4; i++) box(0.047, 0.051, 0.007, 0, -0.015, 0.115 + i * 0.024, W.black, 0.6);
@@ -218,11 +218,11 @@
         ball(0.048, 1, 0.92, 1.35, 0, 0.055, -0.03, W.chrome, g, 22);                                   // chrome bulb
         cyl(0.018, 0.03, 0, 0.055, -0.1, W.chrome, 18, 0.03);                                         // tail
         sph(0.008, 0, 0.055, -0.118, W.atom);
-        box(0.004, 0.05, 0.07, 0, 0.1, -0.075, W.red, 0.35);                                           // fins
-        for (const s of [-1, 1]) box(0.06, 0.004, 0.06, s * 0.045, 0.05, -0.08, W.red, 0, 0, s * 0.35);
-        box(0.032, 0.09, 0.044, 0, -0.035, -0.035, W.redBakelite, 0.3);                              // grip with chrome bands
-        for (let i = 0; i < 3; i++) box(0.034, 0.006, 0.046, 0, -0.065 + i * 0.025, -0.025 + i * 0.0085, W.chrome, 0.3);
-        guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.red, 0.3);
+        k.shape([[-0.045, 0.08], [-0.1, 0.08], [-0.124, 0.135, 0.006], [-0.102, 0.135, 0.004]], 0.004, W.red, { b: 0.0012 }); // swept tail fins
+        for (const s of [-1, 1]) k.shape([[-0.045, 0.03], [-0.1, 0.03], [-0.122, 0.078, 0.006], [-0.1, 0.078, 0.004]], 0.004, W.red, { b: 0.0012, y: 0.055, rz: s * (-PI / 2 + 0.35) });
+        k.grip(W.redBakelite, -0.035, -0.035, { h: 0.09, d: 0.044 });                              // grip with chrome bands
+        for (let i = 0; i < 3; i++) { const ly = -0.03 + i * 0.024; box(0.035, 0.006, 0.05, 0, -0.035 + ly * Math.cos(0.3), -0.036 + ly * Math.sin(0.3), W.chrome, 0.3); }
+        guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.red);
         cyl(0.016, 0.26, 0, 0.055, 0.17, W.chrome, 18);                                                // barrel
         const rings = [];
         [[0.09, 0.042], [0.15, 0.036], [0.21, 0.03]].forEach(([z, r]) => { cyl(r, 0.006, 0, 0.055, z, W.chrome, 24); rings.push(torus(r - 0.008, 0.0025, 0, 0.055, z + 0.012, own(W.atomAdd))); });
@@ -255,8 +255,8 @@
         box(0.03, 0.1, 0.04, 0, -0.035, -0.04, W.ray, 0.3);                                            // ray-skin grip
         for (let i = 0; i < 5; i++) box(0.032, 0.012, 0.042, 0, -0.075 + i * 0.02, -0.052 + i * 0.0065, W.cord, 0.3 + (i % 2 ? 0.5 : -0.5)); // cord wrap
         box(0.034, 0.014, 0.046, 0, -0.088, -0.067, W.gold, 0.3);
-        guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.gold, 0.3);
-        box(0.034, 0.05, 0.18, 0, 0.04, -0.17, W.lacquer, -0.05); box(0.036, 0.062, 0.014, 0, 0.036, -0.262, W.gold, -0.05);
+        guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.gold);
+        k.stock(W.lacquer, { w: 0.034, zf: -0.08, zb: -0.258, yt: 0.064, ytb: 0.066, yb: 0.022, ybb: 0.006 }); box(0.036, 0.062, 0.014, 0, 0.036, -0.262, W.gold, -0.05);
         cyl(0.046, 0.006, 0, 0.05, 0.134, W.blackLacquer, 24); torus(0.046, 0.0022, 0, 0.05, 0.137, W.gold); // round guard
         // a fox mask on the left of the stock
         const fox = new THREE.Group(); fox.position.set(-0.021, 0.045, -0.15); fox.rotation.y = -PI / 2; g.add(fox);
@@ -293,8 +293,8 @@
         for (const sx of [-1, 1]) for (const z of [-0.05, 0.09]) sph(0.004, sx * 0.031, 0.08, z, W.steelDark);
         cylX(0.016, 0.012, 0.035, 0.06, -0.03, W.steelDark, 16); box(0.004, 0.004, 0.024, 0.046, 0.06, -0.03, W.black); // pull start
         cyl(0.008, 0.08, -0.035, 0.078, -0.02, W.steelDark, 10); cyl(0.011, 0.02, -0.035, 0.078, -0.066, W.black, 10); // exhaust
-        box(0.032, 0.095, 0.046, 0, -0.03, -0.045, W.rubber, 0.3);                                   // grip
-        guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.redPaint, 0.3);
+        k.grip(W.rubber, -0.03, -0.045);                                   // grip
+        guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.redPaint);
         for (const s of [-1, 1]) box(0.004, 0.004, 0.2, s * 0.02, 0.05, -0.16, W.steelDark);         // skeleton stock
         box(0.05, 0.065, 0.012, 0, 0.042, -0.262, W.rubber);
         cyl(0.022, 0.08, 0, -0.005, 0.08, W.redPaint, 14); cyl(0.008, 0.01, 0, -0.005, 0.125, W.black, 10); // fuel tank
@@ -330,8 +330,8 @@
         mesh(SS.geo('wgGNeedle', () => new THREE.BoxGeometry(0.0013, 0.0008, 0.016).translate(0, 0, -0.008)), W.black, 0, 0, 0, 0, 0, 0, needle);
         cyl(0.013, 0.12, 0, 0.1, 0.08, W.glass, 14); cyl(0.0148, 0.012, 0, 0.1, 0.02, W.chrome, 14); cyl(0.0148, 0.012, 0, 0.1, 0.14, W.chrome, 14);
         const plasma = cyl(0.005, 0.1, 0, 0.1, 0.08, W.plasma, 8); const pGlow = cyl(0.011, 0.1, 0, 0.1, 0.08, own(W.plasmaAdd), 10);
-        box(0.032, 0.095, 0.046, 0, -0.03, -0.045, W.bakelite, 0.3); guard(0.018, 0, 0.01, 0.03); box(0.004, 0.017, 0.004, 0, 0.01, 0.026, W.brass, 0.3);
-        box(0.04, 0.06, 0.16, 0, 0.04, -0.15, W.leather); box(0.044, 0.07, 0.03, 0, 0.04, -0.24, W.leatherDark);
+        k.grip(W.bakelite, -0.03, -0.045); guard(0.018, 0, 0.01, 0.03); k.trig(0.026, 0.01, W.brass);
+        k.stock(W.leather, { w: 0.04, zf: -0.07, zb: -0.228, yt: 0.07, ytb: 0.072, yb: 0.016, ybb: 0.006 }); box(0.044, 0.07, 0.03, 0, 0.04, -0.24, W.leatherDark);
         for (const s of [-1, 1]) {
           cyl(0.009, 0.15, s * 0.026, 0.045, 0.18, W.bakelite, 10);
           cyl(0.024, 0.008, s * 0.026, 0.045, 0.26, W.chrome, 20); cyl(0.019, 0.003, s * 0.026, 0.045, 0.265, W.copper, 20);
@@ -353,12 +353,12 @@
       }
       // ---------- Ravenmoor: a cryogenic lance from the lab under the city ----------
       case 'cryo': {
-        box(0.05, 0.068, 0.24, 0, 0.05, 0.03, W.polymer);                                              // white lab-grade body
+        k.shape([[-0.09, 0.016], [0.15, 0.016], [0.15, 0.058, 0.006], [0.128, 0.084, 0.01], [-0.07, 0.084, 0.01], [-0.09, 0.068, 0.012]], 0.05, W.polymer, { b: 0.006 }); // white lab-grade body
         box(0.052, 0.012, 0.24, 0, 0.022, 0.03, W.polyDark);
         for (const s of [-1, 1]) { box(0.002, 0.008, 0.18, s * 0.026, 0.066, 0.03, own(W.iceAdd)); }    // cyan status strips
         mesh(SS.geo('wgLabel', () => new THREE.PlaneGeometry(0.06, 0.03)), W.frostLabel, 0.0262, 0.04, -0.02, 0, PI / 2, 0); // "-196°C" warning label
-        box(0.032, 0.095, 0.046, 0, -0.03, -0.045, W.polyDark, 0.3); guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.steelDark, 0.3);
-        box(0.008, 0.05, 0.2, 0, 0.04, -0.19, W.polymer); box(0.008, 0.05, 0.2, 0, 0.04, -0.19, W.polymer).position.y = 0.075; box(0.044, 0.08, 0.014, 0, 0.05, -0.29, W.polyDark); // skeletal stock
+        k.grip(W.polyDark, -0.03, -0.045); guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.steelDark);
+        k.shape([[-0.085, 0.08], [-0.285, 0.086, 0.01], [-0.29, 0.012, 0.01], [-0.12, 0.022, 0.02], [-0.085, 0.032]], 0.03, W.polymer, { b: 0.005, holes: [[[-0.105, 0.066], [-0.265, 0.07], [-0.268, 0.03], [-0.125, 0.038]]], hr: 0.008 }); box(0.044, 0.08, 0.014, 0, 0.05, -0.29, W.polyDark); // skeletal stock
         // the cryo canister on the left side: frosted glass, a swirling white core, steel caps and hoses
         cyl(0.024, 0.13, -0.05, 0.05, 0.05, W.glass, 16);
         for (const z of [-0.018, 0.118]) cyl(0.027, 0.012, -0.05, 0.05, z, W.steel, 16);
@@ -385,7 +385,7 @@
         box(0.042, 0.06, 0.24, 0, 0.05, 0.03, W.obsidian);
         for (const s of [-1, 1]) for (const [y, z, rx] of [[0.06, -0.04, 0.4], [0.045, 0.03, -0.3], [0.058, 0.1, 0.5], [0.04, 0.12, -0.6]]) box(0.002, 0.003, 0.05, s * 0.0215, y, z, W.lava, rx);
         for (let i = 0; i < 6; i++) { const z = -0.17 + i * 0.058; box(0.018, 0.009, 0.026, 0, 0.0845, z, W.boneDark); aim(cone(0.0035, 0.012, 0, 0.093, z - 0.004, W.boneDark), new V3(0, 1, -0.6)); } // a spine along the top
-        box(0.036, 0.055, 0.2, 0, 0.04, -0.18, W.obsidian, -0.05); box(0.04, 0.07, 0.014, 0, 0.035, -0.28, W.bone);
+        k.stock(W.obsidian, { w: 0.036, zf: -0.08, zb: -0.276, yt: 0.066, ytb: 0.07, yb: 0.02, ybb: 0.0 }); box(0.04, 0.07, 0.014, 0, 0.035, -0.28, W.bone);
         for (const s of [-1, 1]) { // curling horns sweeping back from the stock
           const p = new V3(s * 0.02, 0.06, -0.25), d = new V3(s * 0.4, 0.5, -0.75).normalize();
           for (let i = 0; i < 4; i++) {
@@ -395,8 +395,8 @@
           }
           aim(cone(0.006, 0.03, p.x + d.x * 0.015, p.y + d.y * 0.015, p.z + d.z * 0.015, W.horn), d);
         }
-        box(0.032, 0.095, 0.046, 0, -0.03, -0.045, W.leatherDark, 0.3);
-        for (let i = 0; i < 4; i++) box(0.034, 0.004, 0.048, 0, -0.068 + i * 0.022, -0.036 + i * 0.0075, W.bone, 0.3);
+        k.grip(W.leatherDark, -0.03, -0.045);
+        for (let i = 0; i < 4; i++) { const ly = -0.036 + i * 0.022; box(0.035, 0.004, 0.052, 0, -0.03 + ly * Math.cos(0.3), -0.046 + ly * Math.sin(0.3), W.bone, 0.3); }
         sph(0.012, 0, -0.082, -0.062, W.bone);
         torus(0.018, 0.0028, 0, 0.012, 0.03, W.bone, 0, PI / 2, PI, PI); aim(cone(0.004, 0.02, 0, 0.01, 0.028, W.bone), new V3(0, -1, -0.4));
         cyl(0.012, 0.22, 0, 0.05, 0.24, W.obsidian, 12); const core = cyl(0.0085, 0.2, 0, 0.05, 0.24, own(W.lava), 10);
@@ -456,7 +456,7 @@
         const snow = ball(0.05, 1, 1, 0.25, 0, 0.06, 0.3, own(W.ghostAdd)); snow.material.color.setHex(0xffffff);
         for (const a of [0, PI / 2, PI, PI * 1.5]) box(0.004, 0.004, 0.12, Math.cos(a) * 0.04, 0.06 + Math.sin(a) * 0.04, 0.25, W.steelDark); // brackets
         // pistol grip with a coiled cord into the set
-        box(0.03, 0.095, 0.044, 0, -0.035, -0.03, W.rubber, 0.3); guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.chrome, 0.3);
+        k.grip(W.rubber, -0.035, -0.03, { w: 0.03, d: 0.044 }); guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.chrome);
         for (let i = 0; i < 5; i++) torus(0.009, 0.0022, 0.03, -0.01 + i * 0.008, -0.08, W.cord, 0, PI / 2, 0);
         anim.push((dt, t) => {
           const hiss = Math.random(); snow.material.opacity = 0.12 + hiss * 0.3; snow.scale.set(0.9 + hiss * 0.2, 0.9 + Math.random() * 0.2, 0.25);
@@ -495,7 +495,7 @@
         const bell = torus(0.031, 0.003, 0, 0.05, 0.384, own(W.iceAdd));
         box(0.004, 0.008, 0.004, 0, 0.066, 0.31, W.brassDark); box(0.012, 0.006, 0.004, 0, 0.092, -0.035, W.brassDark); // front bead, rear notch
         // a wooden pistol grip
-        box(0.03, 0.095, 0.044, 0, -0.035, -0.03, walnut, 0.3); guard(0.018, 0, 0.012, 0.03); box(0.004, 0.017, 0.004, 0, 0.012, 0.026, W.steelDark, 0.3);
+        k.grip(walnut, -0.035, -0.03, { w: 0.03, d: 0.044 }); guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.steelDark);
         anim.push((dt, t) => {
           drum.rotation.x = t * 2.2; crank.rotation.x = -t * 2.2;
           flakes.forEach((f, i) => { const a = t * (1.3 + i * 0.4) + i * 1.7; f.position.set(-0.058 + Math.cos(a) * 0.016, 0.05 + Math.sin(a * 1.3) * 0.016, 0.03 + Math.sin(a) * 0.016); });
