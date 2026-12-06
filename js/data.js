@@ -57,6 +57,7 @@ window.SS = window.SS || {};
     { id: 'chef',     name: 'Graveyard Cook', price: 460, body: 'm', top: [0xe8e4da, 'chef'],    legs: [0xd8d4cc, 'check'], shoes: 0x1a1a1a, skin: 0xd8a07a, hair: [0x3a2a1a, 'short'], sleeves: 'long' },
     { id: 'trucker',  name: 'Long Haul Trucker', price: 360, body: 'm', top: [0x7a2020, 'plaid'], legs: [0x2b3a58, 'jeans'], shoes: 0x3b2a1e, skin: 0xd0a080, hair: [0x5a4030, 'curly'], sleeves: 'long' },
     { id: 'surgeon',  name: 'Night Surgeon', price: 560, body: 'm', top: [0x3a6a62, 'scrubs'],   legs: [0x3a6a62, 'plain'], shoes: 0xd8d8d4, skin: 0xe8c0a0, hair: [0x1a1410, 'slick'], sleeves: 'short', gloves: 0x9ac0d8 },
+    { id: 'skater',   name: 'Skate Rat',    price: 280,  body: 'm', top: [0xc8901c, 'hoodie'],  legs: [0x3a4a6a, 'ripped'], shoes: 0x1a1a1a, skin: 0xe0b48e, hair: [0x6a3a1a, 'curly'], sleeves: 'long' },
     // ---- Girls ----
     { id: 'medic',    name: 'Paramedic',    price: 220,  body: 'f', top: [0x8c2420, 'reflective'], legs: [0x1c1c22, 'plain'], shoes: 0x1a1a1a, skin: 0xf0c8a8, hair: [0x7a4a22, 'ponytail'], sleeves: 'long' },
     { id: 'ranger',   name: 'Park Ranger',  price: 300,  body: 'f', top: [0x8a7a4a, 'ranger'],  legs: [0x4a4a2a, 'plain'], shoes: 0x4a3020, skin: 0xf2d0b4, hair: [0x9a3a14, 'braid'], sleeves: 'short' },
@@ -151,6 +152,7 @@ window.SS = window.SS || {};
     exorcist: [['Cardinal', { t: 0x6a0e14, l: 0x2a0a0c }], ['White Rite', { t: 0xe4e0d6, l: 0xd8d4ca, h: 0x3a2a1a }]],
     butcher: [['Rubber Apron', { t: 0x2a3a3a }], ['Bone White', { t: 0xf0eee4, h: 0x8a6a4a, hs: 'buzz' }]],
     hazmat: [['Bio Green', { t: 0x5aa02a, l: 0x5aa02a, h: 0x5aa02a }], ['Decon White', { t: 0xe0e0d8, l: 0xe0e0d8, h: 0xe0e0d8 }]],
+    skater: [['Night Teal', { t: 0x1e5a5a, l: 0x22262e }], ['Cherry', { t: 0x8a1a24, l: 0x2b3a58 }]],
     insomniac: [['Grey Marl', { t: 0x6a6a6e, l: 0x22262e }], ['Wine', { t: 0x4a1420, l: 0x1a1a22 }]],
     guard: [['Mall Cop', { t: 0x8a9ab0, l: 0x2a2e3a }], ['Prison Guard', { t: 0x3a4030, l: 0x1e2018 }]],
     tracksuit: [['Red Stripe', { t: 0x7a1414, l: 0x7a1414 }], ['Forest', { t: 0x1a3a24, l: 0x1a3a24 }]],
