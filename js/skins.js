@@ -1,4 +1,4 @@
-// DEAD HOURS — weapon skins. 24 finishes in six collections (Gothic, Sinister, Cute, Spectral, Neon, Toxic). Each one has
+// DEAD HOURS — weapon skins. 36 finishes in nine collections (Gothic, Sinister, Cute, Spectral, Neon, Toxic, Frostbite, Infernal, Midway). Each one has
 // its own painted textures (some glow, some move), a charm that swings off the gun, an aura of little sprites around it,
 // its own muzzle-flash and tracer colour, a kill effect, and three sounds: a layer on every shot, a sting on every kill
 // and a flourish when you put it on. Skins come out of chests in the Shop (1000 ¢: one skin from that collection you do
@@ -28,6 +28,9 @@
     { id: 'spectral', name: 'Spectral', icon: '☾', color: '#8fdcff', desc: 'Cold wraith steel, séance candles, ectoplasm and a banshee.' },
     { id: 'neon', name: 'Neon', icon: '◆', color: '#ff48d8', desc: 'Synthwave grids, arcade pixels, live circuits and a glitch.' },
     { id: 'toxic', name: 'Toxic', icon: '☢', color: '#8aff3a', desc: 'Hazard stripes, sewer sludge, biohazards and a meltdown.' },
+    { id: 'frost', name: 'Frostbite', icon: '❄', color: '#9ad8ff', desc: 'Frost ferns, a snowfall, glacier ice and the coldest thing there is.' },
+    { id: 'infernal', name: 'Infernal', icon: '♆', color: '#ff7a20', desc: 'Live embers, brimstone, runes from a devil\'s forge and molten lava.' },
+    { id: 'carnival', name: 'Midway', icon: '★', color: '#ffd040', desc: 'Circus stripes, old tickets, a funhouse and a grinning jester.' },
   ];
   SS.SKIN_PRICE = 1000;
 
@@ -70,6 +73,22 @@
       x.fillStyle = '#ff7ab0'; x.beginPath(); x.arc(0, r * 0.15, r * 0.07, 0, TAU); x.fill();
       x.strokeStyle = ink; x.lineWidth = Math.max(1, r * 0.06); for (const s of [-1, 1]) { x.beginPath(); x.moveTo(s * r * 0.5, r * 0.18); x.lineTo(s * r * 1.05, r * 0.08); x.moveTo(s * r * 0.5, r * 0.28); x.lineTo(s * r * 1.05, r * 0.34); x.stroke(); }
       x.restore();
+    },
+    snowflake(x, X, Y, r, a, f) { // six arms, two pairs of branches on each
+      x.save(); x.translate(X, Y); x.rotate(a); x.strokeStyle = f; x.lineCap = 'round'; x.lineWidth = Math.max(1, r * 0.13);
+      for (let k = 0; k < 6; k++) { x.save(); x.rotate((k * TAU) / 6); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); for (const t of [0.45, 0.72]) { x.moveTo(0, -r * t); x.lineTo(r * 0.28, -r * (t + 0.2)); x.moveTo(0, -r * t); x.lineTo(-r * 0.28, -r * (t + 0.2)); } x.stroke(); x.restore(); }
+      x.restore();
+    },
+    rune(x, X, Y, r, a, f) { // one of six angular runes (which one follows from where it sits, so both passes of a texture agree)
+      const L = [[[0, -1, 0, 1], [0, -0.3, 0.6, -0.9], [0, 0.2, -0.6, -0.3]], [[-0.5, -1, -0.5, 1], [-0.5, -1, 0.5, -0.2], [0.5, -0.2, -0.5, 0.4]], [[0, -1, 0, 1], [-0.6, -0.6, 0.6, 0.6], [-0.6, 0.6, 0.6, -0.6]],
+        [[-0.6, 1, 0, -1], [0, -1, 0.6, 1], [-0.3, 0.2, 0.3, 0.2]], [[-0.5, -1, 0.5, -1], [0.5, -1, -0.5, 1], [-0.5, 1, 0.5, 1]], [[0, -1, 0, 1], [0, -1, 0.6, -0.5], [0.6, -0.5, 0, 0], [0, 0, 0.6, 0.6]]][Math.abs(Math.floor(X * 13.7 + Y * 7.3)) % 6];
+      x.save(); x.translate(X, Y); x.rotate(a); x.strokeStyle = f; x.lineCap = 'round'; x.lineWidth = Math.max(1, r * 0.17); x.beginPath(); for (const [a1, b1, a2, b2] of L) { x.moveTo(a1 * r, b1 * r); x.lineTo(a2 * r, b2 * r); } x.stroke(); x.restore();
+    },
+    ticket(x, X, Y, r, a, f, ink = '#8a1018') { // a fairground ticket: notched ends, a printed border, ADMIT ONE
+      x.save(); x.translate(X, Y); x.rotate(a); const w = r * 2, h = r * 1.05, n = h * 0.18;
+      x.fillStyle = f; x.beginPath(); x.moveTo(-w / 2, -h / 2); x.lineTo(w / 2, -h / 2); x.arc(w / 2, 0, n, -PI / 2, PI / 2, true); x.lineTo(w / 2, h / 2); x.lineTo(-w / 2, h / 2); x.arc(-w / 2, 0, n, PI / 2, -PI / 2, true); x.closePath(); x.fill();
+      x.strokeStyle = ink; x.lineWidth = Math.max(0.8, r * 0.06); x.strokeRect(-w / 2 + r * 0.24, -h / 2 + r * 0.14, w - r * 0.48, h - r * 0.28);
+      x.fillStyle = ink; x.font = `bold ${Math.max(5, Math.round(r * 0.36))}px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('ADMIT ONE', 0, 0, w - r * 0.7); x.restore();
     },
   };
   const P = { // whole-tile patterns
@@ -173,7 +192,36 @@
       P.tiled(x, s, () => { for (const [X, Y, r, a, k, ch] of it) { if (k === 0) SH.moon(x, X, Y, r, a, c); else if (k === 1) SH.star(x, X, Y, r * 0.8, a, c); else { x.save(); x.translate(X, Y); x.rotate(a); x.fillStyle = c; x.font = `${Math.round(r * 1.8)}px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 0, 0); x.restore(); } } });
     },
   };
+  Object.assign(P, {
+    frost(x, s, R, c, n) { // frost ferns: crystals that branch, and branch again
+      const segs = [], grow = (px, py, a, L, d) => { const ex = px + Math.cos(a) * L, ey = py + Math.sin(a) * L; segs.push([px, py, ex, ey, d]); if (d > 0) for (let k = 1; k <= 3; k++) { const t = k / 4, bx = px + (ex - px) * t, by = py + (ey - py) * t; grow(bx, by, a + 0.9, L * 0.42, d - 1); grow(bx, by, a - 0.9, L * 0.42, d - 1); } };
+      for (let i = 0; i < n; i++) grow(R() * s, R() * s, R() * TAU, 18 + R() * 26, 2);
+      x.strokeStyle = c; x.lineCap = 'round';
+      P.tiled(x, s, () => { for (const [a1, b1, a2, b2, d] of segs) { x.lineWidth = 0.5 + d * 0.55; x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); } });
+    },
+    harlequin(x, s, cols, n, line) { // diamonds in two pairs of colours, a thin trim round each (n even, so the tile meets itself)
+      const w = s / n, dia = (cx, cy, f) => { x.fillStyle = f; x.beginPath(); x.moveTo(cx, cy - w / 2); x.lineTo(cx + w / 2, cy); x.lineTo(cx, cy + w / 2); x.lineTo(cx - w / 2, cy); x.closePath(); x.fill(); if (line) { x.strokeStyle = line; x.lineWidth = 1.4; x.stroke(); } };
+      for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) { const p = (((i + j) % 2) + 2) % 2; dia(i * w, j * w, cols[p]); dia((i + 0.5) * w, (j + 0.5) * w, cols[2 + p]); }
+    },
+    hypno(x, s, c1, c2, n) { // rings that pull you in (round, so the tile still meets itself at the edges)
+      const id = x.createImageData(s, s), d = id.data, A = new THREE.Color(c1), B = new THREE.Color(c2);
+      for (let py = 0; py < s; py++) for (let px = 0; px < s; px++) { const r = Math.hypot(px + 0.5 - s / 2, py + 0.5 - s / 2) / (s / 2), k = Math.sin(r * n * PI) > 0 ? A : B, o = (py * s + px) * 4; d[o] = k.r * 255; d[o + 1] = k.g * 255; d[o + 2] = k.b * 255; d[o + 3] = 255; }
+      x.putImageData(id, 0, 0);
+    },
+    knit(x, s, R, c1, c2) { // a Nordic knit: rows of V stitches, bands of little diamonds and dots in the second colour
+      const st = s / 32; P.fill(x, s, '#000');
+      for (let cy = 0; cy < 32; cy++) for (let cx = 0; cx < 32; cx++) {
+        const r = cy % 16, on = r === 1 || r === 7 || (r >= 3 && r <= 5 && Math.abs((cx % 8) - 4) + Math.abs(r - 4) <= 1) || (r === 11 && cx % 4 === 0) || (r === 14 && cx % 4 === 2), X = cx * st, Y = cy * st;
+        x.fillStyle = on ? c2 : c1;
+        x.beginPath(); x.moveTo(X, Y); x.lineTo(X + st * 0.5, Y + st * 0.55); x.lineTo(X + st * 0.5, Y + st); x.lineTo(X, Y + st * 0.45); x.fill();
+        x.beginPath(); x.moveTo(X + st, Y); x.lineTo(X + st * 0.5, Y + st * 0.55); x.lineTo(X + st * 0.5, Y + st); x.lineTo(X + st, Y + st * 0.45); x.fill();
+      }
+      P.noise(x, s, R, 900, 0.08);
+    },
+  });
   const STAINED = ['#b01828', '#1c3cb0', '#d8a020', '#6a1a9a', '#1a8a4a', '#c85a10', '#2a78c8'];
+  const ICE = ['#bfe8ff', '#8fd0f8', '#e8f8ff', '#6ab4e8', '#d0f0ff', '#a0dcff'];
+  const CRUST = ['#1c1210', '#241612', '#140c0a', '#2a1a14'];
   const PIX = ['#ff3a3a', '#3aff6a', '#3a7aff', '#ffe03a', '#ff3ad0', '#3ae8ff', '#ffffff'];
   const GLITCH = ['#ff00e0', '#00f0ff', '#00ff70', '#ffffff', '#2a00ff'];
 
@@ -400,6 +448,113 @@
         { icon: 7, mode: 'rise', n: 6, col: [0x283818], size: [0.04, 0.06], life: [1.6, 2.6], blend: 'normal', a: 0.4 },
         { icon: 8, mode: 'spark', n: 5, col: [0xe0ffa0, 0xffffff], size: [0.01, 0.018], life: [0.05, 0.12], blend: 'add', a: 1 }],
     }),
+    // ---------------- Frostbite ----------------
+    S('rime', 'Rime', 'frost', 'rare', {
+      desc: 'Cold steel grown over with feathery frost, grey wool on the grip and an icicle that never melts. Your breath fogs off it.',
+      body: { tex: (x, s, R) => { P.brushed(x, s, R, '#8a9cb0', 0.07); P.frost(x, s, R, 'rgba(240,250,255,0.75)', 9); }, r: 0.3, m: 0.75, env: 1 },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#d8e4ee', 0.05), r: 0.18, m: 0.95, env: 1.1 },
+      furn: { tex: (x, s, R) => P.fluff(x, s, R, '#6a7078'), r: 0.95, m: 0 },
+      charm: 'icicle', flash: 0xc8ecff, tracer: 0xc8f0ff, kill: 'frost', snd: 'rime',
+      aura: [{ icon: 7, mode: 'rise', n: 5, col: [0xe0f4ff, 0xc8e8ff], size: [0.03, 0.05], life: [1.6, 2.6], blend: 'add', a: 0.25 }],
+    }),
+    S('snowfall', 'Snowfall', 'frost', 'rare', {
+      desc: 'Midnight blue under a flurry of snowflakes, a red and white knitted grip, a silver snowflake that turns and snow that keeps falling. Kills burst into snow and sleigh bells.',
+      body: { tex: (x, s, R) => { P.base(x, s, R, '#13234a', 600, 0.08); P.scatter(x, s, R, 18, 4, 9, SH.snowflake, 'rgba(240,248,255,0.92)'); }, r: 0.4, m: 0.2, env: 0.5 },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#d8dce6', 0.05), r: 0.16, m: 1, env: 1.2 },
+      furn: { tex: (x, s, R) => P.knit(x, s, R, '#b01822', '#f2ece0'), r: 0.95, m: 0 },
+      charm: 'snowflake', flash: 0xe8f4ff, tracer: 0xffffff, kill: 'snow', snd: 'snowfall',
+      aura: [{ icon: 1, mode: 'fall', n: 9, col: [0xffffff, 0xe0f0ff], size: [0.01, 0.018], life: [2.2, 3.4], blend: 'add', a: 0.9, spin: 1 }],
+    }),
+    S('glacier', 'Glacier', 'frost', 'epic', {
+      desc: 'Clear blue ice cut into facets and lit from inside, frosted silver and a cluster of crystals that glints. Kills shatter like a frozen lake.',
+      body: { tex: (x, s, R, g) => { P.stained(x, s, R, ICE, g ? '#000' : '#eef9ff', 1.6); if (!g) P.frost(x, s, R, 'rgba(255,255,255,0.35)', 5); }, glow: true, r: 0.06, m: 0.2, e: 0x9adcff, ei: 0.45, env: 1.2, anim: 'breathe' },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#e4eef6', 0.04), r: 0.14, m: 1, env: 1.3 },
+      furn: { tex: (x, s, R) => P.base(x, s, R, '#3a5878', 700, 0.08), r: 0.4, m: 0.1, env: 0.5 },
+      charm: 'crystal', flash: 0x9adcff, tracer: 0x90d8ff, kill: 'iceshards', snd: 'glacier', gap: 120,
+      aura: [{ icon: 1, mode: 'orbit', n: 6, col: [0xc8f0ff, 0xffffff], size: [0.012, 0.02], life: [1.4, 2.2], blend: 'add', a: 0.9, spin: 1 },
+        { icon: 7, mode: 'fall', n: 4, col: [0xc8e8ff], size: [0.03, 0.05], life: [1.8, 2.6], blend: 'add', a: 0.2 }],
+    }),
+    S('zero', 'Absolute Zero', 'frost', 'legendary', {
+      desc: 'Black ice split by blue frost that creeps and pulses, a star of ice spinning round a cold blue heart, snowflakes circling. Kills freeze solid and shatter, and the air rings.',
+      body: { tex: (x, s, R, g) => { P.base(x, s, R, '#070c16', 1200, 0.12); if (g) P.fill(x, s, '#000'); P.frost(x, s, R, g ? '#7ae8ff' : 'rgba(120,200,255,0.8)', 8); P.cracks(x, s, R, g ? '#c0f6ff' : '#5ab0e8', 6, 1.6); }, glow: true, r: 0.18, m: 0.55, e: 0x50d8ff, ei: 1.4, env: 0.9, anim: 'surge' },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#c8d4e4', 0.05), r: 0.12, m: 1, env: 1.3 },
+      furn: { tex: (x, s, R, g) => { P.base(x, s, R, '#0c1424', 1000, 0.1); if (g) P.fill(x, s, '#000'); P.scatter(x, s, R, 10, 3, 6, SH.snowflake, g ? '#60d0ff' : '#5a7ea8'); }, glow: true, r: 0.6, m: 0.1, e: 0x40c0ff, ei: 0.8, anim: 'breathe' },
+      charm: 'icecore', flash: 0x80e0ff, tracer: 0x70d8ff, kill: 'freeze', snd: 'zero', gap: 110,
+      aura: [{ icon: 1, mode: 'orbit', n: 8, col: [0xa8ecff, 0xffffff], size: [0.012, 0.022], life: [1.4, 2.4], blend: 'add', a: 0.95, spin: 1 },
+        { icon: 7, mode: 'fall', n: 5, col: [0x80c8f0], size: [0.035, 0.055], life: [1.6, 2.6], blend: 'add', a: 0.22 },
+        { icon: 8, mode: 'spark', n: 4, col: [0xc0f4ff, 0xffffff], size: [0.008, 0.014], life: [0.06, 0.14], blend: 'add', a: 1 }],
+    }),
+    // ---------------- Infernal ----------------
+    S('cinder', 'Cinder', 'infernal', 'rare', {
+      desc: 'Charred black and still burning: embers glow and flicker all over it, a coal smoulders in a little iron cage, sparks drift up.',
+      body: { tex: (x, s, R, g) => { P.base(x, s, R, '#14100e', 1600, 0.16); if (g) P.fill(x, s, '#000'); P.cracks(x, s, R, g ? '#ff6a1a' : '#5a1a08', 5, 1.2); P.scatter(x, s, R, 60, 0.8, 2.2, SH.dot, g ? '#ffa040' : '#6a2008'); }, glow: true, r: 0.85, m: 0.1, e: 0xff6a20, ei: 1, anim: 'flicker' },
+      parts: { tex: (x, s, R) => P.base(x, s, R, '#2a2624', 1600, 0.16), r: 0.6, m: 0.7, env: 0.4 },
+      furn: { tex: (x, s, R) => P.wood(x, s, R, '#1a120c', '0,0,0'), r: 0.9, m: 0 },
+      charm: 'brazier', flash: 0xff8a30, tracer: 0xff9a40, kill: 'embers', snd: 'cinder',
+      aura: [{ icon: 8, mode: 'rise', n: 9, col: [0xff8a30, 0xffb050, 0xff5a10], size: [0.006, 0.012], life: [1, 1.8], blend: 'add', a: 1, speed: 0.09 }],
+    }),
+    S('brimstone', 'Brimstone', 'infernal', 'rare', {
+      desc: 'Sulphur-yellow rock crusted in soot, scorched iron and a little black pitchfork. It smells of struck matches; kills go up in yellow smoke.',
+      body: { tex: (x, s, R) => { P.soft(x, s, R, '#b89a2a', 40, 'rgba(240,220,90,0.5)', 'rgba(70,50,10,0.55)', 8, 34); P.cracks(x, s, R, 'rgba(40,26,8,0.8)', 10, 1.8); P.splatter(x, s, R, 'rgba(26,20,14,0.55)', 5); P.noise(x, s, R, 1400, 0.18); }, r: 0.9, m: 0, env: 0.2 },
+      parts: { tex: (x, s, R) => P.rust(x, s, R), r: 0.85, m: 0.4 },
+      furn: { tex: (x, s, R) => P.base(x, s, R, '#1e1812', 1800, 0.2), r: 0.9, m: 0 },
+      charm: 'pitchfork', flash: 0xffd040, tracer: 0xffc830, kill: 'sulfur', snd: 'brimstone',
+      aura: [{ icon: 7, mode: 'rise', n: 5, col: [0xc8b040, 0x8a7a28], size: [0.03, 0.05], life: [1.8, 2.8], blend: 'normal', a: 0.3 }],
+    }),
+    S('hellforged', 'Hellforged', 'infernal', 'epic', {
+      desc: 'Black iron hammered on a devil\'s anvil and cut with runes that glow like a forge being worked, a red-hot iron seal hanging off it. Kills burst into hellfire with an anvil strike.',
+      body: { tex: (x, s, R, g) => { P.brushed(x, s, R, '#1e1c1c', 0.08); P.scratches(x, s, R, 'rgba(255,255,255,0.05)', 30); if (g) P.fill(x, s, '#000'); P.lattice(x, s, 4, 9, SH.rune, g ? '#ff7a20' : '#8a2a08'); }, glow: true, r: 0.42, m: 0.8, e: 0xff5a10, ei: 1.3, env: 0.6, anim: 'breathe' },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#4a4644', 0.07), r: 0.35, m: 0.9, env: 0.7 },
+      furn: { tex: (x, s, R) => P.cord(x, s, R, '#2a1610', '#120806', 9), r: 0.85, m: 0 },
+      charm: 'seal', flash: 0xff6a20, tracer: 0xff6a20, kill: 'hellfire', snd: 'hellforged', gap: 120,
+      aura: [{ icon: 8, mode: 'rise', n: 8, col: [0xff7a20, 0xffb040], size: [0.008, 0.014], life: [1, 1.8], blend: 'add', a: 1 },
+        { icon: 7, mode: 'rise', n: 4, col: [0x2a1410], size: [0.04, 0.06], life: [1.6, 2.4], blend: 'normal', a: 0.35 }],
+    }),
+    S('inferno', 'Inferno', 'infernal', 'legendary', {
+      desc: 'Molten rock that keeps flowing: black crust floating on glowing lava, a skull burning with a living flame, fire licking up off it all. Kills erupt, and something down below roars.',
+      body: { tex: (x, s, R, g) => P.stained(x, s, R, g ? ['#000000'] : CRUST, g ? '#ff7018' : '#ff8a20', 3.2), glow: true, r: 0.7, m: 0.2, e: 0xff5010, ei: 1.8, env: 0.3, anim: 'flow' },
+      parts: { tex: (x, s, R) => P.base(x, s, R, '#1a1412', 1600, 0.16), r: 0.5, m: 0.8, env: 0.5 },
+      furn: { tex: (x, s, R, g) => { P.base(x, s, R, '#120c0a', 1600, 0.16); if (g) P.fill(x, s, '#000'); P.cracks(x, s, R, g ? '#ff6a10' : '#7a2808', 8, 1.8); }, glow: true, r: 0.85, m: 0, e: 0xff5010, ei: 1.1, anim: 'surge' },
+      charm: 'flameskull', flash: 0xff6a10, tracer: 0xff5a10, kill: 'inferno', snd: 'inferno', gap: 130,
+      aura: [{ icon: 2, mode: 'rise', n: 10, col: [0xff5a10, 0xff9a30, 0xffd060], size: [0.014, 0.026], life: [0.6, 1.1], blend: 'add', a: 0.9, speed: 0.08 },
+        { icon: 8, mode: 'rise', n: 8, col: [0xffa040, 0xff6010], size: [0.006, 0.012], life: [1, 1.8], blend: 'add', a: 1, speed: 0.1 },
+        { icon: 7, mode: 'rise', n: 5, col: [0x1a0c08], size: [0.04, 0.07], life: [1.6, 2.6], blend: 'normal', a: 0.4 }],
+    }),
+    // ---------------- Midway ----------------
+    S('bigtop', 'Big Top', 'carnival', 'rare', {
+      desc: 'Circus-tent stripes in red and cream with little gold stars, gold trim and a red balloon on a string. Every kill honks.',
+      body: { tex: (x, s, R) => { P.base(x, s, R, '#c41a22', 400, 0.06); P.bands(x, s, '#f4ead4', 4, 0.5); P.scatter(x, s, R, 10, 3, 5, SH.star, '#f2c250', true); }, r: 0.45, m: 0.05, env: 0.4 },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#e2b84a', 0.05), r: 0.25, m: 0.95, env: 1 },
+      furn: { tex: (x, s, R) => P.base(x, s, R, '#f4ead4', 500, 0.06), r: 0.6, m: 0 },
+      charm: 'balloon', flash: 0xffd040, tracer: 0xff4040, kill: 'confetti', snd: 'bigtop',
+      aura: [{ icon: 14, mode: 'rise', n: 5, col: [0xffd040, 0xffffff], size: [0.01, 0.016], life: [1.2, 2], blend: 'add', a: 0.9, spin: 1 }],
+    }),
+    S('admitone', 'Admit One', 'carnival', 'rare', {
+      desc: 'A drift of old cream and yellow tickets printed ADMIT ONE over and over on carnival red, red velvet-rope grips, brass, and a ticket stub that flutters. Kills throw a handful of tickets.',
+      body: { tex: (x, s, R) => { P.base(x, s, R, '#a81c26', 900, 0.1); P.scatter(x, s, R, 22, 18, 25, SH.ticket, (c) => (c < 0.55 ? '#f2e6c8' : '#f2d27a'), true, '#9a1420'); P.noise(x, s, R, 900, 0.1, '255,250,230', '90,60,20'); }, r: 0.8, m: 0, env: 0.2 },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#b08d3c', 0.07), r: 0.3, m: 0.9, env: 0.9 },
+      furn: { tex: (x, s, R) => P.velvet(x, s, R, '#7a0a14'), r: 0.9, m: 0 },
+      charm: 'ticket', flash: 0xffe0a0, tracer: 0xffd080, kill: 'tickets', snd: 'admitone',
+      aura: [{ icon: 10, mode: 'fall', n: 5, col: [0xe8d8b0, 0xc8303a], size: [0.008, 0.012], life: [2, 3], blend: 'normal', a: 0.9, spin: 1 }],
+    }),
+    S('funhouse', 'Funhouse', 'carnival', 'epic', {
+      desc: 'Black and white rings that pull you in, glowing magenta and always moving, mirror-chrome trim and a pinwheel that never stops. Kills spin away in a spiral.',
+      body: { tex: (x, s, R, g) => P.hypno(x, s, g ? '#000000' : '#f2f0f4', g ? '#ff30c8' : '#0c0a10', 6), glow: true, r: 0.25, m: 0.15, e: 0xff40d0, ei: 0.8, env: 0.5, anim: 'flow' },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#e8eaf0', 0.03), r: 0.05, m: 1, env: 1.5 },
+      furn: { tex: (x, s) => P.stripes(x, s, '#1a1a22', '#ff40d0', 6), r: 0.5, m: 0.05 },
+      charm: 'pinwheel', flash: 0xff50d8, tracer: 0xff50d8, kill: 'spiral', snd: 'funhouse', gap: 120,
+      aura: [{ icon: 14, mode: 'orbit', n: 6, col: [0xff40d0, 0xffffff, 0x40e0ff], size: [0.01, 0.018], life: [1.4, 2.2], blend: 'add', a: 0.9, spin: 1 },
+        { icon: 11, mode: 'rise', n: 4, col: [0xffffff, 0xffb0f0], size: [0.012, 0.02], life: [1.2, 2], blend: 'normal', a: 0.8 }],
+    }),
+    S('jester', 'Grinning Jester', 'carnival', 'legendary', {
+      desc: 'Harlequin diamonds in violet, green and gold that glow and shift colour, a jester\'s cap whose bells bounce, stars and confetti all round it. Every tracer a different colour; kills burst into confetti, and somebody laughs.',
+      body: { tex: (x, s, R, g) => { P.harlequin(x, s, g ? ['#000', '#000', '#5a2ab0', '#2ab050'] : ['#3a1260', '#164a26', '#6a2ad0', '#22a050'], 4, g ? '#ffd040' : '#e8c050'); if (!g) P.noise(x, s, R, 500, 0.06); }, glow: true, r: 0.3, m: 0.3, e: 0xffffff, ei: 0.9, env: 0.7, anim: 'hue' },
+      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#f2c250', 0.05), r: 0.2, m: 1, env: 1.2 },
+      furn: { tex: (x, s, R) => P.velvet(x, s, R, '#2a0a3a'), r: 0.9, m: 0 },
+      charm: 'jesterhat', flash: 0xd060ff, tracer: 'jester', kill: 'jester', snd: 'jester', gap: 110,
+      aura: [{ icon: 14, mode: 'orbit', n: 7, col: [0xffd040, 0xb060ff, 0x40e070], size: [0.012, 0.02], life: [1.4, 2.4], blend: 'add', a: 0.95, spin: 1 },
+        { icon: 10, mode: 'fall', n: 8, col: [0xff4080, 0xffd040, 0x40c0ff, 0x60ff80, 0xb060ff], size: [0.006, 0.01], life: [1.6, 2.6], blend: 'normal', a: 1, spin: 1 }],
+    }),
   ];
   SS.WSKIN = {}; for (const k of SS.WSKINS) SS.WSKIN[k.id] = k;
 
@@ -609,13 +764,18 @@
     glow: (c) => cm('glow' + c, () => new THREE.MeshBasicMaterial({ color: c })),
     own: (k, c) => cm('own' + k, () => new THREE.MeshBasicMaterial({ color: c })), // one that animates (shared by every copy of that charm)
     trefoil: () => cm('trefoil', () => new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(SS.canvas(64, 64, (x) => SH.trefoil(x, 32, 32, 27, 0, '#141414'))), transparent: true, depthWrite: false })),
+    ice: () => cm('ice', () => std(0xd8f2ff, 0.05, 0.1, { transparent: true, opacity: 0.82, emissive: 0x3aa8e0, emissiveIntensity: 0.3, envMap: env(), envMapIntensity: 1.4 })),
+    pin: (c) => cm('pin' + c, () => std(c, 0.35, 0.1, { side: THREE.DoubleSide, emissive: c, emissiveIntensity: 0.3 })),
+    ticket: () => cm('ticket', () => std(0xffffff, 0.8, 0, { map: new THREE.CanvasTexture(SS.canvas(128, 64, (x) => SH.ticket(x, 64, 32, 56, 0, '#c8202a', '#f2e6c8'))), alphaTest: 0.5, side: THREE.DoubleSide })),
   };
   const heartGeo = () => G('heart', () => { const s = new THREE.Shape(); s.moveTo(0, -0.0085); s.bezierCurveTo(-0.0125, 0.0005, -0.0072, 0.0105, 0, 0.0042); s.bezierCurveTo(0.0072, 0.0105, 0.0125, 0.0005, 0, -0.0085); const g = new THREE.ExtrudeGeometry(s, { depth: 0.0026, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.001, bevelSegments: 2, curveSegments: 10 }); g.center(); return g; });
   const wingGeo = () => G('wing', () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(0.005, 0.007, 0.013, 0.011, 0.02, 0.0095); s.lineTo(0.0165, 0.0058); s.lineTo(0.0195, 0.004); s.lineTo(0.0148, 0.0012); s.lineTo(0.0168, -0.0016); s.lineTo(0.0112, -0.0018); s.lineTo(0.012, -0.0048); s.bezierCurveTo(0.0075, -0.0038, 0.003, -0.0025, 0, 0); return new THREE.ExtrudeGeometry(s, { depth: 0.0008, bevelEnabled: false, curveSegments: 6 }); });
   const batWing = () => G('batwing', () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.005, 0.0055); s.quadraticCurveTo(0.012, 0.0085, 0.018, 0.0065); s.quadraticCurveTo(0.0152, 0.0028, 0.0162, -0.0012); s.quadraticCurveTo(0.0125, 0.0008, 0.0105, -0.0028); s.quadraticCurveTo(0.0078, -0.0002, 0.0048, -0.0038); s.quadraticCurveTo(0.0026, -0.0012, 0, 0); return new THREE.ExtrudeGeometry(s, { depth: 0.0007, bevelEnabled: false, curveSegments: 5 }); });
   const starGeo = () => G('star', () => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.0015 : 0.0036, a = (i / 10) * TAU + PI / 2, px = Math.cos(a) * r, py = Math.sin(a) * r; if (i) s.lineTo(px, py); else s.moveTo(px, py); } return new THREE.ExtrudeGeometry(s, { depth: 0.0005, bevelEnabled: false }); });
   const CHARM_CSS = { rosary: '#c8c8d8', rose: '#3a0c34', goldcross: '#f0c050', batgem: '#ff2040', feather: '#18161c', hook: '#9a9ca2', eyeball: '#f0e8d0', hornskull: '#e0d4b8', heart: '#ff7ab8', macaron: '#ffa0c8', cat: '#f6f2ff', wingheart: '#ff60b0',
-    ghost: '#e8f4ff', candle: '#ffb050', jar: '#60ffb0', banshee: '#c0f0ff', neonring: '#ff40d0', coin: '#f0c050', chip: '#40e0ff', glitchcube: '#ff00ff', tag: '#e8c020', barrel: '#4a8a20', vial: '#70ff40', core: '#a0ff60' };
+    ghost: '#e8f4ff', candle: '#ffb050', jar: '#60ffb0', banshee: '#c0f0ff', neonring: '#ff40d0', coin: '#f0c050', chip: '#40e0ff', glitchcube: '#ff00ff', tag: '#e8c020', barrel: '#4a8a20', vial: '#70ff40', core: '#a0ff60',
+    icicle: '#c8ecff', snowflake: '#e8f4ff', crystal: '#9adcff', icecore: '#60d8ff', brazier: '#ff8a30', pitchfork: '#ffc030', seal: '#ff6010', flameskull: '#ff5a10',
+    balloon: '#e8202a', ticket: '#c8202a', pinwheel: '#ff40d0', jesterhat: '#b060ff' };
   // A charm hangs from its root (its flat side faces the gun's +x side, the one you see in first person) and swings
   function charm(kind) {
     const root = new THREE.Group(), sw = new THREE.Group(); root.add(sw); root.rotation.y = PI / 2;
@@ -716,6 +876,72 @@
         const r1 = add(to(0.0072, 0.0007, 24), C.chrome(), 0, c0), r2 = add(to(0.0064, 0.0007, 24), C.chrome(), 0, c0, PI / 2), r3 = add(to(0.0056, 0.0006, 24), C.glow(0x60ff20), 0, c0, 0, PI / 2);
         upd = (t) => { r1.rotation.set(t * 1.3, t * 0.7, 0); r2.rotation.set(PI / 2 + t * 0.9, 0, t * 1.1); r3.rotation.set(t * 1.7, PI / 2, t * 0.5); const k = 0.8 + 0.2 * Math.sin(t * 9) + 0.1 * Math.sin(t * 23); cm0.color.setRGB(0.69 * k, k, 0.38 * k); const s = 1 + 0.08 * Math.sin(t * 9); core.scale.set(s, s, s); }; break;
       }
+      // ---- Frostbite ----
+      case 'icicle': { y = chain(C.silver(), 2); const ice = C.ice(), ic = (k, r, h) => G('icicle' + k, () => new THREE.ConeGeometry(r, h, 7).rotateZ(PI).translate(0, -h / 2, 0)); add(ic(0, 0.0032, 0.022), ice, 0, y); add(ic(1, 0.0019, 0.012), ice, 0.0027, y + 0.0004, 0, 0, 0, 0.16); add(ic(2, 0.0016, 0.009), ice, -0.0025, y + 0.0004, 0, 0, 0, -0.14); break; }
+      case 'snowflake': {
+        const sil = C.silver(); y = chain(sil, 2); const fl = new THREE.Group(); fl.position.y = y - 0.0085; sw.add(fl);
+        for (let k = 0; k < 6; k++) { const arm = new THREE.Group(); arm.rotation.z = (k / 6) * TAU; fl.add(arm); add(bx(0.0011, 0.0078, 0.0008), sil, 0, 0.0039, 0, 0, 0, 0, 1, 1, 1, arm); for (const s of [-1, 1]) add(bx(0.0007, 0.0028, 0.0007), sil, s * 0.0009, 0.0055, 0, 0, 0, -s * 0.9, 1, 1, 1, arm); }
+        add(G('flakeGem', () => new THREE.OctahedronGeometry(0.0015)), C.glow(0xbfe8ff), 0, 0, 0, 0, 0, 0, 1, 1, 1, fl);
+        upd = (t) => { fl.rotation.y = t * 1.3; }; break;
+      }
+      case 'crystal': {
+        y = chain(C.silver(), 2); const ice = C.ice(), body = G('crys', () => new THREE.CylinderGeometry(0.0014, 0.0018, 0.012, 6).translate(0, -0.006, 0)), tip = G('crysTip', () => new THREE.ConeGeometry(0.0018, 0.004, 6).rotateZ(PI).translate(0, -0.014, 0));
+        for (const [rz, sc] of [[0, 1], [0.45, 0.7], [-0.5, 0.75], [0.2, 0.55]]) { add(body, ice, 0, y, 0, rz * 0.3, 0, rz, sc, sc, sc); add(tip, ice, 0, y, 0, rz * 0.3, 0, rz, sc, sc, sc); }
+        const glint = add(sph(0.0016, 8, 6), C.glow(0xffffff), 0.0006, y - 0.008, 0.0022); upd = (t) => { glint.scale.setScalar(0.2 + Math.pow(Math.max(0, Math.sin(t * 1.7)), 12) * 1.2); }; break;
+      }
+      case 'icecore': {
+        y = chain(C.chrome(), 2); const c0 = y - 0.0082, heart = C.own('icecore', 0x60d8ff), core = add(sph(0.0034, 12, 10), heart, 0, c0);
+        const star = new THREE.Group(); star.position.y = c0; sw.add(star); const ice = C.ice(), sp = G('iceSpike', () => new THREE.ConeGeometry(0.0014, 0.0075, 5).translate(0, 0.0058, 0));
+        for (let k = 0; k < 6; k++) add(sp, ice, 0, 0, 0, 0, 0, (k / 6) * TAU, 1, 1, 1, star); for (const s of [-1, 1]) add(sp, ice, 0, 0, 0, s * PI / 2, 0, 0, 1, 1, 1, star);
+        upd = (t) => { star.rotation.y = t * 0.9; star.rotation.z = t * 0.4; const k = 0.75 + 0.25 * Math.sin(t * 3.3); heart.color.setRGB(0.35 * k, 0.85 * k, k); core.scale.setScalar(0.9 + 0.12 * Math.sin(t * 3.3)); }; break;
+      }
+      // ---- Infernal ----
+      case 'brazier': {
+        const ir = C.iron(); y = chain(ir, 2); const c0 = y - 0.0075;
+        for (const dy of [0.0048, -0.0048]) add(to(0.0048, 0.0006, 14), ir, 0, c0 + dy, 0, PI / 2);
+        for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; add(cy(0.00045, 0.00045, 0.0098, 4), ir, Math.cos(a) * 0.0048, c0, Math.sin(a) * 0.0048); }
+        const coal = C.own('coal', 0xff6a20), lump = add(G('coal', () => new THREE.DodecahedronGeometry(0.0033)), coal, 0, c0 - 0.001);
+        upd = (t) => { const k = 0.7 + 0.18 * Math.sin(t * 7) + 0.12 * Math.sin(t * 17.3); coal.color.setRGB(k, 0.38 * k, 0.1 * k); lump.rotation.y = t * 0.3; }; break;
+      }
+      case 'pitchfork': {
+        const m = C.jet(); y = chain(C.iron(), 2); add(sph(0.0012, 8, 6), C.glow(0xffc030), 0, y - 0.0004); add(cy(0.0006, 0.0006, 0.016, 6), m, 0, y - 0.008); add(bx(0.0078, 0.0011, 0.0011), m, 0, y - 0.0162);
+        for (const s of [-1, 0, 1]) { add(cy(0.0005, 0.0005, 0.0068, 5), m, s * 0.0035, y - 0.0196); add(G('tine', () => new THREE.ConeGeometry(0.0009, 0.0022, 5).rotateZ(PI)), m, s * 0.0035, y - 0.0241); }
+        break;
+      }
+      case 'seal': {
+        y = chain(C.iron(), 2); const sl = new THREE.Group(); sl.position.y = y - 0.0075; sw.add(sl); const hot = C.own('seal', 0xff6010);
+        add(cy(0.0068, 0.0068, 0.0016, 20), C.iron(), 0, 0, 0, PI / 2, 0, 0, 1, 1, 1, sl);
+        for (const s of [-1, 1]) { add(to(0.0054, 0.0006, 20), hot, 0, 0, s * 0.0009, 0, 0, 0, 1, 1, 1, sl); add(starGeo(), hot, 0, 0, s * 0.0009, 0, s < 0 ? PI : 0, 0, 1.2, 1.2, 1, sl); }
+        upd = (t) => { const k = 0.6 + 0.4 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.8), 2); hot.color.setRGB(k, 0.36 * k, 0.06 * k); }; break;
+      }
+      case 'flameskull': {
+        y = chain(C.iron(), 3); const b = C.bone(), sk = y - 0.0105; add(sph(0.0066, 12, 10), b, 0, sk, 0, 0, 0, 0, 1, 1.05, 1); add(bx(0.0074, 0.0034, 0.006), b, 0, sk - 0.0062, 0.0008);
+        for (const s of [-1, 1]) add(sph(0.0016, 6, 5), C.glow(0xff8a20), s * 0.0024, sk - 0.0006, 0.0056); add(sph(0.0009, 6, 4), C.black(), 0, sk - 0.0032, 0.0062);
+        const fl = new THREE.Group(); fl.position.y = sk + 0.004; sw.add(fl); const fg = G('flame', () => new THREE.ConeGeometry(0.0044, 0.012, 8).translate(0, 0.006, 0));
+        const f1 = add(fg, C.glow(0xff5a10), 0, 0, 0, 0, 0, 0, 1, 1, 1, fl), f2 = add(fg, C.glow(0xffc040), 0, 0, 0.0008, 0, 0, 0, 0.55, 0.7, 0.55, fl);
+        upd = (t) => { const k = 1 + Math.sin(t * 13) * 0.12 + Math.sin(t * 23) * 0.08; f1.scale.set(1 / k, k, 1 / k); f2.scale.set(0.55, 0.7 * (2 - k), 0.55); fl.rotation.y = t * 2; f1.rotation.z = Math.sin(t * 7) * 0.12; }; break;
+      }
+      // ---- Midway ----
+      case 'balloon': { // a balloon tied on: it floats up instead of hanging
+        add(cy(0.00025, 0.00025, 0.022, 3), C.glow(0xe8e4dc), 0, 0.011); const bl = new THREE.Group(); bl.position.y = 0.0285; sw.add(bl); const red = C.candy(0xe8202a);
+        add(sph(0.0062, 14, 12), red, 0, 0, 0, 0, 0, 0, 1, 1.2, 1, bl); add(G('bKnot', () => new THREE.ConeGeometry(0.0012, 0.0018, 6)), red, 0, -0.0078, 0, 0, 0, 0, 1, 1, 1, bl);
+        add(sph(0.0014, 6, 5), C.glow(0xffc0c0), -0.0024, 0.0028, 0.0042, 0, 0, 0, 1, 1.4, 0.5, bl);
+        upd = (t) => { bl.position.y = 0.0285 + Math.sin(t * 1.6) * 0.0008; bl.rotation.z = Math.sin(t * 1.1) * 0.15; }; break;
+      }
+      case 'ticket': { add(to(0.0022, 0.0006, 10), C.brass(), 0, -0.0024); const tk = add(G('ticketP', () => new THREE.PlaneGeometry(0.02, 0.0105)), C.ticket(), 0, -0.0098, 0, 0, 0, 0.12); upd = (t) => { tk.rotation.y = Math.sin(t * 3.1) * 0.35; }; break; }
+      case 'pinwheel': {
+        y = chain(C.chrome(), 2); add(cy(0.0005, 0.0005, 0.01, 5), C.chrome(), 0, y - 0.005); const pw = new THREE.Group(); pw.position.set(0, y - 0.012, 0.0008); sw.add(pw);
+        const blade = G('pwBlade', () => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0.0072, 0.0012); s.quadraticCurveTo(0.0068, 0.0058, 0.0012, 0.0072); s.lineTo(0, 0); return new THREE.ShapeGeometry(s); });
+        [0xff40d0, 0xffffff, 0x40e0ff, 0x18141c].forEach((c, k) => add(blade, C.pin(c), 0, 0, 0, 0, 0, (k * PI) / 2, 1, 1, 1, pw)); add(sph(0.0011, 8, 6), C.chrome(), 0, 0, 0.0004, 0, 0, 0, 1, 1, 1, pw);
+        upd = (t) => { pw.rotation.z = -t * 6; }; break;
+      }
+      case 'jesterhat': {
+        y = chain(C.gold(), 2); const hat = new THREE.Group(); hat.position.y = y - 0.0062; sw.add(hat); const bells = [], cols = [0x6a2ad0, 0x22a050, 0x6a2ad0];
+        add(G('jBand', () => new THREE.CylinderGeometry(0.0052, 0.0056, 0.0026, 14)), C.gold(), 0, -0.0034, 0, 0, 0, 0, 1, 1, 1, hat);
+        add(G('jDome', () => new THREE.SphereGeometry(0.0052, 14, 8, 0, TAU, 0, PI / 2)), C.candy(0x6a2ad0), 0, -0.0022, 0, 0, 0, 0, 1, 0.8, 1, hat);
+        [-1, 0, 1].forEach((s, k) => { const arm = new THREE.Group(); arm.position.set(s * 0.0026, 0.0006, 0); arm.rotation.z = -s * 0.9; hat.add(arm); add(G('jHorn', () => new THREE.ConeGeometry(0.0022, 0.009, 8).translate(0, 0.0045, 0)), C.candy(cols[k]), 0, 0, 0, 0, 0, 0, 1, 1, 1, arm); bells.push(add(sph(0.0013, 8, 6), C.gold(), 0, 0.0094, 0, 0, 0, 0, 1, 1, 1, arm)); });
+        upd = (t) => { bells.forEach((b, k) => { b.position.y = 0.0094 + Math.abs(Math.sin(t * 5 + k * 1.3)) * 0.0007; }); hat.rotation.z = Math.sin(t * 2.4) * 0.12; }; break;
+      }
     }
     const ph = Math.random() * TAU; let first = null;
     root.traverse((o) => { o.raycast = NOOP; o.castShadow = false; o.receiveShadow = false; if (o.isMesh && !first) first = o; });
@@ -788,6 +1014,37 @@
     sludge(F, p) { for (let i = 0; i < 18; i++) F.emit(false, p, rdir(rnd(1.5, 3.2)).add(new V3(0, 1.6, 0)), { life: rnd(0.7, 1.2), s0: rnd(0.06, 0.11), frame: 15, col: pick([0x4a6a10, 0x6a8a20, 0x3a4a10]), grav: 9, drag: 0.4, rot: 0 }); F.smoke(p, 4, 0x2a3010, 0.5); },
     biohaz(F, p, sk, g) { if (g && g.fx) g.fx.gasCloud(p, 22); for (let i = 0; i < 12; i++) F.emit(true, p, rdir(rnd(0.5, 1.2)).add(new V3(0, 0.8, 0)), { life: rnd(1, 1.8), s0: rnd(0.05, 0.1), s1: 0.12, frame: 11, col: pick([0x80ff60, 0xc0ff80]), drag: 1.5, grav: -0.4, a: 0.8, rot: 0 }); },
     meltdown(F, p, sk, g) { F.glow(p, 0xa0ff60, 2.6, 0.5); if (g && g.fx) g.fx.gasCloud(p, 20); for (let i = 0; i < 30; i++) F.emit(true, p, rdir(rnd(2, 6)), { life: rnd(0.4, 0.9), s0: 0.06, s1: 0.01, frame: 8, col: pick([0xa0ff40, 0xe0ffa0, 0x60ff20]), drag: 1.8, grav: 2 }); for (let i = 0; i < 10; i++) F.emit(false, p, rdir(rnd(1.5, 3)).add(new V3(0, 1.4, 0)), { life: rnd(0.7, 1.2), s0: 0.08, frame: 15, col: 0x4aa020, grav: 9, drag: 0.4, rot: 0 }); F.smoke(p, 8, 0x1a2410, 0.8); },
+    // ---- Frostbite ----
+    frost(F, p) { F.glow(p, 0xc8ecff, 1.2, 0.35); for (let i = 0; i < 12; i++) F.emit(true, p, rdir(rnd(0.4, 1.1)).add(new V3(0, 0.3, 0)), { life: rnd(1.2, 2), s0: 0.25, s1: 0.7, frame: 7, col: pick([0xc8e8ff, 0xe8f6ff]), drag: 1.6, a: 0.45, spin: rnd(-1, 1) }); for (let i = 0; i < 10; i++) F.emit(true, p, rdir(rnd(0.8, 1.8)), { life: rnd(0.8, 1.4), s0: 0.08, s1: 0.03, frame: 1, col: 0xffffff, drag: 1.4, grav: 0.4, spin: 3 }); },
+    snow(F, p) { F.emit(true, p, V0, { life: 0.6, s0: 0.6, s1: 1.4, frame: 7, col: 0xe8f4ff, a: 0.5, rot: 0 }); for (let i = 0; i < 26; i++) F.emit(true, p, rdir(rnd(1, 2.6)).add(new V3(0, 1.4, 0)), { life: rnd(1.6, 2.6), s0: rnd(0.05, 0.09), frame: 1, col: pick([0xffffff, 0xe0f0ff]), drag: 2.2, grav: 0.8, spin: rnd(-2, 2) }); },
+    iceshards(F, p) { F.glow(p, 0x9adcff, 1.6, 0.35); for (let i = 0; i < 24; i++) F.emit(true, p, rdir(rnd(2, 4.5)), { life: rnd(0.7, 1.2), s0: rnd(0.04, 0.09), s1: 0.02, frame: 10, col: pick([0xbfe8ff, 0x8fd0f8, 0xffffff, 0x6ab4e8]), drag: 1.1, grav: 5, spin: rnd(-10, 10) }); for (let i = 0; i < 6; i++) F.emit(true, p, rdir(0.6), { life: rnd(0.6, 1), s0: 0.14, s1: 0.04, frame: 1, col: 0xffffff, spin: 3 }); },
+    freeze(F, p) {
+      F.glow(p, 0x50d8ff, 2.4, 0.5);
+      for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; F.emit(true, new V3(p.x, p.y - 0.7, p.z), new V3(Math.cos(a) * 3.2, 0.1, Math.sin(a) * 3.2), { life: rnd(0.8, 1.2), s0: 0.25, s1: 0.6, frame: 7, col: 0x90dcff, drag: 2.4, a: 0.45 }); } // a ring of cold rolling out across the floor
+      for (let i = 0; i < 30; i++) F.emit(true, p, rdir(rnd(2, 5)), { life: rnd(0.6, 1.2), s0: rnd(0.05, 0.1), s1: 0.02, frame: 10, col: pick([0xc0f0ff, 0x70d0ff, 0xffffff]), drag: 1, grav: 5, spin: rnd(-10, 10) });
+      for (let i = 0; i < 12; i++) F.emit(true, p, rdir(rnd(0.8, 1.8)).add(new V3(0, 0.8, 0)), { life: rnd(1.4, 2.2), s0: 0.08, s1: 0.12, frame: 14, col: 0xffffff, drag: 2, grav: 0.3, spin: rnd(-2, 2) });
+    },
+    // ---- Infernal ----
+    embers(F, p) { F.glow(p, 0xff7a20, 1.2, 0.3); for (let i = 0; i < 26; i++) F.emit(true, p, rdir(rnd(1, 2.6)).add(new V3(0, 1.6, 0)), { life: rnd(1, 1.8), s0: 0.05, s1: 0.015, frame: 8, col: pick([0xff8a30, 0xffb050, 0xff5a10]), drag: 1.2, grav: -0.6 }); F.smoke(p, 6, 0x1a1210, 0.6); },
+    sulfur(F, p) { for (let i = 0; i < 12; i++) F.emit(false, p, rdir(rnd(0.4, 1)).add(new V3(0, 0.7, 0)), { life: rnd(1.4, 2.2), s0: 0.3, s1: 0.9, frame: 7, col: pick([0xc8b040, 0x9a8a30, 0x6a5a20]), drag: 1.4, a: 0.6, spin: rnd(-1, 1) }); for (let i = 0; i < 10; i++) F.emit(true, p, rdir(rnd(1, 2.4)).add(new V3(0, 1, 0)), { life: rnd(0.6, 1.1), s0: 0.05, s1: 0.01, frame: 8, col: pick([0xffd040, 0xff9a20]), drag: 1.4, grav: -0.4 }); },
+    hellfire(F, p) { F.glow(p, 0xff6a10, 2, 0.4); for (let i = 0; i < 16; i++) F.emit(true, new V3(p.x + rnd(-0.25, 0.25), p.y - 0.6, p.z + rnd(-0.25, 0.25)), new V3(rnd(-0.3, 0.3), rnd(1.8, 3.2), rnd(-0.3, 0.3)), { life: rnd(0.5, 0.9), s0: rnd(0.2, 0.35), s1: 0.05, frame: 2, col: pick([0xff5a10, 0xff9a30, 0xffd060]), drag: 0.8, rot: 0 }); for (let i = 0; i < 16; i++) F.emit(true, p, rdir(rnd(2, 4)), { life: rnd(0.3, 0.7), s0: 0.05, s1: 0.01, frame: 8, col: pick([0xffa040, 0xffe080]), drag: 1.5, grav: 3 }); F.smoke(p, 6, 0x1a0c08, 0.7); },
+    inferno(F, p) {
+      F.glow(p, 0xff5010, 2.8, 0.55);
+      for (let i = 0; i < 24; i++) F.emit(true, new V3(p.x + rnd(-0.35, 0.35), p.y - 0.8, p.z + rnd(-0.35, 0.35)), new V3(rnd(-0.4, 0.4), rnd(2.2, 4), rnd(-0.4, 0.4)), { life: rnd(0.5, 1), s0: rnd(0.25, 0.45), s1: 0.06, frame: 2, col: pick([0xff4a10, 0xff8a20, 0xffc850]), drag: 0.7, rot: 0 }); // a column of flame
+      F.emit(true, p, new V3(0, 1.6, 0), { life: 1.4, s0: 0.3, s1: 0.5, frame: 5, col: 0xff6a20, drag: 0.6, a: 0.9, rot: 0 });
+      for (let i = 0; i < 12; i++) F.emit(false, p, rdir(rnd(1.5, 3)).add(new V3(0, 1.6, 0)), { life: rnd(0.7, 1.2), s0: 0.07, frame: 15, col: pick([0xff6a10, 0xffa030]), grav: 9, drag: 0.4, rot: 0 });
+      F.smoke(p, 10, 0x140a06, 0.9);
+    },
+    // ---- Midway ----
+    confetti(F, p) { F.glow(p, 0xffd040, 1.1, 0.25); for (let i = 0; i < 36; i++) F.emit(false, p, rdir(rnd(1.5, 4)).add(new V3(0, 2, 0)), { life: rnd(1.4, 2.2), s0: 0.045, frame: 10, col: pick([0xff3040, 0xffd040, 0x40a0ff, 0x60e070, 0xff60c0, 0xffffff]), grav: 2.2, drag: 1.4, spin: rnd(-12, 12) }); },
+    tickets(F, p) { F.glow(p, 0xffe0a0, 0.9, 0.25); for (let i = 0; i < 14; i++) F.emit(false, p, rdir(rnd(1, 2.6)).add(new V3(0, 1.8, 0)), { life: rnd(1.8, 2.8), s0: 0.09, s1: 0.08, frame: 10, col: pick([0xc8202a, 0xe8d8b0, 0xd84050]), grav: 1.2, drag: 2, spin: rnd(-6, 6) }); },
+    spiral(F, p) { F.glow(p, 0xff40d0, 1.6, 0.35); for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU * 2, r = 0.2 + i * 0.02; F.emit(true, new V3(p.x + Math.cos(a) * r, p.y + (i / 24) * 0.8 - 0.3, p.z + Math.sin(a) * r), new V3(-Math.sin(a) * 2.2 + Math.cos(a), 0.5, Math.cos(a) * 2.2 + Math.sin(a)), { life: rnd(0.8, 1.3), s0: 0.08, s1: 0.02, frame: i % 3 ? 14 : 1, col: pick([0xff40d0, 0xffffff, 0x40e0ff]), drag: 1.2, spin: 4 }); } },
+    jester(F, p) {
+      F.glow(p, 0xb060ff, 1.8, 0.4);
+      for (let i = 0; i < 40; i++) F.emit(false, p, rdir(rnd(1.5, 4.2)).add(new V3(0, 2.2, 0)), { life: rnd(1.5, 2.4), s0: 0.045, frame: 10, col: pick([0xb060ff, 0x40e070, 0xffd040, 0xff4080, 0x40c0ff]), grav: 2.2, drag: 1.4, spin: rnd(-12, 12) });
+      for (let i = 0; i < 10; i++) F.emit(true, p, rdir(rnd(1, 2.5)).add(new V3(0, 1, 0)), { life: rnd(0.9, 1.5), s0: 0.12, s1: 0.04, frame: 14, col: pick([0xffd040, 0xffffff]), drag: 1.5, spin: rnd(-3, 3) });
+      F.emit(true, p, new V3(0, 1.4, 0), { life: 1.2, s0: 0.3, s1: 0.45, frame: 5, col: 0xd8b0ff, drag: 0.6, a: 0.85, rot: 0 });
+    },
   };
   class SkinFX {
     constructor(game) { this.game = game; this.scene = game.scene; this.v2 = new THREE.Vector2(); this.sys = [this.mk(true), this.mk(false)]; }
@@ -982,13 +1239,78 @@
       kill(a, o) { geiger(a, 0, 0.9, 40, 0.12, o); a.sub(0, 70, 30, 0.9, 0.35, o, { drive: 5 }); a.burst(0, 0.6, 0.18, o, { color: 'brown', type: 'lowpass', f0: 300, atk: 0.005 }); a.burst(0.1, 0.8, 0.06, o, { type: 'highpass', f0: 4000, atk: 0.05 }); },
       equip(a, o) { osc(a, 0, 55, 1.4, 0.04, o, { type: 'sawtooth', to: 110, lp: 1200, atk: 0.3 }); for (let i = 0; i < 3; i++) { osc(a, 0.5 + i * 0.24, 880, 0.11, 0.025, o, { type: 'square', lp: 4000 }); osc(a, 0.62 + i * 0.24, 660, 0.11, 0.025, o, { type: 'square', lp: 4000 }); } geiger(a, 0, 1.2, 20, 0.1, o); },
     },
+    // ---- Frostbite ----
+    rime: {
+      fire(a, o) { a.clink(0, 0.08, o, rnd(5200, 6200), 0.08, [1, 2.4]); a.burst(0, 0.012, 0.05, o, { type: 'highpass', f0: 5000, atk: 0.0004 }); },
+      kill(a, o) { a.burst(0, 0.05, 0.07, o, { type: 'highpass', f0: 2400, q: 0.7, atk: 0.0006 }); for (let i = 0; i < 8; i++) a.clink(0.02 + i * rnd(0.02, 0.05), rnd(0.07, 0.11), o, rnd(3800, 6400), 0.12, [1, 2.4]); a.burst(0.05, 0.5, 0.05, o, { color: 'pink', type: 'bandpass', f0: 5000, f1: 2500, q: 1, atk: 0.05 }); }, // the crust cracks
+      equip(a, o) { for (let i = 0; i < 14; i++) a.burst(i * rnd(0.02, 0.04), 0.006, rnd(0.04, 0.08), o, { type: 'highpass', f0: rnd(3500, 6000), atk: 0.0003 }); a.tine(1568, now(a, 0.42), 0.06, o, 1.2); a.tine(2349, now(a, 0.5), 0.05, o, 1.2); },
+    },
+    snowfall: {
+      fire(a, o) { for (let i = 0; i < 3; i++) a.clink(i * 0.025, 0.05, o, rnd(3400, 4200), 0.12, [1, 1.52, 2.43]); }, // sleigh bells
+      kill(a, o) { for (let i = 0; i < 12; i++) a.clink(i * rnd(0.02, 0.04), rnd(0.02, 0.035), o, rnd(3200, 4400), 0.14, [1, 1.52, 2.43]); [1568, 1318.5, 1174.7, 1046.5].forEach((f, i) => a.tine(f, now(a, 0.1 + i * 0.09), 0.08, o, 1.0)); },
+      equip(a, o) { for (let i = 0; i < 16; i++) a.clink(i * rnd(0.03, 0.05), rnd(0.04, 0.08), o, rnd(3200, 4400), 0.14, [1, 1.52, 2.43]); a.padNotes([261.6, 329.6, 392], 0.1, 1.5, 0.04, o, 2600); },
+    },
+    glacier: {
+      fire(a, o) { a.clink(0, 0.1, o, rnd(2800, 3300), 0.16, [1, 2.76, 5.4]); osc(a, 0, 1760, 0.2, 0.01, o, { atk: 0.003 }); },
+      kill(a, o) { a.burst(0, 0.08, 0.18, o, { type: 'highpass', f0: 1800, q: 0.7, atk: 0.0006 }); for (let i = 0; i < 14; i++) a.clink(Math.random() * 0.4, rnd(0.05, 0.1), o, rnd(2400, 5200), 0.1, [1, 2.76]); a.sub(0, 90, 45, 0.4, 0.2, o); }, // it shatters
+      equip(a, o) { osc(a, 0, 70, 1.1, 0.04, o, { type: 'sawtooth', to: 55, lp: 400, atk: 0.2 }); [1318.5, 1975.5, 2637].forEach((f, i) => a.tine(f, now(a, 0.5 + i * 0.12), 0.05, o, 1.4)); }, // the ice groans, then rings
+    },
+    zero: {
+      fire(a, o) { a.whoosh(0, 0.14, 0.05, o, 4000, 1500, 1.2); a.clink(0, 0.06, o, rnd(4400, 5200), 0.1, [1, 2.76]); a.sub(0, 110, 70, 0.12, 0.1, o); },
+      kill(a, o) { a.sub(0, 70, 28, 0.9, 0.3, o, { drive: 4 }); a.burst(0, 0.7, 0.08, o, { type: 'bandpass', f0: 4000, f1: 1200, q: 1.2, atk: 0.02 }); for (let i = 0; i < 12; i++) a.clink(0.05 + Math.random() * 0.4, rnd(0.04, 0.08), o, rnd(3000, 6000), 0.1, [1, 2.76]); for (const f of [1046.5, 1568, 2093]) osc(a, 0.15, f, 1.1, 0.012, o, { atk: 0.01 }); }, // flash-frozen solid
+      equip(a, o) { a.whoosh(0, 0.8, 0.08, o, 500, 4000, 1); a.padNotes([130.8, 196, 293.7], 0, 1.8, 0.04, o, 1800); [2093, 2637, 3136].forEach((f, i) => a.tine(f, now(a, 0.6 + i * 0.1), 0.05, o, 1.4)); },
+    },
+    // ---- Infernal ----
+    cinder: {
+      fire(a, o) { for (let i = 0; i < 4; i++) a.burst(Math.random() * 0.12, 0.004, rnd(0.06, 0.12), o, { type: 'highpass', f0: rnd(2000, 4000), atk: 0.0003 }); }, // a crackle
+      kill(a, o) { a.whoosh(0, 0.5, 0.1, o, 300, 1500, 1); for (let i = 0; i < 14; i++) a.burst(Math.random() * 0.7, 0.004, rnd(0.06, 0.14), o, { type: 'highpass', f0: rnd(1800, 4000), atk: 0.0003 }); a.thump(0, 0.3, o, 110); },
+      equip(a, o) { a.burst(0, 0.08, 0.18, o, { type: 'highpass', f0: 2800, q: 0.7, atk: 0.003 }); a.burst(0.06, 1.0, 0.1, o, { color: 'brown', type: 'lowpass', f0: 600, atk: 0.2 }); for (let i = 0; i < 10; i++) a.burst(0.2 + Math.random() * 0.9, 0.004, rnd(0.05, 0.1), o, { type: 'highpass', f0: rnd(2000, 4000), atk: 0.0003 }); }, // a match, then the coals catch
+    },
+    brimstone: {
+      fire(a, o) { a.thump(0, 0.16, o, 70); a.burst(0, 0.1, 0.03, o, { type: 'highpass', f0: 4500, atk: 0.01 }); },
+      kill(a, o) { a.burst(0, 0.6, 0.06, o, { type: 'highpass', f0: 4000, atk: 0.05 }); a.whoosh(0, 0.6, 0.08, o, 200, 900, 1); for (let i = 0; i < 5; i++) a.bubble(rnd(150, 300), rnd(0.05, 0.5), 0.07, o); }, // a hiss and a sulphur pit's blurp
+      equip(a, o) { a.sub(0, 45, 40, 1.4, 0.22, o, { atk: 0.2, drive: 3 }); a.burst(0.2, 1.0, 0.05, o, { type: 'highpass', f0: 4000, atk: 0.3 }); a.thump(1.0, 0.4, o, 60); },
+    },
+    hellforged: {
+      fire(a, o) { a.clink(0, 0.12, o, rnd(1700, 1900), 0.18, [1, 2.71, 5.1]); a.sub(0, 120, 70, 0.12, 0.1, o); },
+      kill(a, o) { a.clink(0, 0.22, o, 1200, 0.5, [1, 2.71, 5.1]); a.thump(0, 0.4, o, 80); a.whoosh(0.05, 0.5, 0.08, o, 300, 1400, 1); a.vox(0.08, 0.7, 0.06, o, { f0: 70, f1: 50, form: [[500, 900, 2400]], fry: true, rough: 1, drive: 10, atk: 0.04, rel: 0.3, bright: 2200 }); }, // the anvil rings, something below growls
+      equip(a, o) { for (const t0 of [0, 0.32, 0.64]) { a.clink(t0, 0.2, o, rnd(1500, 1800), 0.3, [1, 2.71, 5.1]); a.thump(t0, 0.25, o, 90); } a.burst(0.95, 0.8, 0.1, o, { type: 'highpass', f0: 3000, atk: 0.01 }); }, // three hammer blows, then the quench
+    },
+    inferno: {
+      fire(a, o) { a.burst(0, 0.14, 0.12, o, { color: 'brown', type: 'bandpass', f0: 500, f1: 200, q: 0.8, atk: 0.005 }); a.sub(0, 100, 55, 0.14, 0.12, o); },
+      kill(a, o) { a.sub(0, 60, 25, 1.0, 0.32, o, { drive: 6 }); a.burst(0, 1.0, 0.2, o, { color: 'brown', type: 'lowpass', f0: 500, atk: 0.02 }); a.whoosh(0, 0.8, 0.1, o, 200, 1800, 0.9); a.vox(0.05, 0.9, 0.06, o, { f0: 110, curve: [[0.3, 140], [1, 70]], form: [[600, 1000, 2500], [500, 850, 2300]], breath: 0.5, rough: 0.9, fry: true, drive: 9, atk: 0.06, rel: 0.4, bright: 2600 }); }, // a roar of flame
+      equip(a, o) { a.burst(0, 1.4, 0.12, o, { color: 'brown', type: 'bandpass', f0: 200, f1: 900, q: 0.8, atk: 0.5 }); a.sub(0, 40, 70, 1.4, 0.24, o, { atk: 0.4, drive: 3 }); for (let i = 0; i < 12; i++) a.burst(0.3 + Math.random() * 1.1, 0.004, rnd(0.05, 0.1), o, { type: 'highpass', f0: rnd(2000, 4000), atk: 0.0003 }); },
+    },
+    // ---- Midway ----
+    bigtop: {
+      fire(a, o) { a.bubble(rnd(900, 1200), 0, 0.06, o); a.burst(0, 0.005, 0.05, o, { type: 'highpass', f0: 3000, atk: 0.0003 }); },
+      kill(a, o) { for (const t0 of [0, 0.2]) { osc(a, t0, 410, 0.16, 0.04, o, { type: 'sawtooth', to: 380, lp: 2400, atk: 0.01 }); osc(a, t0, 615, 0.16, 0.025, o, { type: 'square', to: 570, lp: 2400, atk: 0.01 }); } }, // honk honk
+      equip(a, o) { for (let i = 0; i < 14; i++) a.thump(i * 0.045, 0.12 + i * 0.012, o, 180); a.thump(0.7, 0.45, o, 90); a.burst(0.7, 0.9, 0.1, o, { type: 'highpass', f0: 5000, atk: 0.003 }); }, // a drum roll and a crash
+    },
+    admitone: {
+      fire(a, o) { a.clack(0, 0.1, o, 3200); },
+      kill(a, o) { a.clink(0, 0.12, o, 2800, 0.5, [1, 2.4, 4.1]); a.clack(0, 0.2, o, 1800); for (let i = 0; i < 6; i++) a.burst(0.1 + i * 0.05, 0.03, 0.05, o, { color: 'pink', type: 'bandpass', f0: rnd(1500, 3000), q: 1.5, atk: 0.003 }); }, // ka-ching, then paper fluttering
+      equip(a, o) { for (let i = 0; i < 5; i++) a.burst(i * 0.035, 0.03, 0.08, o, { type: 'bandpass', f0: rnd(2500, 4500), q: 2, atk: 0.002 }); a.clink(0.3, 0.14, o, 2800, 0.6, [1, 2.4, 4.1]); }, // a ticket torn off the roll
+    },
+    funhouse: {
+      fire(a, o) { osc(a, 0, 300, 0.14, 0.03, o, { type: 'triangle', curve: [[0.4, 700], [1, 420]] }); }, // boing
+      kill(a, o) { [784, 740, 698.5, 659.3, 622.3, 587.3].forEach((f, i) => osc(a, i * 0.09, f, 0.12, 0.06, o, { type: 'triangle', vib: [9, 0.03], atk: 0.01 })); osc(a, 0.5, 200, 0.5, 0.04, o, { type: 'sawtooth', to: 60, lp: 1200 }); }, // a wobbly way down
+      equip(a, o) { osc(a, 0, 400, 0.45, 0.035, o, { curve: [[0.5, 1600], [1, 800]], vib: [5, 0.02] }); osc(a, 0.5, 1600, 0.4, 0.03, o, { to: 300 }); }, // slide whistles
+    },
+    jester: {
+      fire(a, o) { a.clink(0, 0.06, o, rnd(3600, 4400), 0.14, [1, 1.52, 2.43]); a.clink(0.03, 0.05, o, rnd(3600, 4400), 0.14, [1, 1.52, 2.43]); }, // the bells on the hat
+      kill(a, o) { for (let i = 0; i < 4; i++) a.vox(i * 0.15, 0.12, 0.16, o, { f0: 330 - i * 20, f1: 300 - i * 20, form: [[750, 1150, 2600], [700, 1100, 2500]], breath: 0.4, atk: 0.01, rel: 0.05, bright: 4000, chest: 0.05 }); for (let i = 0; i < 6; i++) a.clink(i * 0.1, 0.02, o, rnd(3600, 4400), 0.14, [1, 1.52, 2.43]); }, // ha-ha-ha-ha
+      equip(a, o) { for (let i = 0; i < 10; i++) a.clink(i * rnd(0.03, 0.05), rnd(0.04, 0.08), o, rnd(3400, 4400), 0.14, [1, 1.52, 2.43]); [523.3, 659.3, 784, 1046.5].forEach((f, i) => osc(a, 0.4 + i * 0.09, f, i === 3 ? 0.4 : 0.1, 0.03, o, { type: 'square', lp: 5000, atk: 0.003 })); }, // jingle and ta-da
+    },
   };
   // the recipes come out at very different levels; these even them out (measured: a shot layer sits under the gunshot,
   // a kill sting and an equip flourish above it) — [fire, kill, equip]
   const NORM = { rosary: [1.45, 1.92, 1.93], lace: [9.83, 0.48, 2.57], cathedral: [1.58, 3.94, 1.22], nocturne: [0.75, 2.6, 1.25], omen: [0.67, 2.36, 1.17], butcher: [3.17, 0.61, 4.04],
     watcher: [3.49, 1.81, 1.13], soulreaver: [0.68, 0.85, 1.15], bubblegum: [1.24, 2.43, 0.62], macaron: [1.91, 0.53, 1.3], kitty: [4.04, 2.4, 0.5], lovestruck: [1.45, 0.59, 0.35],
     wraith: [4.72, 10, 9.12], seance: [10, 0.64, 1.23], ecto: [3.49, 5.44, 3.48], banshee: [5.49, 3.87, 5.43], synthwave: [4.11, 1.8, 2.15], arcade: [4.05, 7.18, 6.94],
-    overclock: [4.83, 1.45, 2.15], glitch: [2.16, 4.95, 3.98], hazmat: [1.05, 2.57, 2.87], sludge: [1.32, 1.03, 2.24], biohazard: [2.02, 2.86, 3.03], meltdown: [1.21, 0.65, 2.84] };
+    overclock: [4.83, 1.45, 2.15], glitch: [2.16, 4.95, 3.98], hazmat: [1.05, 2.57, 2.87], sludge: [1.32, 1.03, 2.24], biohazard: [2.02, 2.86, 3.03], meltdown: [1.21, 0.65, 2.84],
+    rime: [1.93, 4.18, 2.06], snowfall: [2.65, 0.7, 2.92], glacier: [1.67, 0.87, 2.04], zero: [0.9, 0.58, 1.65], cinder: [2.06, 1.23, 1.9], brimstone: [0.67, 3, 0.55],
+    hellforged: [0.75, 0.66, 0.8], inferno: [0.85, 0.47, 0.65], bigtop: [2.18, 5.24, 0.61], admitone: [3.79, 2.41, 2.21], funhouse: [3.66, 5.2, 5.36], jester: [2.18, 0.74, 3.77] };
   const KIND = { fire: 0, kill: 1, equip: 2 };
   const AU = SS.Audio;
   AU.skinSnd = function (id, kind, vol = 1, pan = 0) {
@@ -1021,8 +1343,8 @@
   function pumpIcons() { iqT = 0; const t0 = performance.now(); while (IQ.length && performance.now() - t0 < 14) { const [id, cb] = IQ.shift(); try { cb(icon(id)); } catch (e) { /* a picture is not worth a crash */ } } if (IQ.length) iqT = setTimeout(pumpIcons, 16); }
 
   // ======================= the public side =======================
-  let rbN = 0, syN = 0;
-  const GL = [0xff40ff, 0x40ffff, 0x60ff80], LAST = {};
+  let rbN = 0, syN = 0, jsN = 0;
+  const GL = [0xff40ff, 0x40ffff, 0x60ff80], JST = [0xb060ff, 0x40e070, 0xffd040], LAST = {};
   SS.Skins = {
     mats: skinMats, apply, free, icon,
     // the picture, made a few at a time so opening the Shop never stalls
@@ -1046,6 +1368,7 @@
       if (t === 'rainbow') return TC.setHSL((rbN++ * 0.137) % 1, 1, 0.62).getHex();
       if (t === 'synth') return syN++ % 2 ? 0xff40d0 : 0x40e0ff;
       if (t === 'glitch') return pick(GL);
+      if (t === 'jester') return JST[jsN++ % 3];
       return t;
     },
     fireSound(id, vol = 1, pan = 0) { const sk = SS.WSKIN[id]; if (!sk || !AU.ctx) return; const t = performance.now(); if (t - (LAST[id] || 0) < (sk.gap || 90)) return; LAST[id] = t; AU.skinSnd(id, 'fire', vol, pan); },
