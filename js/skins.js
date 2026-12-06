@@ -429,6 +429,10 @@
       m.userData.ei = m.emissiveIntensity; m.userData.anim = sp.anim || null; m.name = 'skin_' + id + '_' + slot;
       out[slot] = m; if (sp.anim) out.anim.push(m);
     });
+    // dark: the skin's trim, deep in shadow, for slots, ports, serrations and bores, so even the recesses wear the skin
+    const dk = out.parts.clone(); dk.color.multiplyScalar(0.3); dk.emissive.setHex(0); dk.emissiveMap = null; dk.emissiveIntensity = 0; dk.userData = { ei: 0, anim: null }; dk.name = 'skin_' + id + '_dark';
+    if (dk.envMap) dk.envMapIntensity *= 0.5;
+    out.dark = dk;
     if (out.anim.length) out.hook = () => { const t = performance.now() / 1000; for (const m of out.anim) animMat(m, t); };
     return (MATS[id] = out);
   }
@@ -452,6 +456,7 @@
   for (const n of ['edge', 'edgeClean', 'satin', 'cleaverSteel', 'cleaverEdge', 'burnish', 'hamon', 'knife', 'face', 'forged', 'galv', 'malleable', 'coat']) MSLOT[n] = 'body';
   for (const n of ['ash', 'hickory', 'walnut', 'charWood', 'tape', 'duct', 'leather', 'ito', 'rubber', 'fiberglass', 'boneT']) MSLOT[n] = 'furn';
   for (const n of ['axePaint', 'barPaint', 'paintBlack', 'habaki', 'shakudo', 'gold', 'brass', 'nail', 'wire']) MSLOT[n] = 'parts';
+  MSLOT.ember = 'body'; MSLOT.hole = 'dark';
 
   // Guns are boxes and cylinders, each with its own 0..1 UVs, so a pattern would stretch along a long slide and shrink on
   // a small part. Skinned parts get UVs projected from the gun's own space instead (by the side each face looks at):
@@ -732,6 +737,8 @@
       const m = SS.gunMats(), bb = new THREE.Box3(), sz = new V3(); let sa = 0, pa = 0;
       for (const o of meshes) if (o.material === m.steel || o.material === m.park) { bb.setFromObject(o).getSize(sz); const a = sz.x * sz.y + sz.y * sz.z + sz.x * sz.z; if (o.material === m.steel) sa += a; else pa += a; }
       swap.set(m.steel, M.body); swap.set(m.park, pa > sa * 0.6 ? M.body : M.parts); swap.set(m.poly, M.furn); swap.set(m.polyTan, M.furn); swap.set(m.wood, M.furn);
+      // the rest of the gun too: rubber pads and panels, brass trim and inlays, the shells on the saddle, and every dark slot and port
+      swap.set(m.rubber, M.furn); swap.set(m.brass, M.parts); swap.set(m.shellRed, M.parts); swap.set(m.black, M.dark);
     }
     for (const o of meshes) {
       let hit = false;

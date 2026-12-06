@@ -247,6 +247,7 @@
     const meshes = []; g.traverse((o) => { if (o.isMesh) meshes.push(o); });
     if (!skinned) for (const o of meshes) { const n = swap[o.material.uuid]; if (n) o.material = n; }
     if (rar === 0) return;
+    if (skinned) { if (rar >= 3) g.userData.aura = F.aura; return; } // a skin covers the whole gun: no rarity strips or rune ring on top of it
     const col = SS.RARITY[rar].color;
     const acc = rar >= 3 ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.5 });
     const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); g.add(me); return me; };
@@ -255,7 +256,6 @@
     const mz = g.userData.muzzle ? g.userData.muzzle.position : new V3(0, A.accentY, A.accentZ + A.accentLen);
     // a glowing ring of runes round the barrel just behind the muzzle
     add(SS.geo('runeRing', () => new THREE.TorusGeometry(0.016, 0.0024, 6, 20)), F.core, mz.x, mz.y, mz.z - 0.03);
-    if (skinned) { g.userData.aura = F.aura; return; } // the skin brings its own charm; the rarity still shows in the strips and the ring
     if (rar === 3) { // Wicked: a barbed crown on the muzzle
       for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; add(SS.geo('wBarb', () => new THREE.ConeGeometry(0.0035, 0.022, 5)), F.steel, mz.x + Math.cos(a) * 0.014, mz.y + Math.sin(a) * 0.014, mz.z + 0.006, PI / 2 - 0.35 * Math.sin(a), 0, -0.35 * Math.cos(a)); }
     } else { // Bloodforged: a gilded spiked muzzle brake, spikes down the top, a little skull charm, and veins that pulse like a heartbeat
