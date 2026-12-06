@@ -471,6 +471,104 @@
           x.fillStyle = 'rgba(255,255,255,0.12)'; x.fillRect(0, s * 0.06, s, 4);
           x.fillStyle = '#60f0ff'; for (const px of [5, s - 5]) { x.beginPath(); x.arc(px, s * 0.2, 4, 0, 7); x.fill(); }
           break;
+        // ---- anime, second wave (drawn round the middle of the texture, then rolled round to the chest: the seam is at the front) ----
+        case 'butler': { // a tailcoat: satin lapels, a grey waistcoat with silver buttons, the white shirt, a black bow tie, a pocket watch chain
+          const cx = s / 2;
+          x.fillStyle = '#f4f2ee'; x.beginPath(); x.moveTo(cx - 20, 0); x.lineTo(cx + 20, 0); x.lineTo(cx, s * 0.5); x.fill();
+          x.fillStyle = acc || '#3a3a42'; x.beginPath(); x.moveTo(cx - 16, s * 0.2); x.lineTo(cx, s * 0.5); x.lineTo(cx + 16, s * 0.2); x.lineTo(cx + 18, s * 0.86); x.lineTo(cx, s * 0.92); x.lineTo(cx - 18, s * 0.86); x.fill();
+          x.fillStyle = '#d8dce2'; for (let y = s * 0.54; y < s * 0.86; y += 9) { x.beginPath(); x.arc(cx, y, 2, 0, 7); x.fill(); }
+          x.fillStyle = 'rgba(255,255,255,0.13)'; for (const d of [-1, 1]) { x.beginPath(); x.moveTo(cx + d * 20, 0); x.lineTo(cx + d * 30, 0); x.lineTo(cx + d * 19, s * 0.56); x.lineTo(cx + d * 16, s * 0.5); x.fill(); }
+          x.fillStyle = '#0a0a0c'; x.beginPath(); x.moveTo(cx, s * 0.08); x.lineTo(cx - 11, s * 0.03); x.lineTo(cx - 11, s * 0.13); x.closePath(); x.moveTo(cx, s * 0.08); x.lineTo(cx + 11, s * 0.03); x.lineTo(cx + 11, s * 0.13); x.closePath(); x.fill(); x.fillRect(cx - 3, s * 0.06, 6, 5);
+          x.strokeStyle = '#d8b450'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx + 2, s * 0.66); x.quadraticCurveTo(cx + 10, s * 0.74, cx + 17, s * 0.68); x.stroke();
+          x.fillStyle = '#f4f2ee'; x.beginPath(); x.moveTo(cx - 34, s * 0.3); x.lineTo(cx - 26, s * 0.3); x.lineTo(cx - 30, s * 0.25); x.fill(); // a pocket square
+          x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, s * 0.62); x.lineTo(cx - 24, s * 0.58); x.moveTo(s, s * 0.62); x.lineTo(cx + 24, s * 0.58); x.stroke(); // where the tails part
+          x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(0, 0, s, 3);
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          break;
+        }
+        case 'banchou': { // a long school coat worn open over a red tee and a white belly wrap, the collar up, gold thread flames up the front edges and a big crest stitched on the back
+          const cx = s / 2, tee = acc || '#b8141e';
+          x.fillStyle = tee; x.fillRect(cx - 12, 0, 24, s * 0.6);
+          x.fillStyle = '#ece8de'; x.fillRect(cx - 12, s * 0.6, 24, s * 0.3); x.strokeStyle = 'rgba(0,0,0,0.18)'; x.lineWidth = 1; for (let y = s * 0.64; y < s * 0.9; y += 6) { x.beginPath(); x.moveTo(cx - 12, y); x.lineTo(cx + 12, y + 1.5); x.stroke(); }
+          x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(cx - 13, 0, 2, s); x.fillRect(cx + 11, 0, 2, s);
+          x.fillStyle = '#e0b440'; for (const d of [-1, 1]) for (let y = 10; y < s; y += 16) { x.beginPath(); x.arc(cx + d * 16, y, 2.4, 0, 7); x.fill(); }
+          x.strokeStyle = '#e0b440'; x.lineWidth = 1.6; for (const d of [-1, 1]) for (let y = s * 0.55; y < s; y += 13) { x.beginPath(); x.moveTo(cx + d * 15, y + 12); x.quadraticCurveTo(cx + d * 24, y + 6, cx + d * 18, y); x.quadraticCurveTo(cx + d * 28, y + 2, cx + d * 30, y - 6); x.stroke(); }
+          x.fillStyle = 'rgba(255,255,255,0.06)'; x.fillRect(0, 0, s, 6);
+          for (const ex of [0, s]) { // the back crest: a ring with a lightning bolt, stitched in gold (drawn on both edges, it meets in the middle of the back)
+            x.strokeStyle = '#e0b440'; x.lineWidth = 2.4; x.beginPath(); x.arc(ex, s * 0.38, 20, 0, 7); x.stroke();
+            x.fillStyle = '#e0b440'; x.beginPath(); x.moveTo(ex + 4, s * 0.38 - 15); x.lineTo(ex - 8, s * 0.38 + 2); x.lineTo(ex - 1, s * 0.38 + 2); x.lineTo(ex - 5, s * 0.38 + 15); x.lineTo(ex + 8, s * 0.38 - 3); x.lineTo(ex + 1, s * 0.38 - 3); x.fill();
+          }
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          break;
+        }
+        case 'ofuda': { // an exorcist's high-collared coat: toggles down the front, a red cord across the chest, paper talismans pinned all over it
+          const cx = s / 2;
+          x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(0, 0, s, s * 0.08);
+          x.fillStyle = acc || '#c8a040'; x.fillRect(0, s * 0.075, s, 1.5); x.fillRect(cx - 1, 0, 2, s); x.fillRect(0, s - 5, s, 2);
+          for (let y = s * 0.16; y < s * 0.8; y += s * 0.13) { x.fillStyle = '#e8e0cc'; x.fillRect(cx - 6, y - 1.5, 12, 3); x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(cx - 6, y + 1.5, 12, 1); }
+          x.strokeStyle = '#c8202a'; x.lineWidth = 2.4; x.beginPath(); x.moveTo(cx - 40, s * 0.1); x.quadraticCurveTo(cx - 6, s * 0.5, cx + 38, s * 0.6); x.stroke();
+          x.fillStyle = '#c8202a'; x.beginPath(); x.arc(cx + 38, s * 0.6, 3.5, 0, 7); x.fill(); x.fillRect(cx + 36, s * 0.6, 1.5, 12); x.fillRect(cx + 39, s * 0.6, 1.5, 10);
+          const tali = (px, py, r) => { x.save(); x.translate(px, py); x.rotate(r); x.fillStyle = '#efe6cc'; x.fillRect(-5, -11, 10, 22); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(-5, 10, 10, 1);
+            x.strokeStyle = '#a8141e'; x.lineWidth = 1.2; x.strokeRect(-3.5, -9.5, 7, 19);
+            x.strokeStyle = '#141014'; x.lineWidth = 1; x.beginPath(); x.moveTo(-2, -6); x.lineTo(2, -6); x.moveTo(0, -7); x.lineTo(0, 6); x.moveTo(-2, -1); x.lineTo(2, 1); x.moveTo(-2, 3); x.lineTo(2, 5); x.stroke();
+            x.fillStyle = '#a8141e'; x.beginPath(); x.arc(0, -8.5, 1.3, 0, 7); x.fill(); x.restore(); };
+          for (const [px, py, r] of [[cx - 17, s * 0.64, -0.2], [cx + 16, s * 0.3, 0.15], [cx - 44, s * 0.36, 0.1], [cx + 46, s * 0.82, -0.12], [8, s * 0.5, 0.25], [s - 10, s * 0.24, -0.3], [cx + 8, s * 0.86, 0.06]]) tali(px, py, r);
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          break;
+        }
+        case 'blossom': case 'furisode': { // a festival kimono: cherry blossoms and gold clouds all over (the furisode adds the collar and a wide obi)
+          x.strokeStyle = 'rgba(232,196,96,0.55)'; x.lineWidth = 1.6;
+          for (let i = 0; i < 6; i++) { const px = rand(0, s), py = rand(0, s); x.beginPath(); x.arc(px, py, 6, Math.PI, 0); x.arc(px + 12, py, 6, Math.PI, 0); x.arc(px + 24, py, 6, Math.PI, 0); x.lineTo(px - 6, py); x.stroke(); }
+          const light = C(color).getHSL({}).l > 0.6, petal = acc || (light ? '#e86a96' : '#ffc0d4');
+          for (let i = 0; i < 16; i++) { const px = rand(0, s), py = rand(0, s), r = rand(3.5, 7);
+            for (const ox of [0, s, -s]) { x.fillStyle = Math.random() < 0.35 ? '#fff4f6' : petal; for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + i; x.beginPath(); x.ellipse(px + ox + Math.cos(a) * r * 0.6, py + Math.sin(a) * r * 0.6, r * 0.55, r * 0.38, a, 0, 7); x.fill(); }
+              x.fillStyle = '#e8c040'; x.beginPath(); x.arc(px + ox, py, r * 0.22, 0, 7); x.fill(); } }
+          if (pat === 'furisode') {
+            x.fillStyle = '#f4efe4'; x.beginPath(); x.moveTo(0, 0); x.lineTo(s * 0.12, 0); x.lineTo(s * 0.02, s * 0.58); x.lineTo(0, s * 0.58); x.fill(); x.beginPath(); x.moveTo(s, 0); x.lineTo(s * 0.88, 0); x.lineTo(s * 0.98, s * 0.58); x.lineTo(s, s * 0.58); x.fill();
+            x.fillStyle = '#c8202a'; x.beginPath(); x.moveTo(s * 0.12, 0); x.lineTo(s * 0.16, 0); x.lineTo(s * 0.035, s * 0.58); x.lineTo(s * 0.02, s * 0.58); x.fill(); x.beginPath(); x.moveTo(s * 0.88, 0); x.lineTo(s * 0.84, 0); x.lineTo(s * 0.965, s * 0.58); x.lineTo(s * 0.98, s * 0.58); x.fill();
+            x.fillStyle = light ? '#7a1a2a' : '#e8c060'; x.fillRect(0, s * 0.58, s, s * 0.28); // the obi
+            x.fillStyle = light ? '#e8c060' : '#9a1428'; x.fillRect(0, s * 0.7, s, 3); x.fillRect(0, s * 0.62, s, 1.5); x.fillRect(0, s * 0.82, s, 1.5);
+            x.fillStyle = light ? '#f4e8c8' : '#2a1a40'; for (const ex of [0, s]) { x.beginPath(); x.ellipse(ex, s * 0.72, 5, 3.5, 0, 0, 7); x.fill(); } // the obi cord knot
+            x.fillStyle = light ? '#9a2a3a' : '#f0cc70'; for (const d of [-1, 1]) { x.beginPath(); x.moveTo(s / 2, s * 0.72); x.lineTo(s / 2 + d * 24, s * 0.5); x.lineTo(s / 2 + d * 24, s * 0.94); x.fill(); } // the big bow on the back
+            x.fillStyle = light ? '#e8c060' : '#9a1428'; x.fillRect(s / 2 - 5, s * 0.62, 10, s * 0.2);
+          }
+          break;
+        }
+        case 'cathoodie': { // an oversized hoodie: a sleepy cat face on the chest, paw prints, drawstrings, a kangaroo pocket, the ribbed hem and cuffs
+          const cx = s / 2, cy = s * 0.36, ink = acc || '#2a2030';
+          x.fillStyle = 'rgba(0,0,0,0.14)'; x.beginPath(); x.ellipse(cx, s * 0.06, 26, 8, 0, 0, 7); x.fill();
+          x.strokeStyle = '#f4f0ec'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - 6, s * 0.08); x.lineTo(cx - 7, s * 0.26); x.moveTo(cx + 6, s * 0.08); x.lineTo(cx + 7, s * 0.24); x.stroke();
+          x.fillStyle = ink; x.beginPath(); x.moveTo(cx - 22, cy - 6); x.lineTo(cx - 18, cy - 24); x.lineTo(cx - 6, cy - 12); x.lineTo(cx + 6, cy - 12); x.lineTo(cx + 18, cy - 24); x.lineTo(cx + 22, cy - 6); x.quadraticCurveTo(cx + 26, cy + 14, cx, cy + 16); x.quadraticCurveTo(cx - 26, cy + 14, cx - 22, cy - 6); x.fill();
+          x.fillStyle = '#ffb0c8'; x.beginPath(); x.moveTo(cx - 17, cy - 10); x.lineTo(cx - 16, cy - 19); x.lineTo(cx - 10, cy - 12); x.fill(); x.beginPath(); x.moveTo(cx + 17, cy - 10); x.lineTo(cx + 16, cy - 19); x.lineTo(cx + 10, cy - 12); x.fill();
+          x.strokeStyle = css(color, 1.3); x.lineWidth = 1.8; x.beginPath(); x.arc(cx - 9, cy, 4, 0.2, Math.PI - 0.2); x.moveTo(cx + 13, cy + 1); x.arc(cx + 9, cy, 4, 0.2, Math.PI - 0.2); x.stroke(); // sleepy eyes
+          x.fillStyle = '#ff8aa8'; x.beginPath(); x.moveTo(cx - 2.5, cy + 5); x.lineTo(cx + 2.5, cy + 5); x.lineTo(cx, cy + 7.5); x.fill();
+          x.beginPath(); x.moveTo(cx - 4, cy + 9); x.quadraticCurveTo(cx - 2, cy + 11, cx, cy + 8.5); x.quadraticCurveTo(cx + 2, cy + 11, cx + 4, cy + 9); x.stroke();
+          x.strokeStyle = css(color, 1.3); x.lineWidth = 1; for (const d of [-1, 1]) for (const k of [-1, 1]) { x.beginPath(); x.moveTo(cx + d * 12, cy + 6 + k * 2); x.lineTo(cx + d * 26, cy + 4 + k * 5); x.stroke(); }
+          x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(cx - 26, s * 0.88); x.lineTo(cx - 20, s * 0.66); x.lineTo(cx + 20, s * 0.66); x.lineTo(cx + 26, s * 0.88); x.stroke();
+          x.fillStyle = ink; const paw = (px, py, r) => { x.beginPath(); x.ellipse(px, py, r, r * 0.85, 0, 0, 7); x.fill(); for (let k = 0; k < 4; k++) { const a = -2.4 + k * 0.53; x.beginPath(); x.arc(px + Math.cos(a) * r * 1.5, py + Math.sin(a) * r * 1.4, r * 0.42, 0, 7); x.fill(); } };
+          for (const [px, py] of [[10, s * 0.3], [s - 14, s * 0.62], [20, s * 0.78], [cx + 40, s * 0.22], [cx - 42, s * 0.52]]) paw(px, py, 3.2);
+          x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(0, s - 10, s, 10); for (let i = 0; i < s; i += 3) x.fillRect(i, s - 10, 1, 10);
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          break;
+        }
+        case 'knight': { // a knight's breastplate over a tabard: polished steel, gold trim, a rose crest, a belt of mail below
+          const cx = s / 2, steel = x.createLinearGradient(cx - 40, 0, cx + 40, 0);
+          steel.addColorStop(0, '#3a424e'); steel.addColorStop(0.3, '#8a94a2'); steel.addColorStop(0.5, '#b8c2ce'); steel.addColorStop(0.7, '#7a8492'); steel.addColorStop(1, '#353c48');
+          x.fillStyle = steel; x.beginPath(); x.moveTo(cx - 34, s * 0.04); x.quadraticCurveTo(cx, s * 0.12, cx + 34, s * 0.04); x.lineTo(cx + 38, s * 0.5); x.quadraticCurveTo(cx, s * 0.64, cx - 38, s * 0.5); x.closePath(); x.fill();
+          x.strokeStyle = '#d8b040'; x.lineWidth = 2.5; x.stroke();
+          x.strokeStyle = 'rgba(20,24,30,0.6)'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(cx, s * 0.1); x.lineTo(cx, s * 0.58); for (const y of [0.44, 0.5]) { x.moveTo(cx - 37, s * y); x.quadraticCurveTo(cx, s * (y + 0.1), cx + 37, s * y); } x.stroke(); x.fillStyle = '#e0c060'; for (const d of [-1, 1]) for (const y of [0.12, 0.24, 0.36]) { x.beginPath(); x.arc(cx + d * 30, s * y, 1.8, 0, 7); x.fill(); }
+          x.fillStyle = '#c8203a'; for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; x.beginPath(); x.ellipse(cx + Math.cos(a) * 4.5, s * 0.3 + Math.sin(a) * 4.5, 5, 3.6, a, 0, 7); x.fill(); }
+          x.fillStyle = '#8a0e20'; x.beginPath(); x.arc(cx, s * 0.3, 3.4, 0, 7); x.fill();
+          x.fillStyle = '#3a7a3a'; x.beginPath(); x.ellipse(cx - 8, s * 0.38, 5, 2, 0.6, 0, 7); x.ellipse(cx + 8, s * 0.38, 5, 2, -0.6, 0, 7); x.fill();
+          x.fillStyle = '#9aa2ae'; for (let y = s * 0.66; y < s * 0.84; y += 4) for (let i = (y / 4) % 2 ? 0 : 2; i < s; i += 4) { x.beginPath(); x.arc(i, y, 1.7, 0, 7); x.fill(); }
+          x.fillStyle = '#d8b040'; x.fillRect(0, s * 0.6, s, 4); x.fillRect(0, s * 0.84, s, 3);
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          break;
+        }
+        case 'mail': // chain mail: little steel rings over the cloth
+          x.fillStyle = '#30363f'; x.fillRect(0, 0, s, s);
+          for (let y = 0; y < s; y += 4) for (let i = (y / 4) % 2 ? 0 : 2; i < s; i += 4) { x.strokeStyle = '#7e8794'; x.lineWidth = 1; x.beginPath(); x.arc(i, y, 1.8, 0, 7); x.stroke(); }
+          break;
         // ---- gothic ----
         case 'vampire': { // a black tailcoat: satin lapels, a crimson waistcoat at the front, a lace jabot, a ruby pin, silver buttons, a faint damask
           x.strokeStyle = 'rgba(120,20,30,0.14)'; x.lineWidth = 1;
@@ -685,7 +783,7 @@
         for (let i = 0; i < 4; i++) { x.fillStyle = `rgba(${rand(55, 80) | 0},6,6,0.6)`; x.beginPath(); x.arc(rand(0, s), rand(0, s), rand(0.8, 2.4), 0, 7); x.fill(); }
         x.globalAlpha = 1;
       }
-      const anime = ['sailor', 'gakuran', 'ninja', 'idol', 'kimono', 'pleats', 'maid', 'maidskirt', 'neon', 'magical', 'stars', 'blazer', 'plugsuit'].includes(pat);
+      const anime = ['sailor', 'gakuran', 'ninja', 'idol', 'kimono', 'pleats', 'maid', 'maidskirt', 'neon', 'magical', 'stars', 'blazer', 'plugsuit', 'butler', 'banchou', 'ofuda', 'blossom', 'furisode', 'cathoodie', 'knight', 'mail'].includes(pat);
       grain(x, s, s, anime ? 12 : 22);
       grime(x, s, s, anime ? 2 : 4, '25,20,12', anime ? 0.1 : 0.18);
       if (gore > 0) {
@@ -1786,6 +1884,19 @@
       const p = [cap(1.13, -0.5), E(0.1, 0.06, 0.1, 0, 0.12, -0.02), E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014),
         ...both((s) => E(0.03, 0.12, 0.045, s * 0.095, -0.05, 0.005)), E(0.1, 0.14, 0.05, 0, -0.06, -0.085)];
       for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6; p.push(spike(Math.sin(a) * 0.1, 0.14, Math.cos(a) * 0.04 - 0.04, Math.sin(a), 0.8, -0.5, 0.07, 0.028)); }
+      return p;
+    },
+    // anime: the princess cut (blunt fringe, cheek-length side locks, very long straight back)
+    hime: () => [cap(1.11, -0.48), ...bangs(7, 0.044), E(0.118, 0.32, 0.06, 0, -0.16, -0.08), ...both((s) => E(0.024, 0.075, 0.03, s * 0.09, -0.02, 0.05)), ...both((s) => E(0.03, 0.2, 0.035, s * 0.095, -0.12, -0.02))],
+    // anime: a side ponytail tied high above one ear
+    sidetail: () => [cap(1.1, -0.5), ...bangs(5), E(0.03, 0.03, 0.03, 0.1, 0.075, -0.05), E(0.05, 0.17, 0.045, 0.15, -0.05, -0.07, 0.15, 0, 0.32), E(0.03, 0.08, 0.04, -0.092, -0.01, -0.012)],
+    // anime: a wild hero's mane, spikes everywhere and long ones streaming down the back
+    wildmane: () => {
+      const p = [cap(1.13, -0.5), ...bangs(5, 0.07)];
+      [[0, 1, -0.3], [0.5, 0.8, -0.3], [-0.5, 0.8, -0.3], [0.3, 0.75, 0.4], [-0.3, 0.75, 0.4], [0.85, 0.4, -0.3], [-0.85, 0.4, -0.3]].forEach(([dx, dy, dz]) => {
+        const d = new THREE.Vector3(dx, dy, dz).normalize(); p.push(spike(d.x * 0.095, 0.04 + d.y * 0.1, -0.01 + d.z * 0.1, dx, dy, dz, 0.11, 0.034));
+      });
+      for (let i = 0; i < 7; i++) { const x = (i / 6 - 0.5) * 0.16; p.push(spike(x, 0.02 - Math.abs(x) * 0.3, -0.1, x * 2.5, -1, -0.45, 0.2 - Math.abs(x) * 0.4, 0.034)); }
       return p;
     },
     hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...both((s) => E(0.03, 0.22, 0.035, s * 0.095, -0.1, 0.02)), // long black hair hanging over the face
