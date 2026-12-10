@@ -6,10 +6,28 @@
   const STICK_R = 62;      // stick radius in px
 
   SS.Touch = {
-    enabled: SS.mobile,
+    // The touch controls show while the player is using the touchscreen. Phones start with them, and every device switches the
+    // moment it sees the other kind of input: a finger on the screen brings them, a real mouse or touchpad takes them away
+    // (touchscreen laptops have both).
+    enabled: SS.mobile && !SS.finePointer,
+    onSwitch: null, // (touch, byClick) → main.js grabs or frees the mouse
+    set(on, byClick) {
+      on = !!on;
+      if (on === this.enabled) return;
+      this.enabled = on;
+      document.body.classList.toggle('touch', on);
+      if (this.onSwitch) this.onSwitch(on, !!byClick);
+    },
     init(getGame, onMenu) {
-      if (!this.enabled) return;
-      document.body.classList.add('touch');
+      document.body.classList.toggle('touch', this.enabled);
+      let mouseRun = 0; // how far a real mouse has moved since the last touch (a stray nudge does not count)
+      addEventListener('touchstart', () => { mouseRun = 0; this.set(true); }, { passive: true, capture: true });
+      addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') this.set(false, true); }, true);
+      addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || !this.enabled) return;
+        mouseRun += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
+        if (mouseRun > 60) this.set(false);
+      }, { passive: true });
       const layer = document.getElementById('touchLayer');
       const base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
       let stick = null, look = null, fireId = null;
@@ -89,7 +107,7 @@
 
       // Stop iOS from zooming / bouncing the page
       document.addEventListener('gesturestart', (e) => e.preventDefault());
-      document.addEventListener('dblclick', (e) => e.preventDefault());
+      document.addEventListener('dblclick', (e) => { if (this.enabled) e.preventDefault(); });
     },
     // Called every frame: show USE only when there is something to use, keep AIM in sync
     update(g) {

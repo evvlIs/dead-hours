@@ -494,7 +494,7 @@
       const types = SS.WALLBUYS[g.map.id] || ['machete', 'bat']; const rnd = seeded('wall:' + g.map.id);
       const avoid = 'PG?FH';
       const cands = [];
-      for (const prefer of ['hjkg', '#']) {
+      for (const prefer of g.indoor ? ['#'] : ['hjkg', '#']) { // (indoors only '#' is a wall you can see: Hadal Station's 'h' is glass)
         for (let r = 1; r < g.rows - 1; r++) for (let c = 1; c < g.cols - 1; c++) {
           const ch = g.tile(c, r); if (!'.,-='.includes(ch)) continue;
           if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => avoid.includes(g.tile(c + dc, r + dr)))) continue;

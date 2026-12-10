@@ -104,7 +104,7 @@
       const on = this.useOriginal(), game = on && this.mode === 'game', lobby = on && this.mode === 'lobby';
       const set = (n, v, tc = 1.6) => { if (Math.abs(L[n].target - v) > 0.002) { L[n].target = v; L[n].g.gain.setTargetAtTime(v, now, tc); } };
       set('lobby', lobby ? 1 : 0, 2);
-      const quiet = s.map === 'nattmark' || s.map === 'kaltenberg'; // Nattmark and Kaltenberg are almost silent: the score keeps to the background
+      const quiet = s.map === 'nattmark' || s.map === 'kaltenberg' || s.map === 'hadal'; // Nattmark and Kaltenberg are almost silent: the score keeps to the background
       set('calm', game && !s.over ? (s.boss ? 0.45 : quiet ? 0.22 : 1) : 0);
       set('tension', game && s.wave && !s.over ? (s.boss ? 0.5 : quiet ? 0.6 : 1) : 0, 1.2);
       set('fight', game && s.wave && !s.over ? Math.max(s.boss ? 1 : 0, s.intensity) : 0, 1.0);
@@ -249,6 +249,13 @@
         const g = this.env(t, 0.006, vol * a, 0, d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + 0.1);
       }
     },
+    sonar(t, vol, dst) { // an active sonar ping: a pure tone with a soft attack, its echoes coming back fainter off the trench walls
+      const c = A().ctx;
+      for (const [d, v] of [[0, 1], [0.7, 0.4], [1.45, 0.16], [2.2, 0.06]]) {
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(1320, t + d); o.frequency.exponentialRampToValueAtTime(1290, t + d + 0.9);
+        const g = this.env(t + d, 0.012, vol * v, 0.05, 0.85); o.connect(g); g.connect(dst); o.start(t + d); o.stop(t + d + 1.1);
+      }
+    },
     roar(t, dur, vol, dst) { // something enormous growling far away
       const c = A().ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 8; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(120, t + dur);
       const sh = c.createWaveShaper(); sh.curve = this.curve; const g = this.env(t, dur * 0.3, vol, dur * 0.3, dur * 0.4);
@@ -371,6 +378,14 @@
           if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.05 : 0.08, dst, 0.6);      // a slow heartbeat under the waves
           break;
         }
+        case 'hadal': // the deep: a sonar ping and its echoes, a drone you feel more than hear, something vast calling far off, a slow heartbeat under the waves
+          if (s === 0 && bar % 2 === 0) this.sonar(t, 0.028, dst);
+          if (s === 0 && bar % 4 === 0) this.pad([24, 31], t, sd * 64, 0.04, dst, 220);
+          if (s === 8 && bar % 8 === 3) this.pad([67, 68], t, sd * 40, 0.008, dst, 1600); // a thin, wrong interval up high
+          if (s === 0 && bar % 16 === 10) this.roar(t, 5, 0.05, dst);
+          if (notes && bar % 4 >= 2 && chance(0.5)) for (const [n] of notes) this.musicBox(n - 12 - 0.4, t + rand(0, 0.03), 0.02, dst); // a music box under water, out of tune
+          if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.06 : 0.09, dst, 0.55);
+          break;
         case 'hellmouth': { // heavy metal: chugging power chords, double kick, backbeat, a screaming lead
           const root = METAL[bar % 4], ch = [root, root + 7, root + 12];
           if (wave) {

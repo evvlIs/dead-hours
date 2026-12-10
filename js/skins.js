@@ -581,6 +581,7 @@
       const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: texOf(sp.tex, sd, false), roughness: sp.r, metalness: sp.m });
       if (sp.glow) { m.emissive.setHex(sp.e || 0xffffff); m.emissiveMap = texOf(sp.tex, sd, true); m.emissiveIntensity = sp.ei || 1; }
       if (sp.env) { m.envMap = env(); m.envMapIntensity = sp.env; }
+      if (sp.opacity !== undefined) { m.transparent = true; m.opacity = sp.opacity; m.depthWrite = sp.opacity > 0.7; } // ghost and ice (Mythic)
       m.userData.ei = m.emissiveIntensity; m.userData.anim = sp.anim || null; m.name = 'skin_' + id + '_' + slot;
       out[slot] = m; if (sp.anim) out.anim.push(m);
     });
@@ -589,6 +590,7 @@
     if (dk.envMap) dk.envMapIntensity *= 0.5;
     out.dark = dk;
     if (out.anim.length) out.hook = () => { const t = performance.now() / 1000; for (const m of out.anim) animMat(m, t); };
+    if (sk.post) sk.post(out); // (Mythic skins finish their own materials)
     return (MATS[id] = out);
   }
   function animMat(m, t) { // idempotent for a given time: safe to run from every mesh that wears the material
@@ -974,11 +976,14 @@
       o.geometry = boxUV(o.geometry, o.matrixWorld);
       if (M.hook) o.onBeforeRender = M.hook;
     }
+    if (sk.model && SS.Mythic && !g.userData.melee) SS.Mythic.build(g, sk, ctx); // Mythic: a model of its own round the gun (js/mythic.js)
     const box = new THREE.Box3().setFromObject(g);
-    const ch = charm(sk.charm);
-    if (g.userData.melee) ch.position.set(0.012, 0.004, box.min.z + 0.016);
-    else { const ay = A ? A.accentY : box.max.y - 0.015, az = A ? A.accentZ - A.accentLen / 2 : (box.min.z + box.max.z) / 2; ch.position.set(0.028, ay - 0.012, az); }
-    g.add(ch);
+    if (sk.charm) {
+      const ch = charm(sk.charm);
+      if (g.userData.melee) ch.position.set(0.012, 0.004, box.min.z + 0.016);
+      else { const ay = A ? A.accentY : box.max.y - 0.015, az = A ? A.accentZ - A.accentLen / 2 : (box.min.z + box.max.z) / 2; ch.position.set(0.028, ay - 0.012, az); }
+      g.add(ch);
+    }
     const mul = ctx === 'vm' ? 0.5 : ctx === 'world' ? 1.6 : 1, aura = new THREE.Group(); aura.userData.skinAura = true;
     for (const L of sk.aura) aura.add(auraLayer(L, box, mul, g));
     g.add(aura);
@@ -1049,7 +1054,7 @@
   class SkinFX {
     constructor(game) { this.game = game; this.scene = game.scene; this.v2 = new THREE.Vector2(); this.sys = [this.mk(true), this.mk(false)]; }
     mk(add) {
-      const n = SS.mobile ? 200 : 360, geo = pointsGeo(n), mat = pointMat(add), pts = new THREE.Points(geo, mat);
+      const n = SS.mobile ? 240 : 480, geo = pointsGeo(n), mat = pointMat(add), pts = new THREE.Points(geo, mat);
       pts.frustumCulled = false; pts.renderOrder = 3; pts.raycast = NOOP; this.scene.add(pts);
       return { pts, geo, mat, n, i: 0, dirty: false, on: new Uint8Array(n), vel: new Float32Array(n * 3), life: new Float32Array(n), max: new Float32Array(n), s0: new Float32Array(n), s1: new Float32Array(n),
         grav: new Float32Array(n), drag: new Float32Array(n), spin: new Float32Array(n), flap: new Uint8Array(n), a0: new Float32Array(n), fin: new Float32Array(n) };
@@ -1337,10 +1342,13 @@
       const g = x.createLinearGradient(0, 30, 0, 52); g.addColorStop(0, 'rgba(255,255,255,0.3)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fill(body);
       x.strokeStyle = 'rgba(225,225,235,0.85)'; x.lineWidth = 1; x.beginPath(); x.moveTo(36, 52); x.lineTo(34, 66); x.stroke();
       x.fillStyle = CHARM_CSS[sk.charm] || RR.css; x.beginPath(); x.arc(34, 70, 4.5, 0, TAU); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.5)'; x.stroke();
+      if (sk.iconFx) { x.save(); sk.iconFx(x); x.restore(); }
     });
     return (ICONS[id] = c.toDataURL());
   }
   function pumpIcons() { iqT = 0; const t0 = performance.now(); while (IQ.length && performance.now() - t0 < 14) { const [id, cb] = IQ.shift(); try { cb(icon(id)); } catch (e) { /* a picture is not worth a crash */ } } if (IQ.length) iqT = setTimeout(pumpIcons, 16); }
+
+  SS.SkinKit = { P, SH, KILL, SND, NORM, osc, crush, whisp, geiger, meow, now, rnd, pick, rdir, G, TC, V0, UPV, env, skinMats, mul32, hash, STAINED, ICE, CRUST, PIX, GLITCH, CHARM_CSS };
 
   // ======================= the public side =======================
   let rbN = 0, syN = 0, jsN = 0;
@@ -1362,14 +1370,26 @@
       return out;
     },
     ids(...maps) { const s = new Set(); for (const m of maps) if (m) for (const k in m) if (SS.WSKIN[m[k]]) s.add(m[k]); return [...s]; },
-    flash(id) { const f = SS.WSKIN[id].flash; return f === 'glitch' ? pick(GL) : f; },
+    flash(id) { const f = SS.WSKIN[id].flash; return typeof f === 'function' ? f() : f === 'glitch' ? pick(GL) : f; },
     tracer(id) {
       const t = SS.WSKIN[id].tracer;
+      if (typeof t === 'function') return t();
       if (t === 'rainbow') return TC.setHSL((rbN++ * 0.137) % 1, 1, 0.62).getHex();
       if (t === 'synth') return syN++ % 2 ? 0xff40d0 : 0x40e0ff;
       if (t === 'glitch') return pick(GL);
       if (t === 'jester') return JST[jsN++ % 3];
       return t;
+    },
+    trail(id, game, a, ends) {
+      const TT = SS.WSKIN[id] && SS.WSKIN[id].trail, F = game && game.skinFx; if (!TT || !F) return;
+      const t = performance.now(), fast = t - (LAST['t' + id] || 0) < 110; LAST['t' + id] = t; // automatic fire: half as many, so the pool lasts
+      for (const T of Array.isArray(TT) ? TT : [TT]) for (const e of ends) {
+        const b = Array.isArray(e) ? TS3.set(e[0], e[1], e[2]) : e, d = a.distanceTo(b), n = Math.ceil(Math.min(T.n || 10, Math.ceil(d * (T.per || 1.2))) * (fast ? 0.5 : 1));
+        for (let i = 0; i < n; i++) {
+          const k = Math.random(), p = new V3().lerpVectors(a, b, k), v = rdir(T.spread || 0.3); if (T.v) v.add(TU.set(T.v[0], T.v[1], T.v[2]));
+          F.emit(T.add !== false, p, v, { life: rnd(T.life[0], T.life[1]) * (0.6 + 0.4 * k), s0: T.s[0], s1: T.s[1], frame: T.frame, col: pick(T.col), drag: T.drag || 1.5, grav: T.grav || 0, spin: T.spin ? rnd(-T.spin, T.spin) : 0, a: T.a || 0.9, flap: T.flap });
+        }
+      }
     },
     fireSound(id, vol = 1, pan = 0) { const sk = SS.WSKIN[id]; if (!sk || !AU.ctx) return; const t = performance.now(); if (t - (LAST[id] || 0) < (sk.gap || 90)) return; LAST[id] = t; AU.skinSnd(id, 'fire', vol, pan); },
     killSound(id, vol = 1, pan = 0) { if (!SS.WSKIN[id] || !AU.ctx) return; const t = performance.now(); if (t - (LAST['k' + id] || 0) < 140) return; LAST['k' + id] = t; AU.skinSnd(id, 'kill', vol, pan); },
@@ -1378,7 +1398,7 @@
     // one of each material the given skins use (and the sprite shader), for the loading screen to compile
     warm(ids) {
       const g = new THREE.Group(), geo = G('warmBox', () => new THREE.BoxGeometry(0.001, 0.001, 0.001));
-      for (const id of ids || []) { if (!SS.WSKIN[id]) continue; const M = skinMats(id); for (const k of ['body', 'parts', 'furn']) g.add(new THREE.Mesh(geo, M[k])); g.add(charm(SS.WSKIN[id].charm)); }
+      for (const id of ids || []) { if (!SS.WSKIN[id]) continue; const M = skinMats(id); for (const k of ['body', 'parts', 'furn']) g.add(new THREE.Mesh(geo, M[k])); if (SS.WSKIN[id].charm) g.add(charm(SS.WSKIN[id].charm)); if (SS.Mythic && SS.WSKIN[id].model) g.add(SS.Mythic.warm(id)); }
       for (const k in CM) g.add(new THREE.Mesh(geo, CM[k]));
       const pg = G('warmPts', () => pointsGeo(1)); g.add(new THREE.Points(pg, amat(true)), new THREE.Points(pg, amat(false)));
       return g;
@@ -1394,7 +1414,7 @@
     // the odds of each rarity in a chest right now
     odds(cat, owned) {
       const left = SS.WSKINS.filter((k) => k.cat === cat && !owned.includes(k.id)), rars = [...new Set(left.map((k) => k.rar))], tot = rars.reduce((a, r) => a + SS.SKIN_RARITY[r].w, 0), out = {};
-      for (const r of Object.keys(SS.SKIN_RARITY)) out[r] = rars.includes(r) ? Math.round((SS.SKIN_RARITY[r].w / tot) * 100) : 0;
+      for (const r of Object.keys(SS.SKIN_RARITY)) { const p = (SS.SKIN_RARITY[r].w / tot) * 100; out[r] = rars.includes(r) ? (p < 2 ? Math.round(p * 10) / 10 : Math.round(p)) : 0; }
       return out;
     },
   };

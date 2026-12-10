@@ -75,7 +75,7 @@
       const S = SS.SPECIALS[t], was = this.ready(t);
       this.kills[t] = Math.min(S.need, (this.kills[t] || 0) + 1);
       if (!was && this.ready(t)) {
-        this.g.toast(S.name.toUpperCase() + ' READY — ' + (SS.mobile ? 'hold AIM' : 'hold RIGHT MOUSE'));
+        this.g.toast(S.name.toUpperCase() + ' READY — ' + (SS.Touch.enabled ? 'hold AIM' : 'hold RIGHT MOUSE'));
         if (SS.Audio.ctx) { SS.Audio.power(); }
       }
     }
@@ -128,7 +128,7 @@
       el.style.setProperty('--f', (k / S.need).toFixed(3)); el.style.setProperty('--h', (this.hold / HOLD).toFixed(3));
       el.classList.toggle('ready', rd);
       el.querySelector('b').textContent = S.name;
-      el.querySelector('small').textContent = rd ? (SS.mobile ? 'HOLD AIM' : 'HOLD RMB') : k + ' / ' + S.need;
+      el.querySelector('small').textContent = rd ? (SS.Touch.enabled ? 'HOLD AIM' : 'HOLD RMB') : k + ' / ' + S.need;
     }
 
     // ---------------- unleash ----------------

@@ -505,6 +505,32 @@
         k.point('muzzle', 0, 0.05, 0.39); k.point('eject', 0.03, 0.09, 0.0);
         break;
       }
+      // ---------- Hadal Station: a speargun with a deep-sea lure growing out of the back of it, a ring of teeth round the muzzle ----------
+      case 'lure': {
+        const hide = W.hide || (W.hide = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1, map: SS.tex(64, 64, (x, s) => { x.fillStyle = '#1e1a22'; x.fillRect(0, 0, s, s); for (let i = 0; i < 30; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(80,200,190,.25)' : 'rgba(0,0,0,.4)'; x.beginPath(); x.arc(Math.random() * s, Math.random() * s, 1 + Math.random() * 3, 0, 7); x.fill(); } }) }));
+        cyl(0.018, 0.4, 0, 0.04, 0.11, W.steelDark, 14);                                                // the barrel tube
+        cyl(0.021, 0.05, 0, 0.04, 0.3, hide, 14); cyl(0.021, 0.07, 0, 0.04, -0.06, hide, 14);          // skin grown over both ends
+        box(0.034, 0.055, 0.12, 0, 0.035, -0.15, W.polyDark);                                           // the butt
+        box(0.006, 0.006, 0.5, 0, 0.066, 0.17, W.chrome);                                               // the spear in its track
+        cone(0.008, 0.04, 0, 0.066, 0.44, W.chrome, PI / 2); for (const s of [-1, 1]) cone(0.003, 0.018, s * 0.006, 0.066, 0.41, W.chrome, -PI / 2, 0, s * 0.5); // the barbed head
+        for (const s of [-1, 1]) { box(0.005, 0.005, 0.22, s * 0.024, 0.05, 0.2, W.rubber); box(0.02, 0.004, 0.004, s * 0.012, 0.068, 0.09, W.rubber); } // the bands, drawn back
+        for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2; cone(0.004, 0.022, Math.cos(a) * 0.022, 0.04 + Math.sin(a) * 0.022, 0.335, W.teeth, PI / 2 - 0.5 * 0, 0, 0); } // teeth round the muzzle
+        // the lure: a stalk of pale flesh curling up over the gun, a light hanging off the end of it
+        const stalk = new THREE.Group(); stalk.position.set(-0.03, 0.06, -0.06); g.add(stalk);
+        const pts = [[0, 0, 0], [-0.005, 0.07, 0.03], [-0.01, 0.12, 0.1], [-0.012, 0.13, 0.19]];
+        for (let i = 0; i < 3; i++) { const a = new V3(...pts[i]), b = new V3(...pts[i + 1]), d = b.clone().sub(a); const m = mesh(SS.geo(`wlStalk${i}`, () => new THREE.CylinderGeometry(0.0045 - i * 0.001, 0.0055 - i * 0.001, 1, 6)), W.bone, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, 0, 0, 0, stalk); m.scale.y = d.length(); aim(m, d); }
+        const bulbCore = ball(0.011, 1, 1, 1, -0.012, 0.105, 0.2, W.ice, stalk, 10);
+        const bulbGlow = ball(0.026, 1, 1, 1, -0.012, 0.105, 0.2, own(W.iceAdd), stalk, 12);
+        mesh(SS.geo('wlHang', () => new THREE.CylinderGeometry(0.002, 0.002, 0.024, 4)), W.bone, -0.012, 0.119, 0.195, 0, 0, 0, stalk); // the thread it hangs from
+        k.grip(W.rubber, -0.035, -0.03, { w: 0.03, d: 0.044 }); guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.chrome);
+        anim.push((dt, t) => {
+          const p = 0.75 + Math.sin(t * 3.1) * 0.2 + Math.sin(t * 11) * 0.05; bulbGlow.scale.setScalar(p); bulbGlow.material.opacity = 0.25 + p * 0.25; bulbCore.scale.setScalar(0.85 + p * 0.2);
+          stalk.rotation.x = Math.sin(t * 1.3) * 0.06; stalk.rotation.z = Math.sin(t * 0.9) * 0.08;
+        });
+        sight = [0, 0.1, -0.08]; fore = [0, 0.0, 0.2]; mag = [0, 0.04, 0.05];
+        k.point('muzzle', 0, 0.05, 0.46); k.point('eject', 0.03, 0.06, 0.0);
+        break;
+      }
       // ---------- Midway of the Damned: a candy-striped helium tank with a clown horn for a barrel and balloons tied to the back ----------
       case 'partycrash': {
         const white = W.white, red = W.red;

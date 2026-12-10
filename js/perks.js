@@ -347,7 +347,7 @@
     }
     // what the drinks you hold do to you right now (health, weapon slots)
     apply() {
-      const g = this.g, p = g.player, max = 100 + (this.has('iron') ? 150 : 0);
+      const g = this.g, p = g.player, max = g.pact ? g.pact.maxHp(100 + (this.has('iron') ? 150 : 0)) : 100 + (this.has('iron') ? 150 : 0); // (Blood Pact: Second Heart, Glass Heart)
       if (max > p.maxHp) p.hp += max - p.maxHp;
       p.maxHp = max; p.hp = Math.min(p.hp, p.maxHp);
       if (this.has('third') && p.weapons.length < 3) p.weapons.push(null);

@@ -3,9 +3,13 @@ window.SS = window.SS || {};
 (function (SS) {
   SS.TITLE = 'DEAD HOURS';
 
-  // Phones / tablets (iPadOS reports itself as a Mac with touch points)
-  SS.mobile = (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches) ||
-    (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  // Phones / tablets: a touchscreen and no mouse or touchpad. Touchscreen laptops are computers (Firefox on Windows calls
+  // their main pointer "coarse", so that alone is not enough). iPadOS reports itself as a Mac with touch points.
+  // Which controls show is decided live in js/touch.js: a finger on the screen brings the touch controls, a mouse takes them away.
+  const mq = (q) => typeof matchMedia !== 'undefined' && matchMedia(q).matches;
+  SS.hasTouch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+  SS.finePointer = mq('(any-pointer: fine)'); // a mouse or touchpad is there
+  SS.mobile = (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) || (mq('(pointer: coarse)') && !SS.finePointer);
 
   // ---------- Settings ----------
   // Quality presets: render resolution, flashlight shadows, lit lamps per map, max zombies on screen
@@ -23,7 +27,7 @@ window.SS = window.SS || {};
       gore: 'normal', shake: true, volume: 0.8, ambience: 0.8,
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
       music: 0.6, soundtrack: 'original', gunSound: 'soft', zombieSounds: true,
-      fpsCap: 'off', crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
+      fpsCap: 'off', autoRes: true, crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
     };
   };
   SS.settings = () => SS.Save.data.settings;
@@ -349,6 +353,7 @@ window.SS = window.SS || {};
     { id: 'headhunter', name: 'Headhunter', icon: '🎯', coins: 1.4, desc: 'Only headshots really hurt. Body shots barely scratch them, so aim high.' },
     { id: 'blitz',    name: 'Blitz',       icon: '⚡', coins: 1.3,  desc: 'Barely a breath between waves, the dead pour in twice as fast, and every point counts double.' },
     { id: 'hardcore', name: 'Hardcore',    icon: '🩸', coins: 1.75, desc: 'No health regeneration, the dead hit harder and drops are rarer. Medkits are all you have.' },
+    { id: 'pact',     name: 'Blood Pact',  icon: '📜', coins: 1.35, wide: true, isNew: true, desc: 'After every wave, sign one of three pacts: damage, speed, healing, bursting heads, bullets that leap between them... or a cursed one that gives more and takes something back. Kills close together build a combo up to ×8 points. Every run builds a different monster.' },
   ];
   // Chaos curses: one rolls at the start of every wave
   SS.MUTATORS = [
@@ -388,6 +393,7 @@ window.SS = window.SS || {};
     cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
     deadair:  { name: 'Dead Air',        wonder: 'wave',  map: 'nattmark',  color: 0xe8dcb8, dmg: 240, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_wave', desc: 'A broken shortwave radio that screams a wall of static through everything in front of you' },
     silentnight: { name: 'Silent Night', wonder: 'frost', map: 'kaltenberg', color: 0xd8ecff, dmg: 200, rpm: 110, auto: false, mag: 8, reserve: 48, reload: 3.0, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_lullaby', desc: 'A cracked music box on a pistol grip. Its lullaby freezes the dead where they stand, then shatters them' },
+    lure:     { name: 'Abyssal Lure',    wonder: 'orb',   map: 'hadal',     color: 0x4affd8, dmg: 270, rpm: 110, auto: false, mag: 8,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_orb',   desc: 'A speargun with the glowing lure of something from the trench growing out of it. The lights it fires hunt the dead and burst' },
     partycrash: { name: 'Party Crasher', wonder: 'balloon', map: 'carnival', color: 0xff5aa8, dmg: 240, rpm: 100, auto: false, mag: 6, reserve: 42, reload: 2.8, spread: 0, recoil: 0.035, range: 36, pellets: 1, pen: 1, sound: 'w_balloon', desc: 'A brass helium tank with a clown horn for a barrel. Balloons tie themselves to the dead, carry them up and pop in a blast of confetti' },
     calliope: { name: 'The Calliope', wonder: 'note', quest: 'carnival', color: 0xffd040, dmg: 150, rpm: 300, auto: true, mag: 30, reserve: 180, reload: 3.2, spread: 0, recoil: 0.02, range: 40, pellets: 1, pen: 1, sound: 'w_note', desc: 'A steam organ you wear on a strap. It plays the carousel tune: every note hunts a zombie, bursts and leaves it dancing' },
     // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
@@ -408,7 +414,7 @@ window.SS = window.SS || {};
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'] };
+  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'], hadal: ['crowbar', 'cleaver'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
@@ -968,6 +974,40 @@ window.SS = window.SS || {};
       roofs: [[48, 18, 52, 22, 3.4], [54, 18, 58, 22, 3.4], [48, 24, 52, 28, 3.4], [54, 24, 58, 28, 3.4], [14, 17, 27, 25, 7]],
       // props that block (this map's own): [height that stops bullets, radius from the tile centre (null: the whole tile)]
       low: { m: [2.4, null], X: [4, 1.5], u: [1.1, 0.5], l: [0.95, null], N: [1.7, 0.55], C: [1.9, 0.7] },
+    },
+    {
+      // Original map: a deep-sea research station on the floor of a trench, flooding, and something outside it awake.
+      id: 'hadal', name: 'Hadal Station', stars: 3, unlock: 0, hpMul: 1.25,
+      desc: 'Eleven kilometres down. The crew pulled something up from the trench and kept it in the tanks. Now the station is flooding, the crew are walking again, and something enormous is watching through the glass.',
+      theme: { style: 'indoor', wall: 'hadal', floor: 'hadal', fog: 0x03171c, fogNear: 2.5, fogFar: 17, sky: 0x4a9aa8, ambient: 1.2, lamp: 0x9ae8ff, props: 'hadal', tubes: true },
+      // h observation glass (the sea outside)  A specimen tank  X dissection table  B crew bunk  Y mess table  M pump
+      // K growth coming up through the deck  U body hanging in the cables  N drowned body on the deck  V moon pool  R red emergency light
+      grid: [
+        '###############hhhhhh###########',
+        '#A..A..A..A..#G.......#B.B..B.G#',
+        '#............#...R....#........#',
+        '#.L..X..X..L...N....N.#..L..N.H#',
+        '#............#..........B.B..B.#',
+        '#A..A..U..F.A#..U..U..#........#',
+        '#####.#####.#####..#######.#####',
+        '#..L.....R.....P......R....L...#',
+        '#G............................G#',
+        '####.########......########.####',
+        '#M.M.L.M.#..L......L..#..L...G.#',
+        '#........#.U...VV...U.#Y.Y..Y.H#',
+        '#K.....KG#.....VV..............#',
+        '#...........?.......N.#Y.Y..Y..#',
+        '#M..F..M.#..L.....L...#..U....?#',
+        '#...K....#####..###########.####',
+        '#..M..K..#...N....L...#X...X..G#',
+        '#.L......#.K.....N..K.#........#',
+        '#G.....M.#....N.K.......L.U..X.#',
+        '#K..H.......R......R..#X..H....#',
+        '#........#..N..U..N...#....G...#',
+        '#############hhhhhh#############',
+      ],
+      // props that block: [height that stops bullets, radius from the tile centre (null: the whole tile)]
+      low: { A: [2.5, 0.66], X: [0.98, 0.9], B: [1.9, null], Y: [0.8, 0.95], M: [2.0, 0.85], K: [1.8, 0.55], U: [2.0, 0.3], V: [0, null] },
     },
   ];
 

@@ -545,6 +545,25 @@
   }
 
   // =========================== Match ===========================
+  // First-person skin: real skin is never one flat colour. Warm and cool patches, blue veins under it, creases at the knuckles and
+  // wrist, fine hairs, grime and old scratches from fighting, and a soft sheen instead of plastic shine. A little warm emissive
+  // stands in for light passing through skin so the hands never go grey in the dark or chalk white under the flashlight.
+  SS.vmSkin = (hex) => {
+    const c = new THREE.Color(hex), r = c.r * 255 | 0, gg = c.g * 255 | 0, b = c.b * 255 | 0;
+    const tex = SS.tex(256, 256, (x, w) => {
+      x.fillStyle = `rgb(${r},${gg},${b})`; x.fillRect(0, 0, w, w);
+      const blot = (cx, cy, rr, col, a) => { const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); };
+      for (let i = 0; i < 40; i++) blot(Math.random() * w, Math.random() * w, 10 + Math.random() * 40, Math.random() < 0.5 ? '200,90,80' : '120,100,140', 0.08 + Math.random() * 0.08); // flush and cool patches
+      x.lineCap = 'round';
+      for (let i = 0; i < 9; i++) { x.strokeStyle = 'rgba(70,90,140,0.22)'; x.lineWidth = 1.5 + Math.random() * 2; let px = Math.random() * w, py = w; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 8; k++) { px += (Math.random() - 0.5) * 30; py -= 20 + Math.random() * 20; x.lineTo(px, py); } x.stroke(); } // veins
+      for (let i = 0; i < 70; i++) { x.strokeStyle = 'rgba(80,40,30,0.18)'; x.lineWidth = 0.8; const px = Math.random() * w, py = Math.random() * w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (Math.random() - 0.5) * 14, py + 2 + Math.random() * 3); x.stroke(); } // creases
+      for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '60,40,30' : '255,230,210'},${(Math.random() * 0.12).toFixed(3)})`; x.fillRect(Math.random() * w, Math.random() * w, 1, 1 + Math.random() * 2); } // pores and fine hair
+      for (let i = 0; i < 6; i++) blot(Math.random() * w, Math.random() * w, 8 + Math.random() * 20, '50,40,30', 0.25); // grime
+      for (let i = 0; i < 4; i++) { x.strokeStyle = 'rgba(130,20,20,0.5)'; x.lineWidth = 1; const px = Math.random() * w, py = Math.random() * w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 10 + Math.random() * 20, py + (Math.random() - 0.5) * 8); x.stroke(); } // scratches
+      for (let i = 0; i < 3; i++) blot(Math.random() * w, Math.random() * w, 4 + Math.random() * 6, '110,10,10', 0.6); // dried blood
+    });
+    return new THREE.MeshStandardMaterial({ color: 0xe8e0d8, map: tex, roughness: 0.62, metalness: 0, emissive: new THREE.Color(hex).multiplyScalar(0.12), emissiveIntensity: 1 });
+  };
   class Game {
     constructor(renderer, map, opts) {
       this.renderer = renderer; this.map = map; this.opts = opts || {};
@@ -581,6 +600,7 @@
       this.perks = SS.Perks ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
+      this.pact = this.mode.id === 'pact' && SS.Pacts ? new SS.Pacts(this) : null; // Blood Pact mode: pacts and the kill combo (js/pacts.js)
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
       this.computeFlow();
@@ -631,7 +651,7 @@
       const c = Math.round(x / S), r = Math.round(z / S), fl = this.map.theme.floor;
       if (this.tile(c, r) === 'n') return 'metal';
       const own = this.town && this.town.surface && this.town.surface(c, r); if (own) return own;
-      if (this.isRoofed(x, z)) return fl === 'wood' ? 'wood' : fl === 'abattoir' ? 'wet' : 'tile';
+      if (this.isRoofed(x, z)) return fl === 'wood' ? 'wood' : fl === 'abattoir' || fl === 'hadal' ? 'wet' : 'tile';
       const ft = this.floorType(c, r);
       if (ft === '=' || ft === '-') return 'stone';
       return fl === 'grass' ? 'dirt' : 'gravel';
@@ -1323,7 +1343,7 @@
     buildDecor() {
       const fx = this.fx, faces = [];
       for (const it of this.items) {
-        if (!SOLID.includes(it.ch) || (this.town && it.ch === '#')) continue; // blood goes on house walls, not the town's outer fence
+        if (!SOLID.includes(it.ch) || (this.town && it.ch === '#') || (this.indoor && it.ch !== '#')) continue; // blood goes on house walls, not the town's outer fence
         for (const [dc, dr] of DIR4) {
           const nc = it.c + dc, nr = it.r + dr;
           if (nr < 0 || nc < 0 || nr >= this.rows || nc >= this.cols || !this.walk(nc, nr)) continue;
@@ -1428,7 +1448,7 @@
       const back = new THREE.PointLight(0xc8c0ff, 0.7, 2.5, 1.5); back.position.set(-0.2, 0.1, 0.25); sc.add(back);
       this.vmMuzzleLight = new THREE.PointLight(0xffb060, 0, 2.5, 2); sc.add(this.vmMuzzleLight);
       const root = new THREE.Group(); sc.add(root);
-      const sleeve = SS.std(0xffffff, SS.fabricTex(SS.grit(o, o.top[0]), o.top[1], 0, o.anime ? 0.25 : 1), 0.85), skin = SS.std(o.skin, SS.skinTex(0xffffff, false), 0.6);
+      const sleeve = SS.std(0xffffff, SS.fabricTex(SS.grit(o, o.top[0]), o.top[1], 0, o.anime ? 0.25 : 1), 0.85), skin = SS.vmSkin(o.skin);
       const glove = o.gloves ? SS.std(o.gloves, null, 0.6) : skin;
       const fore = (mat) => { const m = new THREE.Mesh(SS.limb(0.027, 0.038, 0.34, 12), mat); return m; };
       const hand = (mat, s) => new THREE.Mesh(SS.handGeo(s, s < 0 ? 'grip' : 'support', true), mat); // real hands: fingers, knuckles, thumbs
@@ -1768,7 +1788,7 @@
       this.firing = false; this.adsHeld = false; this._specNm = '';
       document.body.classList.add('spectating');
       const n = Object.keys(this.remotes).length;
-      $('specHint').textContent = (n > 1 ? (SS.mobile ? 'Tap FIRE to switch · ' : 'Click or ◀ ▶ to switch · ') : '') + 'you get back up when the wave is cleared';
+      $('specHint').textContent = (n > 1 ? (SS.Touch.enabled ? 'Tap FIRE to switch · ' : 'Click or ◀ ▶ to switch · ') : '') + 'you get back up when the wave is cleared';
       if (click) SS.Audio.uiHover();
       if (this.onViewChange) this.onViewChange(); // a hard cut: no motion blur across it
     }
@@ -1844,7 +1864,7 @@
     reload() {
       const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
       if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut() || p.drinkT > 0) return;
-      p.reloadMax = p.reloadT = d.reload * (this.perk('quick') ? 0.5 : 1); // Quicksilver Soda
+      p.reloadMax = p.reloadT = d.reload * (this.perk('quick') ? 0.5 : 1) * (this.pact ? this.pact.reload() : 1); // Quicksilver Soda
       SS.Audio.reload(p.reloadT, d.sound === 'magnum' ? 'revolver' : w.type);
     }
     switchWeapon(i) {
@@ -1890,7 +1910,7 @@
     }
     meleeHit(d) {
       const p = this.player, fwd = new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
-      const mult = (1 + 0.12 * Math.max(0, this.wave - 1)) * (this.fury > 0 ? 2 : 1), cands = [];
+      const mult = (1 + 0.12 * Math.max(0, this.wave - 1)) * (this.fury > 0 ? 2 : 1) * (this.pact ? this.pact.dmg() : 1), cands = [];
       for (const z of this.zombies) {
         if (z.state === 'dead' || z.state === 'rise' || z.state === 'blink') continue;
         const to = new V3(z.pos.x - p.pos.x, 0, z.pos.z - p.pos.z), dist = to.length();
@@ -1905,7 +1925,8 @@
         if (p.pitch > 0.2 || r < d.head) { part = 'head'; pm = 1.6; z.J.head.getWorldPosition(c); }
         else { z.J.chest.getWorldPosition(c); if (d.limbs && r < d.head + d.limbs) part = pick(['armL', 'armR', 'legL', 'legR']); }
         const dir = new V3(z.pos.x - p.pos.x, 0.25, z.pos.z - p.pos.z).normalize();
-        this.dealDamage(z, Math.round(d.dmg * mult * pm * (n ? 0.8 : 1)), part, c, dir, d.heavy ? 1 : 2.5, d.stun ? 'stun' : null);
+        const md = d.dmg * mult * pm * (n ? 0.8 : 1);
+        this.dealDamage(z, Math.round(this.pact ? this.pact.execute(z, md) : md), part, c, dir, d.heavy ? 1 : 2.5, d.stun ? 'stun' : null);
         if (this.isHost && d.kb && !z.boss && z.state !== 'dead') z.kb.add(new V3(dir.x, 0, dir.z).multiplyScalar(d.kb));
         if (z.state === 'dead') killed = true;
         this.addPoints(10); n++;
@@ -2020,10 +2041,10 @@
       if (w.mag <= 0) { SS.Audio.dry(); p.fireCd = 0.25; if (w.reserve > 0) this.reload(); return; }
       const lucky = this.perks ? this.perks.luckyShot() : false; // Lucky Seven: every 7th shot is free and hits three times as hard
       if (!(this.bottomless > 0) && !lucky) w.mag--; // Bottomless Mag: the magazine never empties
-      p.fireCd = 60 / d.rpm / (this.perk('hammer') ? 1.33 : 1); p.sprint = false; p.sprintLock = 0.35; // Hammerfall Ale: a third faster
+      p.fireCd = 60 / d.rpm / (this.perk('hammer') ? 1.33 : 1) / (this.pact ? this.pact.rate() : 1); p.sprint = false; p.sprintLock = 0.35; // Hammerfall Ale: a third faster
       SS.Audio.shot(d.sound);
       const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : undefined; // a weapon skin: its own flash, tracer and shot layer
-      if (sk) SS.Skins.fireSound(sk, 0.75);
+      if (sk) { SS.Skins.fireSound(sk, 0.75); const T = performance.now(); if (this.vm && this.vm.gun) this.vm.gun.userData.shotT = T; if (this.gunMesh) this.gunMesh.userData.shotT = T; } // (Mythic models answer the shot)
       this.pRoot.updateMatrixWorld(true);
       let mz = new V3();
       if (this.fp) { // first person: flash on the viewmodel, tracers start where the barrel appears
@@ -2046,7 +2067,7 @@
       const cam = this.camera, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
       const base = d.hip && this.ads < 0.5 ? d.hip : d.spread; // the marksman rifle is only precise when aiming
       const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (p.jy > 0.05 ? 1.8 : 1);
-      const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1) * (lucky ? 3 : 1);
+      const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1) * (lucky ? 3 : 1) * (this.pact ? this.pact.dmg() : 1);
       const hitboxes = []; for (const z of this.zombies) if (z.state !== 'dead' && z.state !== 'blink') hitboxes.push(...z.hit);
       const hits = new Map(), ends = [];
       for (let i = 0; i < d.pellets; i++) {
@@ -2061,7 +2082,7 @@
           if (it.distance < 0.5) continue;
           seen.add(z);
           const part = it.object.part;
-          const pm = part === 'head' ? 2.5 : part === 'body' ? 1 : 0.75;
+          const pm = part === 'head' ? 2.5 * (this.pact ? this.pact.head() : 1) : part === 'body' ? 1 : 0.75;
           const fall = it.distance > d.range * 0.5 ? 0.75 : 1;
           const h = hits.get(z) || { dmg: 0, part, head: false, point: it.point, dist: it.distance };
           h.dmg += d.dmg * mult * pm * fall;
@@ -2073,13 +2094,15 @@
         if (i < 3) { this.fx.tracer(mz, end, lucky ? 0x40fff0 : sk ? SS.Skins.tracer(sk) : undefined); ends.push(arr(end)); }
       }
       if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound, k: sk || undefined });
+      if (sk) SS.Skins.trail(sk, this, mz, ends); // Mythic skins leave something along the shot
       let killed = false;
       for (const [z, h] of hits) {
+        if (this.pact) h.dmg = this.pact.execute(z, h.dmg);
         this.dealDamage(z, Math.round(h.dmg), h.head ? 'head' : h.part, h.point, fwd, h.dist);
         if (z.state === 'dead') killed = true;
         this.addPoints(10);
       }
-      if (hits.size) { this.hitmark(killed); SS.Audio.hitmark(); }
+      if (hits.size) { this.hitmark(killed); SS.Audio.hitmark(); if (this.pact) this.pact.chain(hits); }
       }
       p.pitch = clamp(p.pitch + d.recoil * rand(0.7, 1.2) * (this.ads > 0.5 ? 0.6 : 1), -1.1, 1.0);
       p.yaw += rand(-0.5, 0.5) * d.recoil * 0.4;
@@ -2096,9 +2119,9 @@
     // Another player's shot: flash, tracers, sound
     remoteShot(m) {
       const mz = vec(m.m), d = mz.distanceTo(this.player.pos), k = typeof m.k === 'string' && SS.WSKIN && SS.WSKIN[m.k] ? m.k : null; // k: their weapon skin
-      if (d < 30) { this.fx.muzzle(mz, k ? SS.Skins.flash(k) : undefined); for (const e of m.e) this.fx.tracer(mz, vec(e), k ? SS.Skins.tracer(k) : undefined); }
+      if (d < 30) { this.fx.muzzle(mz, k ? SS.Skins.flash(k) : undefined); for (const e of m.e) this.fx.tracer(mz, vec(e), k ? SS.Skins.tracer(k) : undefined); if (k && Array.isArray(m.e)) SS.Skins.trail(k, this, mz, m.e.slice(0, 3)); }
       SS.Audio.shot(m.s, clamp(1.2 - d / 28, 0.08, 1), mz);
-      if (k) SS.Skins.fireSound(k, clamp(1.1 - d / 28, 0.05, 0.8), mz);
+      if (k) { SS.Skins.fireSound(k, clamp(1.1 - d / 28, 0.05, 0.8), mz); const r = this.remotes[m.by]; if (r && r.gun) r.gun.userData.shotT = performance.now(); }
     }
     splatterBehind(point, dir) {
       const r = this.rayWall(point, dir, 2.8);
@@ -2137,7 +2160,9 @@
       if (this.mut === 'vampire') { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + (head ? 12 : 7)); }
       if (this.perks) this.perks.onKill(head); // Bloodwine
       if (this.mode.id === 'gungame') { this.ggKills++; if (this.ggKills >= 4 + this.ggLevel) this.gunGame(this.ggLevel + 1); else if (this.weapon) this.weapon.reserve = this.weapon.max; }
-      this.addPoints(z.t.points * (head ? 1.5 : 1), z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
+      const base = z.t.points * (head ? 1.5 : 1), km = this.pact ? this.pact.onKill(z, head) : 1; // Blood Pact: the combo and the pacts multiply it
+      if (km !== 1) this.pact.bonus += Math.round(base * (km - 1));
+      this.addPoints(base * km, z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
       if (z.dist < 2.6) this.screenBlood(head || overkill ? 3 : 1);
     }
 
@@ -2231,6 +2256,7 @@
       if (this.specials && this.specials.inv > 0) return; // untouchable during some melee specials
       if (this.mode.id === 'hardcore') dmg *= 1.5;
       if (p.armor > 0) { const soak = Math.min(p.armor, dmg * 0.7); p.armor -= soak; dmg -= soak; if (p.armor <= 0) { p.armor = 0; this.toast('ARMOR BROKEN'); } } // the vest takes most of it
+      if (this.pact) dmg = this.pact.hurt(dmg); // Iron Hide, Fresh Meat, Second Wind
       p.hp -= dmg; p.regenT = 0;
       if (this.perks) this.perks.onHurt(); // Phantom Phosphate
       if (kx || kz) p.knock.set(kx, 0, kz);
@@ -2269,7 +2295,7 @@
 
     // ---------------- loot (host decides, everyone sees) ----------------
     dropLoot(x, z) {
-      const r = Math.random() / (this.mut === 'lootrain' ? 8 : 1) * (this.mode.id === 'hardcore' ? 2.5 : 1); // zombies never drop weapons: get those from the Mystery Box
+      const r = Math.random() / (this.mut === 'lootrain' ? 8 : 1) * (this.mode.id === 'hardcore' ? 2.5 : 1) / (this.pact ? this.pact.luck() : 1); // zombies never drop weapons: get those from the Mystery Box
       // drops are rare now (about 3 in 100 kills in all): a full ammo refill is a real find
       const table = [['ammo', 0.007], ['medkit', 0.006], ['armor', 0.004], ['adren', 0.003], ['fury', 0.003], ['bounty', 0.003], ['clock', 0.002], ['mag', 0.002], ['rites', 0.0015]];
       let acc = 0;
@@ -2478,6 +2504,7 @@
       this.wave = n; this.phase = 'wave'; this.mut = mu || null; this.rouletteT = 15;
       this.scene.fog.far = this.mut === 'blackout' ? Math.min(9, this.map.theme.fogFar) : this.map.theme.fogFar - Math.min(6, n * 0.35);
       SS.Audio.bell();
+      if (this.pact) this.pact.waveStart();
       const M = this.mut && SS.MUTATORS.find((x) => x.id === this.mut);
       if (M) this.message(`WAVE ${n} · ${M.name}`, M.sub, true);
       else this.message('WAVE ' + n, n === 1 ? 'They are coming.' : brute ? 'Something big is coming...' : `${count} of them.`, true);
@@ -2488,8 +2515,9 @@
       if (this.mut === 'fury') this.fury = Math.min(this.fury, 0.5);
       this.mut = null;
       this.addPoints(50 * n, 'WAVE CLEAR');
-      this.message(`WAVE ${n} SURVIVED`, 'Grab what you can. More are coming.', true);
+      this.message(`WAVE ${n} SURVIVED`, this.pact ? 'Sign a pact. Then get ready.' : 'Grab what you can. More are coming.', true);
       SS.Audio.waveEnd();
+      if (this.pact && !this.over) this.pact.offer(n);
       const p = this.player; // downed or dead players get back up between waves
       if (this.net && (p.down || p.dead) && !this.over) { p.dead = false; p.down = true; this.revived(); }
     }
@@ -2521,7 +2549,7 @@
     }
     updateWaves(dt) {
       if (this.phase === 'break') {
-        this.phaseT -= dt;
+        if (!(this.pact && this.pact.open && !this.net)) this.phaseT -= dt; // solo: the break waits while you sign
         if (this.phaseT <= 0) this.startWave();
         return;
       }
@@ -2654,7 +2682,7 @@
       p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0);
       if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1);
         this.slideMove(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
@@ -2693,9 +2721,9 @@
       }
       else if (p.stamina >= 100 && p.winded) { p.winded = false; p.sprintLock = Math.max(p.sprintLock, 0.25); } // a short beat before you can run again
       p.regenT += dt; if (p.adren > 0 && !this.isOut()) p.hp = Math.min(p.maxHp, p.hp + 4 * dt); // adrenaline: healing while it lasts
-      if (!this.isOut() && p.regenT > (this.perks ? this.perks.regenDelay() : 5) && p.hp < p.maxHp && this.mode.id !== 'hardcore' && this.mut !== 'vampire') p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
+      if (!this.isOut() && p.regenT > (this.perks ? this.perks.regenDelay() : 5) && p.hp < p.maxHp && this.mode.id !== 'hardcore' && this.mut !== 'vampire' && !(this.pact && this.pact.noRegen())) p.hp = Math.min(p.maxHp, p.hp + 10 * dt);
 
-      if (SS.mobile && SS.settings().aimAssist && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
+      if (SS.Touch.enabled && SS.settings().aimAssist && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
       if (!this.isOut() && this.firing && !this.paused && !this.stair) this.fire();
 
       this.updateDoors();
@@ -2732,6 +2760,7 @@
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
       if (this.perks) this.perks.update(dt);
+      if (this.pact) this.pact.update(dt);
       if (this.horde) this.horde.update(dt);
       this.updatePulses(dt);
       if (this.specials) this.specials.update(dt);
@@ -2999,7 +3028,7 @@
     }
     finish() {
       const sv = this.sv, prevBest = sv.bestWave;
-      const coins = Math.round((this.kills * 3 + this.headshots * 2 + Math.max(0, this.wave - 1) * 25 + this.points / 100) * this.mode.coins);
+      const coins = Math.round((this.kills * 3 + this.headshots * 2 + Math.max(0, this.wave - 1) * 25 + Math.max(0, this.points - (this.pact ? this.pact.bonus : 0)) / 100) * this.mode.coins); // (combo points do not count)
       sv.coins += coins; sv.kills += this.kills; sv.matches++;
       sv.bestWave = Math.max(sv.bestWave, this.wave);
       const newBest = this.wave > (sv.best[this.map.id] || 0);
@@ -3008,6 +3037,7 @@
       this.result = {
         map: this.map.name + (this.mode.id !== 'classic' ? ' · ' + this.mode.name : ''), wave: this.wave, kills: this.kills, headshots: this.headshots, points: this.points, coins, total: sv.coins, newBest, coop: !!this.net,
         unlocked: SS.MAPS.filter((m) => m.unlock > prevBest && m.unlock <= sv.bestWave).map((m) => m.name),
+        pacts: this.pact ? this.pact.names() : null, combo: this.pact ? this.pact.best : 0,
       };
     }
 
@@ -3065,7 +3095,7 @@
       if (ab) {
         ab.style.display = lv && !this.isOut() ? '' : 'none';
         if (lv) {
-          const f = this.pulseCd / SS.PULSE[lv].cd, txt = f > 0 ? String(Math.ceil(this.pulseCd)) : (SS.mobile ? '⚡' : 'G');
+          const f = this.pulseCd / SS.PULSE[lv].cd, txt = f > 0 ? String(Math.ceil(this.pulseCd)) : (SS.Touch.enabled ? '⚡' : 'G');
           ab.style.setProperty('--cd', f.toFixed(3)); ab.classList.toggle('ready', f <= 0);
           if (ab._t !== txt) { ab._t = txt; ab.querySelector('b').textContent = txt; }
         }
@@ -3097,6 +3127,7 @@
 
     dispose() {
       if (this.skinFx) this.skinFx.dispose();
+      if (this.pact) this.pact.dispose();
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.
       this.scene.traverse((o) => {
         if (o.isInstancedMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); }

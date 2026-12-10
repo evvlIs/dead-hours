@@ -149,7 +149,7 @@
   class Ambience {
     constructor(g) {
       this.g = g; this.parts = []; this.ticks = []; this.res = []; this.t = 0;
-      const build = MAPS[g.map.id];
+      const build = MAPS[g.map.id] || (SS.AMBIENCE && SS.AMBIENCE[g.map.id]); // (a map in its own file can bring its own: js/hadal.js)
       if (build) try { build(this, g); } catch (err) { console.error('ambience off:', err); this.ticks = []; } // (never take the map down with it)
     }
     add(o) { o.userData.noCollide = true; o.traverse((c) => { c.castShadow = false; }); this.g.scene.add(o); this.parts.push(o); return o; }

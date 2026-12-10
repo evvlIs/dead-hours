@@ -23,11 +23,23 @@
     }
   }
 
-  let mode = 'menu', game = null, noLock = SS.mobile; // touch devices have no mouse to lock
+  let mode = 'menu', game = null;
+  // Mouse look needs the pointer locked to the game. Browsers only allow that during a click and can still refuse (Chrome does
+  // for a second after Esc). A refusal just means the next click asks again; after two refusals in a row the game also plays
+  // with a free cursor (look by moving the mouse, click to shoot) and keeps asking on every click.
+  let lockFails = 0, lockReq = 0, lockSeen = 0;
+  const locked = () => document.pointerLockElement === canvas;
+  const freeMouse = () => SS.Touch.enabled || !canvas.requestPointerLock || lockFails >= 2;
   function lockPointer() {
-    if (noLock || !canvas.requestPointerLock) return;
-    try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { noLock = true; if (game) setPaused(false); }); }
-    catch (e) { noLock = true; }
+    if (SS.Touch.enabled || !canvas.requestPointerLock || locked()) return;
+    const id = ++lockReq;
+    try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => lockRefused(id)); } // (Firefox returns nothing and only fires the event)
+    catch (e) { lockRefused(id); }
+  }
+  function lockRefused(id = lockReq) {
+    if (id <= lockSeen) return; // one refusal can arrive twice (the event and the promise)
+    lockSeen = id; lockFails++;
+    if (mode === 'game' && game && !game.over && !SS.Touch.enabled) setPaused(!freeMouse());
   }
 
   // Film grain overlay
@@ -364,7 +376,7 @@
       d.style.setProperty('--h', rand(16, 64).toFixed(0) + 'px'); d.style.setProperty('--d', rand(4.5, 9).toFixed(1) + 's'); d.style.setProperty('--delay', rand(0.5, 7).toFixed(1) + 's');
       logo.appendChild(d);
     }
-    $('press').textContent = SS.mobile ? 'TAP TO BEGIN' : 'PRESS ANY KEY';
+    $('press').textContent = SS.Touch.enabled ? 'TAP TO BEGIN' : 'PRESS ANY KEY';
     const tag = 'how long can you last?'; let n = 0;
     menu.startTitle = () => setTimeout(function type() { document.getElementById('tTag').textContent = tag.slice(0, n); if (n++ < tag.length) setTimeout(type, rand(55, 170)); }, 1700); // starts with the first frame
   })();
@@ -402,9 +414,21 @@
   }
 
   // ================= Settings =================
+  // Auto resolution: when a weaker computer cannot hold the frame rate in a match, the picture renders a little smaller
+  // (down to 60%) until it can, and sharpens again when there is room. Back to full sharpness in the menu.
+  let dynRes = 1, dynT = 0, dynN = 0;
+  function autoRes(raw) {
+    const s = SS.settings();
+    if (s.autoRes === false || game.paused || s.fpsCap === '30') { dynT = dynN = 0; if (s.autoRes === false && dynRes < 1) { dynRes = 1; applySettings(); } return; }
+    dynT += raw; dynN++;
+    if (dynT < 2.5) return;
+    const fps = dynN / dynT; dynT = dynN = 0;
+    const next = fps < 42 ? Math.max(0.6, dynRes - 0.1) : fps > 57 ? Math.min(1, dynRes + 0.05) : dynRes;
+    if (Math.abs(next - dynRes) > 0.001) { dynRes = next; applySettings(); }
+  }
   function applySettings() {
     const s = SS.settings(), q = SS.qual();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, q.dprCap) * s.res);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, q.dprCap) * s.res * dynRes);
     renderer.setSize(innerWidth, innerHeight);
     document.documentElement.style.setProperty('--bright', s.brightness);
     $('grain').style.display = s.grain ? '' : 'none';
@@ -436,6 +460,7 @@
       ${toggle('grain', 'Film grain')}
       ${toggle('fps', 'Show FPS')}
       <h2>Performance</h2>
+      ${toggle('autoRes', 'Auto resolution (sharpness drops a little when the game stutters)')}
       ${seg('fpsCap', 'Frame rate limit', [['off', 'Unlimited'], ['60', '60 FPS'], ['30', '30 FPS (battery saver)']])}
       ${seg('crowdCap', 'Max zombies on screen', [['auto', 'Auto'], ['12', '12'], ['18', '18'], ['24', '24']])}
       ${seg('lampsMax', 'Real-time lamp lights', [['auto', 'Auto'], ['0', 'None'], ['2', '2'], ['4', '4']])}
@@ -448,11 +473,12 @@
       ${seg('blur', 'Motion blur', [['off', 'Off'], ['low', 'Low'], ['high', 'High']])}
       ${toggle('bob', 'Head bob & weapon sway')}
       <h2>Controls</h2>
-      ${SS.mobile ? slider('touchSens', 'Look sensitivity', 0.2, 3, 0.05) : slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05)}
+      ${!SS.mobile || SS.finePointer ? slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05) : ''}
+      ${SS.hasTouch ? slider('touchSens', SS.mobile ? 'Look sensitivity' : 'Touch look sensitivity', 0.2, 3, 0.05) : ''}
       ${slider('adsSens', 'Aiming sensitivity (AIM)', 0.2, 1.5, 0.05)}
       ${slider('fov', 'Field of view', 55, 120, 1)}
       ${toggle('invertY', 'Invert look up / down')}
-      ${SS.mobile ? toggle('aimAssist', 'Aim assist') : ''}
+      ${SS.hasTouch ? toggle('aimAssist', SS.mobile ? 'Aim assist' : 'Aim assist (touch controls)') : ''}
       <h2>Gore &amp; sound</h2>
       ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']])}
       ${toggle('shake', 'Screen shake')}
@@ -545,7 +571,7 @@
     if (tab === 'play') {
       const guest = N.active && !N.isHost;
       const md = SS.MODES.find((x) => x.id === s.mode) || SS.MODES[0];
-      const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b>${x.coins > 1 ? `<small>×${x.coins} ¢</small>` : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}</p>`;
+      const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}${x.wide ? ' wide' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b>${x.coins > 1 ? `<small>×${x.coins} ¢</small>` : ''}${x.isNew ? '<em class="mode-new">NEW</em>' : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}</p>`;
       body.innerHTML = modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2>` + SS.MAPS.map((m) => {
         const locked = s.bestWave < m.unlock;
         const label = locked ? `Reach wave ${m.unlock}` : guest ? 'Host picks' : N.active ? 'Deploy squad' : 'Deploy';
@@ -670,7 +696,7 @@
         <p><b>Account</b> (optional): create an account with an email and a password and your save is kept in the cloud. Log in with it on your phone, in the browser or in the desktop app and you play on with the same coins, outfits, perks and records. If a device already has other progress, the game asks which save to keep. Without an account everything stays on this device as before.</p>
         <p><b>Wardrobe:</b> everything you own: Outfits (filter Boys / Girls), Headgear, Back (packs, banners, a raven, wings) and Weapon skins. Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
         <p><b>Shop:</b> everything you do not own yet. Buy something and you wear it at once, and it moves to the Wardrobe. Every outfit also comes in two other colourways: pick one with the dots under its card.</p>
-        <p><b>✦ Weapon skins:</b> the Shop's nine chests (Gothic, Sinister, Cute, Spectral, Neon, Toxic, Frostbite, Infernal, Midway) cost 1000 ¢ each and hold one skin from that collection you do not have yet: <span style="color:#4a9cff">Rare</span> 70%, <span style="color:#b45aff">Epic</span> 24% or <span style="color:#ffb02a">Legendary</span> 6%. A skin repaints the whole gun, down to the grip panels, pads, trim and slots, and gives it a swinging charm, an aura, its own muzzle flash and tracers, sounds on every shot, kill and equip, and an effect on every kill. In the Wardrobe's Weapon skins slot, wear one on every weapon or give each weapon its own (melee weapons share one). Wonder weapons keep their look. Your teammates see and hear your skins.</p>
+        <p><b>✦ Weapon skins:</b> the Shop's nine chests (Gothic, Sinister, Cute, Spectral, Neon, Toxic, Frostbite, Infernal, Midway) cost 1000 ¢ each and hold one skin from that collection you do not have yet: <span style="color:#4a9cff">Rare</span> 69%, <span style="color:#b45aff">Epic</span> 24%, <span style="color:#ffb02a">Legendary</span> 6% or <span style="color:#ff3048">Mythic</span> 1.5%. Every collection has one Mythic skin, and it builds a whole model of its own round the gun (an organ with a rose window, a living maw with an eye, fairy wings, a ghost lantern, hologram rings, toxic canisters, an ice wyrm's skull, a demon's skull, a Ferris wheel) that moves and answers every shot, leaves a trail along every shot and has its own kill effect and sounds. A skin repaints the whole gun, down to the grip panels, pads, trim and slots, and gives it a swinging charm, an aura, its own muzzle flash and tracers, sounds on every shot, kill and equip, and an effect on every kill. In the Wardrobe's Weapon skins slot, wear one on every weapon or give each weapon its own (melee weapons share one). Wonder weapons keep their look. Your teammates see and hear your skins.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for the Shop and for perks.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
         <button class="btn small" id="resetSave">Reset save data</button>`;
@@ -710,7 +736,7 @@
     if (kind === 'outfits') {
       const fit = (o) => wb === 'all' || (wb === 'f') === (o.body === 'f'), base = SS.OUTFITS.filter((o) => !o.variantOf && fit(o));
       html += `<div class="chips sub">${chip('all', 'Everyone')}${chip('m', 'Boys')}${chip('f', 'Girls')}</div>
-        <p class="tip">The dots under a card are its colourways${shop ? ' you do not own yet' : ' you own'}. ${SS.mobile ? 'Tap a dot to ' + (shop ? 'buy' : 'wear') + ' it.' : 'Hover a dot to try it on, click it to ' + (shop ? 'buy' : 'wear') + ' it.'}</p>`;
+        <p class="tip">The dots under a card are its colourways${shop ? ' you do not own yet' : ' you own'}. ${SS.Touch.enabled ? 'Tap a dot to ' + (shop ? 'buy' : 'wear') + ' it.' : 'Hover a dot to try it on, click it to ' + (shop ? 'buy' : 'wear') + ' it.'}</p>`;
       html += sec('emogoth-h', 'Emo × Gothic <span>new</span>', 'The fringe and the eyeliner meet lace, corsets, velvet, capes and silver crosses.', 'outfits', base.filter((o) => o.emogoth))
         + sec('emo-h', 'Emo', 'Side fringes over one eye, dyed streaks, eyeliner, studded belts, striped arm warmers and broken hearts.', 'outfits', base.filter((o) => o.emo))
         + sec('sin-h', 'Sinister', 'Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.', 'outfits', base.filter((o) => o.sinister))
@@ -728,8 +754,8 @@
     const what = { outfits: 'outfits', gear: 'headgear', back: 'back items' }[kind];
     if (!any) html += shop ? `<div class="empty"><p>You own every one of the ${what}${kind === 'outfits' && wb !== 'all' ? ' here' : ''}.</p><button class="btn go" data-gowar="${kind}">To the Wardrobe</button></div>`
       : `<div class="empty"><p>No ${what} of your own here yet.</p><button class="btn go" data-goshop="${kind}">Open the Shop</button></div>`;
-    else html += shop ? `<p class="tip">${SS.mobile ? 'Tap' : 'Hover to try it on, click'} to buy. What you buy goes on at once and moves to your <a href="#" data-gowar="${kind}">Wardrobe</a>.</p>`
-      : `<p class="tip">Only what you own is here: the rest waits in the <a href="#" data-goshop="${kind}">Shop</a>. ${SS.mobile ? 'Tap to wear.' : 'Hover to preview, click to wear.'}</p>`;
+    else html += shop ? `<p class="tip">${SS.Touch.enabled ? 'Tap' : 'Hover to try it on, click'} to buy. What you buy goes on at once and moves to your <a href="#" data-gowar="${kind}">Wardrobe</a>.</p>`
+      : `<p class="tip">Only what you own is here: the rest waits in the <a href="#" data-goshop="${kind}">Shop</a>. ${SS.Touch.enabled ? 'Tap to wear.' : 'Hover to preview, click to wear.'}</p>`;
     body.innerHTML = html;
     body.querySelectorAll('[data-wb]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wbody = b.dataset.wb; renderTab(); }));
     const tryOn = (k, id) => { menu.showBack = k === 'back' && id !== 'none'; setPreview(k === 'outfits' ? id : s.equip.outfit, k === 'gear' ? id : s.equip.gear, k === 'back' ? id : s.equip.back); };
@@ -762,7 +788,7 @@
     const pt = previewType(tg), set = map[tg], nameOf = (v) => (SS.WSKIN[v] ? SS.WSKIN[v].name : 'no skin');
     let html = head;
     if (!mine.length) {
-      body.innerHTML = html + `<div class="empty"><p>You have no weapon skins yet.</p><p class="tip">Every chest in the Shop costs ${SS.SKIN_PRICE} ¢ and holds one Rare, Epic or Legendary skin: its own look, glow, charm, aura, muzzle flash, tracers, sounds and kill effect.</p><button class="btn go" data-goshop="chests">Open the Shop</button></div>`;
+      body.innerHTML = html + `<div class="empty"><p>You have no weapon skins yet.</p><p class="tip">Every chest in the Shop costs ${SS.SKIN_PRICE} ¢ and holds one Rare, Epic, Legendary or (if you are lucky) Mythic skin: its own look, glow, charm, aura, muzzle flash, tracers, sounds and kill effect.</p><button class="btn go" data-goshop="chests">Open the Shop</button></div>`;
       return;
     }
     const over = wTypes().filter((t) => map[t] !== undefined).map((t) => `${wName(t)}: <b>${nameOf(map[t])}</b>`);
@@ -779,7 +805,7 @@
       html += `<h2 class="sk-h" style="--cc:${C.color}">${C.icon} ${C.name}</h2><div class="grid skins">${l.map((k) => skinCard(k, set === k.id)).join('')}</div>`;
     }
     const left = SS.WSKINS.length - mine.length;
-    html += `<p class="tip">${left ? `${left} more skin${left > 1 ? 's' : ''} to find in the <a href="#" data-goshop="chests">Shop</a>'s chests.` : 'You have every skin there is.'} ${SS.mobile ? 'Tap to put it on.' : 'Hover to see it on the gun, click to put it on.'}</p>`;
+    html += `<p class="tip">${left ? `${left} more skin${left > 1 ? 's' : ''} to find in the <a href="#" data-goshop="chests">Shop</a>'s chests.` : 'You have every skin there is.'} ${SS.Touch.enabled ? 'Tap to put it on.' : 'Hover to see it on the gun, click to put it on.'}</p>`;
     body.innerHTML = html;
     body.querySelectorAll('img[data-ic]').forEach((im) => SS.Skins.iconLater(im.dataset.ic, (u) => { im.src = u; }));
     body.querySelectorAll('[data-wt]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wtarget = b.dataset.wt; const st = body.scrollTop; renderTab(); body.scrollTop = st; }));
@@ -801,18 +827,18 @@
   // The chests: one per collection, 1000 ¢ each, one skin you do not have yet from that collection
   function renderChests(body, s, head) {
     const owned = s.owned.wskins, RAR = SS.SKIN_RARITY, r = (k) => `<b style="color:${RAR[k].css}">${RAR[k].name}</b>`;
-    let html = head + `<p class="tip">A chest costs <b>${SS.SKIN_PRICE} ¢</b> and holds one weapon skin from its collection that you do not have yet: ${r('rare')}, ${r('epic')} or ${r('legendary')}. A skin repaints the gun and gives it a charm, an aura, its own muzzle flash, tracers and sounds, and a kill effect. Wear them from the <a href="#" data-gowar="skins">Wardrobe</a>.</p><div class="chests">`;
+    let html = head + `<p class="tip">A chest costs <b>${SS.SKIN_PRICE} ¢</b> and holds one weapon skin from its collection that you do not have yet: ${r('rare')}, ${r('epic')}, ${r('legendary')} or, very rarely, ${r('mythic')}. A skin repaints the gun and gives it a charm, an aura, its own muzzle flash, tracers and sounds, and a kill effect. Wear them from the <a href="#" data-gowar="skins">Wardrobe</a>.</p><div class="chests">`;
     for (const C of SS.SKIN_CATS) {
       const all = SS.WSKINS.filter((k) => k.cat === C.id), got = all.filter((k) => owned.includes(k.id)).length, done = got === all.length, od = SS.Skins.odds(C.id, owned);
       html += `<div class="chest ${done ? 'done' : ''}" style="--c:${C.color}">
         <div class="ch-top"><i class="ch-ic">${C.icon}</i><div><h3>${C.name}</h3><small>${got} / ${all.length} collected</small></div></div>
         <p>${C.desc}</p>
-        <div class="ch-skins">${all.map((k) => `<span class="ch-sk ${owned.includes(k.id) ? 'got' : ''}" data-sk="${k.id}" style="--rc:${RAR[k.rar].css}">${owned.includes(k.id) ? '✓ ' : ''}${k.name}<i>${RAR[k.rar].name}</i></span>`).join('')}</div>
+        <div class="ch-skins">${all.map((k) => `<span class="ch-sk r-${k.rar} ${owned.includes(k.id) ? 'got' : ''}" data-sk="${k.id}" style="--rc:${RAR[k.rar].css}">${owned.includes(k.id) ? '✓ ' : ''}${k.name}<i>${RAR[k.rar].name}</i></span>`).join('')}</div>
         ${done ? '' : `<div class="ch-odds">${Object.keys(RAR).filter((x) => od[x]).map((x) => `<span style="color:${RAR[x].css}">${RAR[x].name} ${od[x]}%</span>`).join('')}</div>`}
         <button class="btn ${done ? '' : 'go'}" data-chest="${C.id}" ${done ? 'disabled' : ''}>${done ? 'All collected' : `Open · ${SS.SKIN_PRICE} ¢`}</button>
       </div>`;
     }
-    body.innerHTML = html + `</div><p class="tip sk-desc" id="skDesc">${SS.mobile ? '' : 'Hover a skin name to see it on your gun.'}</p>`;
+    body.innerHTML = html + `</div><p class="tip sk-desc" id="skDesc">${SS.Touch.enabled ? '' : 'Hover a skin name to see it on your gun.'}</p>`;
     const desc = $('skDesc'), desc0 = desc.innerHTML;
     body.querySelectorAll('[data-sk]').forEach((el) => {
       const k = SS.WSKIN[el.dataset.sk];
@@ -835,13 +861,13 @@
   }
   function spinReel(cat, win) {
     const C = SS.SKIN_CATS.find((c) => c.id === cat), RAR = SS.SKIN_RARITY, pool = SS.WSKINS.filter((k) => k.cat === cat);
-    const fill = () => { let x = Math.random() * 100; for (const r of ['legendary', 'epic', 'rare']) { const l = pool.filter((k) => k.rar === r); if (!l.length) continue; x -= RAR[r].w; if (x <= 0) return l[Math.floor(Math.random() * l.length)]; } return pool[Math.floor(Math.random() * pool.length)]; };
+    const fill = () => { let x = Math.random() * Object.values(RAR).reduce((a, r) => a + r.w, 0); for (const r of ['mythic', 'legendary', 'epic', 'rare']) { if (!RAR[r]) continue; const l = pool.filter((k) => k.rar === r); if (!l.length) continue; x -= RAR[r].w; if (x <= 0) return l[Math.floor(Math.random() * l.length)]; } return pool[Math.floor(Math.random() * pool.length)]; };
     const COUNT = 42, WIN = 35, STEP = 160, CW = 150, cards = [];
     for (let i = 0; i < COUNT; i++) cards.push(i === WIN ? win : fill());
     const el = $('chestFx');
     el.innerHTML = `<div class="cx-box" style="--c:${C.color}"><div class="cx-title"><i>${C.icon}</i> ${C.name} chest</div>
-      <div class="cx-reel"><div class="cx-strip">${cards.map((k) => `<div class="cx-card" style="--rc:${RAR[k.rar].css}"><img data-ic="${k.id}" alt=""><b>${k.name}</b><small>${RAR[k.rar].name}</small></div>`).join('')}</div><i class="cx-mark"></i></div>
-      <div class="cx-res"></div><p class="cx-skip">${SS.mobile ? 'Tap' : 'Click'} to skip</p></div>`;
+      <div class="cx-reel"><div class="cx-strip">${cards.map((k) => `<div class="cx-card r-${k.rar}" style="--rc:${RAR[k.rar].css}"><img data-ic="${k.id}" alt=""><b>${k.name}</b><small>${RAR[k.rar].name}</small></div>`).join('')}</div><i class="cx-mark"></i></div>
+      <div class="cx-res"></div><p class="cx-skip">${SS.Touch.enabled ? 'Tap' : 'Click'} to skip</p></div>`;
     el.classList.remove('hidden'); chestOpen = true; if (SS.Audio.uiOpen) SS.Audio.uiOpen();
     el.querySelectorAll('img[data-ic]').forEach((im) => SS.Skins.iconLater(im.dataset.ic, (u) => { im.src = u; }));
     const strip = el.querySelector('.cx-strip'), reelEl = el.querySelector('.cx-reel'), res = el.querySelector('.cx-res');
@@ -861,7 +887,7 @@
       strip.style.transition = 'none'; strip.style.transform = `translateX(${target}px)`;
       const R = RAR[win.rar], s = sv(); strip.children[WIN].classList.add('win');
       el.classList.add('won'); el.querySelector('.cx-box').classList.add('won', 'r-' + win.rar); el.querySelector('.cx-skip').remove();
-      SS.Audio.boxReveal(); if (win.rar === 'legendary' && SS.Audio.power) SS.Audio.power();
+      SS.Audio.boxReveal(); if ((win.rar === 'legendary' || win.rar === 'mythic') && SS.Audio.power) { SS.Audio.power(); if (win.rar === 'mythic') setTimeout(() => SS.Audio.power(), 260); }
       setTimeout(() => { if (chestOpen) SS.Skins.equipSound(win.id, 0.7); }, 500);
       setPreviewGun(startType(), win.id); // and there it is, in your hand
       const more = SS.WSKINS.some((k) => k.cat === cat && !s.owned.wskins.includes(k.id));
@@ -973,7 +999,7 @@
         $('hud').classList.remove('hidden');
         mode = 'game'; starting = false;
         hideLoading();
-        if (fromNet) setPaused(true); // a click is needed to grab the mouse
+        if (fromNet || (!SS.Touch.enabled && !locked() && !freeMouse())) setPaused(true); // a click is needed to grab the mouse
         setTimeout(() => SS.Audio.startAmbient('game'), 300);
         SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell', map: def.id });
       }, Math.max(300, 5000 - (performance.now() - t0)));
@@ -1031,6 +1057,7 @@
     fade(() => {
       if (game) game.dispose();
       game = null; mode = 'menu';
+      if (dynRes < 1) { dynRes = 1; applySettings(); }
       document.body.classList.remove('ingame');
       SS.Audio.stopAmbient(); setTimeout(() => SS.Audio.startAmbient('lobby'), 900);
       SS.Music.setMode('lobby');
@@ -1053,6 +1080,7 @@
         <div><span>Points</span><b>${r.points}</b></div>
         <div class="tot"><span>Coins earned</span><b>+${r.coins} ¢</b></div>
       </div>
+      ${r.pacts ? `<div class="pacts-res"><span>Pacts signed</span><b>${r.pacts.length ? r.pacts.join('') : '—'}</b><span>Best combo</span><b>${r.combo} kills</b></div>` : ''}
       ${r.unlocked.length ? `<div class="unlock">New map unlocked: <b>${r.unlocked.join(', ')}</b></div>` : ''}
       <button class="btn go" id="resOk">Back to the safe room</button>`;
     el.classList.remove('hidden');
@@ -1066,11 +1094,11 @@
     game.paused = p; $('pause').classList.toggle('hidden', !p);
     if (p) { game.keys = {}; game.firing = false; game.adsHeld = false; }
     $('pauseTitle').textContent = game.net ? 'Menu' : 'Paused';
-    $('pauseText').textContent = SS.mobile ? (game.net ? 'Online games keep running! Tap Resume to play.' : 'Tap Resume to continue.')
-      : game.net ? 'Online games keep running! Click Resume to grab the mouse.' : 'Click Resume to lock the mouse again.';
+    $('pauseText').textContent = SS.Touch.enabled ? (game.net ? 'Online games keep running! Tap Resume to play.' : 'Tap Resume to continue.')
+      : game.net ? 'Online games keep running! Click Resume to grab the mouse.' : freeMouse() ? 'Click Resume to play.' : 'Click Resume to grab the mouse and play.';
     $('quit').textContent = game.net ? (game.isHost ? 'End match for everyone' : 'Leave match') : 'End run';
   }
-  $('resume').addEventListener('click', () => { SS.Audio.init(); SS.Touch.fullscreen(); if (noLock) setPaused(false); else lockPointer(); });
+  $('resume').addEventListener('click', () => { SS.Audio.init(); SS.Touch.fullscreen(); lockPointer(); if (freeMouse()) setPaused(false); });
   $('quit').addEventListener('click', () => { if (!game) return; setPaused(false); game.forfeit(); });
   $('openSettings').addEventListener('click', () => {
     renderSettings($('setBody'));
@@ -1085,8 +1113,9 @@
   addEventListener('keydown', (e) => {
     if (mode !== 'game' || !game) return;
     if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
-    if (e.code === 'Escape' && noLock) { setPaused(!game.paused); return; }
+    if (e.code === 'Escape' && freeMouse() && !locked()) { setPaused(!game.paused); return; } // (with the mouse locked, Esc frees it and that pauses)
     if (game.paused || game.over) return;
+    if (game.pact && game.pact.open && /^Digit[1-3]$/.test(e.code)) { if (!e.repeat) game.pact.choose(+e.code.slice(5) - 1); return; } // Blood Pact: sign with 1 2 3
     game.keys[e.code] = true;
     if (e.repeat) return;
     if (e.code === 'KeyR') game.reload();
@@ -1106,7 +1135,11 @@
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
     if (mode !== 'game' || !game || game.paused || game.over) return;
-    if (!noLock && document.pointerLockElement !== canvas) { lockPointer(); return; }
+    if (!SS.Touch.enabled && !locked()) {
+      lockPointer();            // a click grabs the mouse...
+      if (!freeMouse()) return; // ...and only fires too while grabbing it keeps failing
+    }
+    if (game.pact && game.pact.open) { if (e.button === 0) game.pact.choose(game.pact.sel); return; } // Blood Pact: a click signs the highlighted pact
     if (e.button === 0) game.setTrigger(true);
     if (e.button === 2) { if (game.spec) game.pickSpec(-1); else game.adsHeld = true; }
   });
@@ -1115,13 +1148,32 @@
     if (e.button === 0) game.setTrigger(false);
     if (e.button === 2) game.adsHeld = false;
   });
-  addEventListener('wheel', (e) => { if (mode === 'game' && game && !game.paused && Math.abs(e.deltaY) > 10) game.switchWeapon(); });
-  addEventListener('mousemove', (e) => {
-    if (mode !== 'game' || !game) return;
-    if (document.pointerLockElement === canvas || noLock) game.look(e.movementX || 0, e.movementY || 0);
+  let wheelT = 0; // Firefox scrolls in lines (deltaMode 1), the others in pixels; a touchpad sends a burst, one swap per flick
+  addEventListener('wheel', (e) => {
+    if (mode !== 'game' || !game || game.paused || Math.abs(e.deltaY) * (e.deltaMode ? 30 : 1) < 10 || performance.now() - wheelT < 220) return;
+    wheelT = performance.now(); game.switchWeapon();
   });
-  document.addEventListener('pointerlockchange', () => { if (mode === 'game' && game) setPaused(document.pointerLockElement !== canvas); });
-  document.addEventListener('pointerlockerror', () => { noLock = true; if (game) setPaused(false); });
+  addEventListener('mousemove', (e) => {
+    if (mode !== 'game' || !game || SS.Touch.enabled) return; // (phones send a fake mouse move after every tap)
+    const mx = e.movementX || 0, my = e.movementY || 0;
+    if (Math.abs(mx) > 600 || Math.abs(my) > 600) return; // a jump some browsers report the moment the lock starts
+    if (game.pact && game.pact.open && !game.paused) { if (locked()) game.pact.nudge(mx); return; } // the mouse walks along the pacts
+    if (locked() || freeMouse()) game.look(mx, my);
+  });
+  document.addEventListener('pointerlockchange', () => {
+    if (locked()) lockFails = 0;
+    if (mode === 'game' && game && !SS.Touch.enabled) setPaused(!locked() && !freeMouse());
+  });
+  document.addEventListener('pointerlockerror', () => lockRefused());
+  // Switching between the touchscreen and a mouse in the middle of a match (touchscreen laptops)
+  SS.Touch.onSwitch = (touch, byClick) => {
+    $('press').textContent = touch ? 'TAP TO BEGIN' : 'PRESS ANY KEY';
+    if (mode !== 'game' || !game || game.over) return;
+    game.keys = {}; game.firing = false; game.adsHeld = false; game.stick = null;
+    if (touch) { if (locked()) document.exitPointerLock(); if (game.paused) setPaused(true); } // (refreshes the pause text)
+    else if (byClick && !game.paused) lockPointer(); // still inside the click: the browser lets the game grab the mouse now
+    else if (!locked()) setPaused(true);
+  };
   addEventListener('pointerdown', () => {
     SS.Audio.init(); if (mode === 'menu') SS.Audio.startAmbient('lobby');
     SS.Music.start(); SS.Music.setMode(mode === 'menu' ? 'lobby' : 'game');
@@ -1159,7 +1211,7 @@
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
     if (mode === 'game' && game) {
-      game.update(dt); SS.Touch.update(game); renderGame(game, raw);
+      game.update(dt); SS.Touch.update(game); renderGame(game, raw); autoRes(raw);
       // the score follows the fight: waves, crowd size, bosses, low health, death
       const alive = game.isHost ? game.zombies.filter((z) => z.state !== 'dead').length : game.leftCount;
       SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss: game.zombies.some((z) => z.boss && z.state !== 'dead'), low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over, quit: !!game.quit });

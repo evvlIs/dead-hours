@@ -2885,6 +2885,12 @@
         ice: std(0xd8f0ff, null, 0.05, { metalness: 0.2, transparent: true, opacity: 0.75 }), scarf: [std(0x8a1a1a, SS.fabricTex(0x8a1a1a, 'plain'), 0.9), std(0x1a5a2a, SS.fabricTex(0x1a5a2a, 'plain'), 0.9), std(0xe8e0d0, SS.fabricTex(0xe8e0d0, 'plain'), 0.9)],
         gearP: [['beanie', 0.35], ['santa', 0.15], ['ushanka', 0.15]],
       }; break;
+      case 'hadal': K = { // Hadal Station's crew, drowned: bloated grey-blue skin, wetsuits, orange survival jackets and lab whites, barnacles and weed growing on them
+        skins: [0x8a9ea2, 0x7a9098, 0x9aa8a4, 0x6e8288].map((c) => zskin(c, 0.55)), tops: [fab(0x16181c, 'plain', 0.7), fab(0xc8641a, 'windbreaker'), fab(0xd0ccc0, 'scrubs', 1.4), fab(0x2a3a48, 'plain')],
+        legs: [fab(0x16181c, 'plain', 0.7), fab(0x2a3a48, 'plain'), fab(0x3a3a34, 'plain')], skirtP: 0,
+        hair: hairCol([0x14120e, 0x2a2418, 0x4a4a40]), styles: ['long', 'bald', 'short', 'hag', 'long'], eye: glowEye(0x6affe0),
+        barnacle: std(0xc0b8a4, null, 0.8), weed: std(0x24361c, null, 0.8, { side: THREE.DoubleSide }), gash: std(0x5a0a10, null, 0.3), mask: std(0x1a1c1e, null, 0.4), visor: std(0x6a9a9a, null, 0.05, { metalness: 0.6, transparent: true, opacity: 0.6 }),
+      }; break;
     }
     return (KITS[kind] = K);
   }
@@ -2976,6 +2982,12 @@
         if (chance(0.55)) add(J.neck, geo('zScarf', () => new THREE.TorusGeometry(0.075, 0.03, 8, 16)), pick(K.scarf), 0, 0.03, 0.005, Math.PI / 2, 0, 0, true);
         for (let i = 0; i < 4; i++) add(J.jaw, geo('zIcicle', () => new THREE.ConeGeometry(0.006, 0.05, 5).translate(0, -0.025, 0)), K.ice, rand(-0.04, 0.04), -0.05, 0.05);
         for (let i = 0; i < 3; i++) both((s, n) => add(J['el' + n], geo('zIcicle2', () => new THREE.ConeGeometry(0.008, 0.07, 5).translate(0, -0.035, 0)), K.ice, rand(-0.02, 0.02), -0.1 - i * 0.07, rand(-0.03, 0.03), 0, 0, Math.PI));
+        break;
+      case 'hadal': // barnacles crusted over them, weed trailing off the arms, a diving mask still on some, gills torn in the neck
+        for (let i = 0; i < 7; i++) add(pick([J.head, J.shL, J.shR, J.chest, J.chest]), geo('zBarn', () => new THREE.ConeGeometry(0.014, 0.018, 6).scale(1, 1, 1)), K.barnacle, rand(-0.09, 0.09), rand(-0.04, 0.1), rand(-0.08, 0.1), rand(-0.6, 0.6), 0, rand(-0.6, 0.6));
+        for (let i = 0; i < 3; i++) both((s, n) => { if (chance(0.5)) add(J['el' + n], geo('zWeed', () => new THREE.PlaneGeometry(0.04, 0.32).translate(0, -0.16, 0)), K.weed, rand(-0.03, 0.03), -0.05 - i * 0.06, rand(-0.03, 0.03), rand(-0.3, 0.3), rand(0, 3), s * 0.2); });
+        for (const s of [-1, 1]) add(J.neck, geo('zGill', () => new THREE.BoxGeometry(0.004, 0.05, 0.03)), K.gash, s * 0.05, 0.02, 0.01, 0, 0, s * 0.2);
+        if (!special && chance(0.25)) { add(J.head, geo('zMask', () => new THREE.BoxGeometry(0.15, 0.08, 0.05)), K.mask, 0, 0.03, 0.095); add(J.head, geo('zVisor', () => new THREE.BoxGeometry(0.13, 0.06, 0.012)), K.visor, 0, 0.03, 0.123); add(J.head, geo('zStrapH', () => new THREE.TorusGeometry(0.11, 0.008, 4, 16)), K.mask, 0, 0.03, 0, 0, 0, 0); }
         break;
     }
   }
