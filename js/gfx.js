@@ -768,6 +768,206 @@
           }
           break;
         }
+        // ---- new in every collection, and the Carnival (the front of a torso is at the left/right edges, the collar at the top) ----
+        case 'coachman': { // a hearse driver's greatcoat: heavy black wool, a shoulder cape with a curved hem, two rows of brass buttons, a watch chain
+          for (let i = 0; i < 18; i++) { x.fillStyle = `rgba(255,255,255,${rand(0.015, 0.04)})`; x.fillRect(rand(0, s), 0, rand(2, 4), s); }
+          const capeY = (i) => s * 0.3 + Math.cos((i / s) * Math.PI * 2) * s * 0.04;
+          { const g = x.createLinearGradient(0, s * 0.26, 0, s * 0.42); g.addColorStop(0, 'rgba(0,0,0,0.5)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, s * 0.26, s, s * 0.16); } // its shadow
+          x.fillStyle = css(color, 1.15); x.beginPath(); x.moveTo(0, 0); for (let i = 0; i <= s; i += 4) x.lineTo(i, capeY(i)); x.lineTo(s, 0); x.fill();
+          x.strokeStyle = 'rgba(255,255,255,0.14)'; x.lineWidth = 1.5; x.beginPath(); for (let i = 0; i <= s; i += 4) x.lineTo(i, capeY(i) - 1); x.stroke();
+          x.fillStyle = 'rgba(0,0,0,0.45)'; x.fillRect(0, 0, s, 7); // the high collar
+          for (let y = s * 0.4; y < s * 0.92; y += 10) for (const bx of [7, 15, s - 7, s - 15]) { x.fillStyle = '#7a5a22'; x.beginPath(); x.arc(bx, y, 2.1, 0, 7); x.fill(); x.fillStyle = 'rgba(255,226,150,0.6)'; x.fillRect(bx - 1, y - 1.2, 1, 1); }
+          x.strokeStyle = '#a8882e'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(17, s * 0.6); x.quadraticCurveTo(s * 0.16, s * 0.68, s * 0.25, s * 0.62); x.stroke();
+          x.fillStyle = '#c8a040'; x.beginPath(); x.arc(s * 0.25, s * 0.62, 2.4, 0, 7); x.fill();
+          break;
+        }
+        case 'belle': { // a gothic belle's bodice: a lace bib down the front with pintucks, little ribbon bows, a lace collar, laced up the back
+          const A = acc || '#6a0a1a';
+          for (let i = 0; i < 10; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 6, 0, xx + 6, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx - 6, 0, 12, s); }
+          const bow = (cx, cy, k = 1) => { x.fillStyle = A; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx - 6 * k, cy - 4 * k); x.lineTo(cx - 6 * k, cy + 4 * k); x.fill(); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + 6 * k, cy - 4 * k); x.lineTo(cx + 6 * k, cy + 4 * k); x.fill(); x.fillRect(cx - 1.5 * k, cy - 2 * k, 3 * k, 4 * k); x.beginPath(); x.moveTo(cx - 1, cy + 1); x.lineTo(cx - 4 * k, cy + 8 * k); x.lineTo(cx - 1.5 * k, cy + 8 * k); x.fill(); x.beginPath(); x.moveTo(cx + 1, cy + 1); x.lineTo(cx + 4 * k, cy + 8 * k); x.lineTo(cx + 1.5 * k, cy + 8 * k); x.fill(); };
+          for (const [cx, d] of [[0, 1], [s, -1]]) {
+            x.fillStyle = 'rgba(232,226,216,0.92)'; x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 19, 0); x.lineTo(cx + d * 11, s * 0.62); x.lineTo(cx, s * 0.66); x.fill();
+            x.strokeStyle = 'rgba(0,0,0,0.22)'; x.lineWidth = 1; for (let k = 4; k < 16; k += 4) { x.beginPath(); x.moveTo(cx + d * k, 4); x.lineTo(cx + d * k * 0.6, s * 0.6); x.stroke(); } // pintucks
+            x.fillStyle = 'rgba(232,226,216,0.92)'; for (let y = 0; y < s * 0.62; y += 5) { x.beginPath(); x.arc(cx + d * (19 - y * 0.1), y + 2.5, 2.3, 0, 7); x.fill(); } // its scalloped edge
+          }
+          for (let k = 0; k < 4; k++) { bow(0, s * 0.12 + k * s * 0.13, 0.9); bow(s, s * 0.12 + k * s * 0.13, 0.9); } // (each bow is split by the seam at the front: its halves meet)
+          x.fillStyle = 'rgba(232,226,216,0.85)'; for (let i = 0; i < s; i += 5) { x.beginPath(); x.arc(i + 2.5, 3, 2.6, 0, Math.PI); x.fill(); } // the lace collar
+          x.strokeStyle = A; x.lineWidth = 1.4; x.beginPath(); for (let y = s * 0.18; y < s * 0.7; y += 8) { x.moveTo(s / 2 - 5, y); x.lineTo(s / 2 + 5, y + 8); x.moveTo(s / 2 + 5, y); x.lineTo(s / 2 - 5, y + 8); } x.stroke(); // laced up the back
+          break;
+        }
+        case 'belleskirt': { // a bell skirt: soft folds, a ribbon band with bows, two tiers of scalloped lace at the hem
+          const A = acc || '#6a0a1a';
+          for (let i = 0; i < 12; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 7, 0, xx + 7, 0); g.addColorStop(0, 'rgba(0,0,0,0.2)'); g.addColorStop(0.5, 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(0,0,0,0.2)'); x.fillStyle = g; x.fillRect(xx - 7, 0, 14, s); }
+          x.fillStyle = A; x.fillRect(0, s * 0.5, s, 6);
+          for (let i = 0; i < s; i += 32) { x.beginPath(); x.moveTo(i + 16, s * 0.5 + 3); x.lineTo(i + 10, s * 0.5 - 2); x.lineTo(i + 10, s * 0.5 + 8); x.fill(); x.beginPath(); x.moveTo(i + 16, s * 0.5 + 3); x.lineTo(i + 22, s * 0.5 - 2); x.lineTo(i + 22, s * 0.5 + 8); x.fill(); }
+          for (const ty of [0.64, 0.8]) {
+            x.fillStyle = 'rgba(226,220,210,0.85)'; x.fillRect(0, s * ty, s, 10);
+            x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 0.8; for (let i = -10; i < s + 10; i += 4) { x.beginPath(); x.moveTo(i, s * ty); x.lineTo(i + 10, s * ty + 10); x.moveTo(i, s * ty); x.lineTo(i - 10, s * ty + 10); x.stroke(); }
+            x.fillStyle = 'rgba(226,220,210,0.85)'; for (let i = 0; i < s; i += 8) { x.beginPath(); x.arc(i + 4, s * ty + 10, 4, 0, Math.PI); x.fill(); }
+          }
+          x.fillStyle = 'rgba(226,220,210,0.9)'; x.fillRect(0, s - 12, s, 12);
+          x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < s; i += 8) { x.beginPath(); x.arc(i + 4, s + 1, 4, Math.PI, 0); x.fill(); } x.globalCompositeOperation = 'source-over';
+          break;
+        }
+        case 'taxidermist': { // a taxidermist's leather apron over a striped shirt and a bow tie: a felt strip of glass eyes pinned on the chest, a pocket of tools, tufts of fur, old stains
+          for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.07)})`; x.lineWidth = rand(1, 3); const y = rand(0, s); x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(s / 3, y + rand(-9, 9), s / 2, y + rand(-9, 9), s, y + rand(-5, 5)); x.stroke(); }
+          x.fillStyle = '#d6cebc'; x.fillRect(0, 0, s, s * 0.13); x.fillStyle = 'rgba(80,50,40,0.45)'; for (let i = 0; i < s; i += 4) x.fillRect(i, 0, 1, s * 0.13); // the shirt over the bib
+          x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(0, s * 0.13, s, 2);
+          for (const cx of [0, s]) { x.fillStyle = '#14100c'; x.beginPath(); x.moveTo(cx, 6); x.lineTo(cx - 7, 2); x.lineTo(cx - 7, 10); x.fill(); x.beginPath(); x.moveTo(cx, 6); x.lineTo(cx + 7, 2); x.lineTo(cx + 7, 10); x.fill(); } // the bow tie
+          x.fillStyle = '#3a2e22'; x.fillRect(s * 0.74, s * 0.22, s * 0.2, 12); // a felt strip, glass eyes pinned in it
+          for (let k = 0; k < 4; k++) { const ex = s * 0.765 + k * 7.5, ey = s * 0.22 + 6, ir = ['#c8a020', '#4a8a2a', '#8a4a14', '#2a5a9a'][k]; x.fillStyle = '#e8e2d4'; x.beginPath(); x.arc(ex, ey, 3.2, 0, 7); x.fill(); x.fillStyle = ir; x.beginPath(); x.arc(ex, ey, 2, 0, 7); x.fill(); x.fillStyle = '#060404'; x.fillRect(ex - 0.6, ey - 1.6, 1.2, 3.2); x.fillStyle = '#fff'; x.fillRect(ex - 1.6, ey - 1.8, 1, 1); }
+          for (const [px, d] of [[0, 1], [s, -1]]) { x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(Math.min(px, px + d * 22), s * 0.58, 22, 18); x.strokeStyle = '#1a120a'; x.lineWidth = 1; x.strokeRect(Math.min(px, px + d * 22), s * 0.58, 22, 18); } // the tool pocket
+          x.strokeStyle = '#b8bcc4'; x.lineWidth = 1.4; for (const [tx, h] of [[5, 10], [10, 14], [s - 6, 12]]) { x.beginPath(); x.moveTo(tx, s * 0.58); x.lineTo(tx, s * 0.58 - h); x.stroke(); } // scalpels and needles
+          for (let i = 0; i < 3; i++) { const fx = rand(s * 0.15, s * 0.6), fy = rand(s * 0.3, s * 0.85); x.strokeStyle = 'rgba(150,100,60,0.85)'; x.lineWidth = 1; for (let k = 0; k < 24; k++) { const a = rand(-0.4, 0.4) + Math.PI / 2; x.beginPath(); x.moveTo(fx + rand(-5, 5), fy + rand(-4, 4)); x.lineTo(fx + Math.cos(a) * 7 + rand(-5, 5), fy + Math.sin(a) * 7 + rand(-4, 4)); x.stroke(); } x.strokeStyle = 'rgba(20,10,6,0.8)'; for (let k = -5; k <= 5; k += 3) { x.beginPath(); x.moveTo(fx + k - 1.5, fy - 7); x.lineTo(fx + k + 1.5, fy - 4); x.stroke(); } } // tufts of fur, stitched on
+          for (let i = 0; i < 6; i++) blob(x, rand(0, s), rand(s * 0.2, s), rand(5, 12), Math.random() < 0.5 ? '120,130,40' : '60,8,8', 0.45); // formaldehyde and blood
+          break;
+        }
+        case 'seamstress': case 'seamskirt': case 'stitched': { // a seamstress's black dress: tacking stitches in white thread along the seams, tailor's chalk, pins (the top: a pincushion bristling at the breast; the skirt: its hem pinned up, loose threads)
+          for (let i = 0; i < 10; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 6, 0, xx + 6, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx - 6, 0, 12, s); }
+          x.strokeStyle = 'rgba(236,232,224,0.8)'; x.lineWidth = 1.1; x.setLineDash([3, 3]);
+          for (const xx of pat === 'stitched' ? [s * 0.3, s * 0.7] : [s * 0.25, s * 0.5, s * 0.75]) { x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx + rand(-3, 3), s); x.stroke(); }
+          if (pat === 'seamstress') { x.beginPath(); x.moveTo(0, s * 0.6); x.lineTo(s, s * 0.6); x.stroke(); }
+          x.setLineDash([]);
+          x.strokeStyle = 'rgba(236,232,224,0.8)'; for (let i = 0; i < (pat === 'stitched' ? 5 : 3); i++) { const cx = rand(0, s), cy = rand(0, s); x.beginPath(); x.moveTo(cx - 3, cy - 3); x.lineTo(cx + 3, cy + 3); x.moveTo(cx + 3, cy - 3); x.lineTo(cx - 3, cy + 3); x.stroke(); } // cross stitches
+          x.strokeStyle = 'rgba(240,236,228,0.35)'; x.lineWidth = 2; for (let i = 0; i < 3; i++) { const cx = rand(s * 0.15, s * 0.85), cy = rand(s * 0.2, s * 0.8); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + rand(8, 16), cy + rand(-2, 2)); x.moveTo(cx + 4, cy - 4); x.lineTo(cx + 4, cy + 4); x.stroke(); } // tailor's chalk
+          const pin = (px, py, a, c) => { x.strokeStyle = '#c8ccd4'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 9, py + Math.sin(a) * 9); x.stroke(); x.fillStyle = c; x.beginPath(); x.arc(px, py, 1.6, 0, 7); x.fill(); };
+          const heads = ['#e8202a', '#f0c020', '#2a8ae8', '#e8e4dc', '#30c060'];
+          if (pat === 'seamstress') {
+            for (let y = s * 0.15; y < s * 0.55; y += 9) { pin(3, y, 0.4, heads[(y | 0) % 5]); pin(s - 3, y + 4, Math.PI - 0.4, heads[((y | 0) + 2) % 5]); } // pins down the front
+            const px = s * 0.84, py = s * 0.3; x.fillStyle = '#b81a22'; x.beginPath(); x.ellipse(px, py, 9, 7, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 1; for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(px + k * 3.5, py - 7); x.quadraticCurveTo(px + k * 4.5, py, px + k * 3.5, py + 7); x.stroke(); } // the pincushion
+            for (let k = 0; k < 9; k++) { const a = rand(0, Math.PI * 2); pin(px + Math.cos(a) * 4, py + Math.sin(a) * 3, a + Math.PI, heads[k % 5]); }
+          } else if (pat === 'seamskirt') {
+            for (let i = 4; i < s; i += 11) pin(i, s * 0.82, -Math.PI / 2 + rand(-0.3, 0.3), heads[(i | 0) % 5]); // the hem pinned up
+            x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(0, s * 0.84, s, 3);
+            x.strokeStyle = 'rgba(236,232,224,0.7)'; x.lineWidth = 0.8; for (let i = 0; i < 7; i++) { let px = rand(0, s), py = s * 0.9; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 5; k++) { px += rand(-2, 2); py += 2; x.lineTo(px, py); } x.stroke(); } // loose threads
+          }
+          break;
+        }
+        case 'mannequin': { // a shop-window dress from another decade: a little white collar, covered buttons, a narrow belt, a price tag still hanging from the shoulder
+          for (let i = 0; i < 8; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 6, 0, xx + 6, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx - 6, 0, 12, s); }
+          x.fillStyle = '#f0ece4'; for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 16, 0); x.quadraticCurveTo(cx + d * 18, 10, cx + d * 5, 13); x.lineTo(cx, 12); x.fill(); }
+          for (let y = s * 0.16; y < s * 0.6; y += 9) for (const bx of [0, s]) { x.fillStyle = css(color, 0.7); x.beginPath(); x.arc(bx, y, 2.4, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,0.3)'; x.beginPath(); x.arc(bx, y - 0.8, 1, 0, 7); x.fill(); }
+          x.fillStyle = '#141012'; x.fillRect(0, s * 0.62, s, 5); x.fillStyle = '#c8b070'; for (const bx of [0, s]) x.fillRect(bx - 4, s * 0.62 - 1, 8, 7);
+          x.strokeStyle = '#e8e4dc'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(s * 0.8, 0); x.lineTo(s * 0.84, s * 0.13); x.stroke(); // the price tag on its string
+          x.save(); x.translate(s * 0.84, s * 0.13); x.rotate(0.25); x.fillStyle = '#f2eee2'; x.fillRect(-6, 0, 12, 16); x.fillStyle = '#a81a22'; x.font = 'bold 5px sans-serif'; x.textAlign = 'center'; x.fillText('SALE', 0, 7); x.fillStyle = '#2a2420'; x.fillText('£19', 0, 13); x.restore();
+          break;
+        }
+        case 'delivery': { // a delivery driver's polo: a collar and a placket with three buttons, a pizza-slice logo on the breast, a name tag, grey piping
+          for (let i = 0; i < 600; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.06)`; x.fillRect(rand(0, s), rand(0, s), 1, 1); } // piqué knit
+          x.fillStyle = css(color, 0.75); x.fillRect(0, 0, s, 7);
+          for (const [cx, d] of [[0, 1], [s, -1]]) { x.fillStyle = css(color, 0.85); x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 14, 0); x.lineTo(cx + d * 4, 14); x.fill(); x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(Math.min(cx, cx + d * 4), 0, 4, s * 0.28); }
+          for (let k = 0; k < 3; k++) for (const bx of [1.5, s - 1.5]) { x.fillStyle = '#f0ece4'; x.beginPath(); x.arc(bx, 14 + k * 9, 1.6, 0, 7); x.fill(); }
+          const lx = s * 0.84, ly = s * 0.3; x.fillStyle = '#f4d040'; x.beginPath(); x.arc(lx, ly, 8, 0, 7); x.fill(); x.fillStyle = '#e8a030'; x.beginPath(); x.moveTo(lx, ly + 6); x.lineTo(lx - 5, ly - 4); x.lineTo(lx + 5, ly - 4); x.fill(); x.fillStyle = '#c0201e'; for (const [ox, oy] of [[-1.5, -1.5], [1.8, -2], [0, 2]]) { x.beginPath(); x.arc(lx + ox, ly + oy, 1.2, 0, 7); x.fill(); }
+          x.fillStyle = '#ece8de'; x.fillRect(s * 0.1, s * 0.27, 14, 6); x.fillStyle = '#3a3a3a'; x.fillRect(s * 0.1 + 2, s * 0.27 + 2.5, 10, 1);
+          x.fillStyle = 'rgba(200,200,200,0.5)'; x.fillRect(0, s * 0.95, s, 2);
+          break;
+        }
+        case 'cardigan': { // a soft knitted cardigan over a white blouse: ribbed knit, a peter pan collar, pearly buttons, two patch pockets
+          for (let i = 0; i < s; i += 3) { x.fillStyle = i % 6 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)'; x.fillRect(i, 0, 1.5, s); }
+          for (let i = 0; i < 300; i++) { x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(rand(0, s), rand(0, s), 2, 1); } // fluff
+          for (const [cx, d] of [[0, 1], [s, -1]]) {
+            x.fillStyle = '#f2eee6'; x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 15, 0); x.lineTo(cx, s * 0.3); x.fill(); // the blouse in the V
+            x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 15, 0); x.quadraticCurveTo(cx + d * 16, 9, cx + d * 5, 11); x.lineTo(cx, 10); x.fill(); // its rounded collar
+            x.fillStyle = 'rgba(0,0,0,0.18)'; x.beginPath(); x.moveTo(cx + d * 15, 0); x.lineTo(cx + d * 3, s * 0.3); x.lineTo(cx + d * 3, s); x.lineTo(cx + d * 7, s); x.lineTo(cx + d * 7, s * 0.3); x.lineTo(cx + d * 19, 0); x.fill(); // the button band
+            for (let y = s * 0.34; y < s * 0.9; y += 11) { x.fillStyle = '#f4efe6'; x.beginPath(); x.arc(cx + d * 5, y, 1.9, 0, 7); x.fill(); x.fillStyle = 'rgba(200,180,200,0.6)'; x.fillRect(cx + d * 5 - 0.5, y - 0.5, 1, 1); }
+            const px = cx + d * 14, w = 18; x.strokeStyle = 'rgba(0,0,0,0.3)'; x.lineWidth = 1; x.strokeRect(Math.min(px, px + d * w), s * 0.66, w, 16); x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(Math.min(px, px + d * w), s * 0.66, w, 3);
+          }
+          x.fillStyle = 'rgba(0,0,0,0.15)'; for (let i = 0; i < s; i += 3) x.fillRect(i, s - 8, 1.5, 8); // the ribbed hem
+          break;
+        }
+        case 'skypirate': { // a sky pirate's long coat: gold trim down the front, two rows of brass buttons, a white neckerchief, a red sash, a compass on a chain
+          for (let i = 0; i < 12; i++) { x.fillStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.fillRect(rand(0, s), 0, rand(2, 4), s); }
+          x.fillStyle = '#d8b04a'; x.fillRect(0, 0, 2.5, s); x.fillRect(s - 2.5, 0, 2.5, s); x.fillRect(0, s - 4, s, 2);
+          for (let y = s * 0.2; y < s * 0.56; y += 9) for (const bx of [9, s - 9]) { x.fillStyle = '#b8902e'; x.beginPath(); x.arc(bx, y, 2.2, 0, 7); x.fill(); x.fillStyle = 'rgba(255,240,190,0.7)'; x.fillRect(bx - 1, y - 1.2, 1, 1); }
+          for (const [cx, d] of [[0, 1], [s, -1]]) { x.fillStyle = '#f4f0e6'; x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 16, 0); x.lineTo(cx, s * 0.2); x.fill(); }
+          x.fillStyle = '#b8141e'; x.fillRect(0, s * 0.6, s, 10); x.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < s; i += 5) x.fillRect(i, s * 0.6, 1, 10);
+          x.fillStyle = '#9a1018'; x.beginPath(); x.moveTo(s * 0.7, s * 0.6); x.lineTo(s * 0.67, s * 0.82); x.lineTo(s * 0.71, s * 0.8); x.lineTo(s * 0.74, s * 0.84); x.lineTo(s * 0.75, s * 0.6); x.fill(); // the knot's ends
+          x.strokeStyle = '#c8a040'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(s * 0.92, s * 0.3); x.quadraticCurveTo(s * 0.88, s * 0.4, s * 0.84, s * 0.44); x.stroke();
+          x.fillStyle = '#b8902e'; x.beginPath(); x.arc(s * 0.84, s * 0.48, 5, 0, 7); x.fill(); x.fillStyle = '#f0ead8'; x.beginPath(); x.arc(s * 0.84, s * 0.48, 3.6, 0, 7); x.fill(); x.strokeStyle = '#b81a22'; x.lineWidth = 1; x.beginPath(); x.moveTo(s * 0.84, s * 0.48 - 3); x.lineTo(s * 0.84, s * 0.48 + 3); x.stroke();
+          break;
+        }
+        case 'kyudo': { // an archer's white kimono top: the crossed collar in deep navy, a black leather chest guard over the left breast, a faint weave
+          for (let i = 0; i < s; i += 2) { x.fillStyle = 'rgba(0,0,0,0.03)'; x.fillRect(i, 0, 1, s); x.fillRect(0, i, s, 1); }
+          x.fillStyle = '#1a1e3a';
+          for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx + d * 16, 0); x.lineTo(cx + d * 24, 0); x.lineTo(cx + d * 3, s * 0.42); x.lineTo(cx, s * 0.42); x.lineTo(cx, s * 0.34); x.fill(); }
+          x.fillStyle = 'rgba(0,0,0,0.15)'; x.fillRect(0, s * 0.42, 6, s * 0.58); x.fillRect(s - 6, s * 0.42, 6, s * 0.58);
+          const gx = s * 0.85, gy = s * 0.3; x.fillStyle = '#121014'; x.beginPath(); x.moveTo(gx - 11, gy - 13); x.quadraticCurveTo(gx + 13, gy - 16, gx + 12, gy); x.quadraticCurveTo(gx + 10, gy + 14, gx - 9, gy + 12); x.closePath(); x.fill();
+          x.strokeStyle = '#f2eee6'; x.lineWidth = 1; x.beginPath(); x.moveTo(gx + 10, gy - 12); x.lineTo(s, gy - 22); x.moveTo(gx - 9, gy + 10); x.lineTo(s * 0.6, gy + 18); x.stroke(); // its cords
+          x.strokeStyle = 'rgba(255,255,255,0.15)'; x.beginPath(); x.moveTo(gx - 7, gy - 9); x.quadraticCurveTo(gx + 8, gy - 11, gx + 8, gy); x.stroke();
+          break;
+        }
+        case 'ringmaster': { // a ringmaster's scarlet tailcoat: black velvet lapels, gold frogging across the chest, brass toggles, gold piping
+          for (let i = 0; i < 10; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 7, 0, xx + 7, 0); g.addColorStop(0, 'rgba(0,0,0,0.18)'); g.addColorStop(0.5, 'rgba(255,255,255,0.07)'); g.addColorStop(1, 'rgba(0,0,0,0.18)'); x.fillStyle = g; x.fillRect(xx - 7, 0, 14, s); }
+          for (const [cx, d] of [[0, 1], [s, -1]]) {
+            x.fillStyle = '#0e0a0c'; x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 22, 0); x.lineTo(cx + d * 6, s * 0.26); x.lineTo(cx, s * 0.26); x.fill(); // the lapels
+            x.fillStyle = '#f2ece0'; x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 6, 0); x.lineTo(cx, s * 0.14); x.fill(); // a shirt front
+            for (let y = s * 0.32; y < s * 0.66; y += 7.5) { x.strokeStyle = '#d8b04a'; x.lineWidth = 1.8; x.beginPath(); x.moveTo(cx, y); x.lineTo(cx + d * 15, y); x.stroke(); x.lineWidth = 1.2; x.beginPath(); x.arc(cx + d * 17.5, y, 2.4, 0, 7); x.stroke(); x.fillStyle = '#b8902e'; x.fillRect(cx + d * 2 - 1.5, y - 1.5, 3, 3); }
+            x.fillStyle = '#d8b04a'; x.fillRect(Math.min(cx, cx + d * 2), s * 0.26, 2, s * 0.74);
+          }
+          x.fillStyle = '#d8b04a'; x.fillRect(0, s - 4, s, 2);
+          break;
+        }
+        case 'strongman': { // a strongman's striped singlet: wide stripes, a laced neck, a gold champion's medal on a striped ribbon
+          x.fillStyle = 'rgba(244,234,210,0.95)'; for (let y = 6; y < s; y += 22) x.fillRect(0, y, s, 11);
+          x.strokeStyle = '#2a1a10'; x.lineWidth = 1.2; x.beginPath(); for (let y = 2; y < s * 0.22; y += 6) { x.moveTo(-3, y); x.lineTo(3, y + 6); x.moveTo(s + 3, y); x.lineTo(s - 3, y + 6); } x.stroke();
+          const mx = s * 0.85, my = s * 0.42; x.fillStyle = '#e8e4dc'; x.fillRect(mx - 4, my - 16, 8, 12); x.fillStyle = '#b81a22'; x.fillRect(mx - 1.5, my - 16, 3, 12);
+          x.fillStyle = '#c8a030'; x.beginPath(); x.arc(mx, my, 6, 0, 7); x.fill(); x.fillStyle = '#f0d070'; x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, r = k % 2 ? 1.6 : 3.8; x.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r); } x.fill();
+          break;
+        }
+        case 'leopard': { // a leopard-print singlet: broken dark rings round tawny centres
+          for (let i = 0; i < 46; i++) { const cx = rand(0, s), cy = rand(0, s), r = rand(4, 7); x.fillStyle = 'rgba(150,80,20,0.5)'; x.beginPath(); x.arc(cx, cy, r * 0.7, 0, 7); x.fill(); x.fillStyle = '#1a120a'; for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + rand(-0.3, 0.3); x.beginPath(); x.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, rand(1.5, 2.6), rand(1, 1.8), a, 0, 7); x.fill(); } }
+          break;
+        }
+        case 'clown': case 'dots': { // a clown's baggy suit: big polka dots, deep folds (the jacket adds three pompom buttons down the front and a patch)
+          const A = acc || '#c0142a';
+          for (let i = 0; i < 9; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 8, 0, xx + 8, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,0.2)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(xx - 8, 0, 16, s); }
+          x.fillStyle = A; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) { x.beginPath(); x.ellipse(c * 32 + (r % 2) * 16 + 8, r * 30 + 10, 6.5, pat === 'dots' ? 1.7 : 6.5, 0, 0, 7); x.fill(); } // (squashed on the legs, which stretch the texture tall)
+          if (pat === 'clown') {
+            x.fillStyle = '#e8d8c0'; x.fillRect(s * 0.38, s * 0.66, 18, 16); x.fillStyle = 'rgba(40,120,60,0.8)'; for (let i = 0; i < 18; i += 6) for (let k = 0; k < 16; k += 6) if ((i + k) % 12 === 0) x.fillRect(s * 0.38 + i, s * 0.66 + k, 6, 6);
+            x.strokeStyle = '#1a1010'; x.lineWidth = 1; x.setLineDash([2, 2]); x.strokeRect(s * 0.38, s * 0.66, 18, 16); x.setLineDash([]);
+            for (const y of [s * 0.26, s * 0.46, s * 0.66]) for (const bx of [0, s]) { x.fillStyle = '#f2c020'; for (let k = 0; k < 14; k++) { const a = rand(0, 7), r = rand(0, 5); x.beginPath(); x.arc(bx + Math.cos(a) * r, y + Math.sin(a) * r, 2.6, 0, 7); x.fill(); } } // the pompoms (split by the front seam)
+          }
+          break;
+        }
+        case 'fortune': case 'fortuneskirt': { // a fortune teller's blouse and tiered skirt: stars and crescent moons sewn on in gold, a fringed shawl and a belt of coins (the skirt: tiers trimmed with little coins)
+          const gold = '#d8b04a', star = (cx, cy, r) => { x.fillStyle = gold; x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r * 0.42 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.fill(); };
+          const moon = (cx, cy, r) => { x.fillStyle = gold; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.fillStyle = css(color); x.beginPath(); x.arc(cx + r * 0.45, cy - r * 0.2, r * 0.85, 0, 7); x.fill(); };
+          const coins = (y, n) => { for (let i = 0; i < n; i++) { const cx = (i / n) * s + s / n / 2; x.fillStyle = '#b8902e'; x.beginPath(); x.arc(cx, y, 2.6, 0, 7); x.fill(); x.fillStyle = 'rgba(255,240,180,0.7)'; x.fillRect(cx - 1, y - 1.5, 1.2, 1.2); } };
+          for (let i = 0; i < 10; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 7, 0, xx + 7, 0); g.addColorStop(0, 'rgba(0,0,0,0.2)'); g.addColorStop(0.5, 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(0,0,0,0.2)'); x.fillStyle = g; x.fillRect(xx - 7, 0, 14, s); }
+          if (pat === 'fortune') {
+            for (let i = 0; i < 12; i++) (i % 2 ? star : moon)(rand(0, s), rand(s * 0.3, s * 0.62), rand(2.5, 3.6));
+            x.fillStyle = css(color, 0.6); x.beginPath(); x.moveTo(0, 0); for (let i = 0; i <= s; i += 4) x.lineTo(i, s * 0.22 + Math.cos((i / s) * Math.PI * 2) * s * 0.06); x.lineTo(s, 0); x.fill(); // the shawl
+            x.strokeStyle = '#c8a040'; x.lineWidth = 1; for (let i = 0; i <= s; i += 3) { const y = s * 0.22 + Math.cos((i / s) * Math.PI * 2) * s * 0.06; x.beginPath(); x.moveTo(i, y); x.lineTo(i + rand(-1, 1), y + rand(5, 9)); x.stroke(); } // its fringe
+            for (let i = 0; i < 6; i++) star(rand(0, s), rand(4, s * 0.16), 2.2);
+            x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(0, s * 0.66, s, 12); coins(s * 0.68, 20); coins(s * 0.73, 22);
+          } else {
+            for (const ty of [0.34, 0.66]) { x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(0, s * ty, s, 3); coins(s * ty + 5, 22); }
+            for (let i = 0; i < 16; i++) (i % 2 ? star : moon)(rand(0, s), rand(0, s * 0.95), rand(2.4, 3.4));
+          }
+          break;
+        }
+        case 'sequins': { // a trapeze artist's leotard covered in sequins: rows of little discs catching the light, a gold-trimmed sweetheart neckline
+          for (let y = 0; y < s; y += 4) for (let i = (y / 4) % 2 ? 2 : 0; i < s; i += 4) { const k = rand(0.7, 1.45); x.fillStyle = css(color, k); x.beginPath(); x.arc(i, y, 1.9, 0, 7); x.fill(); if (Math.random() < 0.06) { x.fillStyle = 'rgba(255,255,255,0.95)'; x.fillRect(i - 0.5, y - 0.5, 1.4, 1.4); } }
+          x.strokeStyle = '#e8c860'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= s; i += 2) x.lineTo(i, 3 + Math.abs(Math.sin((i / s) * Math.PI * 2)) * 7); x.stroke();
+          break;
+        }
+        case 'tutu': { // layers of stiff tulle: fine gathers, sequins at the waist, a ragged scalloped hem
+          for (let i = 0; i < 70; i++) { const xx = rand(0, s); x.strokeStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${rand(0.05, 0.14)})`; x.lineWidth = rand(0.6, 1.6); x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx + rand(-6, 6), s); x.stroke(); }
+          for (let i = 0; i < 60; i++) { x.fillStyle = Math.random() < 0.3 ? '#fff' : css(color, 1.4); x.beginPath(); x.arc(rand(0, s), rand(0, s * 0.2), 1.3, 0, 7); x.fill(); }
+          x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < s; i += 10) { x.beginPath(); x.arc(i + 5, s + 2, 6, Math.PI, 0); x.fill(); } x.globalCompositeOperation = 'source-over';
+          break;
+        }
+        case 'candystripe': case 'candyskirt': { // a ticket girl's candy-striped dress (the top: a white collar, a red bow and a ticket pinned at the breast; the skirt: a white frill at the hem)
+          x.fillStyle = 'rgba(250,246,240,0.95)'; for (let i = 0; i < s; i += 16) x.fillRect(i, 0, 8, s);
+          if (pat === 'candystripe') {
+            x.fillStyle = '#faf6f0'; for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 15, 0); x.quadraticCurveTo(cx + d * 16, 10, cx + d * 5, 12); x.lineTo(cx, 11); x.fill(); }
+            x.fillStyle = '#c81a2a'; for (const cx of [0, s]) { x.beginPath(); x.moveTo(cx, 12); x.lineTo(cx - 7, 8); x.lineTo(cx - 7, 16); x.fill(); x.beginPath(); x.moveTo(cx, 12); x.lineTo(cx + 7, 8); x.lineTo(cx + 7, 16); x.fill(); }
+            x.save(); x.translate(s * 0.85, s * 0.34); x.rotate(-0.2); x.fillStyle = '#f2e0b0'; x.fillRect(-11, -6, 22, 12); x.strokeStyle = '#a81a22'; x.lineWidth = 1; x.strokeRect(-9.5, -4.5, 19, 9); x.fillStyle = '#a81a22'; x.font = 'bold 4px sans-serif'; x.textAlign = 'center'; x.fillText('ADMIT', 0, -0.5); x.fillText('ONE', 0, 3.6); x.restore();
+          } else {
+            x.fillStyle = '#faf6f0'; x.fillRect(0, s - 14, s, 14); x.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < s; i += 6) x.fillRect(i, s - 14, 2, 14);
+          }
+          break;
+        }
         default: break;
       }
       if (wear > 0) { // lived in for days: creases, sweat and dirt toward the hem, smudges, pilling and scuffs, a few dried spots
@@ -783,7 +983,7 @@
         for (let i = 0; i < 4; i++) { x.fillStyle = `rgba(${rand(55, 80) | 0},6,6,0.6)`; x.beginPath(); x.arc(rand(0, s), rand(0, s), rand(0.8, 2.4), 0, 7); x.fill(); }
         x.globalAlpha = 1;
       }
-      const anime = ['sailor', 'gakuran', 'ninja', 'idol', 'kimono', 'pleats', 'maid', 'maidskirt', 'neon', 'magical', 'stars', 'blazer', 'plugsuit', 'butler', 'banchou', 'ofuda', 'blossom', 'furisode', 'cathoodie', 'knight', 'mail'].includes(pat);
+      const anime = ['sailor', 'gakuran', 'ninja', 'idol', 'kimono', 'pleats', 'maid', 'maidskirt', 'neon', 'magical', 'stars', 'blazer', 'plugsuit', 'butler', 'banchou', 'ofuda', 'blossom', 'furisode', 'cathoodie', 'knight', 'mail', 'skypirate', 'kyudo'].includes(pat);
       grain(x, s, s, anime ? 12 : 22);
       grime(x, s, s, anime ? 2 : 4, '25,20,12', anime ? 0.1 : 0.18);
       if (gore > 0) {
@@ -1643,6 +1843,95 @@
         for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.0035, 8, 6), gem, s * 0.05, 0.063, 0.107);
         break;
       }
+      // ---- new in every collection, and the Carnival ----
+      case 'roseheaddress': { // a gothic headdress: a band of black lace over the crown with a ruffle along it, dark red roses over each ear, satin ribbons hanging behind
+        const lace = std(0x0e0c10, null, 0.75, { side: THREE.DoubleSide }), ivory = std(0xe8e0d4, null, 0.8), rose = std(0x5a0612, null, 0.45), leaf = std(0x1a2a14, null, 0.6), satin = std(0x0c0a0c, null, 0.25, { side: THREE.DoubleSide });
+        const arc = new THREE.Group(); arc.rotation.x = -0.35; g.add(arc);
+        const put = (p, geom, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geom, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.scale.set(sx, sy, sz); m.castShadow = true; p.add(m); return m; };
+        put(arc, geo('gRhBand', () => new THREE.TorusGeometry(0.124, 0.009, 6, 30, Math.PI).scale(1, 1.05, 1)), lace, 0, 0.03, 0);
+        for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI, r = 0.136; put(arc, geo('gRhPuff', () => new THREE.SphereGeometry(1, 8, 6)), i % 2 ? lace : ivory, Math.cos(a) * r, 0.03 + Math.sin(a) * r * 1.05, 0.004, 0, 0, a, 0.008, 0.013, 0.006); }
+        for (const s of [-1, 1]) {
+          const rg = new THREE.Group(); rg.position.set(s * 0.118, 0.055, 0.03); rg.rotation.set(0, s * 0.9, 0); g.add(rg);
+          put(rg, geo('gRhCore', () => new THREE.SphereGeometry(0.009, 8, 6)), rose, 0, 0, 0.006);
+          for (let k = 0; k < 3; k++) put(rg, geo('gRhPet' + k, () => new THREE.TorusGeometry(0.009 + k * 0.006, 0.0042, 5, 12)), rose, 0, 0, 0.004 - k * 0.002, 0, 0, k);
+          for (const a of [0.6, 2.4]) put(rg, geo('gRhLeaf', () => new THREE.SphereGeometry(1, 6, 4)), leaf, Math.cos(a) * 0.026, Math.sin(a) * 0.026 - 0.01, -0.002, 0, 0, a, 0.016, 0.007, 0.002);
+          put(g, geo('gRhRib', () => new THREE.PlaneGeometry(0.022, 0.2).translate(0, -0.1, 0)), satin, s * 0.112, 0.04, -0.03, 0.2, s * 0.6, s * 0.12);
+        }
+        break;
+      }
+      case 'bridle': { // a scold's bridle: a rusted iron cage locked over the head, a ring round the brow and one round the jaw, a plate pressed over the mouth, a bell on top
+        const iron = std(0x4a3628, null, 0.5, { metalness: 0.6 }), dark = std(0x1a1210, null, 0.6, { metalness: 0.5 });
+        add(new THREE.TorusGeometry(0.122, 0.0055, 6, 40).scale(1, 1.08, 1).rotateX(Math.PI / 2), iron, 0, 0.05, 0);
+        add(new THREE.TorusGeometry(0.11, 0.0055, 6, 40).scale(1, 1.1, 1).rotateX(Math.PI / 2), iron, 0, -0.064, 0.008, 0.2);
+        add(new THREE.TorusGeometry(0.128, 0.0055, 6, 32, Math.PI).scale(1, 1.08, 1), iron, 0, 0.03, 0);
+        add(new THREE.TorusGeometry(0.128, 0.0055, 6, 32, Math.PI).scale(1, 1.08, 1).rotateY(Math.PI / 2), iron, 0, 0.03, 0);
+        for (const a of [-0.55, -0.2, 0.2, 0.55]) add(new THREE.CylinderGeometry(0.004, 0.004, 0.118, 5), iron, Math.sin(a) * 0.118, -0.007, Math.cos(a) * 0.118 + 0.008, 0.12);
+        add(new THREE.BoxGeometry(0.06, 0.032, 0.008), dark, 0, -0.046, 0.122);
+        for (const s of [-1, 1]) add(new THREE.SphereGeometry(0.0035, 6, 4), iron, s * 0.024, -0.046, 0.127);
+        add(new THREE.BoxGeometry(0.03, 0.036, 0.016), dark, 0, -0.05, -0.12);
+        add(new THREE.TorusGeometry(0.008, 0.002, 4, 10), iron, 0, 0.173, 0);
+        add(new THREE.SphereGeometry(0.013, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62), std(0x6a5a32, null, 0.3, { metalness: 0.8 }), 0, 0.168, 0);
+        break;
+      }
+      case 'ragears': { // tall felt rabbit ears on a band, sewn together by hand: big stitches up the edges, a patch on one, the other bent over
+        const felt = std(0xffffff, SS.fabricTex(0x9a928a, 'plain', 0.5, 1), 0.95), pink = std(0xc8a0a0, null, 0.85), thread = std(0x1a1210, null, 0.8), band = std(0x111114, null, 0.4);
+        add(new THREE.TorusGeometry(0.126, 0.006, 6, 20, Math.PI), band, 0, 0.03, 0);
+        for (const s of [-1, 1]) {
+          const e = new THREE.Group(); e.position.set(s * 0.058, 0.138, 0); e.rotation.set(-0.12, 0, s * -0.22); g.add(e);
+          const bend = new THREE.Group(); bend.position.y = 0.09; bend.rotation.z = s > 0 ? -1.1 : 0; e.add(bend);
+          const seg = (p, h, y0) => { const m = new THREE.Mesh(geo('gRagEar', () => new THREE.SphereGeometry(1, 12, 8)), felt); m.scale.set(0.028, h, 0.012); m.position.y = y0; m.castShadow = true; p.add(m); const i = new THREE.Mesh(geo('gRagIn', () => new THREE.SphereGeometry(1, 10, 6, 0, Math.PI)), pink); i.scale.set(0.017, h * 0.85, 0.008); i.position.set(0, y0, 0.002); p.add(i); };
+          seg(e, 0.05, 0.045); seg(bend, 0.05, 0.045);
+          for (let k = 0; k < 6; k++) { const st = new THREE.Mesh(geo('gRagSt', () => new THREE.BoxGeometry(0.0025, 0.012, 0.0025)), thread); st.position.set(0.026, 0.015 + k * 0.014, 0.004); st.rotation.z = 0.7; (k < 3 ? e : bend).add(st); if (k >= 3) st.position.y = 0.015 + (k - 3) * 0.022; }
+          if (s < 0) { const pa = new THREE.Mesh(geo('gRagPatch', () => new THREE.BoxGeometry(0.03, 0.026, 0.004)), std(0x5a6a8a, null, 0.9)); pa.position.set(0, 0.06, 0.012); pa.rotation.z = 0.2; e.add(pa); }
+        }
+        break;
+      }
+      case 'hardhat': { // a scuffed yellow hard hat: a ridge over the crown, a peak at the front, a grimy sticker
+        const shell = std(0xffffff, SS.tex(64, 64, (x, w, h) => { x.fillStyle = '#e0b01c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { x.strokeStyle = `rgba(${Math.random() < 0.6 ? '60,40,10' : '255,255,220'},${rand(0.1, 0.3)})`; x.lineWidth = rand(0.5, 1.2); x.beginPath(); const px = rand(0, w), py = rand(0, h); x.moveTo(px, py); x.lineTo(px + rand(-6, 6), py + rand(-3, 3)); x.stroke(); } grime(x, w, h, 4, '60,40,10', 0.25); }), 0.42);
+        add(new THREE.SphereGeometry(0.128, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.98, 0.98, 1.08), shell, 0, 0.042, 0);
+        add(new THREE.CylinderGeometry(0.14, 0.146, 0.007, 30).scale(1, 1, 1.1), shell, 0, 0.044, 0);
+        add(new THREE.CylinderGeometry(0.06, 0.08, 0.006, 20, 1, false, -1, 2).scale(1, 1, 1.4), shell, 0, 0.046, 0.1, 0.12);
+        add(new THREE.TorusGeometry(0.125, 0.009, 5, 26, Math.PI).rotateY(Math.PI / 2).scale(1, 1, 1.08), shell, 0, 0.042, 0);
+        add(new THREE.CircleGeometry(0.018, 16), std(0x2a8a3a, null, 0.6), 0.106, 0.08, 0.067, -0.3, 0).rotation.y = 1.0;
+        break;
+      }
+      case 'nekophones': { // pastel headphones with cat ears on the band, glowing pink inside the ears and round the cups
+        const shell = std(0xf6f0f6, null, 0.32), pad = std(0xf4b4d0, null, 0.7), glow = new THREE.MeshBasicMaterial({ color: 0xff7ac0 });
+        add(new THREE.TorusGeometry(0.128, 0.01, 8, 24, Math.PI), shell, 0, 0.015, -0.004);
+        for (const s of [-1, 1]) {
+          add(new THREE.CylinderGeometry(0.042, 0.042, 0.03, 20).rotateZ(Math.PI / 2), shell, s * 0.12, 0.008, 0);
+          add(new THREE.TorusGeometry(0.031, 0.009, 8, 18).rotateY(Math.PI / 2), pad, s * 0.104, 0.008, 0);
+          add(new THREE.TorusGeometry(0.03, 0.0032, 6, 24).rotateY(Math.PI / 2), glow, s * 0.136, 0.008, 0);
+          const e = add(new THREE.ConeGeometry(0.036, 0.07, 4).scale(1, 1, 0.45), shell, s * 0.078, 0.14, -0.004, 0, s * -0.5); e.rotation.y = s * 0.25;
+          const i = add(new THREE.ConeGeometry(0.022, 0.048, 4).scale(1, 1, 0.3), glow, s * 0.076, 0.136, 0.006, 0, s * -0.5); i.rotation.y = s * 0.25;
+        }
+        break;
+      }
+      case 'clownnose': { // a shiny red rubber clown nose
+        add(new THREE.SphereGeometry(0.02, 18, 14), std(0xd0101e, null, 0.18), 0, -0.004, 0.124);
+        break;
+      }
+      case 'minitop': { // a tiny top hat clipped on at a jaunty angle: a red band and a white feather
+        const hat = new THREE.Group(); hat.position.set(0.05, 0.126, 0.01); hat.rotation.set(-0.1, 0, -0.38); g.add(hat);
+        const silk = std(0x121014, null, 0.28, { metalness: 0.2 }), put = (geom, mat, x, y, z, rz = 0) => { const m = new THREE.Mesh(geom, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; hat.add(m); return m; };
+        put(new THREE.CylinderGeometry(0.056, 0.056, 0.005, 22), silk, 0, 0, 0);
+        put(new THREE.CylinderGeometry(0.036, 0.032, 0.062, 20), silk, 0, 0.033, 0);
+        put(new THREE.CylinderGeometry(0.0335, 0.0335, 0.013, 20, 1, true), std(0xc8141e, null, 0.5), 0, 0.01, 0);
+        put(new THREE.ConeGeometry(0.009, 0.075, 6).scale(1, 1, 0.3), std(0xf4f0e8, null, 0.8), 0.03, 0.05, -0.006, -0.5);
+        break;
+      }
+      case 'plume': { // a showgirl's headband: sequins across the brow, a big paste jewel, a fan of tall plumes rising at one side
+        const seq = std(0xd8b04a, null, 0.2, { metalness: 0.9 }), jewel = std(0xe02a6a, null, 0.05, { metalness: 0.3, emissive: 0x5a0a20 });
+        const fx = SS.tex(32, 128, (x, w, h) => { x.strokeStyle = '#ffffff'; x.lineWidth = 1; for (let y = 4; y < h - 2; y += 2) { const r = Math.sin((y / h) * Math.PI) * w * 0.48; x.beginPath(); x.moveTo(w / 2, y); x.lineTo(w / 2 - r, y + 6); x.moveTo(w / 2, y); x.lineTo(w / 2 + r, y + 6); x.stroke(); } x.lineWidth = 1.5; x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke(); });
+        const fm = std(0xf2a8c8, fx, 0.85, { side: THREE.DoubleSide, alphaTest: 0.4 });
+        add(new THREE.TorusGeometry(0.115, 0.007, 6, 36).scale(1, 1.06, 1).rotateX(Math.PI / 2), seq, 0, 0.07, 0, -0.18);
+        add(new THREE.OctahedronGeometry(0.014, 0), jewel, 0.045, 0.082, 0.105);
+        for (let i = 0; i < 5; i++) {
+          const f = add(geo('gPlume', () => { const gg = new THREE.PlaneGeometry(0.06, 0.26, 1, 8).translate(0, 0.13, 0), p = gg.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k); p.setZ(k, -y * y * 0.9); } gg.computeVertexNormals(); return gg; }), fm, 0.06, 0.095, 0.07);
+          f.rotation.set(-0.15 + i * 0.05, 0.5 + i * 0.12, -0.5 + i * 0.22);
+        }
+        break;
+      }
       default: break;
     }
     return g;
@@ -2021,7 +2310,7 @@
     return parts;
   });
   const beltGeo = () => mergeParts('belt', () => [P(geo('beltT', () => new THREE.TorusGeometry(0.152, 0.015, 6, 28)), 0, 0, 0, Math.PI / 2, 0, 0, 1, 0.68, 1), P(BOX(0.042, 0.032, 0.01), 0, 0, 0.11)]);
-  const skirtGeo = (len) => geo('skirt' + len, () => new THREE.CylinderGeometry(0.162, 0.162 + len * (len < 0.4 ? 0.42 : 0.3), len, 22, 1, true).scale(1, 1, 0.8));
+  const skirtGeo = (len, flare) => geo('skirt' + len + (flare ? 'f' + flare : ''), () => new THREE.CylinderGeometry(0.162, 0.162 + (flare || len * (len < 0.4 ? 0.42 : 0.3)), len, flare ? 30 : 22, 1, true).scale(1, 1, 0.8)); // (a tutu flares out wide)
 
   let FM = null;
   const faceMats = () => FM || (FM = { pupil: new THREE.MeshBasicMaterial({ color: 0x060404 }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff }), line: new THREE.MeshBasicMaterial({ color: 0x120a0c }) });
@@ -2038,7 +2327,7 @@
     const hips = j(root, 'hips', 0, 0.95, 0); const pelvis = m(hips, G.pelvis(), o.legs);
     if (fem) pelvis.scale.set(1.1, 1, 1.06); // wider hips
     const spine = j(hips, 'spine', 0, 0.04, 0); m(spine, torsoGeo(fem), o.top);
-    if (o.skirt) { const len = o.skirtLen || 0.27; m(hips, skirtGeo(len), o.skirt, 0, 0.09 - len / 2, 0); }
+    if (o.skirt) { const len = o.skirtLen || 0.27; m(hips, skirtGeo(len, o.skirtFlare), o.skirt, 0, 0.09 - len / 2, 0); }
     else if (o.belt) m(hips, beltGeo(), o.belt, 0, 0.06, 0);
     const chest = j(spine, 'chest', 0, 0.42, 0);
     const neck = j(chest, 'neck', 0, 0.07, 0); m(neck, fem ? SS.limb(0.043, 0.05, 0.09) : SS.limb(0.05, 0.056, 0.09), o.skin, 0, 0.09, 0);
@@ -2069,7 +2358,7 @@
     if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
     else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair).userData.hair = true;
     if (o.gear && o.gear !== 'none') { const hg = SS.buildGear(o.gear); head.add(hg); if (hg.userData.hideHead) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); } // a pumpkin hides the whole head
-    if (o.mask && SS.buildMask) SS.buildMask(o.mask, head, o.maskTint);
+    if (o.mask && SS.buildMask) SS.buildMask(o.mask, head, o.maskTint, o.maskHair);
 
     for (const s of [-1, 1]) {
       const n = s < 0 ? 'R' : 'L';
@@ -2115,8 +2404,8 @@
       shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1],
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
-      anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), // a mask can hide headgear that would clash with it
-      skirt: o.skirt ? std(0xffffff, SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt'].includes(sp) ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen,
+      anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
+      skirt: o.skirt ? std(0xffffff, SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt'].includes(sp) ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
       belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' || o.top[1] === 'gravedigger' ? null : std(0x2a1e16, null, 0.5),
     });
     if (o.adorn) for (const a of o.adorn) SS.buildAdorn(a, body.J, o, grit);
@@ -2226,6 +2515,20 @@
       add(J.head, geo('adLips', () => new THREE.SphereGeometry(1, 12, 8)), blood, 0, -0.052, 0.0925, 0, 0, 0, 0.0215, 0.0105, 0.0105);
       add(J.head, geo('adDrip', () => new THREE.CylinderGeometry(0.0018, 0.003, 0.045, 6).translate(0, -0.0225, 0)), blood, 0.017, -0.056, 0.091, -0.25, 0, 0.12);
       add(J.head, geo('adDrop', () => new THREE.SphereGeometry(0.0036, 8, 6)), blood, 0.0115, -0.1, 0.082);
+    }
+    // ---- the Carnival and the seamstress ----
+    if (kind === 'moustache') { // a waxed handlebar moustache, its ends curled up
+      const m = std(o.hair[0], SS.hairTex(), 0.75);
+      for (const s of [-1, 1]) add(J.head, geo('adMoustache' + s, () => taperTube([[0, 0, 0], [s * 0.018, -0.006, -0.003], [s * 0.036, -0.004, -0.01], [s * 0.048, 0.006, -0.017], [s * 0.046, 0.016, -0.02], [s * 0.039, 0.016, -0.018]], 0.0075, 0.0018, 20, 8)), m, 0, -0.03, 0.104);
+    }
+    if (kind === 'hoops') { // big gold hoop earrings
+      const gold = std(0xd8b04a, null, 0.22, { metalness: 0.9 });
+      for (const s of [-1, 1]) add(J.head, geo('adHoop', () => new THREE.TorusGeometry(0.022, 0.0022, 6, 28)), gold, s * 0.1, -0.045, 0.0, 0, Math.PI / 2, 0);
+    }
+    if (kind === 'tape') { // a tailor's measuring tape hung round the neck, its ends down the chest
+      const tape = std(0xffffff, SS.tex(16, 128, (x, w, h) => { x.fillStyle = '#e8c840'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1410'; for (let y = 0; y < h; y += 4) x.fillRect(0, y, y % 16 ? 4 : 8, 1); }), 0.6, { side: THREE.DoubleSide });
+      add(J.chest, geo('adTapeNeck', () => new THREE.CylinderGeometry(0.08, 0.1, 0.014, 20, 1, true, Math.PI / 2 + 0.7, Math.PI * 2 - 1.4)), tape, 0, 0.07, -0.004);
+      for (const s of [-1, 1]) add(J.chest, geo('adTapeEnd', () => new THREE.PlaneGeometry(0.014, 0.26).translate(0, -0.13, 0)), tape, s * 0.062, 0.07, 0.108, -0.12, 0, s * 0.06);
     }
     if (kind === 'weeds') { // ribbons of lake weed hanging off the shoulders and tangled in the hair
       const weed = std(0xffffff, SS.fabricTex(0x2a3a1c, 'plain', 0, 0.5), 0.55, { side: THREE.DoubleSide });
@@ -2450,7 +2753,174 @@
       case 'bonewings': wing('bone'); break;
       case 'hellwings': wing('hell'); break;
       case 'ravenwings': wing('raven'); break;
-      case 'mothwings': wing('moth'); break;
+      case 'mothwings': wing('moth'); break;      // ---- new in every collection, and the Carnival ----
+      case 'parasol': { // a black lace parasol open over the left shoulder, its long handle down behind the back; it rocks and turns a little
+        const lace = std(0xffffff, SS.tex(128, 128, (x, w, h) => {
+          x.fillStyle = '#0c0a0e'; x.fillRect(0, 0, w, h);
+          x.globalCompositeOperation = 'destination-out';
+          for (let r = 0; r < 6; r++) for (let i = 0; i < 16; i++) { x.beginPath(); x.arc((i + (r % 2) * 0.5) * (w / 16), h * 0.22 + r * h * 0.1, 1.8 + r * 0.45, 0, 7); x.fill(); }
+          for (let i = 0; i < w; i += 8) { x.beginPath(); x.arc(i + 4, h + 1, 4.5, Math.PI, 0); x.fill(); }
+          x.globalCompositeOperation = 'source-over';
+          x.strokeStyle = 'rgba(190,180,190,0.35)'; x.lineWidth = 1; for (let y = h * 0.17; y < h * 0.8; y += h * 0.1) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+        }), 0.8, { side: THREE.DoubleSide, alphaTest: 0.5 });
+        const pg = new THREE.Group(); pg.position.set(-0.04, -0.3, bz - 0.05); pg.rotation.set(-0.25, 0, -0.38); root.add(pg);
+        const shaft = add(pg, geo('bkParShaft', () => new THREE.CylinderGeometry(0.0055, 0.0055, 0.95, 6).translate(0, 0.475, 0)), B.iron);
+        add(pg, geo('bkParHook', () => new THREE.TorusGeometry(0.028, 0.007, 6, 12, Math.PI)), std(0x1a1014, null, 0.3), 0.028, 0, 0, 0, 0, Math.PI);
+        const can = new THREE.Group(); can.position.y = 0.9; pg.add(can);
+        add(can, geo('bkParCan', () => new THREE.ConeGeometry(0.34, 0.15, 8, 1, true)), lace);
+        add(can, geo('bkParRuff', () => new THREE.CylinderGeometry(0.338, 0.36, 0.045, 8, 1, true)), lace, 0, -0.095, 0);
+        add(can, geo('bkParTip', () => new THREE.ConeGeometry(0.008, 0.06, 6)), B.iron, 0, 0.1, 0);
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; add(can, bkBall(), B.iron, Math.sin(a) * 0.34, -0.075, Math.cos(a) * 0.34, 0, 0, 0, 0.006, 0.006, 0.006); }
+        shaft.onBeforeRender = () => { const t = performance.now() * 0.001; can.rotation.y = t * 0.25; pg.rotation.z = -0.38 + Math.sin(t * 0.9) * 0.04; };
+        break;
+      }
+      case 'effigy': { // a straw effigy lashed to a stake on the back: a bundle of straw for a body, a sackcloth head with button eyes and a stitched mouth, a red ribbon round its neck, twine bindings
+        const straw = std(0xffffff, SS.fabricTex(0xc8a050, 'straw'), 1), sack = std(0xffffff, SS.fabricTex(0x8a7050, 'burlap', 0.3), 1), twine = std(0x6a5432, null, 1), ribbon = std(0x8a0a14, null, 0.5);
+        const eg = new THREE.Group(); eg.position.set(0, -0.25, bz - 0.09); eg.rotation.set(0.08, 0, 0.12); root.add(eg);
+        add(eg, geo('bkEfStake', () => new THREE.CylinderGeometry(0.012, 0.015, 0.78, 7)), B.wood, 0, 0.06, 0.03);
+        add(eg, geo('bkEfArm', () => new THREE.CylinderGeometry(0.009, 0.009, 0.4, 6).rotateZ(Math.PI / 2)), B.wood, 0, 0.18, 0.03);
+        add(eg, geo('bkEfBody', () => { const g = new THREE.CylinderGeometry(0.045, 0.07, 0.3, 12, 4), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const n = 1 + Math.sin(i * 12.9) * 0.08; p.setX(i, p.getX(i) * n); p.setZ(i, p.getZ(i) * n); } g.computeVertexNormals(); return g; }), straw, 0, 0.02, 0);
+        for (const s of [-1, 1]) add(eg, geo('bkEfArmS', () => new THREE.CylinderGeometry(0.02, 0.026, 0.15, 8).rotateZ(Math.PI / 2)), straw, s * 0.1, 0.17, 0, 0, 0, s * 0.15);
+        const tuft = geo('bkEfTuft', () => new THREE.ConeGeometry(0.004, 0.06, 3));
+        for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; add(eg, tuft, Math.sin(a) * 0.06, -0.15, Math.cos(a) * 0.06, Math.PI + Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4); }
+        for (const s of [-1, 1]) for (let i = 0; i < 5; i++) add(eg, tuft, s * (0.19 + 0.006 * i), 0.17 + (i - 2) * 0.008, (i - 2) * 0.006, 0, 0, -s * (Math.PI / 2 + (i - 2) * 0.25));
+        for (const [y, r] of [[0.15, 0.05], [-0.06, 0.062], [0.25, 0.026]]) add(eg, geo('bkEfTie' + r, () => new THREE.TorusGeometry(r, 0.005, 4, 16)), twine, 0, y, 0, Math.PI / 2);
+        for (const s of [-1, 1]) add(eg, geo('bkEfWrist', () => new THREE.TorusGeometry(0.024, 0.004, 4, 12)), twine, s * 0.165, 0.17, 0, 0, Math.PI / 2, 0);
+        add(eg, geo('bkEfHead', () => new THREE.SphereGeometry(0.06, 14, 10)), sack, 0, 0.31, 0, 0, 0, 0, 1, 1.1, 0.95);
+        add(eg, geo('bkEfRib', () => new THREE.TorusGeometry(0.03, 0.007, 4, 14)), ribbon, 0, 0.255, 0, Math.PI / 2);
+        add(eg, geo('bkEfBow', () => new THREE.BoxGeometry(0.04, 0.016, 0.006)), ribbon, 0.0, 0.252, -0.032);
+        const btn = std(0x0a0606, null, 0.2, { metalness: 0.3 });
+        for (const s of [-1, 1]) add(eg, geo('bkEfEye', () => new THREE.CylinderGeometry(0.011, 0.011, 0.004, 12).rotateX(Math.PI / 2)), btn, s * 0.022, 0.325, -0.054, 0, -s * 0.3, 0);
+        for (let i = 0; i < 6; i++) add(eg, geo('bkEfSt', () => new THREE.BoxGeometry(0.0025, 0.012, 0.0025)), B.thread, -0.02 + i * 0.008, 0.29 - Math.abs(i - 2.5) * 0.002, -0.056, 0, 0, (i % 2 ? 1 : -1) * 0.5);
+        for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; add(eg, tuft, Math.sin(a) * 0.03, 0.365, Math.cos(a) * 0.03, Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); }
+        break;
+      }
+      case 'teddy': { // a ragged teddy bear hung by the neck from a cord over the shoulder: one button eye, the other torn out with the stuffing showing, a stitched smile, a patch; it sways
+        const fur = std(0xffffff, SS.fabricTex(0x6a4a32, 'fur', 0.4, 1), 0.95), muzzle = std(0xc8a888, null, 0.9), stuff = std(0xece6dc, null, 1), thread = std(0x140c08, null, 0.8), btn = std(0x0a0606, null, 0.2, { metalness: 0.3 });
+        const tg = new THREE.Group(); tg.position.set(0.07, 0.02, bz - 0.075); root.add(tg);
+        const b = bkBall();
+        const body = add(tg, b, fur, 0, -0.2, 0, 0, 0, 0, 0.068, 0.082, 0.058);
+        add(tg, b, fur, 0, -0.085, 0, 0, 0, 0, 0.058, 0.054, 0.052);
+        for (const s of [-1, 1]) {
+          add(tg, b, fur, s * 0.044, -0.042, 0, 0, 0, 0, 0.02, 0.02, 0.012);
+          add(tg, b, muzzle, s * 0.044, -0.042, -0.006, 0, 0, 0, 0.012, 0.012, 0.008);
+          add(tg, b, fur, s * 0.07, -0.17, -0.005, 0, 0, s * 0.5, 0.022, 0.046, 0.022);
+          add(tg, b, fur, s * 0.038, -0.28, -0.012, -0.4, 0, 0, 0.026, 0.04, 0.028);
+        }
+        add(tg, b, muzzle, 0, -0.1, -0.044, 0, 0, 0, 0.026, 0.02, 0.016);
+        add(tg, b, btn, 0, -0.093, -0.058, 0, 0, 0, 0.008, 0.006, 0.005);
+        add(tg, geo('bkTedEye', () => new THREE.CylinderGeometry(0.009, 0.009, 0.004, 12).rotateX(Math.PI / 2)), btn, -0.022, -0.072, -0.05);
+        add(tg, b, stuff, 0.022, -0.072, -0.048, 0, 0, 0, 0.013, 0.011, 0.008);
+        for (let i = 0; i < 4; i++) add(tg, b, stuff, 0.022 + rand(-0.008, 0.008), -0.072 + rand(-0.008, 0.008), -0.054, 0, 0, 0, 0.005, 0.005, 0.004);
+        for (let i = 0; i < 5; i++) { const t = (i - 2) / 2; add(tg, geo('bkTedSt', () => new THREE.BoxGeometry(0.0022, 0.009, 0.0022)), thread, t * 0.016, -0.113 + t * t * 0.004, -0.057, 0, 0, i % 2 ? 0.6 : -0.6); }
+        add(tg, geo('bkTedPatch', () => new THREE.BoxGeometry(0.036, 0.032, 0.004)), std(0x3a4a6a, null, 0.9), -0.02, -0.22, -0.057, 0, 0.3, 0.25);
+        for (let i = 0; i < 5; i++) add(tg, geo('bkTedSt', () => new THREE.BoxGeometry(0.0022, 0.009, 0.0022)), thread, -0.036 + i * 0.008, -0.2 + i * 0.002, -0.06, 0, 0.3, 0.9);
+        add(tg, geo('bkTedNeck', () => new THREE.TorusGeometry(0.035, 0.004, 4, 14)), B.thread, 0, -0.132, 0, Math.PI / 2);
+        add(tg, geo('bkTedCord', () => new THREE.CylinderGeometry(0.003, 0.003, 0.18, 4).translate(0, 0.09, 0)), B.thread, 0, -0.13, 0.015, -0.2, 0, -0.2);
+        body.onBeforeRender = () => { const t = performance.now() * 0.001; tg.rotation.z = Math.sin(t * 1.3) * 0.12; tg.rotation.x = Math.sin(t * 0.9 + 1) * 0.05; };
+        break;
+      }
+      case 'skateboard': { // a battered skateboard strapped across the back: grip tape against the body, a faded graphic on the outside, trucks and scuffed wheels
+        const sg = new THREE.Group(); sg.position.set(0, -0.14, bz - 0.03); sg.rotation.set(0, 0, 0.55); root.add(sg);
+        const L = 0.78, W = 0.2;
+        const shape = () => { const sh = new THREE.Shape(), r = W / 2, h = L / 2 - r; sh.moveTo(-r, -h); sh.lineTo(-r, h); sh.absarc(0, h, r, Math.PI, 0, true); sh.lineTo(r, -h); sh.absarc(0, -h, r, 0, Math.PI, true); return sh; };
+        add(sg, geo('bkSkDeck', () => new THREE.ExtrudeGeometry(shape(), { depth: 0.012, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.006)), std(0x141416, null, 0.95));
+        const art = std(0xffffff, SS.tex(64, 256, (x, w, h) => {
+          x.fillStyle = '#d8d0c0'; x.fillRect(0, 0, w, h); x.fillStyle = '#c0182a'; x.fillRect(0, h * 0.3, w, h * 0.4);
+          x.fillStyle = '#141012'; x.beginPath(); x.arc(w / 2, h * 0.5, w * 0.3, 0, 7); x.fill(); x.fillStyle = '#d8d0c0'; for (const s of [-1, 1]) { x.beginPath(); x.arc(w / 2 + s * w * 0.12, h * 0.48, w * 0.07, 0, 7); x.fill(); }
+          x.fillRect(w * 0.36, h * 0.54, w * 0.28, 3); for (let i = 0; i < 4; i++) x.fillRect(w * 0.38 + i * w * 0.07, h * 0.54, 2, 6);
+          x.fillStyle = '#141012'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.save(); x.translate(w / 2, h * 0.18); x.rotate(Math.PI / 2); x.fillText('DEAD', 0, 5); x.restore(); x.save(); x.translate(w / 2, h * 0.84); x.rotate(Math.PI / 2); x.fillText('HOURS', 0, 5); x.restore();
+          for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,250,240' : '20,14,10'},${rand(0.2, 0.6)})`; x.fillRect(rand(0, w), rand(0, h), rand(1, 6), rand(1, 2)); }
+        }), 0.7);
+        add(sg, geo('bkSkArt', () => { const g = new THREE.ShapeGeometry(shape(), 10), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / L + 0.5); g.rotateY(Math.PI); return g; }), art, 0, 0, -0.0065);
+        const metal = std(0x9a9ca4, null, 0.35, { metalness: 0.8 }), wheel = std(0xe8dcc0, null, 0.55);
+        for (const y of [-0.25, 0.25]) {
+          add(sg, geo('bkSkBase', () => new THREE.BoxGeometry(0.06, 0.04, 0.016)), metal, 0, y, -0.014);
+          add(sg, geo('bkSkAxle', () => new THREE.CylinderGeometry(0.006, 0.006, 0.19, 8).rotateZ(Math.PI / 2)), metal, 0, y, -0.034);
+          for (const s of [-1, 1]) add(sg, geo('bkSkWheel', () => new THREE.CylinderGeometry(0.026, 0.026, 0.03, 14).rotateZ(Math.PI / 2)), wheel, s * 0.095, y, -0.034);
+        }
+        for (const s of [-1, 1]) {
+          add(root, geo('bkStrap', () => new THREE.TorusGeometry(0.124, 0.006, 4, 18, Math.PI).rotateY(Math.PI / 2).scale(3, 1, 1)), B.leather, s * 0.1, -0.01, 0, 0, 0, 0, 1, 1, fem ? 0.88 : 1);
+          add(root, geo('bkStrapF', () => new THREE.BoxGeometry(0.034, 0.22, 0.008)), B.leather, s * 0.1, -0.12, fz, 0.06);
+        }
+        break;
+      }
+      case 'bunnypack': { // a plush bunny backpack in pastel pink: a round fuzzy face with sleepy embroidered eyes and pink cheeks, long ears (one flopped over), straps over the shoulders
+        const plush = std(0xffffff, SS.fabricTex(0xf4c4d4, 'fur', 0, 0.2), 0.95), inner = std(0xf4a0bc, null, 0.9), ink = std(0x2a1a20, null, 0.6), blush = std(0xf47a9a, null, 0.9);
+        const pz = bz - 0.085, cy = -0.17, b = bkBall();
+        add(root, b, plush, 0, cy, pz, 0, 0, 0, 0.13, 0.13, 0.085);
+        const sz = (x, y) => pz - 0.085 * Math.sqrt(Math.max(0, 1 - (x / 0.13) ** 2 - ((y - cy) / 0.13) ** 2));
+        for (const s of [-1, 1]) {
+          add(root, geo('bkBunEye', () => new THREE.TorusGeometry(0.014, 0.0028, 4, 10, Math.PI).rotateZ(Math.PI)), ink, s * 0.045, cy + 0.02, sz(s * 0.045, cy + 0.02) - 0.001);
+          add(root, b, blush, s * 0.072, cy - 0.015, sz(s * 0.072, cy - 0.015) + 0.002, 0, 0, 0, 0.018, 0.011, 0.004);
+          const ear = new THREE.Group(); ear.position.set(s * 0.05, cy + 0.11, pz); ear.rotation.set(s > 0 ? 0.9 : -0.12, 0, s * -0.25); root.add(ear);
+          add(ear, b, plush, 0, 0.085, 0, 0, 0, 0, 0.032, 0.09, 0.022);
+          add(ear, b, inner, 0, 0.085, -0.012, 0, 0, 0, 0.019, 0.072, 0.012);
+        }
+        add(root, b, inner, 0, cy - 0.005, sz(0, cy - 0.005), 0, 0, 0, 0.011, 0.008, 0.006);
+        for (const s of [-1, 1]) add(root, geo('bkBunMouth', () => new THREE.TorusGeometry(0.0075, 0.0022, 4, 8, Math.PI).rotateZ(Math.PI)), ink, s * 0.0075, cy - 0.022, sz(s * 0.0075, cy - 0.022) - 0.001);
+        for (const s of [-1, 1]) {
+          add(root, geo('bkStrap', () => new THREE.TorusGeometry(0.124, 0.006, 4, 18, Math.PI).rotateY(Math.PI / 2).scale(3, 1, 1)), inner, s * 0.1, -0.01, 0, 0, 0, 0, 1, 1, fem ? 0.88 : 1);
+          add(root, geo('bkStrapF', () => new THREE.BoxGeometry(0.034, 0.22, 0.008)), inner, s * 0.1, -0.12, fz, 0.06);
+        }
+        break;
+      }
+      case 'balloons': { // a bunch of carnival balloons on long strings tied at the back of the shoulder: faded red, yellow and blue, one black with a grin painted on it; they bob and drift
+        const bg = new THREE.Group(); bg.position.set(0.09, 0.08, bz - 0.03); root.add(bg);
+        const up = new THREE.Vector3(0, 1, 0), str = geo('bkBalStr', () => new THREE.CylinderGeometry(0.0016, 0.0016, 1, 4).translate(0, 0.5, 0)), bball = geo('bkBalloon', () => new THREE.SphereGeometry(0.085, 20, 16).scale(1, 1.18, 1)), knot = geo('bkBalKnot', () => new THREE.ConeGeometry(0.012, 0.02, 8));
+        const grin = std(0xffffff, SS.tex(128, 64, (x, w, h) => {
+          x.fillStyle = '#141012'; x.fillRect(0, 0, w, h);
+          for (const cx of [w * 0.25, w * 0.75]) {
+            x.fillStyle = '#f2ece0'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx + s * 9 - 5, h * 0.36); x.lineTo(cx + s * 9 + 5, h * 0.36); x.lineTo(cx + s * 9, h * 0.46); x.fill(); }
+            x.beginPath(); x.moveTo(cx - 16, h * 0.52); x.quadraticCurveTo(cx, h * 0.78, cx + 16, h * 0.52); x.quadraticCurveTo(cx, h * 0.64, cx - 16, h * 0.52); x.fill();
+            x.strokeStyle = '#141012'; x.lineWidth = 1; for (let k = -12; k <= 12; k += 4) { x.beginPath(); x.moveTo(cx + k, h * 0.55); x.lineTo(cx + k, h * 0.68); x.stroke(); }
+          }
+        }), 0.25);
+        const list = [[0xa8121e, 0.1, 0.84, -0.08], [0xd8a818, -0.07, 0.9, -0.02], [0x2a5ab8, 0.24, 0.76, 0.02], [0xe8e2d4, 0.05, 0.74, -0.24], [0, 0.2, 0.98, -0.16]];
+        let first = null; const balls = [];
+        for (const [c, x, y, z] of list) {
+          const mat = c === 0 ? grin : std(c, null, 0.22, { emissive: c, emissiveIntensity: 0.06 });
+          const end = new THREE.Vector3(x, y, z), s = new THREE.Mesh(str, B.thread); s.scale.y = end.length(); s.quaternion.setFromUnitVectors(up, end.clone().normalize()); bg.add(s);
+          const bl = new THREE.Group(); bl.position.copy(end); bg.add(bl);
+          const m = add(bl, bball, mat, 0, 0.1, 0); if (c === 0) m.rotation.y = Math.PI / 2;
+          add(bl, knot, mat, 0, 0.005, 0, Math.PI);
+          balls.push(bl); if (!first) first = m;
+        }
+        add(bg, geo('bkBalTie', () => new THREE.SphereGeometry(0.008, 8, 6)), B.thread);
+        first.onBeforeRender = () => { const t = performance.now() * 0.001; bg.rotation.z = Math.sin(t * 0.8) * 0.07; bg.rotation.x = Math.sin(t * 0.6 + 1) * 0.05; balls.forEach((bl, i) => { bl.position.y = list[i][2] + Math.sin(t * 1.4 + i * 1.7) * 0.012; bl.rotation.y = Math.sin(t * 0.5 + i) * 0.4; }); };
+        break;
+      }
+      case 'knifewheel': { // a knife-thrower's target wheel strapped to the back: red and cream sectors, a gold rim set with bulbs (a few dead), knives thrown into it; it turns slowly
+        const face = std(0xffffff, SS.tex(128, 128, (x, w, h) => {
+          const c = w / 2; for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#b8141e' : '#efe4cc'; x.beginPath(); x.moveTo(c, c); x.arc(c, c, c, (i / 16) * Math.PI * 2, ((i + 1) / 16) * Math.PI * 2); x.fill(); }
+          for (const [r, col] of [[0.3, '#d8b04a'], [0.22, '#1a1416'], [0.12, '#b8141e']]) { x.fillStyle = col; x.beginPath(); x.arc(c, c, c * r, 0, 7); x.fill(); }
+          x.strokeStyle = '#d8b04a'; x.lineWidth = 2; x.beginPath(); x.arc(c, c, c * 0.62, 0, 7); x.stroke();
+          for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + Math.PI / 16; x.fillStyle = '#d8b04a'; x.beginPath(); x.arc(c + Math.cos(a) * c * 0.8, c + Math.sin(a) * c * 0.8, 2, 0, 7); x.fill(); }
+          grime(x, w, h, 10, '40,20,10', 0.3); for (let i = 0; i < 30; i++) { x.fillStyle = 'rgba(20,10,8,0.6)'; x.fillRect(rand(0, w), rand(0, h), rand(1, 3), rand(1, 3)); }
+        }), 0.6);
+        const wg = new THREE.Group(); wg.position.set(0, -0.1, bz - 0.06); root.add(wg);
+        add(wg, geo('bkKwHub', () => new THREE.CylinderGeometry(0.03, 0.03, 0.04, 12).rotateX(Math.PI / 2)), B.iron, 0, 0, 0.012);
+        const spin = new THREE.Group(); wg.add(spin);
+        const disc = add(spin, geo('bkKwDisc', () => new THREE.CylinderGeometry(0.25, 0.25, 0.022, 40).rotateX(Math.PI / 2)), face, 0, 0, -0.011);
+        const gold = std(0xd8b04a, null, 0.25, { metalness: 0.85 });
+        add(spin, geo('bkKwRim', () => new THREE.TorusGeometry(0.252, 0.011, 6, 48)), gold, 0, 0, -0.011);
+        const lit = new THREE.MeshBasicMaterial({ color: 0xffd880 }), dead = std(0x5a5040, null, 0.4);
+        for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; add(spin, geo('bkKwBulb', () => new THREE.SphereGeometry(0.008, 8, 6)), i % 7 === 3 ? dead : lit, Math.cos(a) * 0.252, Math.sin(a) * 0.252, -0.024); }
+        const blade = std(0xc8ccd4, null, 0.2, { metalness: 0.9 }), grip = std(0x1a1210, null, 0.5);
+        for (const [a, r, tilt] of [[0.4, 0.17, 0.2], [1.9, 0.2, -0.15], [3.1, 0.12, 0.1], [4.3, 0.19, -0.25], [5.5, 0.15, 0.15]]) {
+          const kn = new THREE.Group(); kn.position.set(Math.cos(a) * r, Math.sin(a) * r, -0.022); kn.rotation.set(tilt, -tilt, a); spin.add(kn);
+          add(kn, geo('bkKwBlade', () => new THREE.BoxGeometry(0.003, 0.012, 0.04).translate(0, 0, -0.02)), blade);
+          add(kn, geo('bkKwGuard', () => new THREE.BoxGeometry(0.006, 0.03, 0.005)), B.iron, 0, 0, -0.04);
+          add(kn, geo('bkKwGrip', () => new THREE.CylinderGeometry(0.006, 0.0065, 0.055, 8).rotateX(Math.PI / 2).translate(0, 0, -0.07)), grip);
+        }
+        for (const s of [-1, 1]) {
+          add(root, geo('bkStrap', () => new THREE.TorusGeometry(0.124, 0.006, 4, 18, Math.PI).rotateY(Math.PI / 2).scale(3, 1, 1)), B.leather, s * 0.1, -0.01, 0, 0, 0, 0, 1, 1, fem ? 0.88 : 1);
+          add(root, geo('bkStrapF', () => new THREE.BoxGeometry(0.034, 0.22, 0.008)), B.leather, s * 0.1, -0.12, fz, 0.06);
+        }
+        disc.onBeforeRender = () => { spin.rotation.z = performance.now() * 0.00035; };
+        break;
+      }
+
       default: break;
     }
     return root;
@@ -2479,10 +2949,10 @@
     }
     g.computeVertexNormals(); return g;
   });
-  SS.buildMask = function (kind, head, tint) {
+  SS.buildMask = function (kind, head, tint, hairTint) {
     const M = maskMats(), add = (g, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.scale.set(sx, sy, sz); me.castShadow = true; head.add(me); return me; };
     const ball = geo('mkBall', () => new THREE.SphereGeometry(1, 10, 8));
-    const face = { porcelain: 1, veil: 1, gravehat: 1, crowcrown: 1, wimple: 1, ferryman: 1, capotain: 1, banshee: 1, mothcrown: 1, blindfold: 1 }; // these frame the face instead of covering it
+    const face = { porcelain: 1, veil: 1, gravehat: 1, crowcrown: 1, wimple: 1, ferryman: 1, capotain: 1, banshee: 1, mothcrown: 1, blindfold: 1, hearsehat: 1, ringhat: 1, coinscarf: 1, loupe: 1, sewneyes: 1 }; // these frame the face instead of covering it
     if (!face[kind]) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); // the face (and its hair) is under the mask
     else if (kind === 'wimple') head.children.forEach((c) => { if (c.isMesh && c.userData.hair) c.visible = false; });
     if (kind === 'sack' || kind === 'scarecrow') {
@@ -2705,7 +3175,114 @@
       for (const [x, l] of [[-0.012, 0.07], [0.006, 0.05], [0.018, 0.08]]) add(geo('mkBloodRun', () => new THREE.BoxGeometry(0.004, 1, 0.003).translate(0, -0.5, 0)), blood, x, 0.014, 0.104, -0.98, 0, 0, 1, l, 1);
       for (const s of [-1, 1]) add(ramHornGeo(), hornMat(), 0, 0, 0, 0, 0, 0, s, 1, 1);
       return;
+    }    // ---- new: the hearse driver, the taxidermist, the seamstress, the rabbit, the mannequin, and the Carnival ----
+    const put = (p, g, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.scale.set(sx, sy, sz); me.castShadow = true; p.add(me); return me; };
+    if (kind === 'hearsehat') { // a hearse driver's tall hat: a stovepipe crown, a brim curled up at the sides, a crepe band and a long black weeper trailing down the back
+      const felt = M.hearseF || (M.hearseF = std(0xffffff, SS.fabricTex(0x0e0c0e, 'plain', 0, 0.6), 0.55));
+      const crepe = M.crepe || (M.crepe = std(0xffffff, SS.fabricTex(0x09090b, 'plain', 0, 0.4), 0.95, { side: THREE.DoubleSide }));
+      add(geo('mkHearseBrim', () => { const g = new THREE.CylinderGeometry(0.168, 0.168, 0.008, 36), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > 0.11) p.setY(i, p.getY(i) + (r - 0.11) * 0.9 * (Math.abs(x) / r) ** 2); } g.computeVertexNormals(); return g; }), felt, 0, 0.1, 0, -0.05);
+      add(geo('mkHearseCrown', () => new THREE.CylinderGeometry(0.096, 0.092, 0.25, 26)), felt, 0, 0.226, -0.006, -0.05);
+      add(geo('mkHearseBand', () => new THREE.CylinderGeometry(0.0945, 0.0935, 0.055, 26, 1, true)), crepe, 0, 0.132, -0.002, -0.05);
+      add(geo('mkWeeper', () => { const g = new THREE.PlaneGeometry(0.06, 0.52, 1, 12).translate(0, -0.26, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, -Math.sin(-y * 5) * 0.025 + y * 0.05); p.setX(i, p.getX(i) * (1 - y * 1.2)); } g.computeVertexNormals(); return g; }), crepe, 0.02, 0.13, -0.098, 0.1, 0.2, 0);
+      return;
     }
+    if (kind === 'ringhat') { // a ringmaster's glossy silk top hat with a band in the coat's colour and a gold buckle, tipped a little to one side
+      const silk = M.silkHat || (M.silkHat = std(0x0e0c0e, null, 0.22, { metalness: 0.25 })), gold = M.gilt2 || (M.gilt2 = std(0xd8b04a, null, 0.25, { metalness: 0.85 }));
+      const hat = new THREE.Group(); hat.position.set(0.004, 0.096, 0); hat.rotation.set(-0.07, 0, -0.1); head.add(hat);
+      put(hat, geo('mkRingBrim', () => { const g = new THREE.CylinderGeometry(0.158, 0.158, 0.008, 36), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z); if (r > 0.11) p.setY(i, p.getY(i) + (r - 0.11) * 0.7 * (Math.abs(x) / r) ** 2); } g.computeVertexNormals(); return g; }), silk);
+      put(hat, geo('mkRingCrown', () => new THREE.CylinderGeometry(0.1, 0.091, 0.19, 26)), silk, 0, 0.098, -0.004);
+      put(hat, geo('mkRingBand', () => new THREE.CylinderGeometry(0.0925, 0.0915, 0.036, 26, 1, true)), std(tint || 0x8a0e16, null, 0.5), 0, 0.024, -0.004);
+      put(hat, geo('mkRingBuckle', () => new THREE.BoxGeometry(0.028, 0.026, 0.004)), gold, 0, 0.024, 0.09);
+      return;
+    }
+    if (kind === 'coinscarf') { // a silk headscarf tied over the hair, a fringe of little gold coins across the brow, its knot and tails at the nape
+      const silk = std(0xffffff, SS.fabricTex(tint || 0x3a1a4a, 'fortuneskirt', 0, 0.3), 0.5, { side: THREE.DoubleSide }), gold = M.gilt2 || (M.gilt2 = std(0xd8b04a, null, 0.25, { metalness: 0.85 }));
+      add(geo('mkScarf', () => new THREE.SphereGeometry(0.126, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1, 0.92, 1.08)), silk, 0, 0.04, -0.004, -0.28);
+      add(geo('mkScarfRim', () => new THREE.TorusGeometry(0.124, 0.007, 6, 40)), silk, 0, 0.04, -0.004, Math.PI / 2 - 0.28, 0, 0, 1, 1.08, 1);
+      const cg = geo('mkScarfCoin', () => new THREE.CylinderGeometry(0.0068, 0.0068, 0.0016, 12).rotateX(Math.PI / 2));
+      for (let i = -7; i <= 7; i++) { const a = i * 0.13, x = Math.sin(a) * 0.125, z = Math.cos(a) * 0.125 * 1.08; add(cg, gold, x, 0.062 - Math.cos(a) * 0.02 - 0.004 * Math.abs(i % 2), z + 0.004, 0, a, 0); }
+      add(geo('mkScarfKnot', () => new THREE.SphereGeometry(0.022, 10, 8)), silk, 0, 0.0, -0.13, 0, 0, 0, 1.2, 0.9, 0.8);
+      for (const s of [-1, 1]) add(geo('mkScarfTail', () => new THREE.PlaneGeometry(0.035, 0.16).translate(0, -0.08, 0)), silk, s * 0.012, -0.005, -0.135, 0.25, s * 0.25, s * 0.18);
+      return;
+    }
+    if (kind === 'loupe') { // a leather headband with a brass jeweller's loupe swung down over the right eye, its lens catching the light
+      const lea = M.hide || (M.hide = std(0x0e0b0a, null, 0.38)), brass = M.brass;
+      add(geo('mkLoupeBand', () => new THREE.TorusGeometry(0.117, 0.0065, 6, 36).scale(0.98, 1.1, 1)), lea, 0, 0.072, -0.004, Math.PI / 2 - 0.18);
+      add(geo('mkLoupeTube', () => new THREE.CylinderGeometry(0.019, 0.015, 0.04, 16, 1, true).rotateX(Math.PI / 2)), brass, -0.038, 0.024, 0.13);
+      add(geo('mkLoupeLens', () => new THREE.CircleGeometry(0.0185, 18)), M.lens || (M.lens = std(0x9ac8b8, null, 0.05, { metalness: 0.4, emissive: 0x16302a, transparent: true, opacity: 0.6 })), -0.038, 0.024, 0.15);
+      add(geo('mkLoupeArm', () => new THREE.BoxGeometry(0.004, 0.05, 0.004)), brass, -0.062, 0.05, 0.118, 0.3, 0, 0.5);
+      add(geo('mkLoupeHinge', () => new THREE.CylinderGeometry(0.006, 0.006, 0.008, 10).rotateZ(Math.PI / 2)), brass, -0.072, 0.072, 0.11);
+      return;
+    }
+    if (kind === 'sewneyes') { // both eyes sewn shut with black thread in crosses, the stitches pulling the lids, a line of stitches at the corner of the mouth
+      hideFace(['eye']);
+      const thread = M.thread2 || (M.thread2 = std(0x0a0606, null, 0.7)), lid = std(0xd8c4b8, null, 0.6);
+      const st = geo('mkSewSt', () => new THREE.BoxGeometry(0.003, 0.024, 0.003));
+      for (const s of [-1, 1]) {
+        add(ball, lid, s * 0.037, 0.024, 0.1, 0, s * 0.3, 0, 0.022, 0.012, 0.01); // the shut lids
+        add(geo('mkSewSeam', () => new THREE.BoxGeometry(0.036, 0.0025, 0.003)), thread, s * 0.037, 0.024, 0.11, 0, s * 0.32, 0);
+        for (let k = -1; k <= 1; k++) for (const r of [0.6, -0.6]) add(st, thread, s * 0.037 + k * 0.0105, 0.024, 0.111 - Math.abs(k) * 0.002, 0, s * 0.32, r);
+      }
+      for (let k = 0; k < 3; k++) add(geo('mkSewMouth', () => new THREE.BoxGeometry(0.0025, 0.012, 0.0025)), thread, 0.03 + k * 0.006, -0.052 + k * 0.002, 0.088 - k * 0.003, 0, 0.5, 0.2);
+      return;
+    }
+    if (kind === 'rabbit') { // a ragged rabbit head pulled over the face: matted grey fur, long ears (one torn and flopped over), black button eyes sewn on, a stitched pink nose, two yellowed buck teeth
+      const fur = M.rabFur || (M.rabFur = std(0xffffff, SS.fabricTex(0x8a857c, 'fur', 0.5, 1), 0.95)), pink = M.rabPink || (M.rabPink = std(0xc89a98, null, 0.8, { side: THREE.DoubleSide }));
+      const btn = M.rabBtn || (M.rabBtn = std(0x060606, null, 0.15, { metalness: 0.3 })), thread = M.thread2 || (M.thread2 = std(0x0a0606, null, 0.7));
+      add(geo('mkRabHead', () => { const g = new THREE.SphereGeometry(0.132, 24, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.03 * Math.sin(x * 70 + y * 40) * Math.cos(z * 55); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; }), fur, 0, 0.03, 0, 0, 0, 0, 1, 1.06, 1.04);
+      add(ball, fur, 0, -0.03, 0.1, 0, 0, 0, 0.068, 0.05, 0.055); // the muzzle
+      for (const s of [-1, 1]) add(ball, fur, s * 0.032, -0.035, 0.122, 0, 0, 0, 0.036, 0.03, 0.03);
+      const earG = geo('mkRabEar', () => new THREE.SphereGeometry(1, 14, 10).translate(0, 1, 0)), earIn = geo('mkRabEarIn', () => new THREE.SphereGeometry(1, 12, 8, 0, Math.PI).translate(0, 1, 0));
+      put(head, earG, fur, -0.05, 0.14, -0.01, -0.12, 0, 0.16, 0.032, 0.115, 0.016); put(head, earIn, pink, -0.05, 0.145, -0.002, -0.12, 0, 0.16, 0.02, 0.1, 0.01);
+      put(head, earG, fur, 0.07, 0.15, -0.012, 0.2, 0, -1.9, 0.032, 0.1, 0.016); put(head, earIn, pink, 0.07, 0.15, -0.004, 0.2, 0, -1.9, 0.02, 0.085, 0.01); // the torn one, flopped over
+      for (const s of [-1, 1]) {
+        add(geo('mkRabBtn', () => new THREE.CylinderGeometry(0.019, 0.019, 0.007, 18).rotateX(Math.PI / 2)), btn, s * 0.048, 0.045, 0.118, 0, s * 0.35, 0);
+        for (const r of [0.8, -0.8]) add(geo('mkRabX', () => new THREE.BoxGeometry(0.0025, 0.016, 0.002)), M.rabThr || (M.rabThr = std(0xd8d0c0, null, 0.8)), s * 0.049, 0.045, 0.1225, 0, s * 0.35, r);
+      }
+      add(ball, pink, 0, -0.01, 0.152, 0, 0, 0, 0.014, 0.01, 0.01); // the nose
+      add(geo('mkRabSeam', () => new THREE.BoxGeometry(0.0025, 0.024, 0.0025)), thread, 0, -0.03, 0.153);
+      const tooth = M.rabTooth || (M.rabTooth = std(0xd8c88a, null, 0.4));
+      for (const s of [-1, 1]) add(geo('mkRabTooth', () => new THREE.BoxGeometry(0.011, 0.02, 0.005)), tooth, s * 0.0065, -0.058, 0.142, -0.15, 0, 0);
+      add(geo('mkRabNeck', () => new THREE.TorusGeometry(0.075, 0.012, 6, 22)), fur, 0, -0.098, 0.0, Math.PI / 2);
+      return;
+    }
+    if (kind === 'mannequin') { // a shop dummy's head: smooth and blank, no eyes, no mouth, only the hint of a nose and a brow; a seam over the top, a joint ring at the neck
+      const plas = M.manq || (M.manq = std(0xece2d8, null, 0.26)), seam = M.manqS || (M.manqS = std(0x8a8078, null, 0.5));
+      add(geo('mkManqHead', () => new THREE.SphereGeometry(0.114, 28, 20)), plas, 0, 0.022, 0, 0, 0, 0, 0.9, 1.18, 1.0);
+      add(ball, plas, 0, 0.004, 0.106, -0.2, 0, 0, 0.011, 0.026, 0.016); // the nose
+      add(ball, plas, 0, 0.038, 0.093, 0, 0, 0, 0.068, 0.016, 0.018); // the brow
+      add(geo('mkManqSeam', () => new THREE.TorusGeometry(0.115, 0.0014, 4, 56)), seam, 0, 0.022, 0, 0, Math.PI / 2, 0, 1, 1.18, 0.9);
+      add(geo('mkManqRing', () => new THREE.TorusGeometry(0.052, 0.006, 6, 24)), M.manqR || (M.manqR = std(0x9a9a9e, null, 0.3, { metalness: 0.8 })), 0, -0.1, 0, Math.PI / 2);
+      return;
+    }
+    if (kind === 'clown') { // a clown's painted head: greasepaint cracked grey, blue diamonds over the eyes, a red nose, a red grin painted far wider than the mouth, tufts of curly hair at the sides, a squashed little bowler
+      const grease = M.grease || (M.grease = std(0xffffff, SS.tex(128, 128, (x, s) => { x.fillStyle = '#f2eee8'; x.fillRect(0, 0, s, s); x.strokeStyle = 'rgba(90,80,74,0.55)'; x.lineCap = 'round'; for (let i = 0; i < 12; i++) { x.lineWidth = rand(0.5, 1); vein(x, rand(0, s), rand(0, s), rand(0, 7), rand(10, 30), rand(0.5, 1), 2); } grime(x, s, s, 5, '90,80,70', 0.18); grain(x, s, s, 6); }), 0.38));
+      const R = 0.118, SX = 0.95, SY = 1.12, SZ = 1.02, surf = (x, y) => SZ * Math.sqrt(Math.max(0, R * R - (x / SX) ** 2 - ((y - 0.02) / SY) ** 2));
+      add(geo('mkClownHead', () => new THREE.SphereGeometry(R, 28, 20)), grease, 0, 0.02, 0, 0, 0, 0, SX, SY, SZ);
+      const red = M.clownRed || (M.clownRed = std(0xc8101e, null, 0.25)), blue = M.clownBlue || (M.clownBlue = std(0x2a5ad8, null, 0.4)), ink = M.dark;
+      const dia = geo('mkClownDia', () => new THREE.BoxGeometry(0.02, 0.02, 0.003).rotateZ(Math.PI / 4).scale(0.9, 2.3, 1));
+      for (const s of [-1, 1]) {
+        const ex = s * 0.037, ey = 0.026, ez = surf(ex, ey);
+        add(dia, blue, ex, ey, ez - 0.001, 0, Math.atan2(ex, ez), 0);
+        add(ball, M.eyeW || (M.eyeW = std(0xf4f0ea, null, 0.25)), ex, ey, ez + 0.002, 0, 0, 0, 0.012, 0.009, 0.006);
+        add(ball, ink, ex + s * -0.002, ey, ez + 0.007, 0, 0, 0, 0.0045, 0.0055, 0.002);
+      }
+      add(geo('mkClownNose', () => new THREE.SphereGeometry(0.019, 16, 12)), red, 0, 0.0, surf(0, 0) + 0.008);
+      const seg = geo('mkClownGrin', () => new THREE.BoxGeometry(0.0145, 1, 0.004));
+      for (let i = 0; i <= 18; i++) { // the grin: thick in the middle, curling up the cheeks at the ends
+        const t = (i - 9) / 9, x = t * 0.07, y = -0.052 + t * t * 0.034 + Math.max(0, Math.abs(t) - 0.75) * 0.1, z = surf(x, y), th = 0.014 * (1 - t * t * 0.7);
+        add(seg, red, x, y, z + 0.001, 0, Math.atan2(x, z), Math.atan(2 * t * 0.034 / 0.07), 1, th, 1);
+        if (i % 3 === 0) add(seg, ink, x, y, z + 0.0025, 0, Math.atan2(x, z), 0, 0.18, th * 0.9, 1); // painted teeth lines
+      }
+      const curl = geo('mkClownCurl', () => new THREE.SphereGeometry(0.02, 10, 8)), hair = std(hairTint || 0xd8401a, SS.hairTex(), 0.85);
+      for (const s of [-1, 1]) for (let k = 0; k < 9; k++) add(curl, hair, s * (0.1 + (k % 3) * 0.012), 0.04 - Math.floor(k / 3) * 0.022 + (k % 2) * 0.006, -0.01 - (k % 3) * 0.018, 0, 0, 0, 1, 1, 1);
+      const bowler = new THREE.Group(); bowler.position.set(0.035, 0.142, 0.0); bowler.rotation.set(0, 0, -0.35); head.add(bowler);
+      put(bowler, geo('mkBowlerTop', () => new THREE.SphereGeometry(0.042, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2)), M.hat, 0, 0, 0, 0, 0, 0, 1, 0.9, 1);
+      put(bowler, geo('mkBowlerBrim', () => new THREE.CylinderGeometry(0.06, 0.06, 0.005, 20)), M.hat);
+      put(bowler, geo('mkBowlerBand', () => new THREE.CylinderGeometry(0.0425, 0.0425, 0.01, 20, 1, true)), red, 0, 0.007, 0);
+      return;
+    }
+
   };
   // a porcelain doll: glazed white, hairline cracks, a chip off one cheek
   SS.porcelainTex = () => SS.tex(128, 128, (x, s) => {

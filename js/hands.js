@@ -873,6 +873,9 @@ vec2 dHdxy_tri() { vec3 w = triW(); float h0 = triH(vLP, w); return ARM_K * bump
     medium: { n: 0x3a1a2c, r: GOLD }, lamb: { n: 0xf6d0d6 }, nightlight: { n: 0x121014, a: 0xc0102a }, velvetcrush: { n: 0x121014, a: 0xe8407a },
     paperhearts: { n: 0xe85a96, a: 0x121014 }, bathaunt: { n: 0x121014, a: 0x9a4ae8 }, gravrose: { n: 0x3a0610, a: 0x0c0c0e },
     heartbreak: { n: 0x121014 }, gravepunk: { n: 0x121014 }, // (the emo boys paint theirs black)
+    belle: { n: 0x5a0614, a: 0x0c0c0e, w: ['s', 0x0c0c0e], r: SILVER }, seamstress: { n: 0x121014, w: ['t', 0xe8c840] }, mannequin: { n: null },
+    babysitter: { n: 0xf6b8c8, w: ['s', 0x8a6aa8] }, archer: { n: 0xe8d8d0, w: ['t', 0x1a1e3a] }, fortune: { n: 0x5a1a6a, a: 0xd8b04a, w: ['b', 0xd8b04a, 0x5a1a6a, 0xd8b04a], r: GOLD },
+    trapeze: { n: 0xe02a6a, a: 0xe8c860, w: ['s', 0xe8c860] }, ticket: { n: 0xc81a2a, a: 0xfaf6f0, w: ['s', 0xfaf6f0] },
   };
   const KIND = { s: 'scrunchie', t: 'tie', b: 'beads' };
   function look(o) {

@@ -203,17 +203,17 @@ body.at-title #menu { visibility: hidden; }
 .item.eq .pr { color: #e23a3a; }
 #tabBody h2.anime-h { color: #b89ac8; }
 #tabBody h2.anime-h span { font-size: 9px; letter-spacing: 2px; color: #060404; background: #c88ab8; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
-.item.anime { background: linear-gradient(180deg, #0a0610, #060404 70%); }
-.item.anime:hover { background: #160c1c; }
-.item.anime.eq { background: #1a0a1c; box-shadow: inset 0 -2px 0 #c88ab8; }
+.item.c-anime { background: linear-gradient(180deg, #0a0610, #060404 70%); }
+.item.c-anime:hover { background: #160c1c; }
+.item.c-anime.eq { background: #1a0a1c; box-shadow: inset 0 -2px 0 #c88ab8; }
 #tabBody h2.night-h { color: #9ab0a0; }
 #tabBody h2.night-h span { font-size: 9px; letter-spacing: 2px; color: #060404; background: #8aa898; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
-.item.night { background: linear-gradient(180deg, #060a08, #040404 70%); }
-#tabBody h2.goth-h { color: #c8a0b0; font-family: Georgia, serif; }
+.item.c-nightmare { background: linear-gradient(180deg, #060a08, #040404 70%); }
+#tabBody h2.goth-h { color: #efe6ee; font-family: Cinzel, Georgia, serif; letter-spacing: 4px; text-shadow: 2px 0 0 #8a0a1a, -2px 0 0 #7a2ab8, 0 0 12px rgba(138, 10, 26, .5); }
 #tabBody h2.goth-h span { font-size: 9px; letter-spacing: 2px; color: #0a0406; background: #9a3a50; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; font-family: sans-serif; }
-.item.goth { background: linear-gradient(180deg, #14060c, #050304 70%); border-color: #3a1420; }
-.item.night:hover { background: #0c1410; }
-.item.night.eq { background: #0a140e; box-shadow: inset 0 -2px 0 #8aa898; }
+.item.c-gothic { background: linear-gradient(180deg, #14060c, #050304 70%); border-color: #3a1420; }
+.item.c-nightmare:hover { background: #0c1410; }
+.item.c-nightmare.eq { background: #0a140e; box-shadow: inset 0 -2px 0 #8aa898; }
 .swatch { display: flex; justify-content: center; gap: 4px; }
 .swatch i { width: 14px; height: 14px; border-radius: 50%; }
 .emoji { font-size: 18px; line-height: 18px; height: 18px; filter: grayscale(.6); }
@@ -716,8 +716,8 @@ body.spectating #c { filter: contrast(1.1) saturate(.45) brightness(var(--bright
 .chip.on { color: #fff3dc; background: linear-gradient(180deg, #6a0c14, #2a0408); border-color: var(--gild); }
 #tabBody h2.sin-h { color: #d8c8a8; font-family: Cinzel, Georgia, serif; text-shadow: 0 0 10px rgba(200, 20, 30, .5); }
 #tabBody h2.sin-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #0a0406; background: var(--gild); padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
-.item.sin { background: linear-gradient(180deg, rgba(30, 8, 12, .9), rgba(6, 3, 4, .95) 70%); box-shadow: inset 0 0 0 1px rgba(184, 154, 98, .18); }
-.item.sin .nm { font-family: Cinzel, Georgia, serif; }
+.item.c-sinister { background: linear-gradient(180deg, rgba(30, 8, 12, .9), rgba(6, 3, 4, .95) 70%); box-shadow: inset 0 0 0 1px rgba(184, 154, 98, .18); }
+.item.c-sinister .nm { font-family: Cinzel, Georgia, serif; }
 .item.hid { opacity: .55; }
 .item.hid .cwn { color: #8a5a5a; font-style: italic; }
 
@@ -795,14 +795,11 @@ body.moon #c { filter: grayscale(1) contrast(1.5) brightness(1.15) !important; t
 /* Emo collection */
 #tabBody h2.emo-h { color: #f0e8f0; font-family: 'Oswald', sans-serif; letter-spacing: 4px; text-shadow: 2px 0 0 #e8407a, -2px 0 0 #2ad0c0; }
 #tabBody h2.emo-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #0a0406; background: repeating-linear-gradient(90deg, #e8407a 0 6px, #0c0c0e 6px 12px); color: #fff; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
-.item.emo { border-color: rgba(232, 64, 122, .35); }
-.item.emo.eq { box-shadow: 0 0 0 1px #e8407a, 0 0 14px rgba(232, 64, 122, .35); }
 
 /* Emo × Gothic */
 #tabBody h2.emogoth-h { color: #efe6ee; font-family: Cinzel, Georgia, serif; letter-spacing: 4px; text-shadow: 2px 0 0 #8a0a1a, -2px 0 0 #7a2ab8, 0 0 12px rgba(138, 10, 26, .5); }
 #tabBody h2.emogoth-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #fff; background: repeating-linear-gradient(90deg, #8a0a1a 0 6px, #0c0c0e 6px 12px); padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
-.item.emogoth { border-color: rgba(138, 10, 26, .45); }
-.item.emogoth.eq { box-shadow: 0 0 0 1px #8a0a1a, 0 0 14px rgba(122, 42, 184, .4); }
+.item.c-gothic.eq { box-shadow: 0 0 0 1px #8a0a1a, 0 0 14px rgba(122, 42, 184, .4); }
 
 /* ===== Shop, weapon skins and chests ===== */
 .chips.wt .chip { flex: 0 1 auto; padding: 5px 10px; }
@@ -956,3 +953,12 @@ body.touch .pp-card { width: 28vw; padding: 10px 8px; } body.touch .pp-card i { 
 .pacts-res { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 4px; padding: 8px 12px; text-align: left; background: rgba(40, 6, 10, .5); border: 1px solid rgba(200, 160, 80, .25); }
 .pacts-res span { font-size: 12px; letter-spacing: 2px; color: #a8987e; text-transform: uppercase; }
 .pacts-res b { font-size: 16px; letter-spacing: 2px; text-align: right; }
+
+/* ---- Collections in the Wardrobe and the Shop: Carnival (new), and a NEW tag on pieces you do not own yet ---- */
+#tabBody h2.carn-h { color: #ffe6b0; font-family: Cinzel, Georgia, serif; letter-spacing: 4px; text-shadow: 0 0 10px rgba(255, 176, 40, .45), 2px 2px 0 #8a0a14; }
+#tabBody h2.carn-h::before { background: repeating-linear-gradient(90deg, #e8202a 0 4px, #f4ead2 4px 8px); box-shadow: 0 0 6px #e8a028; }
+#tabBody h2.carn-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #fff; background: repeating-linear-gradient(90deg, #c8141e 0 6px, #e8a028 6px 12px); padding: 1px 6px; margin-left: 8px; vertical-align: 2px; }
+.item.c-carnival { background: linear-gradient(180deg, rgba(40, 14, 6, .9), rgba(8, 4, 4, .95) 70%); box-shadow: inset 0 0 0 1px rgba(232, 160, 40, .2); }
+.item.c-carnival .nm { font-family: Cinzel, Georgia, serif; }
+.item.c-carnival.eq { box-shadow: inset 0 -2px 0 #e8a028, inset 0 0 0 1px rgba(232, 160, 40, .45); }
+.item .it-new { position: absolute; top: 6px; left: 6px; font: 700 8px sans-serif; letter-spacing: 1.5px; font-style: normal; color: #0a0406; background: #e8c04a; padding: 1px 5px; pointer-events: none; }

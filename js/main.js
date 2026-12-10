@@ -726,30 +726,26 @@
       const hid = k === 'gear' && it.id !== 'none' && !SS.gearFits(myOutfit, it.id);
       const icon = k === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
       const dots = fam && fam.length > 1 ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${has('outfits', v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
-      return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} ${it.anime ? 'anime' : ''} ${it.nightmare ? 'night' : ''} ${it.gothic ? 'goth' : ''} ${it.sinister ? 'sin' : ''} ${it.emo ? 'emo' : ''} ${it.emogoth ? 'emogoth' : ''} ${hid ? 'hid' : ''}" data-kind="${k}" data-id="${cur.id}">${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
+      return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} c-${SS.colOf(it)} ${hid ? 'hid' : ''}" data-kind="${k}" data-id="${cur.id}">${it.isNew && !owned ? '<em class="it-new">NEW</em>' : ''}${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
         <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
     };
     let any = false;
-    const sec = (cls, title, tip, k, list) => { const l = list.filter((x) => shown(k, x)); if (!l.length) return ''; any = true; return `<h2 class="${cls}">${title}</h2>${tip ? `<p class="tip">${tip}</p>` : ''}<div class="grid">${l.map((x) => card(k, x)).join('')}</div>`; };
+    const sec = (cls, title, tip, k, list) => { const l = list.filter((x) => shown(k, x)); if (!l.length) return ''; if (l.some((x) => x.id !== 'none')) any = true; return `${title ? `<h2 class="${cls}">${title}</h2>` : ''}${tip ? `<p class="tip">${tip}</p>` : ''}<div class="grid">${l.map((x) => card(k, x)).join('')}</div>`; };
+    // one section per collection (Carnival, Gothic, Sinister, Nightmares, Everyday, Anime), the new pieces first
+    const cols = (k, list) => SS.COLLECTIONS.map((C) => sec(C.cls + '-h', C.name + (C.isNew ? ' <span>new</span>' : ''), k === 'outfits' ? C.tip : '', k, list.filter((x) => SS.colOf(x) === C.id).sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0)))).join('');
     const wb = (menu.wbody = menu.wbody || 'all'), chip = (v, label) => `<button class="chip ${wb === v ? 'on' : ''}" data-wb="${v}">${label}</button>`;
     let html = head;
     if (kind === 'outfits') {
       const fit = (o) => wb === 'all' || (wb === 'f') === (o.body === 'f'), base = SS.OUTFITS.filter((o) => !o.variantOf && fit(o));
       html += `<div class="chips sub">${chip('all', 'Everyone')}${chip('m', 'Boys')}${chip('f', 'Girls')}</div>
         <p class="tip">The dots under a card are its colourways${shop ? ' you do not own yet' : ' you own'}. ${SS.Touch.enabled ? 'Tap a dot to ' + (shop ? 'buy' : 'wear') + ' it.' : 'Hover a dot to try it on, click it to ' + (shop ? 'buy' : 'wear') + ' it.'}</p>`;
-      html += sec('emogoth-h', 'Emo × Gothic <span>new</span>', 'The fringe and the eyeliner meet lace, corsets, velvet, capes and silver crosses.', 'outfits', base.filter((o) => o.emogoth))
-        + sec('emo-h', 'Emo', 'Side fringes over one eye, dyed streaks, eyeliner, studded belts, striped arm warmers and broken hearts.', 'outfits', base.filter((o) => o.emo))
-        + sec('sin-h', 'Sinister', 'Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.', 'outfits', base.filter((o) => o.sinister))
-        + sec('goth-h', 'Gothic', '', 'outfits', base.filter((o) => o.gothic))
-        + sec('night-h', 'Nightmares', '', 'outfits', base.filter((o) => o.nightmare))
-        + sec('new-h', 'Everyday', '', 'outfits', base.filter((o) => !o.anime && !o.nightmare && !o.gothic && !o.sinister && !o.emo && !o.emogoth))
-        + sec('anime-h', 'Anime collection', '', 'outfits', base.filter((o) => o.anime));
+      html += cols('outfits', base);
     } else if (kind === 'gear') {
       html += `<p class="tip">Masks hide what would clash with them: a full mask hides all headgear, face masks keep crowns and horns.</p>`;
-      html += sec('sin-h', 'Sinister <span>new</span>', '', 'gear', SS.GEAR.filter((g) => g.sinister)) + sec('new-h', 'Headgear', '', 'gear', SS.GEAR.filter((g) => !g.anime && !g.sinister)) + sec('anime-h', 'Anime accessories', '', 'gear', SS.GEAR.filter((g) => g.anime));
+      html += sec('', '', '', 'gear', SS.GEAR.filter((g) => g.id === 'none')) + cols('gear', SS.GEAR.filter((g) => g.id !== 'none'));
     } else {
       html += `<p class="tip">Worn on your back: packs, banners, cages, a raven, and wings. In third person the wings fold so they never block your aim.</p>`;
-      html += sec('sin-h', 'Wings <span>new</span>', '', 'back', SS.BACK.filter((b) => b.wings)) + sec('goth-h', 'Carried <span>new</span>', '', 'back', SS.BACK.filter((b) => !b.wings));
+      html += sec('', '', '', 'back', SS.BACK.filter((b) => b.id === 'none')) + cols('back', SS.BACK.filter((b) => b.id !== 'none'));
     }
     const what = { outfits: 'outfits', gear: 'headgear', back: 'back items' }[kind];
     if (!any) html += shop ? `<div class="empty"><p>You own every one of the ${what}${kind === 'outfits' && wb !== 'all' ? ' here' : ''}.</p><button class="btn go" data-gowar="${kind}">To the Wardrobe</button></div>`
