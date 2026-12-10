@@ -545,25 +545,6 @@
   }
 
   // =========================== Match ===========================
-  // First-person skin: real skin is never one flat colour. Warm and cool patches, blue veins under it, creases at the knuckles and
-  // wrist, fine hairs, grime and old scratches from fighting, and a soft sheen instead of plastic shine. A little warm emissive
-  // stands in for light passing through skin so the hands never go grey in the dark or chalk white under the flashlight.
-  SS.vmSkin = (hex) => {
-    const c = new THREE.Color(hex), r = c.r * 255 | 0, gg = c.g * 255 | 0, b = c.b * 255 | 0;
-    const tex = SS.tex(256, 256, (x, w) => {
-      x.fillStyle = `rgb(${r},${gg},${b})`; x.fillRect(0, 0, w, w);
-      const blot = (cx, cy, rr, col, a) => { const gr = x.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gr; x.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); };
-      for (let i = 0; i < 40; i++) blot(Math.random() * w, Math.random() * w, 10 + Math.random() * 40, Math.random() < 0.5 ? '200,90,80' : '120,100,140', 0.08 + Math.random() * 0.08); // flush and cool patches
-      x.lineCap = 'round';
-      for (let i = 0; i < 9; i++) { x.strokeStyle = 'rgba(70,90,140,0.22)'; x.lineWidth = 1.5 + Math.random() * 2; let px = Math.random() * w, py = w; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 8; k++) { px += (Math.random() - 0.5) * 30; py -= 20 + Math.random() * 20; x.lineTo(px, py); } x.stroke(); } // veins
-      for (let i = 0; i < 70; i++) { x.strokeStyle = 'rgba(80,40,30,0.18)'; x.lineWidth = 0.8; const px = Math.random() * w, py = Math.random() * w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (Math.random() - 0.5) * 14, py + 2 + Math.random() * 3); x.stroke(); } // creases
-      for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '60,40,30' : '255,230,210'},${(Math.random() * 0.12).toFixed(3)})`; x.fillRect(Math.random() * w, Math.random() * w, 1, 1 + Math.random() * 2); } // pores and fine hair
-      for (let i = 0; i < 6; i++) blot(Math.random() * w, Math.random() * w, 8 + Math.random() * 20, '50,40,30', 0.25); // grime
-      for (let i = 0; i < 4; i++) { x.strokeStyle = 'rgba(130,20,20,0.5)'; x.lineWidth = 1; const px = Math.random() * w, py = Math.random() * w; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 10 + Math.random() * 20, py + (Math.random() - 0.5) * 8); x.stroke(); } // scratches
-      for (let i = 0; i < 3; i++) blot(Math.random() * w, Math.random() * w, 4 + Math.random() * 6, '110,10,10', 0.6); // dried blood
-    });
-    return new THREE.MeshStandardMaterial({ color: 0xe8e0d8, map: tex, roughness: 0.62, metalness: 0, emissive: new THREE.Color(hex).multiplyScalar(0.12), emissiveIntensity: 1 });
-  };
   class Game {
     constructor(renderer, map, opts) {
       this.renderer = renderer; this.map = map; this.opts = opts || {};
@@ -1448,15 +1429,24 @@
       const back = new THREE.PointLight(0xc8c0ff, 0.7, 2.5, 1.5); back.position.set(-0.2, 0.1, 0.25); sc.add(back);
       this.vmMuzzleLight = new THREE.PointLight(0xffb060, 0, 2.5, 2); sc.add(this.vmMuzzleLight);
       const root = new THREE.Group(); sc.add(root);
-      const sleeve = SS.std(0xffffff, SS.fabricTex(SS.grit(o, o.top[0]), o.top[1], 0, o.anime ? 0.25 : 1), 0.85), skin = SS.vmSkin(o.skin);
-      const glove = o.gloves ? SS.std(o.gloves, null, 0.6) : skin;
-      const fore = (mat) => { const m = new THREE.Mesh(SS.limb(0.027, 0.038, 0.34, 12), mat); return m; };
-      const hand = (mat, s) => new THREE.Mesh(SS.handGeo(s, s < 0 ? 'grip' : 'support', true), mat); // real hands: fingers, knuckles, thumbs
+      // the arms (js/hands.js): one-surface hands coloured vertex by vertex, shaped forearms, sleeves with a cuff and folds
+      const W = o.anime ? 0.25 : 1, grit = (c) => SS.grit(o, c); // the sleeves as the body wears them (two-tone jackets too)
+      const sleeve = o.plainSleeves ? SS.std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8)
+        : o.sleeveColor ? SS.std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6)
+        : SS.std(0xffffff, SS.fabricTex(grit(o.top[0]), o.top[1], 0, W), 0.85);
+      sleeve.vertexColors = true; // the dark lining, the rolled edge, the shade in the folds
+      const skinHex = o.anime ? o.skin : new THREE.Color(o.skin).lerp(new THREE.Color(0xa8987f), 0.1).getHex(); // a little sallow, like the body
+      const skin = SS.Hands.skinMat(skinHex), glove = o.gloves ? SS.Hands.gloveMat(o.gloves) : null;
+      this.vmArm = { skin: skinHex, glove: !!o.gloves, sleeves: o.sleeves === 'long' ? 'long' : 'bare', rib: SS.Hands.RIB.includes(String(o.top[1]).split(':')[0]), fem: o.body === 'f' };
+      SS.Hands.warm(this.vmArm); // every grip now, not when a gun is first drawn mid-fight
+      const mats = [skin, sleeve, glove || skin];
+      const fore = (s) => new THREE.Mesh(SS.Hands.forearm(s, this.vmArm), mats);
+      const hand = (s) => new THREE.Mesh(SS.Hands.hand(s, s < 0 ? 'grip' : 'support', this.vmArm), glove || skin);
       const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.DECAL_TEX.flash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       flash.visible = false; flash.scale.setScalar(0.13);
       const knife = new THREE.Group(), kn = SS.buildKnife(); // a fighting knife (js/melee.js)
       kn.rotation.set(0, Math.PI, -Math.PI / 2); knife.add(kn); knife.visible = false; root.add(knife); // the blade out in front, its edge leading the slash
-      this.vm = { root, foreR: fore(o.sleeves === 'short' ? skin : sleeve), foreL: fore(o.sleeves === 'short' ? skin : sleeve), handR: hand(glove, -1), handL: hand(glove, 1), flash, knife, gun: null, flashT: 0 };
+      this.vm = { root, foreR: fore(-1), foreL: fore(1), handR: hand(-1), handL: hand(1), flash, knife, gun: null, flashT: 0 };
       this.equipViewmodel();
     }
     equipViewmodel() {
@@ -1488,8 +1478,8 @@
       const tilt = 0.15, Rgrip = B(new V3(1, 0, 0), new V3(0, Math.sin(tilt), -Math.cos(tilt)), new V3(0, Math.cos(tilt), Math.sin(tilt))); // palm on the grip's right side, knuckles forward
       const Rpole = B(new V3(-1, 0, 0), new V3(0, -1, 0), new V3(0, 0, 1)); // round a handle that points forward, the wrist under it
       const gz = melee ? 0 : this.probeGrip(g, g.userData.grip ? g.userData.grip.z : -0.012), pistol = type === 'pistol' || type === 'revolver';
-      vm.handR.geometry = SS.handGeo(-1, melee ? 'fist' : 'grip', true);
-      vm.handL.geometry = SS.handGeo(1, melee ? 'fist' : pistol ? 'cup' : 'support', true);
+      vm.handR.geometry = SS.Hands.hand(-1, melee ? 'fist' : 'grip', this.vmArm);
+      vm.handL.geometry = SS.Hands.hand(1, melee ? 'fist' : pistol ? 'cup' : 'support', this.vmArm);
       if (melee) { // both fists on the handle, held up and across the body, the forearms coming up from below the screen:
         // both hands grip the same way: the thumb up the handle toward the head and the fingers wrapping round the front
         // (the left hand is a mirror image, so its x is turned the other way to show the same side of the fist)
@@ -1555,11 +1545,14 @@
       const far = side && side.x < -0.006 && side.x > -0.07 ? side.x : -0.024;
       return { bottom, far };
     }
-    // Point a forearm from the hand toward the elbow
-    vmLimb(mesh, hand, elbow) {
-      const d = elbow.clone().sub(hand), len = d.length();
-      mesh.position.copy(hand);
-      mesh.quaternion.setFromUnitVectors(new V3(0, -1, 0), d.normalize());
+    // Point a forearm from the wrist toward the elbow, turned about its length to go on from the hand (handQ: the hand's
+    // turn): the forearm's palm side under the palm, its thumb side (its -z) on the thumb's side of the hand
+    vmLimb(mesh, wrist, elbow, handQ) {
+      const d = elbow.clone().sub(wrist), len = d.length() || 1; d.divideScalar(len);
+      mesh.position.copy(wrist);
+      const z = new V3(0, 0, -1).applyQuaternion(handQ); z.addScaledVector(d, -z.dot(d));
+      if (z.lengthSq() < 1e-6) mesh.quaternion.setFromUnitVectors(new V3(0, -1, 0), d);
+      else { const y = d.clone().negate(); z.normalize(); mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3().crossVectors(y, z), y, z)); }
       mesh.scale.set(1, len / 0.34, 1);
     }
     setView(v) {
@@ -1623,9 +1616,9 @@
         vm.root.rotation.z = lean;
       } else vm.root.rotation.z = 0;
       g.position.copy(pos); g.rotation.set(rot.x, Math.PI + rot.y, rot.z);
-      this.vmLimb(vm.foreR, vm.wristR, vm.elbowR); vm.handR.position.copy(vm.wristR);
+      this.vmLimb(vm.foreR, vm.wristR, vm.elbowR, vm.handR.quaternion); vm.handR.position.copy(vm.wristR);
       const wl = vm.wristL.clone().add(handL.sub(vm.foreGrip)); // the left hand travels with the reload (to the magazine and back)
-      this.vmLimb(vm.foreL, wl, wl.clone().add(vm.elbowLd)); vm.handL.position.copy(wl);
+      this.vmLimb(vm.foreL, wl, wl.clone().add(vm.elbowLd), vm.handL.quaternion); vm.handL.position.copy(wl);
       vm.flashT -= dt; vm.flash.visible = vm.flashT > 0; this.vmMuzzleLight.intensity = vm.flashT > 0 ? 2.5 : 0;
       if (vm.flashT > 0) { g.userData.muzzle.getWorldPosition(this.vmMuzzleLight.position); }
       if (this.perks) this.perks.updateVM(); // the hand and the bottle

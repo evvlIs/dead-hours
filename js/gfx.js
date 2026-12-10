@@ -1981,7 +1981,7 @@
     const pill = hi ? geo('hPillHi', () => new THREE.LatheGeometry(PILL, 12)) : geo('hPill', () => new THREE.LatheGeometry(PILL, 7));
     return mergeM(`hand_${pose}_${s}_${hi ? 1 : 0}`, () => handMats(pose).map(([k, m]) => [k ? pill : sph, m]), s > 0);
   };
-  SS.handGeo = handGeo; SS.handMats = handMats;
+  SS.handGeo = handGeo; SS.handMats = handMats; SS.HAND_FINGERS = FINGERS; // (js/hands.js builds the first-person hands on the same bones)
 
   // ---- shoes: a rubber sole with a heel and toe spring, a rounded upper, heel counter and toe cap, tongue and laces,
   //      and dirt along the welt. Vertex colours: the sole is dark rubber (or off-white under light shoes).
@@ -2075,9 +2075,12 @@
       const n = s < 0 ? 'R' : 'L';
       const sh = j(chest, 'sh' + n, s * (fem ? 0.172 : 0.19), -0.02, 0); // girls: narrower shoulders, slimmer arms
       const ball = m(sh, G.ball(), o.shoulder || o.top); if (fem) ball.scale.setScalar(0.86);
-      m(sh, fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeve);
-      const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), o.fore);
-      const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, handGeo(s, o.zombie ? 'claw' : s < 0 ? (o.poseR || 'grip') : (o.poseL || 'relax')), o.hand); if (fem) hm.scale.setScalar(0.9);
+      // real arms (js/hands.js): a shaped upper arm and forearm, bare or in a sleeve, and a one-surface hand; the dead keep theirs
+      const HD = !o.zombie && SS.Hands, pose = s < 0 ? (o.poseR || 'grip') : (o.poseL || 'relax');
+      const upS = o.sleeves ? o.sleeves !== 'none' : o.sleeve !== o.skin, foreS = o.sleeves ? o.sleeves === 'long' : o.fore !== o.skin;
+      m(sh, HD ? HD.upperArm(s, { fem, sleeved: upS }) : fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeve);
+      const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, HD ? HD.forearm(s, { tp: true, fem, sleeves: foreS ? 'long' : 'bare' }) : fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), o.fore);
+      const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, HD ? HD.hand(s, pose, { lo: true, glove: !!o.gloved }) : handGeo(s, o.zombie ? 'claw' : pose), o.hand); if (fem) hm.scale.setScalar(0.9);
       const th = j(hips, 'th' + n, s * (fem ? 0.1 : 0.095), -0.03, 0); m(th, fem ? SS.limb(0.09, 0.058, 0.42) : SS.limb(0.088, 0.062, 0.42), o.legs);
       const kn = j(th, 'kn' + n, 0, -0.43, 0); m(kn, fem ? SS.limb(0.058, 0.04, 0.41) : SS.limb(0.062, 0.045, 0.41), o.legs);
       const ft = j(kn, 'ft' + n, 0, -0.43, 0); m(ft, shoeGeo(o.shoeColor), o.shoe);
@@ -2106,7 +2109,7 @@
     const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6) : top; // sleevePat: e.g. a striped long-sleeve under a tee
     const sp = o.skirtPat || 'pleats';
     const body = SS.buildHuman({
-      skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve,
+      skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
       shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1],
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),

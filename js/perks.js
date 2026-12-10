@@ -408,7 +408,7 @@
     buildVM() {
       const vm = this.g.vm; if (!vm) return;
       const G = new THREE.Group(); G.visible = false; G.scale.setScalar(0.9); vm.root.add(G);
-      const hand = new THREE.Mesh(SS.handGeo(-1, 'grip', true), vm.handR.material); G.add(hand);
+      const hand = new THREE.Mesh(SS.Hands.hand(-1, 'grip', this.g.vmArm), vm.handR.material); G.add(hand);
       const B = new THREE.Matrix4().makeBasis(new V3(-1, 0, 0), new V3(0, 0, 1), new V3(0, 1, 0)); // grip axis up the bottle, the wrist toward you
       hand.quaternion.setFromRotationMatrix(B);
       const onBottle = new V3(0, -0.14, 0); // round the lower body, so the neck points at your mouth past the hand
@@ -478,7 +478,7 @@
       G.updateMatrix(); vmd.hand.updateMatrix();
       const wrist = new V3().setFromMatrixPosition(vmd.hand.matrix).applyMatrix4(G.matrix);
       const elbow = wrist.clone().add(new V3(lerp(0.08, 0.17, lift), lerp(-0.24, -0.2, lift), lerp(0.18, 0.05, lift)));
-      g.vmLimb(vmd.fore, wrist, elbow);
+      g.vmLimb(vmd.fore, wrist, elbow, new THREE.Quaternion().multiplyQuaternions(G.quaternion, vmd.hand.quaternion));
     }
     // third person: the arm brings the bottle to the mouth and the head goes back (for you and for teammates)
     static pose(J, t) {
