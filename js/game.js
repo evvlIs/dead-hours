@@ -582,6 +582,7 @@
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
       this.pact = this.mode.id === 'pact' && SS.Pacts ? new SS.Pacts(this) : null; // Blood Pact mode: pacts and the kill combo (js/pacts.js)
+      this.sky = SS.Sky ? SS.Sky.build(this) : null; // every map's own sky, and windows onto it indoors (js/skies.js; after the wall weapons and perks, so windows keep clear of them)
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
       this.computeFlow();
@@ -2767,6 +2768,7 @@
       this.updateViewmodel(dt);
       if (this.vm && this.vm.gun) this.vm.gun.userData.adsFade = 1 - (this.ads || 0) * 0.85; // a skin's aura thins out while you aim
       if (this.town) this.town.update(dt);
+      if (this.sky) this.sky.update(dt);
       if (this.amb) this.amb.update(dt);
       this.fx.update(dt);
       if (this.skinFx) this.skinFx.update(dt);
@@ -2990,7 +2992,7 @@
         const f = L.off > 0 ? 0.03 : 0.75 + 0.25 * Math.sin(L.ph * 17) * Math.sin(L.ph * 5.3);
         L.l.intensity = L.base * f; L.bulb.visible = f > 0.2;
       }
-      this.hemi.intensity = this.map.theme.ambient * (this.fury > 0 ? 1.6 : 1) * ((this.town && this.town.amb) || 1); // a map can darken itself (Nattmark, under the street)
+      this.hemi.intensity = this.map.theme.ambient * (this.fury > 0 ? 1.6 : 1) * ((this.town && this.town.amb) || 1) * (1 + ((this.sky && this.sky.lit) || 0)); // a map can darken itself (Nattmark, under the street); lightning lights up the manor
       this.hemi.color.setHex(this.fury > 0 ? 0xaa2020 : this.map.theme.sky);
       this.screamT -= dt;
       if (this.screamT <= 0) { this.screamT = rand(25, 55); SS.Audio.scream(); }
@@ -3131,6 +3133,7 @@
       });
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
+      if (this.sky && this.sky.dispose) this.sky.dispose();
       if (this.amb) this.amb.dispose();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('hurt').style.opacity = 0; $('team').innerHTML = ''; $('marks').innerHTML = ''; $('blackout').style.opacity = 0;
       document.body.classList.remove('fury', 'frozen', 'scream', 'deathcam', 'spectating', 'moon'); if ($('relic')) $('relic').style.display = 'none';

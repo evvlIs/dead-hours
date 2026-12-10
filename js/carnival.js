@@ -752,26 +752,8 @@
     for (let i = 0; i < 26; i++) { const x = i * 4, y = i < 10 ? i * 3.2 : i < 13 ? 30 - (i - 10) * 2 : Math.max(4, 24 - (i - 13) * 4 + Math.sin(i) * 6); const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, y, 0.5), sil); post.position.set(x, y / 2, 0); coaster.add(post); const tr = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.5, 2.5), sil); tr.position.set(x, y, 0); coaster.add(tr); }
     coaster.lookAt(W / 2, 0, D / 2);
 
-    // ---------- the sky: bruised violet, a low swollen moon, stars ----------
-    const skyTex = SS.tex(16, 512, (x, w, h) => {
-      const g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#05030c'); g.addColorStop(0.35, '#140a26'); g.addColorStop(0.47, '#3a1a44'); g.addColorStop(0.5, '#6a2a4a'); g.addColorStop(0.53, '#120a14'); g.addColorStop(1, '#020204');
-      x.fillStyle = g; x.fillRect(0, 0, w, h);
-    });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
-    sky.position.set(W / 2, 0, D / 2); sky.renderOrder = -10; sc.add(sky);
+    // ---------- the sky is painted by js/skies.js; the moonlight still comes from where its moon hangs ----------
     const moonDir = new V3(-0.55, 0.32, -0.75).normalize();
-    const moonTex = SS.tex(128, 128, (x, s) => {
-      const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,230,200,1)'); g.addColorStop(0.42, 'rgba(255,215,180,1)'); g.addColorStop(0.46, 'rgba(255,160,140,0.35)'); g.addColorStop(1, 'rgba(255,120,120,0)');
-      x.fillStyle = g; x.fillRect(0, 0, s, s);
-      for (let i = 0; i < 9; i++) { x.fillStyle = 'rgba(160,120,110,0.35)'; x.beginPath(); x.arc(s / 2 + rand(-20, 20), s / 2 + rand(-20, 20), rand(3, 9), 0, 7); x.fill(); }
-    });
-    const moon = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshBasicMaterial({ map: moonTex, transparent: true, fog: false, depthWrite: false }));
-    moon.position.copy(moonDir).multiplyScalar(360).add(new V3(W / 2, 0, D / 2)); moon.lookAt(W / 2, 0, D / 2); moon.renderOrder = -9; sc.add(moon);
-    const NS = 700, sp = new Float32Array(NS * 3);
-    for (let i = 0; i < NS; i++) { const a = rand(0, 6.28), e = Math.asin(rand(0.08, 1)); sp[i * 3] = W / 2 + Math.cos(a) * Math.cos(e) * 380; sp[i * 3 + 1] = Math.sin(e) * 380; sp[i * 3 + 2] = D / 2 + Math.sin(a) * Math.cos(e) * 380; }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-    sc.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xd8d0ff, size: 1.4, sizeAttenuation: false, fog: false })));
 
     // ---------- light: cold moonlight from behind the wheel, a violet sky fill, the warm midway ----------
     game.hemi.color.setHex(0x8a70c0); game.hemi.groundColor.setHex(0x1a1018);

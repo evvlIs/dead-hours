@@ -423,17 +423,7 @@
 
     mergeStatic(root, sc);
 
-    // ---------- sky: sunset gradient, sun, distant mesas, mushroom cloud ----------
-    const skyTex = SS.tex(16, 512, (x, w, h) => {
-      const g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#07060f'); g.addColorStop(0.32, '#1c1430'); g.addColorStop(0.44, '#4a2438'); g.addColorStop(0.49, '#b0502c'); g.addColorStop(0.505, '#e08a3c'); g.addColorStop(0.52, '#3a2224'); g.addColorStop(1, '#120c0c');
-      x.fillStyle = g; x.fillRect(0, 0, w, h);
-    });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
-    sky.position.set(W / 2, 0, D / 2); sky.renderOrder = -10; sc.add(sky);
-    const stars = []; for (let i = 0; i < 400; i++) { const a = rand(0, 6.28), e = rand(0.15, 1.4), R = 380; stars.push(W / 2 + Math.cos(a) * Math.cos(e) * R, Math.sin(e) * R, D / 2 + Math.sin(a) * Math.cos(e) * R); }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3));
-    sc.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfc8e8, size: 1.3, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.7 })));
+    // ---------- sky (painted by js/skies.js): the sun, distant mesas, mushroom cloud ----------
     const sunDir = new V3(-0.9, 0.06, 0.35).normalize();
     const sunTex = SS.tex(128, 128, (x, s) => { const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,220,160,1)'); g.addColorStop(0.18, 'rgba(255,150,70,0.9)'); g.addColorStop(0.5, 'rgba(220,80,40,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
     const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));

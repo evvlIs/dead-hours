@@ -479,12 +479,6 @@
     const pines = [];
     for (let i = 0; i < (mobile ? 90 : 180); i++) { const a = rand(PI * 0.55, PI * 1.45), rr = rand(110, 160); pines.push(M4(W / 2 + Math.cos(a) * rr * 1.2, 0, D / 2 + Math.sin(a) * rr, rand(0, 6), rand(3, 6), rand(12, 26), rand(3, 6))); }
     game.instanced(new THREE.ConeGeometry(1, 1, 6).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x040506, fog: false }), pines, false);
-    const skyTex = SS.tex(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#020304'); g.addColorStop(0.42, '#0a0d12'); g.addColorStop(0.5, '#171c24'); g.addColorStop(0.56, '#0c0f14'); g.addColorStop(1, '#050607'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), skyMat); sky.position.set(W / 2, 0, D / 2); sky.renderOrder = -10; sc.add(sky);
-    const cloudTex = SS.tex(128, 64, (x, w, h) => { for (let i = 0; i < 16; i++) blot(x, rand(w * 0.15, w * 0.85), rand(h * 0.3, h * 0.7), rand(12, 26), pick(['30,34,42', '18,20,26', '40,44,52']), 0.7); });
-    const clouds = [];
-    for (let i = 0; i < 12; i++) { const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false, transparent: true, opacity: rand(0.5, 0.85) })); c.scale.set(rand(140, 220), rand(40, 70), 1); sc.add(c); clouds.push({ c, a: rand(0, 6.28), e: rand(0.12, 0.45), sp: rand(0.003, 0.008) }); }
 
     // ---------- light: a weak cold moon, lightning ----------
     const moonL = new THREE.DirectionalLight(0x8a9cc8, 0.3); moonL.position.set(W / 2 - 40, 60, D / 2 - 30); moonL.target.position.set(W / 2, 0, D / 2); sc.add(moonL, moonL.target);
@@ -586,7 +580,6 @@
       for (const s of strobes) { const on = Math.sin(clock * s.rate + s.ph) > 0.3; s.m.material.color.setHex(on ? s.a : s.b); }
       for (const t of tanks) { t.fig.position.y = 1.4 + Math.sin(clock * 0.6 + t.ph) * 0.05; t.fig.rotation.y = Math.sin(clock * 0.3 + t.ph) * 0.4; if (Math.random() < dt * 3) game.wonder && game.wonder.glow.emit(new V3(t.x + rand(-0.4, 0.4), 0.5, t.z + rand(-0.4, 0.4)), new V3(0, rand(0.4, 0.8), 0), 2.2, 0.05, 0x8affb0, { s1: 0.03 }); }
       for (const m of smokeP) { m.t += dt; if (m.t > m.life) m.t = 0; const k = m.t / m.life; m.sp.position.set(m.s.x + k * 2.5, m.s.y + k * 7, m.s.z + k); m.sp.scale.setScalar(1.5 + k * 5); m.sp.material.opacity = Math.sin(k * PI) * 0.4; }
-      for (const c of clouds) { c.a += c.sp * dt; c.c.position.set(W / 2 + Math.cos(c.a) * Math.cos(c.e) * 360, Math.sin(c.e) * 360, D / 2 + Math.sin(c.a) * Math.cos(c.e) * 360); }
       if (hospitalSign) cross.visible = Math.random() > 0.04 && Math.sin(clock * 0.7) > -0.85; // the red cross flickers
       // figures in the fog
       for (const w of wanderers) {
@@ -620,9 +613,9 @@
       if (boltT <= 0) { boltT = rand(9, 22); flashes = Math.random() < 0.6 ? 2 : 1; flash = 0.14; thunder(rand(0.6, 2.4)); }
       if (flash > 0) {
         flash -= dt; const k = Math.max(0, flash / 0.14);
-        flashL.intensity = 1.8 * k; skyMat.color.setScalar(1 + 4 * k);
+        flashL.intensity = 1.8 * k; if (game.sky) game.sky.flash = k;
         if (flash <= 0 && --flashes > 0) flash = 0.1;
-      } else if (flashL.intensity) { flashL.intensity = 0; skyMat.color.setScalar(1); }
+      } else if (flashL.intensity) { flashL.intensity = 0; if (game.sky) game.sky.flash = 0; }
       sirenT -= dt; if (sirenT <= 0) { sirenT = rand(60, 120); siren(); }
       if (cam.x < 36 && cam.z > 50 && cam.z < 58) { dripT -= dt; if (dripT <= 0 && A.ctx) { dripT = rand(0.3, 1.1); const out = A.bus({ x: cam.x + rand(-4, 4), y: 2.8, z: cam.z + rand(-2, 2) }, 0.6); A.bubble(rand(1100, 1900), 0, 0.05, out); } }
     };

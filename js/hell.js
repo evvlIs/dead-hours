@@ -758,31 +758,8 @@
     const G = gore && SS.buildAbyss ? SS.buildAbyss(game, { root, sc, scan, skullM, boneM, stone, Z: SS.zombieMats(), mobile, riverMat: lavaMat }) : null; // Gehenna's own horrors (js/abyss.js)
     SS.mergeStatic(root, sc);
 
-    // ---------- sky: blood red, a blood moon, black clouds, burning mountains ----------
-    const skyTex = SS.tex(16, 512, (x, w, h) => {
-      const g = x.createLinearGradient(0, 0, 0, h);
-      const stops = gore ? [[0, '#000000'], [0.3, '#040000'], [0.44, '#140202'], [0.5, '#3a0604'], [0.53, '#120101'], [1, '#030000']] // Gehenna: black, a smear of blood on the horizon
-        : [[0, '#0a0101'], [0.3, '#2a0404'], [0.44, '#6a0c06'], [0.5, '#b8280a'], [0.53, '#5a0a04'], [1, '#120202']];
-      for (const [t, c] of stops) g.addColorStop(t, c);
-      x.fillStyle = g; x.fillRect(0, 0, w, h);
-    });
-    const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), skyMat); sky.position.set(W / 2, 0, D / 2); sky.renderOrder = -10; sc.add(sky);
+    // ---------- sky (painted by js/skies.js, the eye in Gehenna's too), burning mountains ----------
     const moonDir = new V3(-0.55, 0.42, -0.72).normalize();
-    const moonTex = SS.tex(256, 256, (x, s) => {
-      const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
-      g.addColorStop(0, 'rgba(255,140,110,1)'); g.addColorStop(0.27, 'rgba(220,40,20,1)'); g.addColorStop(0.31, 'rgba(150,10,6,0.85)'); g.addColorStop(0.5, 'rgba(120,8,4,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      x.fillStyle = g; x.fillRect(0, 0, s, s);
-      for (let i = 0; i < 12; i++) blot(x, s / 2 + rand(-s * 0.18, s * 0.18), s / 2 + rand(-s * 0.18, s * 0.18), rand(6, 18), '90,0,0', 0.5); // craters
-    });
-    const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: gore ? GT.wound() : moonTex, fog: false, depthWrite: false, transparent: true })); // (Gehenna has no moon: the sky is split open)
-    moon.position.copy(moonDir).multiplyScalar(360).add(new V3(W / 2, 0, D / 2)); if (gore) moon.scale.set(52, 200, 1); else moon.scale.setScalar(130); sc.add(moon);
-    const cloudTex = SS.tex(128, 64, (x, w, h) => { for (let i = 0; i < 16; i++) blot(x, rand(w * 0.15, w * 0.85), rand(h * 0.3, h * 0.7), rand(12, 26), pick(['20,2,2', '40,6,4', '10,0,0']), 0.7); });
-    const clouds = [];
-    for (let i = 0; i < 12; i++) {
-      const c = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false, transparent: true, opacity: rand(0.6, 0.9) }));
-      const a = rand(0, 6.28), e = rand(0.1, 0.4); c.scale.set(rand(110, 180), rand(35, 60), 1); sc.add(c); clouds.push({ c, a, e, sp: rand(0.004, 0.01) });
-    }
     // burning mountains: a jagged ring on the horizon and three volcanoes
     const ring = (R, hMax, col) => {
       const pos = [], seg = 120; let hp = rand(8, hMax), first = hp;
@@ -860,7 +837,6 @@
       if (game.fires) for (const f of game.fires) { f.scale.y = f.scale.x * (0.8 + Math.random() * 0.45); f.rotation.y += dt * 3; } // brazier fires
       for (const L of lavaLights) L.intensity = (gore ? 0.75 : 1.4) + Math.sin(clock * 3 + L.position.x) * 0.25 + Math.random() * 0.15;
       for (const v of volcanoes) v.material.opacity = 0.7 + Math.sin(clock * 0.7 + v.position.x) * 0.25;
-      for (const c of clouds) { c.a += c.sp * dt; c.c.position.set(W / 2 + Math.cos(c.a) * Math.cos(c.e) * 340, Math.sin(c.e) * 340, D / 2 + Math.sin(c.a) * Math.cos(c.e) * 340); }
       // embers and ash follow the camera
       const cam = game.camera.position, bx = Math.floor(cam.x / 36) * 36, bz = Math.floor(cam.z / 36) * 36;
       embers.position.set(bx, 0, bz); ashP.position.set(bx, 0, bz);
@@ -900,9 +876,9 @@
       if (boltT <= 0) { boltT = gore ? rand(16, 34) : rand(7, 16); flashes = Math.random() < 0.6 ? 2 : 1; flash = 0.16; strike(); }
       if (flash > 0) {
         flash -= dt; const k = Math.max(0, flash / 0.16);
-        flashL.intensity = 2.4 * k; skyMat.color.setScalar(1 + 1.6 * k); bolt.visible = k > 0.2; bolt.material.opacity = k;
+        flashL.intensity = 2.4 * k; if (game.sky) game.sky.flash = k; bolt.visible = k > 0.2; bolt.material.opacity = k;
         if (flash <= 0 && --flashes > 0) flash = 0.12;
-      } else if (flashL.intensity) { flashL.intensity = 0; skyMat.color.setScalar(1); bolt.visible = false; }
+      } else if (flashL.intensity) { flashL.intensity = 0; if (game.sky) game.sky.flash = 0; bolt.visible = false; }
       // the lava bubbles when you are close to it
       bubbleT -= dt;
       if (bubbleT <= 0 && lavaTiles.length && SS.Audio.ctx) {

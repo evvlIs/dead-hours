@@ -388,14 +388,7 @@
 
     SS.mergeStatic(root, sc);
 
-    // ---------- sky: pastel sunset, sun, far hills, a snow-capped mountain and a pagoda ----------
-    const skyTex = SS.tex(16, 512, (x, w, h) => {
-      const g = x.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#5a5aa0'); g.addColorStop(0.3, '#a888c8'); g.addColorStop(0.42, '#f0a8c8'); g.addColorStop(0.48, '#ffc8b0'); g.addColorStop(0.505, '#ffe0b8'); g.addColorStop(0.52, '#c898a8'); g.addColorStop(1, '#6a5060');
-      x.fillStyle = g; x.fillRect(0, 0, w, h);
-    });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 20), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false }));
-    sky.position.set(W / 2, 0, D / 2); sky.renderOrder = -10; sc.add(sky);
+    // ---------- sky (painted by js/skies.js): sun, far hills, a snow-capped mountain and a pagoda ----------
     const sunDir = new V3(0.85, 0.12, -0.5).normalize();
     const sunTex = SS.tex(128, 128, (x, s) => { const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,250,230,1)'); g.addColorStop(0.2, 'rgba(255,210,170,0.9)'); g.addColorStop(0.55, 'rgba(255,160,180,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
     const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));

@@ -674,9 +674,7 @@
     const lm = SS.settings().lampsMax, NL = Math.max(4, Math.min(12, lm && lm !== 'auto' ? +lm : SS.qual().lamps || 8));
     const pool = []; for (let i = 0; i < NL; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.8); sc.add(l); pool.push({ l, lamp: null }); }
     const moon = Y ? new THREE.DirectionalLight(0x8a9ac0, 0.16) : new THREE.DirectionalLight(0x7a88b0, 0.12); moon.position.set(W / 2 - 40, 60, -40); moon.target.position.set(W / 2, 0, D / 3); sc.add(moon, moon.target);
-    // the sky: low cloud lit from below by nothing, a dead skyline
-    const skyTex = Y ? Y.skyTex() : SS.tex(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#020203'); g.addColorStop(0.45, '#08090c'); g.addColorStop(0.5, '#101218'); g.addColorStop(0.56, '#08090c'); g.addColorStop(1, '#030304'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 20), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })); sky.position.set(W / 2, 0, D / 2); sky.renderOrder = -10; sc.add(sky);
+    // a dead skyline (the sky over it is painted by js/skies.js)
     const far = []; for (let i = 0; i < 50; i++) { const a = rand(0, PI * 2), rr = rand(170, 260); far.push(new THREE.Matrix4().compose(new V3(W / 2 + Math.cos(a) * rr, 0, D / 2 + Math.sin(a) * rr), new THREE.Quaternion(), new V3(rand(14, 34), rand(30, 90), rand(14, 34)))); }
     game.instanced(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: 0x060709, fog: false }), far, false);
 

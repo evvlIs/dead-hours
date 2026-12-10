@@ -264,7 +264,7 @@
 
   function updateMenu(dt) {
     menu.t += dt;
-    const t = menu.t, gf = !titleUp && !(innerWidth < 820 && innerHeight > 500) && gunFocus() && !!menu.gun;
+    const t = menu.t, mir = mirrorOn(), gf = !titleUp && (mir || !(innerWidth < 820 && innerHeight > 500)) && gunFocus() && !!menu.gun;
     if (menu.char) {
       const J = menu.char.J, r = menu.char.root;
       menu.turn = (menu.turn || 0) + ((menu.showBack ? Math.PI * 0.85 : 0) - (menu.turn || 0)) * Math.min(1, dt * 4); // turn round to show off what is on your back
@@ -288,6 +288,7 @@
     if (menu.scare <= 0) {
       menu.scare = rand(16, 30); menu.dark = 0.7;
       for (const el of [$('menu'), $('title')]) { el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick'); }
+      { const v = $('vault'); v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash'); } // (the mirror flushes red)
       if (SS.Audio.ctx && Math.random() < 0.6) SS.Audio.scream();
     }
     const flick = menu.dark > 0 ? (Math.random() < 0.15 ? 0.6 : 0.02) : Math.random() < 0.02 ? 0.05 : 0.85 + Math.sin(t * 23) * Math.sin(t * 7) * 0.15;
@@ -297,12 +298,14 @@
     // the camera glides between shots (title, lobby, close on your character in the wardrobe) and leans with the mouse
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
     const squad = Object.keys(crew).length > 0; // people in your room: pull back so the whole group fits
-    let shot = titleUp ? SHOTS.title : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : tab === 'wardrobe' || tab === 'shop' ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
+    let shot = titleUp ? SHOTS.title : mir ? SHOTS.mirror : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : tab === 'wardrobe' || tab === 'shop' ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
     holdGun(gf);
-    if (gf) { // close on the stand: far enough back for the whole gun, the gun left of centre (the panel is on the right)
-      const P = menu.stand.position, d = Math.max(0.55, (menu.gun.userData.len || 0.4) * 1.9);
+    let gunW = 0;
+    if (gf) { // close on the stand: far enough back for the whole gun (in the mirror it sits in the middle of the glass)
+      const P = menu.stand.position, len = menu.gun.userData.len || 0.4, d = Math.max(0.55, len * 1.9);
       menu.stand.rotation.set(0.08, -Math.PI / 2 + Math.sin(t * 0.45) * 0.55, Math.sin(t * 0.3) * 0.04);
-      shot = { p: [P.x, P.y + d * 0.1, P.z + d], l: [P.x + d * 0.1, P.y - d * 0.02, P.z] };
+      shot = { p: [P.x, P.y + d * 0.1, P.z + d], l: [P.x + (mir ? 0 : d * 0.1), P.y - d * 0.02, P.z] };
+      gunW = len / (2 * d * Math.tan(THREE.MathUtils.degToRad(menu.cam.fov / 2)) * menu.cam.aspect); // the share of the screen's width the gun fills
     }
     menu.swoop = Math.max(0, menu.swoop - dt);
     const k = 1 - Math.exp(-dt * (menu.swoop > 0 ? 1.5 : 2.4)), lean = titleUp ? 0.5 : gf ? 0.2 : 1;
@@ -310,22 +313,35 @@
     menu.camP.x += (px - menu.camP.x) * k; menu.camP.y += (py - menu.camP.y) * k; menu.camP.z += (pz - menu.camP.z) * k;
     menu.camL.x += (shot.l[0] + menu.mx * 0.12 - menu.camL.x) * k; menu.camL.y += (shot.l[1] - menu.my * 0.06 - menu.camL.y) * k; menu.camL.z += (shot.l[2] - menu.camL.z) * k;
     menu.cam.position.copy(menu.camP); menu.cam.lookAt(menu.camL);
+    mirrorView(dt, mir, gunW);
+    vaultTick(dt);
     ui3d(dt);
   }
-  // ---- the menu UI in 3D: the panel and the nav lean like slabs in the room and follow the mouse ----
+  // In the vault the room is only seen through the mirror (the Wardrobe and the Shop): the whole picture is shrunk and
+  // moved into the glass with a view offset, so the camera shots themselves stay as they are
+  const mirRect = { cx: 0, cy: 0, w: 0, h: 0 };
+  function mirrorOn() { return mode === 'menu' && !titleUp && !chestOpen && !$('menu').classList.contains('closed') && (tab === 'wardrobe' || tab === 'shop'); } // (a chest opens on the whole room)
+  function mirrorView(dt, mir, gunW) {
+    const cam = menu.cam, W = innerWidth, H = innerHeight;
+    menu.mirK = (menu.mirK || 0) + ((mir && mirRect.h > 0 ? 1 : 0) - (menu.mirK || 0)) * (1 - Math.exp(-dt * 7));
+    if (menu.mirK < 0.002 || !mirRect.h) { menu.mirK = 0; if (cam.view && cam.view.enabled) cam.clearViewOffset(); return; }
+    const fit = (mirRect.h / H) * 0.9, sT = gunW ? Math.min(fit, (mirRect.w * 0.8) / (gunW * W)) : fit; // you fill the glass top to bottom; a gun fits across it
+    menu.mirS = menu.mirS === undefined ? sT : menu.mirS + (sT - menu.mirS) * (1 - Math.exp(-dt * 5));
+    const k = menu.mirK, s = 1 + (menu.mirS - 1) * k, cx = W / 2 + (mirRect.cx - W / 2) * k, cy = H / 2 + (mirRect.cy - H / 2) * k;
+    cam.setViewOffset(W * s, H * s, W * s / 2 - cx, H * s / 2 - cy, W, H);
+  }
+  // ---- the menu UI in 3D: the nav, the stats and the logo lean like slabs in the room and follow the mouse ----
   const fine3d = matchMedia('(hover: hover) and (pointer: fine)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const tilt = { px: 0, py: 0, nx: 0, ny: 0 };
-  let panelEl = null, tabsEl = null, statsEl = null, logoEl = null;
+  const tilt = { nx: 0, ny: 0 };
+  let tabsEl = null, statsEl = null, logoEl = null;
   function ui3d(dt) {
-    panelEl = panelEl || document.querySelector('.panel'); tabsEl = tabsEl || document.querySelector('.tabs'); statsEl = statsEl || document.querySelector('.stats'); logoEl = logoEl || document.querySelector('.m-logo');
+    tabsEl = tabsEl || document.querySelector('.tabs'); statsEl = statsEl || document.querySelector('.stats'); logoEl = logoEl || document.querySelector('.m-logo');
     const on = fine3d.matches && !calm.matches && innerWidth >= 821 && innerHeight > 500;
     document.body.classList.toggle('ui3d', on);
-    if (!on) { for (const el of [panelEl, tabsEl, statsEl, logoEl]) if (el && el.style.rotate) el.style.rotate = ''; return; }
+    if (!on) { for (const el of [tabsEl, statsEl, logoEl]) if (el && el.style.rotate) el.style.rotate = ''; return; }
     const k = 1 - Math.exp(-dt * 5);
-    tilt.px += (menu.my * -7 - tilt.px) * k; tilt.py += (-10 + menu.mx * 9 - tilt.py) * k; // the panel turns toward you, a little more as the mouse nears it
     tilt.nx += (menu.my * -5 - tilt.nx) * k; tilt.ny += (13 + menu.mx * 7 - tilt.ny) * k;
     const rot = (x, y) => { const a = Math.hypot(x, y); return a < 0.01 ? 'none' : `${(x / a).toFixed(3)} ${(y / a).toFixed(3)} 0 ${a.toFixed(2)}deg`; };
-    panelEl.style.rotate = rot(tilt.px, tilt.py);
     tabsEl.style.rotate = rot(tilt.nx, tilt.ny);
     statsEl.style.rotate = rot(tilt.nx * 0.8, tilt.ny * 0.9);
     logoEl.style.rotate = rot(tilt.nx * 0.6 + Math.sin(menu.t * 0.7) * 2, tilt.ny * 0.6 + Math.sin(menu.t * 0.45) * 3);
@@ -341,11 +357,10 @@
       if (el !== cur) { reset(); cur = el; if (cur) cur.classList.add('tilting'); }
       if (!cur) return;
       const r = cur.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      const wide = cur.classList.contains('map-card') || cur.classList.contains('upg'), big = wide ? 6 : 16, a = Math.hypot(x, y) * big;
+      const wide = cur.classList.contains('upg'), card = cur.classList.contains('map-card'), big = wide ? 6 : card ? 7 : 16, a = Math.hypot(x, y) * big;
       // its own perspective(): a perspective on the scrolling list would shift the card by however far you have scrolled
-      cur.style.transform = `perspective(${wide ? 900 : 600}px) translate3d(${wide ? 6 : 0}px, ${wide ? 0 : -3}px, ${wide ? 18 : 28}px)` + (a < 0.05 ? '' : ` rotate3d(${(-y).toFixed(3)}, ${x.toFixed(3)}, 0, ${a.toFixed(2)}deg)`);
+      cur.style.transform = `perspective(${wide || card ? 900 : 600}px) translate3d(${wide ? 6 : 0}px, ${wide ? 0 : card ? -5 : -3}px, ${wide || card ? 18 : 28}px)` + (a < 0.05 ? '' : ` rotate3d(${(-y).toFixed(3)}, ${x.toFixed(3)}, 0, ${a.toFixed(2)}deg)`);
       cur.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(1) + '%'); cur.style.setProperty('--gy', ((y + 0.5) * 100).toFixed(1) + '%');
-      if (cur.closest('.panel')) { panelEl.style.setProperty('--gx', ((e.clientX - panelEl.getBoundingClientRect().left) / panelEl.offsetWidth * 100).toFixed(1) + '%'); panelEl.style.setProperty('--gy', ((e.clientY - panelEl.getBoundingClientRect().top) / panelEl.offsetHeight * 100).toFixed(1) + '%'); }
     }, { passive: true });
     addEventListener('pointerdown', () => { if (cur) { cur.classList.remove('card-press'); void cur.offsetWidth; cur.classList.add('card-press'); } });
   })();
@@ -353,6 +368,7 @@
     title: { p: [1.6, 1.55, 2.9], l: [1.4, 1.35, -2.2] },   // low and close on the zombie rattling the fence
     lobby: { p: [0.3, 1.5, 3.9], l: [0.42, 1.05, 0] },
     wardrobe: { p: [0.22, 1.32, 2.8], l: [0.34, 0.98, 0] }, // closer on your character
+    mirror: { p: [0.04, 1.22, 3.05], l: [0, 0.94, 0] },     // the vault's mirror: you, head to toe, in the middle of the glass
     narrow: { p: [0, 2.0, 6.2], l: [0.2, 0.7, 0] },
     squad: { p: [0.25, 1.62, 5.1], l: [0.5, 1.0, -0.4] },   // you and your room, side by side
     narrowSquad: { p: [0, 2.0, 7.6], l: [0.05, 1.18, -0.4] },  // portrait phones: the group sits between the tabs and the panel
@@ -431,7 +447,7 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio, q.dprCap) * s.res * dynRes);
     renderer.setSize(innerWidth, innerHeight);
     document.documentElement.style.setProperty('--bright', s.brightness);
-    $('grain').style.display = s.grain ? '' : 'none';
+    $('grain').style.display = s.grain ? '' : 'none'; document.body.classList.toggle('nograin', !s.grain);
     $('fps').style.display = s.fps ? 'block' : 'none';
     document.body.classList.toggle('nofx', s.menuFx === false);
     SS.Audio.setVolume(s.volume, s.ambience);
@@ -547,6 +563,8 @@
     const rp = $('roomPill');
     rp.classList.toggle('hidden', !N.active);
     if (N.active) rp.innerHTML = `Room <b>${N.code}</b> · ${N.count()}/4`;
+    countTo($('vCoins'), sv().coins); // the vault's top bar
+    const vr = $('vRoom'); vr.classList.toggle('hidden', !N.active); if (N.active) vr.innerHTML = rp.innerHTML;
   }
   // panel header: a roman numeral, a blackletter title and a typed subtitle; the panel wipes in when the section changes
   const TAB_INFO = {
@@ -562,27 +580,30 @@
     $('pNum').textContent = num; $('pTitle').textContent = title;
     clearTimeout(subTimer); let k = 0;
     (function type() { el.textContent = sub.slice(0, k); if (k++ < sub.length) subTimer = setTimeout(type, 26); })();
-    const p = document.querySelector('.panel'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
+    const p = $('vault'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); // a red smear wipes across and the page comes in
   }
   function renderTab() {
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab && !$('menu').classList.contains('closed')));
+    document.querySelectorAll('.v-tab').forEach((b) => b.classList.toggle('active', b.dataset.go === tab));
+    const vlt = $('vault'); vlt.dataset.sec = tab; vlt.classList.toggle('mirror', tab === 'wardrobe' || tab === 'shop'); // the Wardrobe and the Shop show you in the mirror
     setHead(tab);
     const s = sv(), body = $('tabBody');
     if (tab === 'play') {
       const guest = N.active && !N.isHost;
       const md = SS.MODES.find((x) => x.id === s.mode) || SS.MODES[0];
       const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}${x.wide ? ' wide' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b>${x.coins > 1 ? `<small>×${x.coins} ¢</small>` : ''}${x.isNew ? '<em class="mode-new">NEW</em>' : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}</p>`;
-      body.innerHTML = modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2>` + SS.MAPS.map((m) => {
+      const art = (id) => { const u = SS.Sky && SS.Sky.card(id); return u ? `<i class="art" style="background-image:url(${u})"></i>` : ''; }; // the map's own sky
+      body.innerHTML = modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2><div class="maps">` + SS.MAPS.map((m) => {
         const locked = s.bestWave < m.unlock;
         const label = locked ? `Reach wave ${m.unlock}` : guest ? 'Host picks' : N.active ? 'Deploy squad' : 'Deploy';
         return `<div class="map-card ${locked ? 'locked' : ''}" data-map="${m.id}">
-          <div class="thumb ${m.id}"></div>
+          <div class="thumb ${m.id}">${art(m.id)}</div>
           <div class="info"><h3>${m.name}${s.eggs && s.eggs[m.id] ? '<span class="egg" title="Secret found">✦</span>' : ''}</h3><p>${m.desc}</p>
             <div class="meta"><span class="stars">${'☠'.repeat(m.stars)}<i>${'☠'.repeat(3 - m.stars)}</i></span><span>Best wave ${s.best[m.id] || 0}</span></div>
           </div>
           <button class="btn ${locked || guest ? '' : 'go'}" ${locked || guest ? 'disabled' : ''}>${label}</button>
         </div>`;
-      }).join('');
+      }).join('') + '</div>';
       body.querySelectorAll('.map-card:not(.locked) .btn:not([disabled])').forEach((b) => b.addEventListener('click', (e) => startMatch(e.target.closest('.map-card').dataset.map)));
       body.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); s.mode = b.dataset.mode; SS.Save.save(); const st = body.scrollTop; renderTab(); body.scrollTop = st; }));
     } else if (tab === 'online') {
@@ -646,7 +667,7 @@
         $('leaveRoom').addEventListener('click', () => { N.leave(); netMsg = ''; refreshTop(); renderTab(); });
       }
     } else if (tab === 'settings') {
-      renderSettings(body);
+      body.innerHTML = '<div class="cols"></div>'; renderSettings(body.firstElementChild); // (columns in the vault)
     } else if (tab === 'account') {
       if (SS.Cloud) SS.Cloud.render(body);
     } else if (tab === 'wardrobe' || tab === 'shop') {
@@ -668,7 +689,7 @@
       }).join('');
       body.querySelectorAll('[data-upg]').forEach((b) => b.addEventListener('click', () => buyUpgrade(b.dataset.upg, b)));
     } else {
-      body.innerHTML = `<h2>How to survive</h2>
+      body.innerHTML = `<div class="cols"><h2>How to survive</h2>
         <ul class="help">
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload</li>
@@ -699,7 +720,7 @@
         <p><b>✦ Weapon skins:</b> the Shop's nine chests (Gothic, Sinister, Cute, Spectral, Neon, Toxic, Frostbite, Infernal, Midway) cost 1000 ¢ each and hold one skin from that collection you do not have yet: <span style="color:#4a9cff">Rare</span> 69%, <span style="color:#b45aff">Epic</span> 24%, <span style="color:#ffb02a">Legendary</span> 6% or <span style="color:#ff3048">Mythic</span> 1.5%. Every collection has one Mythic skin, and it builds a whole model of its own round the gun (an organ with a rose window, a living maw with an eye, fairy wings, a ghost lantern, hologram rings, toxic canisters, an ice wyrm's skull, a demon's skull, a Ferris wheel) that moves and answers every shot, leaves a trail along every shot and has its own kill effect and sounds. A skin repaints the whole gun, down to the grip panels, pads, trim and slots, and gives it a swinging charm, an aura, its own muzzle flash and tracers, sounds on every shot, kill and equip, and an effect on every kill. In the Wardrobe's Weapon skins slot, wear one on every weapon or give each weapon its own (melee weapons share one). Wonder weapons keep their look. Your teammates see and hear your skins.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for the Shop and for perks.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
-        <button class="btn small" id="resetSave">Reset save data</button>`;
+        <button class="btn small" id="resetSave">Reset save data</button></div>`;
       $('resetSave').addEventListener('click', () => { if (confirm('Erase all coins, items and progress?')) { SS.Save.reset(); resetPreview(); refreshTop(); renderTab(); } });
     }
     syncGun();
@@ -928,24 +949,106 @@
     s.coins -= price; s.upg[id]++; SS.Save.save(); SS.Audio.coin();
     refreshTop(); renderTab(); if (id === 'start') resetPreview();
   }
-  // The right-hand panel can be put away: click the section that is already open (or ✕, or Esc) and only the room is
-  // left, with your character in it. Any section brings it back.
-  function setPanel(open) {
+  // ================= The vault: every section opens full-screen =================
+  // Click a section in the chapel and a ritual chamber tears open from it: a bar with every section on top, a huge title,
+  // red smoke, a seal turning in the dark, a candle that follows the mouse and, now and then, eyes or a whisper in the
+  // dark. ✕ or Esc lead back out to the chapel. The Wardrobe and the Shop show you in a cracked mirror (mirrorView above
+  // shrinks the 3D room into it).
+  const vault = $('vault');
+  (function buildVault() {
+    $('vNav').innerHTML = [...document.querySelectorAll('.tabs .tab')].map((b) => `<button class="v-tab" data-go="${b.dataset.tab}"><em>${b.querySelector('em').textContent}</em><span>${b.querySelector('span').textContent}</span></button>`).join('');
+    $('vNav').querySelectorAll('.v-tab').forEach((b) => b.addEventListener('click', () => {
+      SS.Audio.init(); if (b.dataset.go === tab) return;
+      SS.Audio.uiClick(); tab = b.dataset.go; renderTab(); $('tabBody').scrollTop = 0;
+      if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // (phones: the bar scrolls sideways)
+    }));
+    let d = ''; // blood running down from the top bar
+    for (let i = 0; i < 15; i++) d += `<i style="left:${(2 + i * 6.6 + rand(-2, 2)).toFixed(1)}%;width:${rand(2.5, 5).toFixed(1)}px;--h:${rand(16, 74).toFixed(0)}px;--d:${rand(7, 15).toFixed(1)}s;--w:${rand(0, 10).toFixed(1)}s"></i>`;
+    $('vDrips').innerHTML = d;
+    // the seal: rings of runes, a nine-pointed star with a ring on every point, an inner ring turning the other way
+    const R = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ', P = (a, r) => [(Math.sin(a) * r).toFixed(1), (-Math.cos(a) * r).toFixed(1)];
+    const ring = (n, r, k, o) => { let t = ''; for (let i = 0; i < n; i++) { const [x, y] = P((i / n) * Math.PI * 2, r); t += `<text x="${x}" y="${y}" transform="rotate(${((i / n) * 360).toFixed(1)} ${x} ${y})">${R[(i * k + o) % R.length]}</text>`; } return t; };
+    let s = '<circle r="97" class="s1"/><circle r="90" class="s2"/><circle r="80" class="s1"/><circle r="66" class="s3"/><circle r="61" class="s1"/><circle r="18" class="s1"/><circle r="12" class="s2"/>' + ring(40, 85, 7, 0);
+    let star = ''; for (let i = 0; i <= 9; i++) star += (i ? 'L' : 'M') + P((i * 4 / 9) * Math.PI * 2, 61).join(',');
+    s += `<path class="star" d="${star}Z"/>`;
+    for (let i = 0; i < 9; i++) { const [x, y] = P((i / 9) * Math.PI * 2, 61); s += `<circle class="s1" r="3.4" cx="${x}" cy="${y}"/>`; }
+    let tri = ''; for (let i = 0; i <= 3; i++) tri += (i ? 'L' : 'M') + P((i / 3) * Math.PI * 2 + Math.PI, 40).join(',');
+    $('vSeal').innerHTML = s + `<g class="in">${ring(18, 72, 5, 3)}<path class="star" d="${tri}Z"/><circle class="s2" r="40"/></g>`;
+    // the mirror's cracks: spokes from a blow near the top and two broken rings round it
+    const cx = 64, cy = 27, inside = (x, y) => ((x - 50) / 49) ** 2 + ((y - 50) / 49) ** 2 < 0.92;
+    let c = '';
+    for (let i = 0; i < 9; i++) {
+      let a = (i / 9) * Math.PI * 2 + rand(-0.3, 0.3), x = cx, y = cy, p = `M${cx},${cy}`; const L = rand(12, 42);
+      for (let k = 0; k < 7; k++) { a += rand(-0.4, 0.4); x += (Math.cos(a) * L) / 7; y += (Math.sin(a) * L) / 7; if (!inside(x, y)) break; p += `L${x.toFixed(1)},${y.toFixed(1)}`; }
+      c += `<path d="${p}"/>`;
+    }
+    for (const r of [3.5, 8]) { let p = ''; for (let k = 0; k <= 14; k++) { const a = (k / 14) * Math.PI * 2, rr = r * rand(0.75, 1.25); p += (k ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr * 0.72).toFixed(1); } c += `<path class="ring" d="${p}"/>`; }
+    $('mCrack').innerHTML = c;
+    // film grain of its own
+    const n = document.createElement('canvas'); n.width = n.height = 128; const x = n.getContext('2d'), im = x.createImageData(128, 128);
+    for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() < 0.55 ? 22 : 0; }
+    x.putImageData(im, 0, 0); vault.style.setProperty('--noise', `url(${n.toDataURL()})`);
+    // keep track of the mirror: the 3D picture goes into it and the dark gets a hole there (layout boxes, so the
+    // vault's own entrance animation does not move them)
+    const bg = vault.querySelector('.v-bg'), mirEl = $('vMirror');
+    const measure = () => {
+      if (!mirEl.offsetWidth) return;
+      let el = mirEl, l = 0, t = 0; while (el) { l += el.offsetLeft; t += el.offsetTop; el = el.offsetParent; }
+      Object.assign(mirRect, { cx: l + mirEl.offsetWidth / 2, cy: t + mirEl.offsetHeight / 2, w: mirEl.offsetWidth, h: mirEl.offsetHeight });
+      bg.style.setProperty('--mcx', mirRect.cx.toFixed(1) + 'px'); bg.style.setProperty('--mcy', mirRect.cy.toFixed(1) + 'px');
+      bg.style.setProperty('--mrx', (mirRect.w / 2).toFixed(1) + 'px'); bg.style.setProperty('--mry', (mirRect.h / 2).toFixed(1) + 'px');
+    };
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(mirEl);
+    addEventListener('resize', measure); vault.measure = measure;
+    // the candle follows the mouse
+    const candle = vault.querySelector('.v-candle');
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !$('menu').classList.contains('closed')) { candle.style.setProperty('--cx', e.clientX + 'px'); candle.style.setProperty('--cy', e.clientY + 'px'); } }, { passive: true });
+  })();
+  const WHISPERS = ['it is already inside', 'don’t turn around', 'the hours are dead', 'we can hear you breathing', 'nobody leaves', 'it knows your name', 'your reflection blinked', 'stay a little longer', 'count the doors', 'something is wearing your face', 'the candles are counting', 'one of you is already dead'];
+  function vaultTick(dt) {
+    const open = mode === 'menu' && !titleUp && !$('menu').classList.contains('closed');
+    menu.vaultT = open ? (menu.vaultT || 0) + dt : 0;
+    vault.classList.toggle('hush', open && chestOpen); // a chest opens on the room itself
+    menu.veiled = open && menu.vaultT > 0.95 && !mirrorOn() && !chestOpen && menu.dark <= 0; // nothing of the room shows: do not draw it
+    if (!open || document.body.classList.contains('nofx')) return;
+    menu.eyeT = (menu.eyeT === undefined ? rand(5, 9) : menu.eyeT) - dt;
+    if (menu.eyeT <= 0) { // eyes open somewhere in the dark, blink twice and are gone
+      menu.eyeT = rand(10, 20); const e = $('vEyes');
+      e.style.setProperty('--ex', (rand(0.03, 0.9) * innerWidth).toFixed(0) + 'px'); e.style.setProperty('--ey', (rand(0.25, 0.92) * innerHeight).toFixed(0) + 'px');
+      e.style.setProperty('--es', rand(0.6, 1.5).toFixed(2)); e.style.setProperty('--eg', rand(14, 30).toFixed(0) + 'px');
+      e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
+    }
+    menu.whT = (menu.whT === undefined ? rand(9, 15) : menu.whT) - dt;
+    if (menu.whT <= 0) { // and something whispers
+      menu.whT = rand(16, 30); const w = $('vWhisper'); w.textContent = WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
+      w.style.setProperty('--wx', (rand(0.05, 0.6) * innerWidth).toFixed(0) + 'px'); w.style.setProperty('--wy', (rand(0.3, 0.9) * innerHeight).toFixed(0) + 'px'); w.style.setProperty('--wr', rand(-6, 6).toFixed(1) + 'deg');
+      w.classList.remove('on'); void w.offsetWidth; w.classList.add('on');
+    }
+  }
+  function setPanel(open, from) {
     const m = $('menu'), was = !m.classList.contains('closed');
+    if (open && !was) { // tear the vault open from the section that was clicked (or from the middle)
+      const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
+      vault.style.setProperty('--ox', r ? (r.left + r.width / 2).toFixed(0) + 'px' : '50%'); vault.style.setProperty('--oy', r ? (r.top + r.height / 2).toFixed(0) + 'px' : '50%');
+      vault.classList.remove('opening'); void vault.offsetWidth; vault.classList.add('opening');
+      clearTimeout(vault.openT); vault.openT = setTimeout(() => vault.classList.remove('opening'), 1300);
+    }
     m.classList.toggle('closed', !open);
+    document.body.classList.toggle('in-vault', open);
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', open && b.dataset.tab === tab));
+    if (open) vault.measure();
     if (was !== open && SS.Audio.uiOpen) SS.Audio.uiOpen();
   }
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
     SS.Audio.init();
     if (b.dataset.tab === tab && !$('menu').classList.contains('closed')) { setPanel(false); return; }
-    tab = b.dataset.tab; setPanel(true); renderTab();
+    tab = b.dataset.tab; setPanel(true, b); renderTab(); $('tabBody').scrollTop = 0;
   }));
   $('pClose').addEventListener('click', () => { SS.Audio.init(); setPanel(false); });
   addEventListener('keydown', (e) => {
     if (e.code !== 'Escape' || mode !== 'menu' || $('menu').classList.contains('hidden') || !$('result').classList.contains('hidden')) return;
     if (chestOpen) { if (!$('chestFx').querySelector('.cx-skip')) closeChest(); return; } // Esc closes a chest once it has stopped
-    setPanel($('menu').classList.contains('closed'));
+    if (!$('menu').classList.contains('closed')) setPanel(false); // Esc leads back out to the chapel
   });
 
   // ================= Match flow =================
@@ -1059,7 +1162,7 @@
       SS.Music.setMode('lobby');
       if (document.pointerLockElement) document.exitPointerLock();
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
-      resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; $('menu').classList.remove('closed'); renderTab();
+      resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; setPanel(true); renderTab();
       { const mm = $('menu'); mm.classList.remove('enter'); void mm.offsetWidth; mm.classList.add('enter'); setTimeout(() => mm.classList.remove('enter'), 2200); setHead(tab, true); } // the menu builds itself in again
       showResult(result);
     });
@@ -1213,7 +1316,7 @@
       SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss: game.zombies.some((z) => z.boss && z.state !== 'dead'), low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over, quit: !!game.quit });
     }
     else if (mode === 'loading') { /* the loading screen covers everything */ }
-    else { updateMenu(dt); renderer.render(menu.scene, menu.cam); drawMotes(dt); }
+    else { updateMenu(dt); if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
     requestAnimationFrame(loop);
   }
   applySettings(); resetPreview(); refreshTop(); renderTab();
