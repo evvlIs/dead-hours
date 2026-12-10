@@ -1435,11 +1435,15 @@
         : o.sleeveColor ? SS.std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6)
         : SS.std(0xffffff, SS.fabricTex(grit(o.top[0]), o.top[1], 0, W), 0.85);
       sleeve.vertexColors = true; // the dark lining, the rolled edge, the shade in the folds
-      const skinHex = o.anime ? o.skin : new THREE.Color(o.skin).lerp(new THREE.Color(0xa8987f), 0.1).getHex(); // a little sallow, like the body
+      const fem = o.body === 'f', lk = SS.Hands.look(o), rib = SS.Hands.RIB.includes(String(o.top[1]).split(':')[0]);
+      const skinHex = o.anime ? o.skin : new THREE.Color(o.skin).lerp(new THREE.Color(0xa8987f), fem ? 0.06 : 0.1).getHex(); // a little sallow, like the body
       const skin = SS.Hands.skinMat(skinHex), glove = o.gloves ? SS.Hands.gloveMat(o.gloves) : null;
-      this.vmArm = { skin: skinHex, glove: !!o.gloves, sleeves: o.sleeves === 'long' ? 'long' : 'bare', rib: SS.Hands.RIB.includes(String(o.top[1]).split(':')[0]), fem: o.body === 'f' };
+      // a girl's hands: slimmer, her nails painted (her ring finger in a second colour), maybe a ring, and round a bare wrist a
+      // scrunchie, a hair tie or beads; knitted sleeves come down over her wrists; arm warmers if the outfit has them
+      this.vmArm = { skin: skinHex, glove: !!o.gloves, sleeves: o.sleeves === 'long' ? 'long' : 'bare', rib, fem, paws: fem && rib,
+        nails: lk.nails, nails2: lk.nails2, ring: lk.ring, wrist: o.sleeves !== 'long' && !o.gloves ? lk.warm || lk.wrist : null };
       SS.Hands.warm(this.vmArm); // every grip now, not when a gun is first drawn mid-fight
-      const mats = [skin, sleeve, glove || skin];
+      const mats = [skin, sleeve, glove || skin, SS.Hands.accMat()];
       const fore = (s) => new THREE.Mesh(SS.Hands.forearm(s, this.vmArm), mats);
       const hand = (s) => new THREE.Mesh(SS.Hands.hand(s, s < 0 ? 'grip' : 'support', this.vmArm), glove || skin);
       const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.DECAL_TEX.flash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));

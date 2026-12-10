@@ -49,6 +49,7 @@
       palm: [1.05 + 0.42 * dark, 1.03 + 0.36 * dark, 1.0 + 0.3 * dark],
       nail: rel(lerp(sk.r * 1.12, 0.84, 0.55), lerp(sk.g * 1.08, 0.68, 0.55), lerp(sk.b * 1.06, 0.63, 0.55)),
       dirt: rel(0.4, 0.34, 0.28),
+      rel, hex: (h) => { const c = new THREE.Color(h); return rel(c.r, c.g, c.b); }, // any colour, as a tint of this skin
     };
   }
 
@@ -96,9 +97,12 @@
   // ---------------- the hand as a field ----------------
   // The palm's parts melt into each other; every finger (and the thumb) melts into the palm but never into the next finger,
   // so fingers pressed together keep the crease between them.
-  function handModel(pose, glove, skinHex) {
-    const H = SS.HAND_POSES[pose] || SS.HAND_POSES.relax, FG = SS.HAND_FINGERS;
-    const P = [], palm = [], digits = [], bones = [], joints = [], nails = [], veins = [];
+  // lk: { fem (a girl's hand: slimmer, tapering fingers, small knuckles, smooth backs, her nails laid on afterwards as
+  // plates), nails (a polish on the nails melted into a boy's hand) }
+  function handModel(pose, glove, skinHex, lk = {}) {
+    const H = SS.HAND_POSES[pose] || SS.HAND_POSES.relax, FG = SS.HAND_FINGERS, fem = !!lk.fem;
+    const P = [], palm = [], digits = [], bones = [], joints = [], nails = [], veins = [], nailD = [];
+    let ringD = null;
     const add = (p, list) => { list.push(P.length); P.push(p); return p; };
     // the palm: a slab with rounded edges; the back arches over the bones; the ball of the thumb, the pad under the little
     // finger, the pad along the bases of the fingers; the wrist (short: the forearm carries on from it)
@@ -121,27 +125,30 @@
         lx: Math.min(a.x, b.x) - w, hx: Math.max(a.x, b.x) + w, ly: Math.min(a.y, b.y) - w, hy: Math.max(a.y, b.y) + w, lz: Math.min(a.z, b.z) - w, hz: Math.max(a.z, b.z) + w }));
     };
     const path = (pts, w, amp) => { const Q = pts.map(([y, z]) => back(y, z)), n = Q.length - 1; for (let i = 0; i < n; i++) ridge(Q[i], Q[i + 1], w, amp(i / n), amp((i + 1) / n)); return Q; };
-    if (!glove) {
+    if (!glove) { // (a girl's tendons barely show, her veins not at all)
       for (const F of FG) {
-        const z0 = F.b[2] * 0.42, z1 = F.b[2], y0 = -0.012, y1 = F.b[1] + 0.006;
-        path([0, 0.25, 0.5, 0.75, 1].map((s) => [lerp(y0, y1, s), lerp(z0, z1, s * 0.7 + s * s * 0.3)]), 0.0042, (s) => 0.00072 * (0.25 + 0.75 * sstep(0, 0.35, s)) * (1 - 0.45 * sstep(0.7, 1, s)));
+        const z0 = F.b[2] * 0.42, z1 = F.b[2], y0 = -0.012, y1 = F.b[1] + 0.006, ta = fem ? 0.3 : 1;
+        path([0, 0.25, 0.5, 0.75, 1].map((s) => [lerp(y0, y1, s), lerp(z0, z1, s * 0.7 + s * s * 0.3)]), 0.0042, (s) => ta * 0.00072 * (0.25 + 0.75 * sstep(0, 0.35, s)) * (1 - 0.45 * sstep(0.7, 1, s)));
       }
       const vein = (pts, amp) => veins.push(path(pts, 0.0026, amp || ((s) => 0.00052 * (0.35 + 0.65 * sstep(0, 0.3, s)))));
-      vein([[-0.071, 0.017], [-0.054, 0.012], [-0.034, 0.016], [-0.014, 0.021], [0.004, 0.022]]);
-      vein([[-0.072, -0.015], [-0.053, -0.011], [-0.032, -0.016], [-0.012, -0.02], [0.004, -0.021]]);
-      vein([[-0.054, 0.012], [-0.059, 0.006], [-0.062, -0.001], [-0.06, -0.007], [-0.053, -0.011]], () => 0.00042);
+      if (!fem) {
+        vein([[-0.071, 0.017], [-0.054, 0.012], [-0.034, 0.016], [-0.014, 0.021], [0.004, 0.022]]);
+        vein([[-0.072, -0.015], [-0.053, -0.011], [-0.032, -0.016], [-0.012, -0.02], [0.004, -0.021]]);
+        vein([[-0.054, 0.012], [-0.059, 0.006], [-0.062, -0.001], [-0.06, -0.007], [-0.053, -0.011]], () => 0.00042);
+      }
     }
-    // the fingers: a knuckle, three bones that get thinner, rounded joints, a pad under every bone, a nail
+    // the fingers: a knuckle, three bones that get thinner, rounded joints, a pad under every bone, a nail (a girl's taper
+    // more, with smaller knuckles and joints)
     FG.forEach((F, i) => {
       const curl = H.f[i], sp = F.sp * (H.spread || 1), d = new V3(0, -Math.cos(sp), Math.sin(sp)), axis = new V3().crossVectors(d, XA).normalize();
       const J = [new V3(F.b[0], F.b[1], F.b[2])], D = [], PAL = [];
       for (let k = 0; k < 3; k++) { d.applyAxisAngle(axis, curl[k]); D.push(d.clone()); PAL.push(new V3().crossVectors(axis, d).normalize()); J.push(J[k].clone().addScaledVector(d, F.L[k])); }
-      const R = F.R, rr = [R[0] * 0.93, R[1] * 0.9, R[2] * 0.86], rt = R[2] * 0.74, ch = [];
-      add(ball(J[0].clone().add(new V3(-0.0012, 0.001, 0)), R[0] * 1.08, 0.005), ch);
+      const R = fem ? F.R.map((r) => r * 0.97) : F.R, rr = fem ? [R[0] * 0.92, R[1] * 0.86, R[2] * 0.8] : [R[0] * 0.93, R[1] * 0.9, R[2] * 0.86], rt = R[2] * (fem ? 0.7 : 0.74), ch = [];
+      add(ball(J[0].clone().add(new V3(-0.0012, 0.001, 0)), R[0] * (fem ? 0.98 : 1.08), fem ? 0.006 : 0.005), ch);
       add(cone(J[0], J[1], rr[0], rr[1], 0.0045), ch);
-      add(ball(J[1], R[1] * 0.97, 0.0018), ch);
+      add(ball(J[1], R[1] * (fem ? 0.9 : 0.97), 0.0018), ch);
       add(cone(J[1], J[2], rr[1] * 0.97, rr[2], 0.0018), ch);
-      add(ball(J[2], R[2] * 0.93, 0.0016), ch);
+      add(ball(J[2], R[2] * (fem ? 0.84 : 0.93), 0.0016), ch);
       add(cone(J[2], J[2].clone().addScaledVector(D[2], F.L[2] - R[2] * 0.04), rr[2] * 0.98, rt, 0.0016), ch);
       for (let k = 0; k < 3; k++) {
         const tip = k === 2, r0 = tip ? rr[2] * 0.98 : rr[k], c = J[k].clone().addScaledVector(D[k], F.L[k] * (tip ? 0.6 : 0.5)).addScaledVector(PAL[k], r0 * (tip ? 0.3 : 0.36));
@@ -149,7 +156,10 @@
         bones.push({ a: J[k], d: D[k], L: F.L[k], r0, r1: tip ? rt : rr[k + 1], pal: PAL[k], ax: axis, tip });
       }
       joints.push({ c: J[0], r: R[0], pal: PAL[0] }, { c: J[1], r: R[1], pal: PAL[0].clone().add(PAL[1]).normalize() }, { c: J[2], r: R[2], pal: PAL[1].clone().add(PAL[2]).normalize() });
-      if (!glove) { // a curved plate half sunk into the fingertip, standing a little proud of it
+      if (fem && !glove) { // her nail: laid on later (plates()), along the last bone; her ring round the ring finger's first bone
+        nailD.push({ dig: i, J: J[2], D: D[2], dor: PAL[2].clone().negate(), side: axis.clone(), L: F.L[2], Lc: F.L[2] - R[2] * 0.04, rt, phi: 0.86, ext: 0.0034, acc: i === 2 });
+        if (i === 2) ringD = { dig: i, J: J[0], D: D[0], dor: PAL[0].clone().negate(), side: axis.clone(), s: F.L[0] * 0.46 };
+      } else if (!glove) { // a curved plate half sunk into the fingertip, standing a little proud of it
         const rn = lerp(rr[2] * 0.98, rt, 0.62), dor = PAL[2].clone().negate(), c = J[2].clone().addScaledVector(D[2], F.L[2] * 0.64).addScaledVector(dor, rn - 0.0021);
         nails.push(add(ell(c, dor, D[2], axis, 0.0026, F.L[2] * 0.38, rn * 0.74, 0.0008), ch));
       }
@@ -157,16 +167,16 @@
     });
     // the thumb: its long bone buried in the ball of the thumb, the web of skin to the index finger, two bones, a nail
     {
-      const TL = [0.036, 0.03, 0.026], TR = [0.0128, 0.0114, 0.0098], J = [new V3(0.012, -0.022, 0.03)], D = H.th.map((v) => new V3(v[0], v[1], v[2]).normalize());
+      const TL = [0.036, 0.03, 0.026], TR = fem ? [0.0122, 0.0106, 0.0089] : [0.0128, 0.0114, 0.0098], J = [new V3(0.012, -0.022, 0.03)], D = H.th.map((v) => new V3(v[0], v[1], v[2]).normalize());
       for (let k = 0; k < 3; k++) J.push(J[k].clone().addScaledVector(D[k], TL[k]));
       const ref = new V3(-0.45, 0, 0.9).normalize(), DOR = D.map((d) => perp(ref, d)), PAL = DOR.map((v) => v.clone().negate()), AX = D.map((d, k) => new V3().crossVectors(PAL[k], d).normalize());
       const ch = [], ib = new V3(FG[0].b[0], FG[0].b[1], FG[0].b[2]), e2 = ib.clone().sub(J[1]).normalize(), e1 = perp(XA, e2), e3 = new V3().crossVectors(e1, e2);
       add(cone(J[0], J[1], TR[0] * 0.95, TR[1] * 0.98, 0.009), ch);
       add(ell(J[1].clone().lerp(ib, 0.36).add(new V3(-0.001, 0.006, 0)), e1, e2, e3, 0.0055, J[1].distanceTo(ib) * 0.36, 0.0075, 0.004), ch);
-      add(ball(J[1], TR[1], 0.002), ch);
+      add(ball(J[1], TR[1] * (fem ? 0.96 : 1), 0.002), ch);
       add(cone(J[1], J[2], TR[1] * 0.92, TR[2] * 0.92, 0.002), ch);
-      add(ball(J[2], TR[2] * 0.96, 0.0018), ch);
-      const rt = TR[2] * 0.76;
+      add(ball(J[2], TR[2] * (fem ? 0.92 : 0.96), 0.0018), ch);
+      const rt = TR[2] * (fem ? 0.72 : 0.76);
       add(cone(J[2], J[2].clone().addScaledVector(D[2], TL[2] - TR[2] * 0.05), TR[2] * 0.9, rt, 0.0018), ch);
       bones.push({ a: J[0], d: D[0], L: TL[0], r0: TR[0] * 0.95, r1: TR[1] * 0.98, pal: PAL[0], ax: AX[0], tip: false });
       for (let k = 1; k < 3; k++) {
@@ -175,7 +185,8 @@
         bones.push({ a: J[k], d: D[k], L: TL[k], r0, r1: k === 1 ? TR[2] * 0.92 : rt, pal: PAL[k], ax: AX[k], tip: k === 2 });
       }
       joints.push({ c: J[1], r: TR[1], pal: PAL[1] }, { c: J[2], r: TR[2], pal: PAL[2] });
-      if (!glove) {
+      if (fem && !glove) nailD.push({ dig: FG.length, J: J[2], D: D[2], dor: DOR[2].clone(), side: AX[2].clone(), L: TL[2], Lc: TL[2] - TR[2] * 0.05, rt, phi: 0.92, ext: 0.003, acc: false });
+      else if (!glove) {
         const rn = lerp(TR[2] * 0.9, rt, 0.6), c = J[2].clone().addScaledVector(D[2], TL[2] * 0.64).addScaledVector(DOR[2], rn - 0.0021);
         nails.push(add(ell(c, DOR[2], D[2], AX[2], 0.0026, TL[2] * 0.38, rn * 0.74, 0.0008), ch));
       }
@@ -199,7 +210,7 @@
       return d - infl;
     };
     // ---- colour, vertex by vertex (relative to the skin or glove colour) ----
-    const T = skinTones(skinHex);
+    const T = skinTones(skinHex), polish = !fem && !glove && lk.nails != null ? T.hex(lk.nails) : null; // (a boy's black polish)
     const colour = (x, y, z, nx, ny, nz, mA, out) => {
       let r = 1, g = 1, b = 1;
       const mul = (cr, cg, cb, w) => { if (w > 0) { r *= 1 + (cr - 1) * w; g *= 1 + (cg - 1) * w; b *= 1 + (cb - 1) * w; } };
@@ -221,8 +232,8 @@
         if (dd > J.r * 2.4) continue;
         kn = Math.max(kn, gauss(dd, J.r * 1.3) * clamp(0.25 - (nx * J.pal.x + ny * J.pal.y + nz * J.pal.z), 0, 1));
       }
-      if (glove) mul(1.2, 1.17, 1.12, kn * 0.6); else mul(0.96, 0.8, 0.78, kn * 0.9);
-      if (onF && B.tip) { const w = sstep(0.4, 1, bt) * 0.8; if (glove) mul(1.12, 1.1, 1.07, w); else mul(1.0, 0.87, 0.85, w); } // fingertips: flushed, or scuffed
+      if (glove) mul(1.2, 1.17, 1.12, kn * 0.6); else if (fem) mul(1.0, 0.84, 0.87, kn * 0.75); else mul(0.96, 0.8, 0.78, kn * 0.9); // (a girl's go rosy, not raw)
+      if (onF && B.tip) { const w = sstep(0.4, 1, bt) * 0.8; if (glove) mul(1.12, 1.1, 1.07, w); else if (fem) mul(1.0, 0.86, 0.89, w); else mul(1.0, 0.87, 0.85, w); } // fingertips: flushed, or scuffed
       if (glove) { // stitching down the sides of the fingers and three lines over the back of the hand
         if (onF) mul(0.6, 0.58, 0.56, sstep(0.86, 0.96, Math.abs(nx * B.ax.x + ny * B.ax.y + nz * B.ax.z)));
         else if (nx < -0.4) for (const zl of [-0.0095, 0.0095, 0.0275]) mul(0.68, 0.66, 0.64, gauss(z - zl, 0.0008) * sstep(-0.03, -0.045, y) * sstep(-0.085, -0.07, y));
@@ -234,22 +245,23 @@
       // soft shadow where the hand closes on itself
       const s2 = 0.0045, ao = clamp(f(x + nx * s2, y + ny * s2, z + nz * s2, mA) / s2, 0, 1);
       if (glove) { const k = lerp(0.5, 1, ao); r *= k; g *= k; b *= k; } else { r *= lerp(0.56, 1, ao); g *= lerp(0.42, 1, ao); b *= lerp(0.4, 1, ao); }
-      // mottling, grime, and flecks of dried blood over the knuckles
-      const n1 = noise3(x * 160, y * 160, z * 160) - 0.5;
-      r *= 1 + n1 * 0.09; g *= 1 + n1 * 0.13; b *= 1 + n1 * 0.13;
-      mul(0.8, 0.74, 0.68, sstep(0.6, 0.78, noise3(x * 70 + 11, y * 70, z * 70)) * (0.4 + 0.6 * kn) * 0.55);
-      if (!glove && kn > 0.05) mul(0.5, 0.17, 0.15, sstep(0.78, 0.9, noise3(x * 280 + 37, y * 280, z * 280)) * sstep(0.5, 0.65, noise3(x * 45 + 5, y * 45, z * 45)) * clamp(kn * 1.6, 0, 1) * 0.85);
-      if (onF && B.tip) for (let q = 0; q < nails.length; q++) { // nails: a pale half-moon at the base, a grimy free edge
+      // mottling, grime, and flecks of dried blood over the knuckles (a girl's skin: even, and only a little grime)
+      const n1 = noise3(x * 160, y * 160, z * 160) - 0.5, mk = fem ? 0.5 : 1;
+      r *= 1 + n1 * 0.09 * mk; g *= 1 + n1 * 0.13 * mk; b *= 1 + n1 * 0.13 * mk;
+      mul(0.8, 0.74, 0.68, sstep(0.6, 0.78, noise3(x * 70 + 11, y * 70, z * 70)) * (0.4 + 0.6 * kn) * (fem ? 0.15 : 0.55));
+      if (!glove && !fem && kn > 0.05) mul(0.5, 0.17, 0.15, sstep(0.78, 0.9, noise3(x * 280 + 37, y * 280, z * 280)) * sstep(0.5, 0.65, noise3(x * 45 + 5, y * 45, z * 45)) * clamp(kn * 1.6, 0, 1) * 0.85);
+      let gls = 0; // how glossy (polish)
+      if (onF && B.tip) for (let q = 0; q < nails.length; q++) { // nails: a pale half-moon at the base, a grimy free edge (or painted, and shiny)
         const N = nails[q], dn = evalP(N, x, y, z); if (dn > 0.0008) continue;
         const w = 1 - sstep(0.0001, 0.0008, dn), al = ((x - N.cx) * N.e3 + (y - N.cy) * N.e4 + (z - N.cz) * N.e5) / N.rb;
-        const lu = sstep(-0.45, -0.75, al) * 0.5, fe = sstep(0.55, 0.85, al);
+        const lu = sstep(-0.45, -0.75, al) * 0.5, fe = sstep(0.55, 0.85, al), k = lerp(0.7, 1, ao);
+        if (polish) { const ed = 1 - 0.25 * fe; r = lerp(r, polish[0] * k * ed, w); g = lerp(g, polish[1] * k * ed, w); b = lerp(b, polish[2] * k * ed, w); gls = Math.max(gls, w); continue; }
         const cr = lerp(lerp(T.nail[0], T.nail[0] * 1.14, lu), T.dirt[0], fe), cg = lerp(lerp(T.nail[1], T.nail[1] * 1.16, lu), T.dirt[1], fe), cb = lerp(lerp(T.nail[2], T.nail[2] * 1.16, lu), T.dirt[2], fe);
-        const k = lerp(0.7, 1, ao);
         r = lerp(r, cr * k, w); g = lerp(g, cg * k, w); b = lerp(b, cb * k, w);
       }
-      out[0] = r; out[1] = g; out[2] = b;
+      out[0] = r; out[1] = g; out[2] = b; out[3] = gls;
     };
-    return { P, FULL, f, colour, infl };
+    return { P, FULL, f, colour, infl, nailD, ringD, T };
   }
 
   // ---------------- surface nets ----------------
@@ -287,7 +299,7 @@
     };
     const node = (i, j, k, m) => { const id = (k * ny + j) * nx + i; let v = val[id]; if (v !== v) v = val[id] = f(x0 + i * h, y0 + j * h, z0 + k * h, m); return v; };
     const cnx = nx - 1, cny = ny - 1, cnz = nz - 1, cellV = new Int32Array(cnx * cny * cnz).fill(-1);
-    const pos = [], nor = [], col = [], cvv = new Float64Array(8), g3 = [0, 0, 0], rgb = [1, 1, 1], E = h * 0.3, iE = 1 / (4 * E);
+    const pos = [], nor = [], col = [], shine = [], cvv = new Float64Array(8), g3 = [0, 0, 0], rgb = [1, 1, 1, 0], E = h * 0.3, iE = 1 / (4 * E);
     const grad = (x, y, z, m) => {
       const a = f(x + E, y - E, z - E, m), b = f(x - E, y - E, z + E, m), c = f(x - E, y + E, z - E, m), d = f(x + E, y + E, z + E, m);
       g3[0] = (a - b - c + d) * iE; g3[1] = (-a - b + c + d) * iE; g3[2] = (-a + b - c + d) * iE;
@@ -310,7 +322,7 @@
       if (gl > 1e-10) { let s = dv / gl; const mv = Math.abs(s) * Math.sqrt(gl); if (mv > 0.6 * h) s *= (0.6 * h) / mv; px -= g3[0] * s; py -= g3[1] * s; pz -= g3[2] * s; }
       const l = Math.sqrt(gl) || 1, vx = g3[0] / l, vy = g3[1] / l, vz = g3[2] / l, id = pos.length / 3;
       pos.push(px, py, pz); nor.push(vx, vy, vz);
-      if (withColour) { M.colour(px, py, pz, vx, vy, vz, mA, rgb); col.push(rgb[0], rgb[1], rgb[2]); }
+      if (withColour) { M.colour(px, py, pz, vx, vy, vz, mA, rgb); col.push(rgb[0], rgb[1], rgb[2]); shine.push(rgb[3]); }
       cellV[cid] = id; return id;
     };
     for (const id of act) {
@@ -347,18 +359,140 @@
         }
       }
     }
-    const geo = new THREE.BufferGeometry(), nv = pos.length / 3, uv = new Float32Array(nv * 2);
-    for (let v = 0; v < nv; v++) { // box-projected uvs (25 to the metre) for materials with a plain texture map
+    const geo = new THREE.BufferGeometry(), nv = pos.length / 3;
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (withColour) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('gloss', new THREE.Float32BufferAttribute(withColour ? shine : new Float32Array(nv), 1));
+    geo.setAttribute('uv', new THREE.BufferAttribute(boxUV(pos, nor), 2));
+    geo.setIndex(idx); geo.computeBoundingSphere();
+    return geo;
+  }
+  // box-projected uvs (25 to the metre) for materials with a plain texture map
+  function boxUV(pos, nor) {
+    const nv = pos.length / 3, uv = new Float32Array(nv * 2);
+    for (let v = 0; v < nv; v++) {
       const ax = Math.abs(nor[v * 3]), ay = Math.abs(nor[v * 3 + 1]), az = Math.abs(nor[v * 3 + 2]);
       const U = ax >= ay && ax >= az ? pos[v * 3 + 2] : pos[v * 3], V = ax >= ay && ax >= az ? pos[v * 3 + 1] : ay >= az ? pos[v * 3 + 2] : pos[v * 3 + 1];
       uv[v * 2] = U * 25; uv[v * 2 + 1] = V * 25;
     }
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    if (withColour) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.setIndex(idx); geo.computeBoundingSphere();
-    return geo;
+    return uv;
+  }
+
+  // ---------------- nails a girl can paint, and her ring ----------------
+  // Her nails are real plates laid over the fingertips, not melted into the field: longer and almond-shaped, standing free
+  // past the tips, sunk at the cuticle and down the sides, painted in her colour (the ring finger in her second one) and
+  // shiny; or bare, clean and pink with a pale free edge. Her ring is a thin band round the ring finger's first bone.
+  function plates(M, lk) {
+    const T = M.T, B = { pos: [], nor: [], col: [], gl: [], idx: [] };
+    const fieldOf = (dig) => { const L = { palm: [], digits: [M.FULL.digits[dig]], ridge: [] }; return (x, y, z) => M.f(x, y, z, L); };
+    const surfR = (fn, c, d) => { // from the bone straight out to the skin
+      let a = 0, b = 0;
+      for (let i = 1; i <= 64; i++) { b = i * 0.0004; if (fn(c.x + d.x * b, c.y + d.y * b, c.z + d.z * b) > 0) break; a = b; }
+      for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (fn(c.x + d.x * m, c.y + d.y * m, c.z + d.z * m) > 0) b = m; else a = m; }
+      return (a + b) / 2;
+    };
+    const vtx = (p, n, c, g) => { B.pos.push(p.x, p.y, p.z); B.nor.push(n.x, n.y, n.z); B.col.push(c[0], c[1], c[2]); B.gl.push(g); return B.pos.length / 3 - 1; };
+    const tri = (a, b, c) => { // wound to face the way its vertex normals do
+      const P = B.pos, N = B.nor, ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+      const s = (uy * vz - uz * vy) * (N[a * 3] + N[b * 3] + N[c * 3]) + (uz * vx - ux * vz) * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + (ux * vy - uy * vx) * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]);
+      if (s >= 0) B.idx.push(a, b, c); else B.idx.push(a, c, b);
+    };
+    const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+    // the outline, as a fraction of the full width along the nail: a rounded cuticle, straight sides, an almond tip
+    const wid = (a) => (a < 0.16 ? 0.42 + 0.58 * Math.sqrt(1 - ((0.16 - a) / 0.16) ** 2) : a < 0.58 ? 1 : Math.pow(Math.max(0, 1 - Math.pow((a - 0.58) / 0.42, 2.2)), 0.6));
+    const white = T.rel(0.95, 0.92, 0.89), under = T.rel(0.9, 0.84, 0.82);
+    for (const N of M.nailD) {
+      const fn = fieldOf(N.dig), NA = 14, NB = 9, s0 = N.L * 0.28, sK = N.Lc, s1 = N.Lc + N.rt * 0.45 + N.ext, th = 0.00045;
+      const pc = N.acc && lk.nails2 != null ? lk.nails2 : lk.nails, C = pc != null ? T.hex(pc) : null, g0 = C ? 1 : 0.55;
+      const dirAt = (phi) => N.dor.clone().multiplyScalar(Math.cos(phi)).addScaledVector(N.side, Math.sin(phi));
+      const top = [], nrm = [], cm = new V3();
+      for (let i = 0; i < NA; i++) {
+        const a = i / (NA - 1), s = s0 + (s1 - s0) * a, w = Math.max(0.06, wid(a)), row = [], on = 1 - sstep(sK - 0.0015, sK + 0.0015, s);
+        for (let j = 0; j < NB; j++) {
+          const b = -1 + (2 * j) / (NB - 1), d = dirAt(b * N.phi * w);
+          const lift = -0.00032 + 0.0007 * sstep(0, 0.12, a) - 0.00045 * sstep(0.7, 1, Math.abs(b)) * on; // sunk at the cuticle and the sides
+          const c = N.J.clone().addScaledVector(N.D, Math.min(s, sK)), p = c.clone().addScaledVector(d, surfR(fn, c, d) + lift);
+          if (s > sK) { const e = (s - sK) / (s1 - sK); p.addScaledVector(N.D, s - sK).addScaledVector(N.dor, -0.0008 * e * e); } // past the tip it carries on, curving down a little
+          row.push(p); cm.add(p);
+        }
+        top.push(row);
+      }
+      cm.divideScalar(NA * NB);
+      for (let i = 0; i < NA; i++) {
+        const r = [];
+        for (let j = 0; j < NB; j++) {
+          const pa = top[Math.min(NA - 1, i + 1)][j], pb = top[Math.max(0, i - 1)][j], qa = top[i][Math.min(NB - 1, j + 1)], qb = top[i][Math.max(0, j - 1)];
+          const n = new V3().crossVectors(pa.clone().sub(pb), qa.clone().sub(qb)), out = dirAt((-1 + (2 * j) / (NB - 1)) * N.phi);
+          if (n.lengthSq() < 1e-14) n.copy(out); n.normalize(); if (n.dot(out) < 0) n.negate();
+          r.push(n);
+        }
+        nrm.push(r);
+      }
+      const colAt = (i, j) => {
+        const a = i / (NA - 1), b = -1 + (2 * j) / (NB - 1), s = s0 + (s1 - s0) * a, k = 1 - 0.14 * sstep(0.55, 1, Math.abs(b));
+        let c = C;
+        if (!c) { const e = sstep(sK + 0.0002, sK + 0.0014, s); c = [lerp(T.nail[0] * 1.06, white[0], e), lerp(T.nail[1] * 0.98, white[1], e), lerp(T.nail[2] * 1.02, white[2], e)]; }
+        return [c[0] * k, c[1] * k, c[2] * k];
+      };
+      const it = [], ib = [];
+      for (let i = 0; i < NA; i++) for (let j = 0; j < NB; j++) it.push(vtx(top[i][j], nrm[i][j], colAt(i, j), g0));
+      for (let i = 0; i < NA; i++) for (let j = 0; j < NB; j++) ib.push(vtx(top[i][j].clone().addScaledVector(nrm[i][j], -th), nrm[i][j].clone().negate(), C ? [C[0] * 0.8, C[1] * 0.8, C[2] * 0.8] : under, 0.25));
+      for (let i = 0; i + 1 < NA; i++) for (let j = 0; j + 1 < NB; j++) {
+        const q = i * NB + j;
+        quad(it[q], it[q + 1], it[q + NB + 1], it[q + NB]); quad(ib[q], ib[q + NB], ib[q + NB + 1], ib[q + 1]);
+      }
+      // the rim, all the way round its edge
+      const loop = [];
+      for (let j = 0; j < NB; j++) loop.push([0, j]);
+      for (let i = 1; i < NA; i++) loop.push([i, NB - 1]);
+      for (let j = NB - 2; j >= 0; j--) loop.push([NA - 1, j]);
+      for (let i = NA - 2; i >= 1; i--) loop.push([i, 0]);
+      const rt = [], rb = [];
+      for (const [i, j] of loop) {
+        const p = top[i][j], n = nrm[i][j], o = p.clone().sub(cm); o.addScaledVector(n, -o.dot(n)); if (o.lengthSq() < 1e-14) o.copy(N.D); o.normalize();
+        const c = colAt(i, j);
+        rt.push(vtx(p, o, [c[0] * 0.92, c[1] * 0.92, c[2] * 0.92], g0)); rb.push(vtx(p.clone().addScaledVector(n, -th), o, [c[0] * 0.85, c[1] * 0.85, c[2] * 0.85], g0));
+      }
+      for (let k = 0; k < loop.length; k++) { const k1 = (k + 1) % loop.length; quad(rt[k], rt[k1], rb[k1], rb[k]); }
+    }
+    const R = M.ringD;
+    if (R && lk.ring != null) { // a thin band, rounded on top, its inside pressed into the finger
+      const fn = fieldOf(R.dig), NR = 30, prof = [[-1, -0.5], [-1, 0.45], [-0.62, 1], [0.62, 1], [1, 0.45], [1, -0.5]], hw = 0.0014, ht = 0.00095, C = T.hex(lk.ring);
+      const c0 = R.J.clone().addScaledVector(R.D, R.s), rows = [];
+      for (let k = 0; k < NR; k++) {
+        const ph = (k / NR) * TAU, d = R.dor.clone().multiplyScalar(Math.cos(ph)).addScaledVector(R.side, Math.sin(ph)), r = surfR(fn, c0, d);
+        rows.push(prof.map(([u, v]) => vtx(c0.clone().addScaledVector(R.D, u * hw).addScaledVector(d, r + v * ht), R.D.clone().multiplyScalar(u * 0.9).addScaledVector(d, v * 0.9 + 0.25).normalize(),
+          [C[0] * (0.9 + 0.1 * v), C[1] * (0.9 + 0.1 * v), C[2] * (0.9 + 0.1 * v)], 1)));
+      }
+      for (let k = 0; k < NR; k++) { const A = rows[k], Bq = rows[(k + 1) % NR]; for (let q = 0; q + 1 < prof.length; q++) quad(A[q], A[q + 1], Bq[q + 1], Bq[q]); }
+    }
+    return B;
+  }
+  // add the plates to a hand's surface
+  function addPlates(g, B) {
+    if (!B.idx.length) return g;
+    const n0 = g.attributes.position.count;
+    const cat = (name, add, k) => { const a = g.attributes[name].array, o = new Float32Array(a.length + add.length); o.set(a); o.set(add, a.length); g.setAttribute(name, new THREE.BufferAttribute(o, k)); };
+    cat('position', B.pos, 3); cat('normal', B.nor, 3); cat('color', B.col, 3); cat('gloss', B.gl, 1); cat('uv', boxUV(B.pos, B.nor), 2);
+    const ix = Array.from(g.index.array); for (const i of B.idx) ix.push(i + n0);
+    g.setIndex(ix); g.computeBoundingSphere(); return g;
+  }
+  // a girl's hand is smaller and slimmer than a boy's: the fingers and palm scaled about the point the hand holds things by
+  // (inside the curled fingers, where the game puts the grip, the bottle or the handguard), so it still closes round them,
+  // and the wrist about the wrist, so it still meets the forearm; the two blend over the palm
+  // (the wrist a little fuller than the rest, so a bent wrist still hides the end of the forearm)
+  const FEM = [0.89, 0.92, 0.86], FEM_W = [0.93, 0.93, 0.89], PIVOT = { grip: [0.03, -0.066, 0], cup: [0.036, -0.08, 0], fist: [0.026, -0.08, 0], support: [0.0165, -0.09, 0] };
+  function femScale(g, S, Sw, c) {
+    const p = g.attributes.position.array, n = g.attributes.normal.array, A = [0, 0, 0], d = [0, 0, 0], s = [0, 0, 0];
+    for (let i = 0; i < p.length; i += 3) {
+      const y = p[i + 1], t = c[1] < 0 ? clamp((y - c[1]) / -c[1], 0, 1) : 1, w = t * t * (3 - 2 * t), w1 = c[1] < 0 ? (6 * t * (1 - t)) / -c[1] : 0;
+      for (let k = 0; k < 3; k++) { A[k] = c[k] + (p[i + k] - c[k]) * S[k]; const B = p[i + k] * Sw[k]; d[k] = (B - A[k]) * w1; s[k] = S[k] + (Sw[k] - S[k]) * w; p[i + k] = A[k] + (B - A[k]) * w; }
+      // normals through the same stretch: diagonal s, plus the change along y where the two scalings meet
+      const nx = n[i] / s[0], nz = n[i + 2] / s[2], ny = (n[i + 1] - d[0] * nx - d[2] * nz) / (s[1] + d[1]), l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      n[i] = nx / l; n[i + 1] = ny / l; n[i + 2] = nz / l;
+    }
+    g.computeBoundingSphere(); return g;
   }
   // scale by (sx, sy, sz) and move by ty; a mirror turns the triangles round so they still face out
   function xform(g, sx, sy, ty, sz = 1) {
@@ -374,9 +508,11 @@
   // ---------------- tubes: forearms, sleeves, upper arms ----------------
   // A tube is a list of rings along the arm (y = -u, u measured from the wrist toward the elbow); normals come from the
   // neighbouring points, so every fold and bump shades. A ring with scale 0 closes the tube.
+  // (a ring may give every point its own height, yv, and its own shine, g)
+  const newG = () => ({ pos: [], nor: [], col: [], uv: [], gl: [], idx: [], groups: [] });
   function tube(G, rings, NT, mat) {
     const base = G.pos.length / 3, nr = rings.length, W = NT + 1, Q = [];
-    for (let i = 0; i < nr; i++) { const R = rings[i]; for (let j = 0; j <= NT; j++) { const jj = j % NT; Q.push(R.x[jj], R.y, R.z[jj]); } }
+    for (let i = 0; i < nr; i++) { const R = rings[i]; for (let j = 0; j <= NT; j++) { const jj = j % NT; Q.push(R.x[jj], R.yv ? R.yv[jj] : R.y, R.z[jj]); } }
     const at = (i, j) => (i * W + j) * 3;
     for (let i = 0; i < nr; i++) for (let j = 0; j <= NT; j++) {
       const jm = j === 0 ? NT - 1 : j - 1, jp = j === NT ? 1 : j + 1, a = at(i, jp), b = at(i, jm), c = at(Math.min(nr - 1, i + 1), j), d = at(Math.max(0, i - 1), j);
@@ -386,7 +522,7 @@
       if (l < 1e-12) { const e = at(i === 0 ? 1 : nr - 2, j); nx = 0; nz = 0; ny = Q[o + 1] - Q[e + 1]; l = Math.abs(ny) || 1; } // a pole: along the axis
       G.pos.push(Q[o], Q[o + 1], Q[o + 2]); G.nor.push(nx / l, ny / l, nz / l);
       const R = rings[i], cc = R.c ? R.c(j % NT) : null;
-      G.col.push(cc ? cc[0] : 1, cc ? cc[1] : 1, cc ? cc[2] : 1); G.uv.push(j / NT, R.v);
+      G.col.push(cc ? cc[0] : 1, cc ? cc[1] : 1, cc ? cc[2] : 1); G.uv.push(j / NT, R.v); G.gl.push(R.g || 0);
     }
     const start = G.idx.length;
     for (let i = 0; i + 1 < nr; i++) for (let j = 0; j < NT; j++) { const a = base + i * W + j, b = a + W; G.idx.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -398,8 +534,12 @@
     g.setAttribute('normal', new THREE.Float32BufferAttribute(G.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(G.col, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(G.uv, 2));
+    g.setAttribute('gloss', new THREE.Float32BufferAttribute(G.gl, 1));
     g.setIndex(G.idx);
-    if (groups) for (const [s, c, m] of G.groups) g.addGroup(s, c, m);
+    if (groups) { // (runs in the same material drawn at once: a string of beads is one draw, not twenty)
+      let last = null;
+      for (const [s, c, m] of G.groups) { if (last && last.materialIndex === m && last.start + last.count === s) last.count += c; else { g.addGroup(s, c, m); last = g.groups[g.groups.length - 1]; } }
+    }
     g.computeBoundingSphere(); return g;
   }
   // a rounded-off end: from a pole to a full ring (in), or from a full ring to a pole (out)
@@ -413,31 +553,40 @@
   const FA = spline([[0, 0.0272], [0.03, 0.0282], [0.08, 0.0312], [0.15, 0.0368], [0.22, 0.0418], [0.28, 0.043], [0.34, 0.0405]]);
   const FB = spline([[0, 0.0186], [0.03, 0.0201], [0.08, 0.0236], [0.15, 0.029], [0.22, 0.0342], [0.28, 0.0358], [0.34, 0.035]]);
   const FN = spline([[0, 2.7], [0.06, 2.45], [0.14, 2.1], [0.3, 2.0]]); // flat-sided at the wrist, round toward the elbow
-  const RIB = ['hoodie', 'track', 'varsity', 'windbreaker', 'knit', 'sweater', 'fleece', 'jersey'];
-  // o: { sleeves: 'long' | 'bare', glove, rib (a knitted cuff), fem, skin, tp (third person: elbow at the top, 25 cm long) }
-  // First person: the wrist at the origin and the elbow 34 cm down -y, the palm side +x and the thumb side -z (a right arm; a
-  // left one is its mirror image), so turned to follow the hand it is the same arm; groups 0 skin, 1 sleeve, 2 glove.
-  // Third person: in the hand's own frame (the elbow above), one material, no groups.
-  function forearm(side, o = {}) {
-    const tp = !!o.tp, fem = !!o.fem, long = o.sleeves === 'long', glove = !!o.glove && !tp, rib = !!o.rib;
-    const key = ['fa', side < 0 ? 0 : 1, tp ? 1 : 0, fem ? 1 : 0, long ? 1 : 0, glove ? 1 : 0, rib ? 1 : 0, tp ? 0 : o.skin].join('|');
-    if (CACHE[key]) return CACHE[key];
-    const sc = fem ? 0.9 : 1, NT = tp ? 28 : 72, dens = tp ? 2.6 : 1, c0 = tp ? 0.018 : 0.024, cw = rib ? 0.026 : 0.02, g1 = 0.05;
-    const G = { pos: [], nor: [], col: [], uv: [], idx: [], groups: [] }, tmp = [0, 0], T = skinTones(o.skin === undefined ? 0xc8a080 : o.skin);
-    const ang = (j) => (j / NT) * TAU;
-    // ---- bare skin: the flat oval wrist, the knob of the ulna, the muscles toward the elbow ----
-    const skinPt = (u, t, out) => {
+  const RIB = ['hoodie', 'track', 'varsity', 'windbreaker', 'knit', 'sweater', 'fleece', 'jersey', 'cathoodie', 'xmas'];
+  // bare skin: the flat oval wrist, the knob of the ulna, the muscles toward the elbow (a girl's narrower at the wrist, the
+  // muscles and the wrist bone softer)
+  const scA = (fem, u) => (fem ? 0.85 + 0.05 * sstep(0, 0.14, u) : 1);
+  const skinShape = (fem) => {
+    const m = fem ? 0.6 : 1, kb = fem ? 0.0017 : 0.0026;
+    return (u, t, out) => { // (a girl's tapers into her slimmer hand, so its end stays inside it when the wrist bends)
+      const sc = scA(fem, u) * (fem ? 1 - 0.18 * (1 - sstep(-0.004, 0.014, u)) : 1);
       sec(FA(u) * sc, FB(u) * sc, FN(u), t, out);
-      push(out, sc * (0.0026 * gauss(angD(t, 3.95), 0.45) * gauss(u - 0.006, 0.01) + 0.0055 * gauss(angD(t, 1.95), 0.7) * sstep(0.1, 0.26, u)
-        + 0.0035 * gauss(angD(t, 0.15), 0.85) * sstep(0.12, 0.28, u) - 0.0014 * gauss(angD(t, 4.35), 0.32) * sstep(0.06, 0.2, u)));
+      push(out, sc * (kb * gauss(angD(t, 3.95), 0.45) * gauss(u - 0.006, 0.01) + m * 0.0055 * gauss(angD(t, 1.95), 0.7) * sstep(0.1, 0.26, u)
+        + m * 0.0035 * gauss(angD(t, 0.15), 0.85) * sstep(0.12, 0.28, u) - m * 0.0014 * gauss(angD(t, 4.35), 0.32) * sstep(0.06, 0.2, u)));
     };
+  };
+  // o: { sleeves: 'long' | 'bare', glove, rib (a knitted cuff), fem, skin, tp (third person: elbow at the top, 25 cm long),
+  // paws (a girl's knitted sleeves come down further), wrist (what she wears round a bare wrist: wristBits) }
+  // First person: the wrist at the origin and the elbow 34 cm down -y, the palm side +x and the thumb side -z (a right arm; a
+  // left one is its mirror image), so turned to follow the hand it is the same arm; groups 0 skin, 1 sleeve, 2 glove, 3 what
+  // she wears round her wrist. Third person: in the hand's own frame (the elbow above), one material, no groups.
+  function forearm(side, o = {}) {
+    const tp = !!o.tp, fem = !!o.fem, long = o.sleeves === 'long', glove = !!o.glove && !tp, rib = !!o.rib, paws = !!o.paws && long && !tp && !glove;
+    const wr = !tp && !long && !glove && o.wrist ? o.wrist : null;
+    const key = ['fa', side < 0 ? 0 : 1, tp ? 1 : 0, fem ? 1 : 0, long ? 1 : 0, glove ? 1 : 0, rib ? 1 : 0, tp ? 0 : o.skin, paws ? 1 : 0, wr ? wr.kind + ':' + wr.c.join(',') : ''].join('|');
+    if (CACHE[key]) return CACHE[key];
+    const sc = fem ? 0.9 : 1, NT = tp ? 28 : 72, dens = tp ? 2.6 : 1, c0 = tp ? 0.018 : paws ? 0.011 : 0.024, cw = rib ? 0.026 : 0.02, g1 = 0.05;
+    const G = newG(), tmp = [0, 0], T = skinTones(o.skin === undefined ? 0xc8a080 : o.skin);
+    const ang = (j) => (j / NT) * TAU;
+    const skinPt = skinShape(fem);
     const skinCol = (u, t, x, y, z) => {
       let r = 1, g = 1, b = 1;
       const pal = clamp(Math.cos(t) * 1.4 - 0.3, 0, 1) * (1 - sstep(0.015, 0.09, u)) * 0.6; // the inside of the wrist is paler
       r *= lerp(1, T.palm[0], pal); g *= lerp(1, T.palm[1], pal); b *= lerp(1, T.palm[2], pal);
       const v1 = gauss(angD(t, 0.62 + 0.2 * Math.sin(u * 24)), 0.11) * sstep(-0.005, 0.03, u) * (1 - sstep(0.14, 0.24, u)); // veins up the inside of the wrist
       const v2 = gauss(angD(t, 2.45 + 0.25 * Math.sin(u * 17 + 1)), 0.12) * sstep(0.005, 0.035, u) * (1 - sstep(0.12, 0.2, u)) * 0.8; // and over the back
-      const vv = Math.max(v1, v2) * 0.7; r *= 1 - 0.16 * vv; g *= 1 - 0.11 * vv; b *= 1 + 0.03 * vv;
+      const vv = Math.max(v1, v2) * (fem ? 0.3 : 0.7); r *= 1 - 0.16 * vv; g *= 1 - 0.11 * vv; b *= 1 + 0.03 * vv;
       if (!fem) { const hz = sstep(0.025, 0.08, u) * clamp(-Math.cos(t) * 1.3 - 0.1, 0, 1) * (0.4 + 0.6 * noise3(x * 300, y * 300, z * 300)); r *= 1 - 0.1 * hz; g *= 1 - 0.12 * hz; b *= 1 - 0.13 * hz; } // hair
       const n1 = noise3(x * 150 + 3, y * 150, z * 150) - 0.5; r *= 1 + n1 * 0.08; g *= 1 + n1 * 0.11; b *= 1 + n1 * 0.11;
       const gr = sstep(0.62, 0.8, noise3(x * 60 + 9, y * 60, z * 60)); r *= 1 - 0.2 * gr; g *= 1 - 0.25 * gr; b *= 1 - 0.3 * gr;
@@ -466,8 +615,8 @@
     };
     const e0 = rib ? 0.0045 : 0.0062, e1 = rib ? 0.0098 : 0.0092;
     const sleevePt = (u, t, off, withFolds, out) => {
-      const ease = e0 + (e1 - e0) * sstep(c0 + cw - 0.004, c0 + cw + 0.045, u) + 0.003 * sstep(0.12, 0.3, u);
-      sec(FA(u) * sc + (ease + off) * sc, FB(u) * sc + (ease * 0.92 + off) * sc, 2.0, t, out);
+      const ease = e0 + (e1 - e0) * sstep(c0 + cw - 0.004, c0 + cw + 0.045, u) + 0.003 * sstep(0.12, 0.3, u), k = scA(fem, u);
+      sec(FA(u) * k + (ease + off) * sc, FB(u) * k + (ease * 0.92 + off) * sc, 2.0, t, out);
       let d = withFolds ? foldF(u, t) : 0;
       if (rib && u < c0 + cw + 0.002) d += 0.00055 * sc * Math.cos(44 * t) * sstep(c0 + cw + 0.002, c0 + cw - 0.003, u);
       if (d) push(out, d);
@@ -510,20 +659,96 @@
         if (!long) { for (let q = 1; q <= 4; q++) { const a = PI / 2 - (q / 4) * PI; gr.push(gloveRing(g1 - 0.001 + 0.001 * Math.cos(a), -0.00095 + 0.00095 * Math.sin(a), 1, 1)); } gr.push(gloveRing(g1 - 0.012, -0.0019, 1, 0)); }
         tube(G, gr, NT, 2);
         if (!long) tube(G, [...span(g1 - 0.014, 0.34, step, (u) => skinRing(u, 1)), ...capOut(0.34, 0.016, (u, s) => skinRing(u, s))], NT, 0);
-      } else tube(G, [...capIn(0, 0.011, (u, s) => skinRing(u, s)), ...span(0.0022, long ? c0 + 0.03 : 0.34, step, (u) => skinRing(u, 1)), ...(long ? [] : capOut(0.34, 0.016, (u, s) => skinRing(u, s)))], NT, 0);
+      } else tube(G, [...capIn(0, fem ? 0.007 : 0.011, (u, s) => skinRing(u, s)), ...span(0.0022, long ? c0 + 0.03 : 0.34, step, (u) => skinRing(u, 1)), ...(long ? [] : capOut(0.34, 0.016, (u, s) => skinRing(u, s)))], NT, 0);
       if (long) tube(G, sleeveRings(), NT, 1);
+      if (wr) wristBits(G, wr, fem, false, 3);
     }
     const g = toGeo(G, !tp);
     if (tp) xform(g, side > 0 ? -1 : 1, -0.25 / 0.34, -0.25); // the elbow at the top, the wrist 25 cm below
     else xform(g, side > 0 ? -1 : 1, 1, 0, -1);
     return (CACHE[key] = g);
   }
+  // What she wears round a bare wrist, coloured as it is (not as a tint of the skin): a scrunchie (a fat ring of gathered
+  // fabric that swells and pinches all the way round), a hair tie, a string of beads, or striped knitted arm warmers.
+  // w: { kind: 'scrunchie' | 'tie' | 'beads' | 'warmers', c: [colours] }. Built in the first-person frame, before the turn.
+  function wristBits(G, w, fem, tp, mat) {
+    const skinPt = skinShape(fem), ky = tp ? 0.34 / 0.25 : 1, tmp = [0, 0];
+    const cols = w.c.map((h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; });
+    const at = (u, t) => { skinPt(u, t, tmp); const l = Math.hypot(tmp[0], tmp[1]) || 1; return [tmp[0], tmp[1], tmp[0] / l, tmp[1] / l]; };
+    if (w.kind === 'scrunchie' || w.kind === 'tie') {
+      const scr = w.kind === 'scrunchie', u0 = scr ? 0.024 : 0.016, rs = scr ? 0.0056 : 0.0011, NA = tp ? 48 : scr ? 160 : 64, NC = tp ? 8 : scr ? 18 : 8, C = cols[0], lb = tp ? 8 : 13;
+      const base = []; for (let j = 0; j < NA; j++) base.push(at(u0, (j / NA) * TAU));
+      const rings = [];
+      for (let q = 0; q <= NC; q++) {
+        const a = PI + (q / NC) * TAU, ca = Math.cos(a), sa = Math.sin(a), x = new Float64Array(NA), z = new Float64Array(NA), yv = new Float64Array(NA), cc = [];
+        for (let j = 0; j < NA; j++) {
+          const t = (j / NA) * TAU, [bx, bz, nx, nz] = base[j];
+          // gathered on the elastic: broad puffs of fabric with narrow creases between them, twisting round the tube
+          const cr = scr ? Math.pow(0.5 + 0.5 * Math.cos(lb * t + 0.8 * Math.sin(2 * t + 0.5) + 0.6 * Math.sin(a)), tp ? 4 : 8) : 0;
+          const puff = scr ? (1 + 0.07 * Math.cos(5 * t + 1) - 0.22 * cr) * (1 + 0.07 * Math.cos(2 * a + 0.5 * Math.sin(lb * t))) : 1;
+          const r = rs * puff, off = rs * (scr ? 0.7 : 0.55), wob = scr ? 0.0014 * Math.sin(5 * t + 1.3) : 0;
+          x[j] = bx + nx * (off + r * ca); z[j] = bz + nz * (off + r * ca); yv[j] = -(u0 + wob + r * sa * 1.1) * ky;
+          const k = (0.5 + 0.5 * (0.5 + 0.5 * ca)) * (1 - 0.4 * cr); // shade in its creases and against the skin
+          cc.push([C[0] * k, C[1] * k, C[2] * k]);
+        }
+        rings.push({ y: 0, yv, x, z, v: q / NC, c: (j) => cc[j], g: scr ? 0 : 0.35 });
+      }
+      tube(G, rings, NA, mat);
+    } else if (w.kind === 'beads') {
+      const u0 = 0.017, rb = 0.0029, NU = tp ? 6 : 12, NV = tp ? 4 : 8, M = 256, pts = [];
+      for (let j = 0; j <= M; j++) pts.push(at(u0, (j / M) * TAU));
+      let per = 0; for (let j = 0; j < M; j++) per += Math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]);
+      const nb = Math.max(8, Math.round(per / (rb * 2.06)));
+      let run = 0, k = 0;
+      for (let j = 0; j < M && k < nb; j++) {
+        if (run >= (k * per) / nb) {
+          const [bx, bz, nx, nz] = pts[j], C = cols[k % cols.length], cx = bx + nx * rb * 0.9, cz = bz + nz * rb * 0.9, base = G.pos.length / 3, start = G.idx.length;
+          for (let i = 0; i <= NV; i++) for (let q = 0; q <= NU; q++) {
+            const th = (i / NV) * PI, ph = (q / NU) * TAU, sx = Math.sin(th) * Math.cos(ph), sy = Math.cos(th), sz = Math.sin(th) * Math.sin(ph);
+            const sh = 0.62 + 0.38 * sstep(-0.7, 0.3, sx * nx + sz * nz); // darker where it sits on the skin
+            G.pos.push(cx + sx * rb, -(u0 * ky) + sy * rb * ky, cz + sz * rb); G.nor.push(sx, sy / ky, sz); G.col.push(C[0] * sh, C[1] * sh, C[2] * sh); G.uv.push(q / NU, i / NV); G.gl.push(0.85);
+          }
+          for (let i = 0; i < NV; i++) for (let q = 0; q < NU; q++) { const a = base + i * (NU + 1) + q, b = a + NU + 1; G.idx.push(a, a + 1, b, a + 1, b + 1, b); }
+          G.groups.push([start, G.idx.length - start, mat]);
+          k++;
+        }
+        run += Math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]);
+      }
+    } else if (w.kind === 'warmers') { // from the wrist halfway up the forearm, ribbed, in stripes, a rolled edge at each end
+      const ua = 0.006, ub = 0.165, th = 0.0017, NT = tp ? 24 : 72, A = cols[0], K = cols[1] || [0.04, 0.04, 0.045];
+      const ring = (u, off, part) => {
+        const x = new Float64Array(NT), z = new Float64Array(NT), cc = [];
+        const sp = 0.5 + 0.5 * Math.cos(((u - ua) / 0.0135) * PI), st = sstep(0.3, 0.7, sp);
+        for (let j = 0; j < NT; j++) {
+          const t = (j / NT) * TAU; skinPt(u, t, tmp); push(tmp, th + off + 0.0004 * Math.cos(40 * t)); x[j] = tmp[0]; z[j] = tmp[1];
+          const k = part === 0 ? 0.35 : (0.88 + 0.12 * Math.cos(40 * t)) * (part === 1 ? 1.05 : 1);
+          cc.push([lerp(K[0], A[0], st) * k, lerp(K[1], A[1], st) * k, lerp(K[2], A[2], st) * k]);
+        }
+        return { y: -u * ky, x, z, v: 1 - u / 0.36, c: (j) => cc[j] };
+      };
+      const r = [];
+      for (let q = 0; q < 3; q++) r.push(ring(ua + 0.012 - q * 0.005, -0.0016, 0)); // the inside, at the wrist end
+      for (let q = 0; q <= 4; q++) { const a = -PI / 2 - (q / 4) * PI; r.push(ring(ua + 0.0008 + 0.0008 * Math.cos(a), -0.0008 + 0.0008 * Math.sin(a), 1)); }
+      for (let u = ua + 0.002; u < ub - 0.0015; u += 0.0016 * (tp ? 2.5 : 1)) r.push(ring(u, 0, 2));
+      for (let q = 0; q <= 4; q++) { const a = PI / 2 - (q / 4) * PI; r.push(ring(ub - 0.0008 + 0.0008 * Math.cos(a), -0.0008 + 0.0008 * Math.sin(a), 1)); }
+      for (let q = 1; q <= 3; q++) r.push(ring(ub - 0.0008 - q * 0.005, -0.0016, 0)); // and back inside at the top
+      tube(G, r, NT, mat);
+    }
+  }
+  // third person: what a girl wears round her wrist, as its own mesh on the forearm (in the forearm's frame)
+  function wristAcc(side, o = {}) {
+    const w = o.wrist, fem = !!o.fem; if (!w || w.kind === 'warmers') return null; // (third person has its own arm warmers)
+    const key = ['wa', side < 0 ? 0 : 1, fem ? 1 : 0, w.kind, w.c.join(',')].join('|');
+    if (CACHE[key]) return CACHE[key];
+    const G = newG(); wristBits(G, w, fem, true, 0);
+    return (CACHE[key] = xform(toGeo(G, false), side > 0 ? -1 : 1, -0.25 / 0.34, -0.25));
+  }
   // Third person only: the upper arm from the shoulder (y 0) to the elbow (y -0.27). Sleeved: ease and folds at the inside
   // of the elbow; bare: the deltoid on the outside, the biceps in front, the triceps behind.
   function upperArm(side, o = {}) {
     const fem = !!o.fem, sleeved = o.sleeved !== false, key = ['ua', side < 0 ? 0 : 1, fem ? 1 : 0, sleeved ? 1 : 0].join('|');
     if (CACHE[key]) return CACHE[key];
-    const sc = fem ? 0.86 : 1, NT = 28, L = 0.27, G = { pos: [], nor: [], col: [], uv: [], idx: [], groups: [] }, tmp = [0, 0];
+    const sc = fem ? 0.86 : 1, NT = 28, L = 0.27, G = newG(), tmp = [0, 0], mus = fem ? 0.55 : 1; // (a girl's arms: softer muscles)
     const RZ = sleeved ? spline([[0, 0.058], [0.07, 0.057], [0.15, 0.0535], [0.22, 0.0495], [0.27, 0.047]]) : spline([[0, 0.052], [0.05, 0.053], [0.12, 0.05], [0.2, 0.0445], [0.27, 0.041]]);
     const R = rng(side < 0 ? 5 : 9), folds = [];
     for (let i = 0; i < 3; i++) folds.push({ u: 0.205 + i * 0.022 + R() * 0.006, w: 0.007, A: 0.0032, th: PI / 2 + (R() - 0.5) * 0.6, span: 2.0 + R(), sl: (R() - 0.5) * 0.02 });
@@ -535,7 +760,7 @@
         const t = (j / NT) * TAU; sec(rz, rx, 2, t, tmp);
         let d = 0;
         if (sleeved) for (const F of folds) { const dt = angD(t, F.th); d += F.A * Math.exp(-Math.pow(Math.abs(dt) / (F.span / 2), 4)) * gauss(vp - (F.u + F.sl * dt), F.w); }
-        else d = 0.005 * gauss(angD(t, PI / 2), 0.7) * gauss(vp - 0.13, 0.05) + 0.004 * gauss(angD(t, -PI / 2), 0.8) * gauss(vp - 0.09, 0.06) + 0.0035 * gauss(angD(t, out), 0.8) * gauss(vp - 0.035, 0.035);
+        else d = mus * (0.005 * gauss(angD(t, PI / 2), 0.7) * gauss(vp - 0.13, 0.05) + 0.004 * gauss(angD(t, -PI / 2), 0.8) * gauss(vp - 0.09, 0.06) + 0.0035 * gauss(angD(t, out), 0.8) * gauss(vp - 0.035, 0.035));
         push(tmp, d * sc); x[j] = tmp[0] * s; z[j] = tmp[1] * s;
       }
       return { y: -v, x, z, v: 1 - (v + 0.05) / (L + 0.1), c: null };
@@ -576,48 +801,87 @@
 uniform float triS;
 float triH(vec3 p, vec3 w) { return texture2D(bumpMap, p.zy * triS).x * w.x + texture2D(bumpMap, p.xz * triS).x * w.y + texture2D(bumpMap, p.xy * triS).x * w.z; }
 vec3 triW() { vec3 w = pow(abs(normalize(vLN)), vec3(4.0)); return w / (w.x + w.y + w.z); }
-vec2 dHdxy_tri() { vec3 w = triW(); float h0 = triH(vLP, w); return bumpScale * vec2(triH(vLP + dFdx(vLP), w) - h0, triH(vLP + dFdy(vLP), w) - h0); }
+vec2 dHdxy_tri() { vec3 w = triW(); float h0 = triH(vLP, w); return ARM_K * bumpScale * vec2(triH(vLP + dFdx(vLP), w) - h0, triH(vLP + dFdy(vLP), w) - h0); }
 #endif
 `;
-  function patch(m, triS, sss, cacheKey) {
+  // gloss: the geometry carries a 'gloss' per vertex (painted nails, a ring, beads): smooth and shiny there, no pores, no
+  // light through it
+  function patch(m, triS, sss, cacheKey, gloss) {
     m.onBeforeCompile = (sh) => {
       sh.uniforms.triS = { value: triS };
       if (sss) sh.uniforms.sssCol = { value: sss };
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nvarying vec3 vLN;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position; vLN = normal;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nvarying vec3 vLN;' + (gloss ? '\nattribute float gloss;\nvarying float vGl;' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position; vLN = normal;' + (gloss ? ' vGl = gloss;' : ''));
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nvarying vec3 vLN;' + (sss ? '\nuniform vec3 sssCol;' : ''))
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLP;\nvarying vec3 vLN;' + (sss ? '\nuniform vec3 sssCol;' : '') + (gloss ? '\nvarying float vGl;\n#define ARM_K (1.0 - vGl)' : '\n#define ARM_K 1.0'))
         .replace('#include <bumpmap_pars_fragment>', '#include <bumpmap_pars_fragment>\n' + TRI)
-        .replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef USE_BUMPMAP\ndiffuseColor.rgb *= 0.9 + 0.2 * triH(vLP, triW());\n#endif')
+        .replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef USE_BUMPMAP\ndiffuseColor.rgb *= mix(1.0, 0.9 + 0.2 * triH(vLP, triW()), ARM_K);\n#endif')
         .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('dHdxy_fwd()', 'dHdxy_tri()'));
+      if (gloss) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.13, vGl);');
       // strong light rolls off instead of clipping: bright skin under the flashlight stays skin-coloured, not white
       sh.fragmentShader = sh.fragmentShader.replace('#include <tonemapping_fragment>', '{ float pk = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b);\n'
         + '  if (pk > 0.7) gl_FragColor.rgb *= (0.7 + 0.3 * (1.0 - exp((0.7 - pk) / 0.3))) / pk; }\n#include <tonemapping_fragment>');
       if (sss) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n'
         + '{ float nv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;\n'
-        + '  reflectedLight.directDiffuse += lit * sssCol * pow(1.0 - nv, 2.2); }');
+        + '  reflectedLight.directDiffuse += lit * sssCol * pow(1.0 - nv, 2.2) * ARM_K; }');
     };
     m.customProgramCacheKey = () => cacheKey;
     return m;
   }
   const skinMat = (hex) => patch(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.56, metalness: 0, vertexColors: true, bumpMap: skinBump(), bumpScale: 0.0003,
-    emissive: new THREE.Color(hex).multiplyScalar(0.04) }), 40, new THREE.Color(0.95, 0.3, 0.16), 'arm-skin');
+    emissive: new THREE.Color(hex).multiplyScalar(0.04) }), 40, new THREE.Color(0.95, 0.3, 0.16), 'arm-skin-g', true);
   const gloveMat = (hex) => patch(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5, metalness: 0, vertexColors: true, bumpMap: leatherBump(), bumpScale: 0.0002 }), 30, null, 'arm-glove');
+  let ACC = null; // what she wears round her wrist: coloured vertex by vertex, beads shiny
+  const accMat = () => ACC || (ACC = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78, metalness: 0, vertexColors: true }), 30, null, 'arm-acc', true));
 
-  // o: { glove, skin (hex, for the colours), lo (third person: coarser, no colours) }
+  // o: { glove, skin (hex, for the colours), lo (third person: coarser, no colours), fem (a girl's hand), nails (her polish:
+  // null for bare nails; on a boy's hand, painted over his own nails), nails2 (her ring finger), ring (its colour) }
   function hand(side, pose = 'relax', o = {}) {
-    const lo = !!o.lo, glove = !!o.glove, skin = o.skin === undefined ? 0xc8a080 : o.skin;
-    const key = ['h', pose, glove ? 1 : 0, lo ? 1 : 0, lo ? 0 : skin].join('|');
+    const lo = !!o.lo, glove = !!o.glove, fem = !!o.fem, skin = o.skin === undefined ? 0xc8a080 : o.skin;
+    const paint = glove || lo ? '' : [o.nails, o.nails2, o.ring].map((v) => (v == null ? '-' : v)).join(',');
+    const key = ['h', pose, glove ? 1 : 0, lo ? 1 : 0, lo ? 0 : skin, fem ? 1 : 0, paint].join('|');
     let g = CACHE[key];
     if (!g) {
       const low = SS.mobile || (SS.Save && SS.Save.data && SS.Save.data.settings && SS.Save.data.settings.quality === 'low');
-      g = CACHE[key] = polygonise(handModel(pose, glove, skin), lo ? 0.004 : low ? 0.002 : 0.0017, !lo);
+      const M = handModel(pose, glove, skin, { fem, nails: glove || lo ? null : o.nails });
+      g = polygonise(M, lo ? 0.004 : low ? 0.002 : 0.0017, !lo);
+      if (fem && !lo && !glove) addPlates(g, plates(M, o));
+      if (fem) femScale(g, FEM, FEM_W, PIVOT[pose] || [0, 0, 0]);
+      CACHE[key] = g;
     }
     if (side < 0) return g;
     return CACHE[key + '|m'] || (CACHE[key + '|m'] = xform(g.clone(), -1, 1, 0));
   }
   // build every first-person grip now (at the start of a match), not the first time a gun is drawn mid-fight
   const warm = (o) => { for (const [s, p] of [[-1, 'grip'], [-1, 'fist'], [1, 'support'], [1, 'cup'], [1, 'fist']]) hand(s, p, o); };
-  SS.Hands = { hand, forearm, upperArm, skinMat, gloveMat, warm, RIB };
+
+  // ---------------- how each girl wears her hands ----------------
+  // n: her polish (null: bare, clean nails), a: her ring finger in a second colour, w: what she wears round a bare wrist (s a
+  // scrunchie, t a hair tie, b beads, then its colours), r: a ring. Striped arm warmers come with the outfit's own (adorn).
+  const GOLD = 0xe2b048, SILVER = 0xd4d8de;
+  const LOOK = {
+    medic: { n: 0xe8909c }, ranger: { n: 0xc8603c, w: ['s', 0x5a6a34] }, finalgirl: { n: 0xc0142a, w: ['t', 0x16161a] },
+    nurse: { n: 0xf4b0c0, w: ['t', 0xf080a0] }, rocker: { n: 0xff3a9a, a: 0x121216, r: SILVER }, witch: { n: 0x3a1650, r: SILVER },
+    prom: { n: 0xf27aaa, a: 0xf6eef0, w: ['b', 0xf6f0e8, 0xf6f0e8, 0xf2dce2], r: SILVER }, commuter: { n: 0x7a1838 }, jogger: { n: 0xff6a6a },
+    waitress: { n: 0xd81c32, w: ['s', 0x7aa8a0] }, cheer: { n: 0xd0182c, a: 0xf6f2ec, w: ['s', 0xf6f2ec] },
+    goth: { n: 0x121016, a: 0x6a2a8a, w: ['b', 0x121016, 0x121016, 0x6a2a8a], r: SILVER }, sweater: { n: 0xc81c26, a: 0xf6f6f2 },
+    farmhand: { n: 0xf07850 }, sailor: { n: 0xf6a8c8, a: 0xf4f2ee }, idol: { n: 0xc8a8f4, a: 0xf6a8d0, w: ['s', 0xf0a8cc] }, miko: { n: 0xd8202e },
+    maid: { n: 0xf8c4d0, a: 0xfaf8f4, w: ['s', 0xfaf8f4] }, starlit: { n: 0xa878f8, a: 0xf4d470, w: ['b', 0xd8c8f8, 0xf4d470, 0xb070ff, 0xf8f0ff] },
+    festival: { n: 0xe85a8a, a: 0xf6e8f0 }, kitty: { n: 0xf6a8cc, a: 0xc8b0f4 }, doll: { n: 0xc87a8a }, crowmother: { n: 0x0e0e10, r: SILVER },
+    sister: { n: null }, banshee: { n: null }, countess: { n: 0x6a0a16, r: GOLD }, drowned: { n: null }, mothqueen: { n: 0x7a6a58 },
+    medium: { n: 0x3a1a2c, r: GOLD }, lamb: { n: 0xf6d0d6 }, nightlight: { n: 0x121014, a: 0xc0102a }, velvetcrush: { n: 0x121014, a: 0xe8407a },
+    paperhearts: { n: 0xe85a96, a: 0x121014 }, bathaunt: { n: 0x121014, a: 0x9a4ae8 }, gravrose: { n: 0x3a0610, a: 0x0c0c0e },
+    heartbreak: { n: 0x121014 }, gravepunk: { n: 0x121014 }, // (the emo boys paint theirs black)
+  };
+  const KIND = { s: 'scrunchie', t: 'tie', b: 'beads' };
+  function look(o) {
+    const L = LOOK[o.id] || (o.body === 'f' ? { n: o.accent !== undefined ? o.accent : 0xe8889c } : {});
+    return {
+      nails: L.n, nails2: L.a, ring: L.r,
+      wrist: L.w ? { kind: KIND[L.w[0]], c: L.w.slice(1) } : null,
+      warm: (o.adorn || []).includes('warmers') ? { kind: 'warmers', c: [o.accent || 0xc0102a, 0x0c0c0e] } : null,
+    };
+  }
+  SS.Hands = { hand, forearm, upperArm, wristAcc, skinMat, gloveMat, accMat, warm, look, RIB };
 })(window.SS);

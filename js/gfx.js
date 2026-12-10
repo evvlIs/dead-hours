@@ -2080,7 +2080,8 @@
       const upS = o.sleeves ? o.sleeves !== 'none' : o.sleeve !== o.skin, foreS = o.sleeves ? o.sleeves === 'long' : o.fore !== o.skin;
       m(sh, HD ? HD.upperArm(s, { fem, sleeved: upS }) : fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeve);
       const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, HD ? HD.forearm(s, { tp: true, fem, sleeves: foreS ? 'long' : 'bare' }) : fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), o.fore);
-      const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, HD ? HD.hand(s, pose, { lo: true, glove: !!o.gloved }) : handGeo(s, o.zombie ? 'claw' : pose), o.hand); if (fem) hm.scale.setScalar(0.9);
+      const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, HD ? HD.hand(s, pose, { lo: true, glove: !!o.gloved, fem }) : handGeo(s, o.zombie ? 'claw' : pose), o.hand); if (fem && !HD) hm.scale.setScalar(0.9); // (a girl's real hand is built smaller)
+      if (HD && o.wrist && !foreS && !o.gloved) { const wa = HD.wristAcc(s, { fem, wrist: o.wrist }); if (wa) d(el, wa, HD.accMat()); } // her scrunchie, hair tie or beads
       const th = j(hips, 'th' + n, s * (fem ? 0.1 : 0.095), -0.03, 0); m(th, fem ? SS.limb(0.09, 0.058, 0.42) : SS.limb(0.088, 0.062, 0.42), o.legs);
       const kn = j(th, 'kn' + n, 0, -0.43, 0); m(kn, fem ? SS.limb(0.058, 0.04, 0.41) : SS.limb(0.062, 0.045, 0.41), o.legs);
       const ft = j(kn, 'ft' + n, 0, -0.43, 0); m(ft, shoeGeo(o.shoeColor), o.shoe);
@@ -2110,6 +2111,7 @@
     const sp = o.skirtPat || 'pleats';
     const body = SS.buildHuman({
       skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
+      wrist: SS.Hands ? SS.Hands.look(o).wrist : null,
       shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1],
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
