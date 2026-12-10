@@ -76,6 +76,75 @@
           { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); } // the body's texture seam is at the front: roll the print round to the chest
           break;
         }
+        // ---- emo tees, round two: each print is drawn at the back and rolled round to the chest, like the others ----
+        case 'recordtee': case 'ghosttee': case 'bulbtee': case 'skulltee': case 'cassettetee': case 'webtee': {
+          const A = acc || '#c0102a', ink = 'rgba(232,226,216,0.92)', cx = s * 0.5, cy = s * 0.46;
+          for (let i = 0; i < 14; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); } // creases
+          x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(0, 0, s, 5); x.fillStyle = 'rgba(255,255,255,0.07)'; x.fillRect(0, 5, s, 1); // the ribbed neckband
+          const heart = (hx, hy, R) => { x.beginPath(); x.moveTo(hx, hy + R * 1.1); x.bezierCurveTo(hx - R * 1.6, hy, hx - R * 1.1, hy - R * 1.3, hx, hy - R * 0.45); x.bezierCurveTo(hx + R * 1.1, hy - R * 1.3, hx + R * 1.6, hy, hx, hy + R * 1.1); };
+          const star = (sx, sy, r) => { x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r * 0.42 : r; x.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } x.fill(); };
+          const scratch = (y, w) => { x.fillStyle = ink; for (let i = 0; i < 8; i++) x.fillRect(cx - w / 2 + i * (w / 8), y, w / 8 - 2, rand(2.5, 4.5)); }; // a scratchy line of print
+          if (pat === 'recordtee') { // a vinyl record cracked in two, a wedge broken out of it, notes spilling out of the gap
+            x.fillStyle = '#060606'; x.beginPath(); x.arc(cx, cy, 24, 0, 7); x.fill();
+            x.strokeStyle = 'rgba(200,200,210,0.3)'; x.lineWidth = 0.7; for (let r = 11; r < 24; r += 2.2) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); } // the grooves
+            x.strokeStyle = 'rgba(255,255,255,0.5)'; x.lineWidth = 1.4; x.beginPath(); x.arc(cx, cy, 19, -2.4, -1.7); x.stroke();
+            x.fillStyle = A; x.beginPath(); x.arc(cx, cy, 9, 0, 7); x.fill(); x.fillStyle = '#060606'; x.beginPath(); x.arc(cx, cy, 1.6, 0, 7); x.fill();
+            x.fillStyle = ink; x.fillRect(cx - 5, cy - 5, 10, 1.4); x.fillRect(cx - 4, cy + 3, 8, 1.2);
+            x.fillStyle = css(color); x.beginPath(); x.moveTo(cx + 3, cy - 2); x.lineTo(cx + 27, cy - 15); x.lineTo(cx + 26, cy + 7); x.closePath(); x.fill(); // the missing wedge
+            x.strokeStyle = ink; x.lineWidth = 1.3; x.beginPath(); x.moveTo(cx - 25, cy + 8); x.lineTo(cx - 14, cy + 3); x.lineTo(cx - 9, cy + 7); x.lineTo(cx - 3, cy + 1); x.lineTo(cx + 3, cy - 2); x.stroke(); // the crack
+            x.fillStyle = A; for (const [nx, ny] of [[cx + 31, cy + 1], [cx + 37, cy + 14], [cx + 29, cy + 25]]) { x.beginPath(); x.ellipse(nx, ny, 2.6, 2, -0.4, 0, 7); x.fill(); x.fillRect(nx + 1.6, ny - 9, 1.2, 9); x.fillRect(nx + 1.6, ny - 9, 4, 1.6); }
+            scratch(cy - 36, 44);
+          } else if (pat === 'ghosttee') { // a little sheet ghost crying two rivers, stars and a crescent moon round it
+            x.fillStyle = ink; x.beginPath(); x.moveTo(cx - 17, cy + 20); x.lineTo(cx - 17, cy - 4); x.bezierCurveTo(cx - 17, cy - 30, cx + 17, cy - 30, cx + 17, cy - 4); x.lineTo(cx + 17, cy + 20);
+            for (let k = 0; k < 4; k++) x.quadraticCurveTo(cx + 17 - k * 8.5 - 4.25, cy + (k % 2 ? 26 : 14), cx + 17 - (k + 1) * 8.5, cy + 20); x.fill();
+            x.fillStyle = '#0a0a0c'; for (const d of [-1, 1]) { x.beginPath(); x.ellipse(cx + d * 6.5, cy - 7, 3, 4.4, 0, 0, 7); x.fill(); }
+            x.beginPath(); x.ellipse(cx, cy + 4, 2.4, 3, 0, 0, 7); x.fill(); // its little o of a mouth
+            x.fillStyle = A; for (const d of [-1, 1]) { x.beginPath(); x.moveTo(cx + d * 6.5 - 1.6, cy - 3); x.lineTo(cx + d * 6.5 + 1.6, cy - 3); x.lineTo(cx + d * 8.5, cy + 17); x.lineTo(cx + d * 4.5, cy + 17); x.fill(); } // the tears, running down its sheet
+            star(cx - 28, cy - 22, 4); star(cx + 30, cy - 10, 3); star(cx + 25, cy + 22, 3.5); star(cx - 30, cy + 14, 2.6);
+            x.fillStyle = ink; x.beginPath(); x.arc(cx + 24, cy - 27, 6, 0, 7); x.fill(); x.fillStyle = css(color); x.beginPath(); x.arc(cx + 27, cy - 29, 5.4, 0, 7); x.fill();
+          } else if (pat === 'bulbtee') { // a bare bulb gone dark, its filament bent into a heart, the glass cracked, shards falling
+            x.strokeStyle = ink; x.lineWidth = 2.2; x.beginPath(); x.arc(cx, cy - 8, 17, Math.PI * 0.78, Math.PI * 2.22); x.lineTo(cx + 7, cy + 15); x.lineTo(cx - 7, cy + 15); x.closePath(); x.stroke();
+            x.fillStyle = ink; for (let k = 0; k < 4; k++) x.fillRect(cx - 7 + (k % 2), cy + 16 + k * 3, 14 - (k % 2) * 2, 2); x.fillRect(cx - 3, cy + 28, 6, 3); // the screw base
+            x.strokeStyle = A; x.lineWidth = 1.6; x.beginPath(); x.moveTo(cx - 3, cy + 15); x.lineTo(cx - 3, cy - 1); x.moveTo(cx + 3, cy + 15); x.lineTo(cx + 3, cy - 1); x.stroke();
+            heart(cx, cy - 9, 6.5); x.stroke(); // the filament
+            x.strokeStyle = ink; x.lineWidth = 0.9; x.beginPath(); x.moveTo(cx + 9, cy - 24); x.lineTo(cx + 6, cy - 18); x.lineTo(cx + 10, cy - 14); x.lineTo(cx + 7, cy - 8); x.moveTo(cx + 6, cy - 18); x.lineTo(cx + 1, cy - 20); x.stroke(); // cracks
+            x.fillStyle = ink; for (const [px, py, r] of [[cx + 22, cy + 6, 0.4], [cx + 27, cy + 15, 1.2], [cx + 21, cy + 22, 2.4]]) { x.save(); x.translate(px, py); x.rotate(r); x.beginPath(); x.moveTo(0, -3); x.lineTo(2.5, 2); x.lineTo(-2, 1.5); x.fill(); x.restore(); }
+            scratch(cy + 36, 40);
+          } else if (pat === 'skulltee') { // a cute skull with a big bow on top, heart-shaped eye holes, drips running off its jaw, little hearts round it
+            x.fillStyle = A; x.beginPath(); x.arc(cx, cy - 6, 18, 0, 7); x.fill(); x.fillRect(cx - 11, cy + 4, 22, 12);
+            for (let k = -2; k <= 2; k++) { const len = 6 + (k % 2 ? 4 : 0) + (k === 0 ? 7 : 0), px = cx + k * 4.4; x.fillRect(px - 1.3, cy + 14, 2.6, len); x.beginPath(); x.arc(px, cy + 14 + len, 1.9, 0, 7); x.fill(); } // the drips
+            x.fillStyle = css(color); heart(cx - 7, cy - 7, 4.4); x.fill(); heart(cx + 7, cy - 7, 4.4); x.fill(); // heart-shaped eye holes
+            x.beginPath(); x.moveTo(cx, cy + 0.5); x.lineTo(cx - 2.2, cy + 5); x.lineTo(cx + 2.2, cy + 5); x.fill();
+            for (let k = -2; k <= 2; k++) x.fillRect(cx + k * 4.2 - 0.7, cy + 8, 1.4, 6); // the teeth
+            x.fillStyle = ink; x.beginPath(); x.moveTo(cx + 9, cy - 21); x.lineTo(cx - 1, cy - 28); x.lineTo(cx + 1, cy - 16); x.fill(); x.beginPath(); x.moveTo(cx + 9, cy - 21); x.lineTo(cx + 19, cy - 28); x.lineTo(cx + 17, cy - 16); x.fill(); x.beginPath(); x.arc(cx + 9, cy - 21, 3, 0, 7); x.fill(); // the bow
+            x.fillStyle = A; for (const [hx, hy, r] of [[cx - 29, cy - 18, 3.2], [cx + 29, cy + 6, 3.6], [cx - 25, cy + 20, 2.6], [cx + 27, cy - 26, 2.4]]) { heart(hx, hy, r); x.fill(); }
+          } else if (pat === 'cassettetee') { // a cassette, its tape pulled out and looped into a heart, a scribbled label, teardrops
+            const rr = (rx, ry, w, h, r) => { x.beginPath(); x.moveTo(rx + r, ry); x.arcTo(rx + w, ry, rx + w, ry + h, r); x.arcTo(rx + w, ry + h, rx, ry + h, r); x.arcTo(rx, ry + h, rx, ry, r); x.arcTo(rx, ry, rx + w, ry, r); x.fill(); };
+            x.fillStyle = '#1a1820'; rr(cx - 23, cy - 22, 46, 30, 3); x.strokeStyle = ink; x.lineWidth = 1; x.strokeRect(cx - 22.5, cy - 21.5, 45, 29);
+            x.fillStyle = '#f2ece4'; x.fillRect(cx - 19, cy - 19, 38, 14); x.fillStyle = A; x.fillRect(cx - 19, cy - 14, 38, 3);
+            x.strokeStyle = '#2a2430'; x.lineWidth = 0.8; x.beginPath(); for (let k = 0; k < 9; k++) x.lineTo(cx - 16 + k * 3.6, cy - 17.5 + (k % 2) * 1.8); x.stroke(); // a scribbled title
+            x.fillStyle = '#4a4652'; x.fillRect(cx - 13, cy - 3, 26, 7);
+            for (const d of [-1, 1]) { x.fillStyle = '#e8e4dc'; x.beginPath(); x.arc(cx + d * 7.5, cy + 0.5, 3.6, 0, 7); x.fill(); x.fillStyle = '#1a1820'; x.beginPath(); x.arc(cx + d * 7.5, cy + 0.5, 1.6, 0, 7); x.fill(); }
+            x.strokeStyle = '#5a3a24'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx - 3, cy + 8); x.quadraticCurveTo(cx - 6, cy + 14, cx, cy + 20); x.stroke(); // the tape, spilling out…
+            heart(cx, cy + 24, 8); x.stroke(); // …into a heart…
+            x.beginPath(); x.moveTo(cx, cy + 32.8); x.quadraticCurveTo(cx + 18, cy + 40, cx + 30, cy + 26); x.quadraticCurveTo(cx + 36, cy + 18, cx + 30, cy + 14); x.stroke(); // …and off across the shirt
+            x.fillStyle = A; for (const [tx, ty] of [[cx - 30, cy - 4], [cx - 27, cy + 14], [cx + 31, cy - 18]]) { x.beginPath(); x.moveTo(tx, ty - 4); x.quadraticCurveTo(tx + 3, ty + 1, tx, ty + 2.5); x.quadraticCurveTo(tx - 3, ty + 1, tx, ty - 4); x.fill(); }
+          } else { // webtee: a spiderweb across the chest, a little spider hanging from it on a thread with a heart on its back, a moon and stars
+            const wx = cx, wy = cy - 20; x.strokeStyle = ink; x.lineWidth = 0.9;
+            const spokes = 10, pt = (k, r) => { const a = (k / spokes) * Math.PI * 2; return [wx + Math.cos(a) * r * 1.2, wy + Math.sin(a) * r]; };
+            for (let k = 0; k < spokes; k++) { const [px, py] = pt(k, 22); x.beginPath(); x.moveTo(wx, wy); x.lineTo(px, py); x.stroke(); }
+            for (let r = 5; r <= 21; r += 4) { x.beginPath(); for (let k = 0; k <= spokes; k++) { const [px, py] = pt(k, r); if (k === 0) x.moveTo(px, py); else { const [mx, my] = pt(k - 0.5, r * 0.82); x.quadraticCurveTo(mx, my, px, py); } } x.stroke(); }
+            x.beginPath(); x.moveTo(wx + 5, wy + 8); x.lineTo(wx + 5, cy + 16); x.stroke(); // the thread
+            const sx2 = wx + 5, sy2 = cy + 21; x.lineWidth = 1.2; for (const d of [-1, 1]) for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(sx2, sy2); x.lineTo(sx2 + d * 6, sy2 - 3 + k * 2.4); x.lineTo(sx2 + d * 8.5, sy2 + 1 + k * 2.8); x.stroke(); }
+            x.fillStyle = ink; x.beginPath(); x.ellipse(sx2, sy2 + 1, 4.4, 5.4, 0, 0, 7); x.fill(); x.beginPath(); x.arc(sx2, sy2 - 5, 2.6, 0, 7); x.fill();
+            x.fillStyle = A; heart(sx2, sy2, 2.6); x.fill();
+            x.fillStyle = ink; x.beginPath(); x.arc(cx - 26, cy + 10, 6, 0, 7); x.fill(); x.fillStyle = css(color); x.beginPath(); x.arc(cx - 23, cy + 8, 5.4, 0, 7); x.fill();
+            x.fillStyle = A; star(cx - 30, cy - 8, 2.6); star(cx + 28, cy + 4, 3); star(cx + 24, cy + 24, 2.2);
+          }
+          x.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 300; i++) x.fillRect(rand(0, s), rand(0, s), 1, 1); // a washed, cracked print
+          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          break;
+        }
         case 'batprint': { // emo-goth: a faded black tee with a bat spread across the chest, a cracked heart for its body, a row of little crosses
           const A = acc || '#8a0a1a', cx = s * 0.5, cy = s * 0.46;
           for (let i = 0; i < 12; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); }
@@ -2117,6 +2186,18 @@
   // a shell that follows the skull at m times its size, open below a tilted line (rx tilts the hairline up at the front)
   const cap = (m, rx) => P(geo(`hairCap${m}_${rx}`, () => new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(rx).scale(0.097 * m, 0.119 * m, 0.108 * m).translate(0, 0.02, 0)));
   const bangs = (n, len = 0.055) => { const p = []; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * 0.12; p.push(spike(x, 0.088, 0.088 - Math.abs(x) * 0.25, x * 1.6, -1, 0.42, len, 0.017)); } return p; };
+  // a heavy fringe: a shell over the forehead (a little out from the cap) ending straight across at y = low, with choppy tips hanging off its edge
+  const fringe = (m, low, tips, w = 0.8) => {
+    const tTop = 0.3, tBot = Math.acos(Math.min(0.99, (low - 0.02) / (0.119 * m)));
+    const p = [P(geo(`fringe${m}_${low}_${w}`, () => new THREE.SphereGeometry(1, 20, 8, Math.PI / 2 - w, w * 2, tTop, tBot - tTop).scale(0.097 * m, 0.119 * m, 0.108 * m).translate(0, 0.02, 0)))];
+    const st = Math.sin(tBot), at = (ph) => [-Math.cos(ph) * st * 0.097 * m, Math.sin(ph) * st * 0.108 * m - 0.003];
+    for (let i = 0; i < tips; i++) {
+      const t = i / (tips - 1) - 0.5, [x, z] = at(Math.PI / 2 + t * 2 * w * 0.95), lean = (((i * 5) % 3) - 1) * 0.18;
+      p.push(spike(x, low + 0.007, z, x * 0.8 + lean, -1, 0.12, 0.017 + ((i * 7) % 5) * 0.004, 0.0125));
+    }
+    for (let i = 0; i < tips - 1; i++) { const t = (i + 0.5) / (tips - 1) - 0.5, [x, z] = at(Math.PI / 2 + t * 2 * w * 0.95); p.push(spike(x, low + 0.009, z - 0.002, x * 0.8, -1, 0.1, 0.014 + ((i * 3) % 4) * 0.003, 0.011)); }
+    return p;
+  };
   const HAIR = {
     buzz: () => [cap(1.05, -0.8)],
     short: () => [cap(1.09, -0.75), E(0.07, 0.03, 0.055, 0.008, 0.112, 0.05, 0.6, 0, -0.18), E(0.085, 0.035, 0.08, 0, 0.128, -0.01)],
@@ -2188,6 +2269,15 @@
       for (let i = 0; i < 7; i++) { const x = (i / 6 - 0.5) * 0.16; p.push(spike(x, 0.02 - Math.abs(x) * 0.3, -0.1, x * 2.5, -1, -0.45, 0.2 - Math.abs(x) * 0.4, 0.034)); }
       return p;
     },
+    // emo girls with real bangs: a thick fringe cut straight across at the brows, choppy at the tips
+    emobangs: () => [cap(1.12, -0.45), ...fringe(1.16, 0.044, 15), E(0.115, 0.27, 0.06, 0, -0.13, -0.08), ...both((s) => E(0.03, 0.18, 0.042, s * 0.094, -0.065, 0.016)),
+      ...[-0.07, -0.035, 0, 0.035, 0.07].map((x) => spike(x, -0.33, -0.08, x * 1.5, -1, -0.05, 0.06, 0.022)), ...both((s) => spike(s * 0.096, -0.21, 0.03, s * 0.2, -1, 0.1, 0.05, 0.017))],
+    // bangs, and two low pigtails tied at the nape with choppy ends
+    bangtails: () => [cap(1.11, -0.48), ...fringe(1.15, 0.046, 14), E(0.1, 0.09, 0.06, 0, -0.03, -0.085), ...both((s) => E(0.026, 0.09, 0.036, s * 0.093, -0.02, 0.02)),
+      ...both((s) => E(0.028, 0.026, 0.028, s * 0.075, -0.075, -0.075)), ...both((s) => E(0.04, 0.15, 0.04, s * 0.1, -0.2, -0.07, 0.15, 0, s * 0.12)), ...both((s) => spike(s * 0.118, -0.33, -0.05, s * 0.3, -1, 0.1, 0.05, 0.026))],
+    // a short choppy bob with full bangs and a teased-up crown
+    bangbob: () => [cap(1.12, -0.45), ...fringe(1.16, 0.046, 15), E(0.085, 0.045, 0.085, 0, 0.11, -0.045), ...both((s) => E(0.036, 0.095, 0.07, s * 0.097, -0.03, -0.01)), E(0.113, 0.1, 0.065, 0, -0.03, -0.075),
+      ...[-0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09].map((x) => spike(x, -0.11, -0.07 + Math.abs(x) * 0.6, x * 2, -1, -0.2, 0.04, 0.02))],
     hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...both((s) => E(0.03, 0.22, 0.035, s * 0.095, -0.1, 0.02)), // long black hair hanging over the face
       ...both((s) => E(0.03, 0.15, 0.014, s * 0.026, -0.035, 0.118, 0.06)), E(0.022, 0.12, 0.012, -0.0, -0.02, 0.122)],
   };
@@ -2471,6 +2561,12 @@
       const m = std(A, SS.hairTex(), 0.7);
       add(J.head, geo('adStreak', () => new THREE.SphereGeometry(1, 10, 8)), m, -0.03, 0.05, 0.103, 0.1, 0, 0.55).scale.set(0.05, 0.012, 0.009);
       add(J.head, geo('adStreak2', () => new THREE.SphereGeometry(1, 10, 8)), m, 0.02, 0.1, 0.07, 0.6, 0, 0.3).scale.set(0.012, 0.03, 0.03);
+    }
+    if (kind === 'bangstreak') { // two dyed strands through the bangs
+      const m = std(A, SS.hairTex(), 0.7);
+      const M = 1.175, tB = Math.acos((0.046 - 0.02) / (0.119 * M)), ph = Math.PI / 2 - 0.34, st = Math.sin(tB);
+      add(J.head, geo('adBangStreak', () => new THREE.SphereGeometry(1, 3, 8, ph - 0.09, 0.18, 0.42, tB - 0.42).scale(0.097 * M, 0.119 * M, 0.108 * M).translate(0, 0.02, 0)), m, 0, 0, 0);
+      for (const [d, len] of [[-0.05, 0.026], [0.05, 0.02]]) { const x = -Math.cos(ph + d) * st * 0.097 * M, z = Math.sin(ph + d) * st * 0.108 * M - 0.002; add(J.head, geo('adBangTip' + len, () => new THREE.ConeGeometry(0.0115, len, 6).rotateX(Math.PI).translate(0, -len / 2, 0)), m, x, 0.053, z, -0.12, 0, x * 0.8); }
     }
     if (kind === 'eyeliner') { // heavy smudged liner, a little flick at the corner
       const ink = std(0x060606, null, 0.6);
