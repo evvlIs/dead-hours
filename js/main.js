@@ -197,7 +197,7 @@
   menu.stand = new THREE.Group(); menu.stand.position.set(0.5, 1.3, 0.85); menu.scene.add(menu.stand);
   function holdGun(onStand) {
     const g = menu.gun; if (!g || !menu.char) return;
-    if (onStand && g.parent !== menu.stand) { menu.stand.add(g); g.rotation.set(0, 0, 0); g.position.copy(g.userData.mid).negate(); }
+    if (onStand && g.parent !== menu.stand) { menu.stand.add(g); g.rotation.set(0, 0, 0); g.scale.setScalar(1); g.position.copy(g.userData.mid).negate(); } // (a melee weapon is a size up in a hand)
     else if (!onStand && g.parent !== menu.char.J.handR) { menu.char.J.handR.add(g); SS.seatGun(g); }
   }
   const syncGun = () => setPreviewGun(...wantGun());
@@ -450,6 +450,7 @@
     $('grain').style.display = s.grain ? '' : 'none'; document.body.classList.toggle('nograin', !s.grain);
     $('fps').style.display = s.fps ? 'block' : 'none';
     document.body.classList.toggle('nofx', s.menuFx === false);
+    const cx = $('cross'); if (cx) { cx.className = 'xh cx-' + (s.crosshair || 'classic'); cx.style.setProperty('--cc', SS.CROSS_COLORS[s.crossColor] || SS.CROSS_COLORS.white); cx.style.setProperty('--cs', s.crossSize || 1); }
     SS.Audio.setVolume(s.volume, s.ambience);
     SS.Music.applyVolume(); SS.Music.refresh();
     for (const l of [menu.spot, game && game.flashlight]) {
@@ -462,10 +463,12 @@
   function renderSettings(box) {
     const s = SS.settings();
     const pct = (v) => Math.round(v * 100) + '%', mul = (v) => (+v).toFixed(2) + '×', deg = (v) => Math.round(v) + '°';
-    const fmts = { res: pct, brightness: pct, mouseSens: mul, adsSens: mul, touchSens: mul, fov: deg, volume: pct, ambience: pct, music: pct };
+    const fmts = { res: pct, brightness: pct, mouseSens: mul, adsSens: mul, touchSens: mul, fov: deg, vmFov: deg, crossSize: mul, volume: pct, ambience: pct, music: pct };
     const tracks = SS.Music.tracks.length;
     const slider = (k, label, min, max, step) => `<div class="set"><label>${label}<b data-of="${k}">${fmts[k](s[k])}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"></div>`;
     const toggle = (k, label) => `<label class="set tog"><span>${label}</span><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
+    const ccol = SS.CROSS_COLORS[s.crossColor] || SS.CROSS_COLORS.white;
+    const xh = (st) => `<span class="pv"><span class="xh cx-${st}" style="--gap:5px;--cc:${ccol}"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i><i class="o"></i></span></span>`;
     const seg = (k, label, opts) => `<div class="set"><label>${label}</label><div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${s[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
     box.innerHTML = `
       <h2>Graphics</h2>
@@ -488,6 +491,11 @@
       ${seg('view', 'View', [['first', 'First person'], ['third', 'Third person']])}
       ${seg('blur', 'Motion blur', [['off', 'Off'], ['low', 'Low'], ['high', 'High']])}
       ${toggle('bob', 'Head bob & weapon sway')}
+      ${slider('vmFov', 'Weapon field of view (first person)', 40, 80, 1)}
+      <h2>Crosshair</h2>
+      <div class="set"><label>Style</label><div class="seg cxg">${SS.CROSSHAIRS.map(([v, t]) => `<button data-k="crosshair" data-v="${v}" class="${s.crosshair === v ? 'on' : ''}">${xh(v)}${t}</button>`).join('')}</div></div>
+      <div class="set"><label>Colour</label><div class="seg cxc">${Object.keys(SS.CROSS_COLORS).map((v) => `<button data-k="crossColor" data-v="${v}" class="${s.crossColor === v ? 'on' : ''}" style="--sw:${SS.CROSS_COLORS[v]}" title="${v}"></button>`).join('')}</div></div>
+      ${slider('crossSize', 'Crosshair size', 0.6, 2, 0.05)}
       <h2>Controls</h2>
       ${!SS.mobile || SS.finePointer ? slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05) : ''}
       ${SS.hasTouch ? slider('touchSens', SS.mobile ? 'Look sensitivity' : 'Touch look sensitivity', 0.2, 3, 0.05) : ''}

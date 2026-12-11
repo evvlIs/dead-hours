@@ -3,13 +3,34 @@
 (function (SS) {
   const V3 = THREE.Vector3, rand = SS.rand, pick = SS.pick;
   const S = 2, WALL_H = 3.2;
-  const MELEE_POSE = { pitch: 0.98, lean: 0.3, roll: Math.PI }; // a melee weapon at rest in first person: held up and across the body, the edge facing away from you
+  const MELEE_POSE = SS.MELEE_POSE; // a melee weapon at rest in first person: held up and across the body, the edge facing away from you (js/guns.js)
   const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
   const $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
   const r2 = (v) => Math.round(v * 100) / 100;
+  // ---- third person: arms that reach for the weapon (two bones, in the chest's space) ----
+  const XAX = new V3(1, 0, 0), IKT = { u: new V3(), n: new V3(), dU: new V3(), E: new V3(), W: new V3(), f: new V3(), z: new V3(), y: new V3(), x: new V3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
+  function armIK(sh, el, hd, W, pole, Qh) { // the wrist to W, the elbow out toward pole, the hand turned to Qh (all in the shoulder's parent's space)
+    const T = IKT, S = sh.position, a = el.position.length(), b = hd.position.length();
+    const u = T.u.subVectors(W, S); let d = u.length(); u.divideScalar(d || 1); d = clamp(d, Math.abs(a - b) + 0.002, a + b - 0.002);
+    const ca = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), sa = Math.sqrt(1 - ca * ca);
+    const n = T.n.copy(pole).addScaledVector(u, -pole.dot(u)); if (n.lengthSq() < 1e-8) n.set(0, -1, 0).addScaledVector(u, -u.y); n.normalize();
+    const dU = T.dU.copy(u).multiplyScalar(ca).addScaledVector(n, sa), E = T.E.copy(S).addScaledVector(dU, a), Wc = T.W.copy(S).addScaledVector(u, d);
+    const f = T.f.subVectors(Wc, E).normalize(), z = T.z.copy(f).addScaledVector(dU, -f.dot(dU));
+    if (z.lengthSq() < 1e-8) z.copy(n).negate(); z.normalize();
+    const y = T.y.copy(dU).negate(), x = T.x.crossVectors(y, z);
+    sh.quaternion.setFromRotationMatrix(T.m.makeBasis(x, y, z)); // the upper arm runs down the shoulder's -y and the elbow bends toward its +z
+    el.rotation.set(-Math.acos(clamp(f.dot(dU), -1, 1)), 0, 0);
+    hd.quaternion.copy(T.q.copy(sh.quaternion).multiply(el.quaternion).invert().multiply(Qh));
+  }
+  const TPV = { O: new V3(), G: new V3(), D: new V3(), P: new V3(), Z: new V3(), W: new V3(), qc: new THREE.Quaternion(), qg: new THREE.Quaternion(), qh: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YZX') };
+  const TP = { pocket: new V3(-0.115, 0.06, 0.085), pistol: new V3(-0.04, -0.02, 0.45), pivot: new V3(0, -0.02, 0), shL: new V3(0.19, -0.02, 0), reach: 0.5 }; // (the chest's space) a long gun's butt in the right shoulder; a handgun held out
+  const POLE = { rifleR: new V3(-0.8, -1, -0.3), rifleL: new V3(0.3, -1, -0.1), pistolR: new V3(-0.4, -1, -0.1), pistolL: new V3(0.4, -1, -0.1), meleeR: new V3(-0.7, -1, -0.3), meleeL: new V3(0.6, -1, -0.2) };
+  // a melee weapon in third person (the chest's space: +z ahead, -x its right): the right fist, the swing angle (the head from straight
+  // ahead up and over; the edge leads the swing), the tilt of the swing across the body and its turn, at rest, wound up and at the end of the blow
+  const MELEE_TP = { rest: [new V3(-0.16, -0.17, 0.24), 1.75, 0.35, -0.12], up: [new V3(-0.2, 0.12, 0.06), 2.55, 0.1, -0.35], hit: [new V3(0.02, -0.3, 0.38), -0.7, 0.15, 0.35] }; // (at rest: up past the right shoulder, so it shows from behind)
   const arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
   const vec = (a) => new V3(a[0], a[1], a[2]);
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1631,7 +1652,9 @@
     // World position of the muzzle as seen in first person (viewmodel space → world)
     vmMuzzleWorld() {
       const v = new V3(); this.vm.gun.userData.muzzle.getWorldPosition(v);
-      v.z *= 0.55; v.x *= 0.7; v.y *= 0.7; // pull the point in a bit (the viewmodel uses its own narrower lens)
+      // the viewmodel has its own lens: put the point where it shows on screen, a little nearer than it would be in the world
+      const k = 0.55 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(this.vmCam.fov) / 2);
+      v.z *= 0.55; v.x *= k; v.y *= k;
       return v.applyMatrix4(this.camera.matrixWorld);
     }
     get weapon() { return this.player.weapons[this.player.cur]; }
@@ -1944,6 +1967,17 @@
       let up = 0, strike = 0;
       if ((p.swingT || 0) > 0) { const t = 1 - p.swingT / (p.swingMax || 0.5); up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)); strike = sm(0.22, 0.42, t) * (1 - sm(0.6, 1, t)); }
       const L = (a, b, c) => a + (b - a) * up + (c - a) * strike; // idle → wind-up → strike
+      const g = this.tpGun(J);
+      if (g && g.userData.melee) { // the weapon swings (one angle, so it goes up and over), the chest turns with it, both fists stay on the handle
+        const t = this.tpInfo(g), V = TPV, K = MELEE_TP, Li = (i) => L(K.rest[i], K.up[i], K.hit[i]);
+        J.spine.rotation.y = Li(3); J.spine.rotation.x += L(0, -0.12, 0.22);
+        V.G.copy(K.rest[0]).lerp(K.up[0], up).addScaledVector(V.P.subVectors(K.hit[0], K.rest[0]), strike);
+        V.e.set(-Li(1), 0, Li(2)); // up and over, then tilted across the body (Y→Z→X: the swing angle innermost)
+        V.qg.setFromEuler(V.e).multiply(V.qh.setFromAxisAngle(V.Z.set(0, 0, 1), Math.PI)); // the weapon's +z the head, its +y the edge (down when it points ahead)
+        V.O.set(0, 0, t.zR).applyQuaternion(V.qg).negate().add(V.G);
+        this.tpReach(J, t, V.O, V.qg, POLE.meleeR, POLE.meleeL, true);
+        return;
+      }
       J.shR.rotation.set(L(-0.4, -2.75, -0.75), 0, L(0.2, 0.35, -0.3)); J.elR.rotation.x = L(-0.95, -1.35, -0.15);
       J.spine.rotation.y = L(0, 0.4, -0.45); J.spine.rotation.x += L(0, -0.1, 0.25);
       if (one) { J.shL.rotation.set(L(-0.3, -0.6, -0.9), 0, L(-0.25, -0.5, -0.1)); J.elL.rotation.x = -0.5; }
@@ -2808,7 +2842,7 @@
       r.position.set(p.pos.x, 0, p.pos.z);
       if (out) {
         const k = Math.min(1, p.deadT / 0.8);
-        r.rotation.x = -1.5 * k * k; r.position.y = 0.12 * k;
+        r.rotation.x = -1.5 * k * k; r.position.y = 0.12 * k; J.handR.rotation.set(0, 0, 0); J.handL.rotation.set(0, 0, 0);
         if (down) { J.shR.rotation.set(-2.6 + Math.sin(this.clock * 2) * 0.3, 0, -0.3); J.shL.rotation.set(-0.3, 0, 1.0 * k); }
         else { J.shR.rotation.set(-0.3, 0, -1.2 * k); J.shL.rotation.set(-0.3, 0, 1.2 * k); }
         return;
@@ -2824,10 +2858,12 @@
       J.hips.position.y = 0.95 - 0.02 * m + Math.abs(c) * 0.025 * m;
       J.hips.rotation.y = s * 0.08 * m;
       const aim = p.pitch, breathe = Math.sin(this.clock * 1.6) * 0.015;
-      J.head.rotation.x = -aim * 0.5;
-      J.handR.rotation.set(0, 0, 0);
+      J.head.rotation.set(-aim * 0.5, 0, 0);
+      J.handR.rotation.set(0, 0, 0); J.handL.rotation.set(0, 0, 0);
+      const held = this.tpGun(J), mel = !!(held && held.userData.melee), shortGun = held && !mel && !this.tpInfo(held).long;
+      this.handPose(J, -1, mel ? 'fist' : 'grip');
       if (p.knifeT > 0) {
-        const t = 1 - p.knifeT / 0.35;
+        const t = 1 - p.knifeT / 0.35; this.handPose(J, 1, 'relax');
         J.shL.rotation.set(-1.4, 0, lerp(-1.4, 0.9, t)); J.elL.rotation.x = -0.4;
         J.shR.rotation.set(-0.6, 0, 0.3); J.elR.rotation.x = -1.0; J.spine.rotation.set(0.1, lerp(0.4, -0.4, t), 0);
         return;
@@ -2836,6 +2872,8 @@
       const dkT = p === this.player ? (this.perks && this.perks.drink ? this.perks.drink.t : -1) : (p.dk > 0 && p.drinkT !== undefined ? p.drinkT : -1);
       if (dkT >= 0 && SS.Perks) { SS.Perks.pose(J, dkT); return; } // drinking a perk: the bottle to the mouth, the head back
       const wType =p.weapons ? (p.weapons[p.cur] && p.weapons[p.cur].type) : p.wType, wDef = SS.WEAPONS[wType];
+      const holding = !p.sprint && !(p.reloadT > 0) && !(p.switchT > 0) && held;
+      this.handPose(J, 1, holding ? (mel ? 'fist' : shortGun ? 'cup' : 'support') : 'relax');
       if (wDef && wDef.melee && !p.sprint && !(p.switchT > 0)) { this.poseMelee(p, J, wType); return; }
       if (p.sprint) {
         J.spine.rotation.x = 0.25;
@@ -2845,10 +2883,74 @@
         const t = p.reloadT > 0 ? 1 - p.reloadT / p.reloadMax : 1 - p.switchT / 0.45;
         J.shR.rotation.set(-1.0, 0, 0.35); J.elR.rotation.x = -0.6; J.handR.rotation.z = Math.sin(t * Math.PI) * 0.6;
         J.shL.rotation.set(-0.9 + Math.sin(t * Math.PI * 2) * 0.3, 0, -0.75); J.elL.rotation.x = -1.1;
-      } else {
+      } else if (held) this.tpHold(p, J, held, aim);
+      else {
         J.shR.rotation.set(-Math.PI / 2 - aim * 0.95 - p.kick, 0, 0.12); J.elR.rotation.x = -0.05;
         J.shL.rotation.set(-Math.PI / 2 - aim * 0.95 + 0.1 - p.kick, 0, -0.62); J.elL.rotation.x = -0.55;
       }
+    }
+    // ---------------- third person: the weapon held in both hands ----------------
+    // The weapon is placed first (where it is held, which way it points), then both arms reach for it.
+    tpGun(J) { for (const c of J.handR.children) if (c.userData.grip || c.userData.melee) return c; return null; }
+    handPose(J, side, pose) { // close a hand round what it holds (the same cached shapes as first person, the low-detail ones)
+      const hd = side < 0 ? J.handR : J.handL;
+      if (hd.userData.hm === undefined) hd.userData.hm = hd.children.find((c) => c.isMesh && c.userData.hand) || null;
+      const hm = hd.userData.hm; if (!hm || hm.userData.hand.pose === pose || !SS.Hands) return;
+      hm.geometry = SS.Hands.hand(side, pose, hm.userData.hand.o); hm.userData.hand.pose = pose;
+    }
+    tpInfo(g) { // how the hands hold a weapon, in its own space, worked out once (the right hand: as seated; the left: as first person holds it)
+      const u = g.userData; if (u.tp) return u.tp;
+      const t = { seatQi: g.quaternion.clone().invert(), seatP: g.position.clone(), s: g.scale.x, long: false };
+      if (u.melee) { // the left fist on the handle at its own place, gripping it the same way as the right (mirrored)
+        const [zR, zL] = u.hands || [0, 0.2]; t.zR = zR * t.s;
+        t.supQ = SS.meleeFist(-1);
+        t.supP = new V3(0, 0, zL * t.s).sub(new V3(-0.026, -0.08, 0).applyQuaternion(t.supQ));
+        return (u.tp = t);
+      }
+      g.updateWorldMatrix(true, true); // (its parents too: everything below is worked out in the gun's own space)
+      const inv = g.matrixWorld.clone().invert(), box = new THREE.Box3(), parts = [], tm = new THREE.Matrix4();
+      g.traverse((o) => { if (!o.isMesh) return; parts.push(o); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(tm.multiplyMatrices(inv, o.matrixWorld))); });
+      const muz = u.muzzle ? new V3().setFromMatrixPosition(u.muzzle.matrixWorld).applyMatrix4(inv) : new V3(0, 0.05, box.max.z), grip = u.grip || new V3(0, -0.03, -0.012);
+      t.long = !(u.type === 'pistol' || u.type === 'revolver') && box.max.z - box.min.z > 0.42;
+      t.grip = grip.clone();
+      if (t.long) {
+        t.butt = new V3(0, Math.min(muz.y, 0.08) - 0.03, box.min.z + 0.02);
+        const f = u.fore ? u.fore.clone() : new V3(0, grip.y + 0.04, grip.z + 0.22);
+        // under the handguard (as in first person): the palm against its underside, the fingers up its far side
+        const rc = new THREE.Raycaster(), cast = (o, d) => { rc.set(o.clone().applyMatrix4(g.matrixWorld), d.clone().transformDirection(g.matrixWorld)); rc.far = 1; const h = rc.intersectObjects(parts, false)[0]; return h ? h.point.applyMatrix4(inv) : null; };
+        const up = cast(new V3(0, f.y - 0.25, f.z), new V3(0, 1, 0)), bottom = up && Math.abs(up.y - f.y) < 0.04 ? up.y : f.y;
+        const side = cast(new V3(-0.3, bottom + 0.016, f.z), new V3(1, 0, 0)), far = side && side.x < -0.006 && side.x > -0.07 ? side.x : -0.024;
+        t.supQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1)));
+        t.supP = new V3(far + 0.09, bottom - 0.0165, f.z); t.foreMin = Math.min(f.z, grip.z + 0.14); // (short arms slide back along the handguard)
+      } else { // the other hand wraps round the shooting hand from the left
+        t.supQ = t.seatQi.clone();
+        t.supP = new V3(0.006, -0.058, grip.z + 0.004).sub(new V3(-0.036, -0.08, 0).applyQuaternion(t.supQ));
+      }
+      return (u.tp = t);
+    }
+    // the weapon at O turned qg (the chest's space when local, else the body's), then both arms reach for it
+    tpReach(J, t, O, qg, poleR, poleL, local) {
+      const V = TPV;
+      if (!local) { V.qc.copy(J.hips.quaternion).multiply(J.spine.quaternion).multiply(J.chest.quaternion).invert(); O.applyQuaternion(V.qc); qg.premultiply(V.qc); } // the body's frame → the chest's
+      V.qh.copy(qg).multiply(t.seatQi); V.W.copy(t.seatP).applyQuaternion(V.qh).negate().add(O); // the right wrist: where it must be for the weapon to sit there
+      armIK(J.shR, J.elR, J.handR, V.W, poleR, V.qh);
+      V.qh.copy(qg).multiply(t.supQ); V.W.copy(t.supP).applyQuaternion(qg).add(O);
+      if (t.long) { // the left hand as far up the handguard as the arm reaches
+        V.Z.set(0, 0, 1).applyQuaternion(qg);
+        for (let i = 0; i < 12 && V.W.distanceTo(TP.shL) > TP.reach && t.supP.z - 0.02 * (i + 1) >= t.foreMin - 1e-6; i++) V.W.addScaledVector(V.Z, -0.02);
+      }
+      armIK(J.shL, J.elL, J.handL, V.W, poleL, V.qh);
+    }
+    tpHold(p, J, g, aim) { // a gun: a long gun in the shoulder, the body turned a little side-on; a handgun held out in both hands
+      const t = this.tpInfo(g), V = TPV, pitch = aim * 0.95 + (p.kick || 0) * 0.6;
+      V.qg.setFromAxisAngle(XAX, -pitch);
+      if (t.long) {
+        J.spine.rotation.y = -0.42; J.head.rotation.set(-aim * 0.5 + 0.2, 0.38, 0.12, 'YXZ'); // side-on, the cheek down to the stock
+        V.qc.copy(J.chest.quaternion).premultiply(J.spine.quaternion).premultiply(J.hips.quaternion); // the chest → the body
+        V.P.copy(TP.pocket).applyQuaternion(V.qc); // the shoulder pocket, turned with the body
+        V.O.copy(t.butt).applyQuaternion(V.qg).negate().add(V.P);
+      } else { V.G.copy(TP.pistol).sub(TP.pivot).applyAxisAngle(XAX, -pitch).add(TP.pivot); V.O.copy(t.grip).applyQuaternion(V.qg).negate().add(V.G); }
+      this.tpReach(J, t, V.O, V.qg, t.long ? POLE.rifleR : POLE.pistolR, t.long ? POLE.rifleL : POLE.pistolL);
     }
 
     // Realistic camera for both views: head bob, strafe/turn lean, breathing, recoil kick, fov punch,
@@ -2906,7 +3008,7 @@
       const zoom = fp ? (scope ? wd.zoom || 0.42 : this.vm && this.vm.adsDist < 0.25 ? 0.55 : 0.72) : 0.68; // optics zoom more, scopes most (first person only: third person aims like any gun)
       cam.fov = lerp(set.fov, set.fov * zoom, this.ads) + C.sprint * 6 + C.fovPunch;
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-      this.vmCam.fov = lerp(54, 54 * (fp ? 0.85 : 1), this.ads); this.vmCam.updateProjectionMatrix();
+      const vf = set.vmFov || 54; this.vmCam.fov = lerp(vf, vf * (fp ? 0.85 : 1), this.ads); this.vmCam.updateProjectionMatrix(); // the weapon's own lens (Settings: weapon field of view)
       // flashlight: from the chest in third person, from the gun in first person
       const light = fp ? cam.position.clone().addScaledVector(right, 0.12).add(new V3(0, -0.12, 0)) : head.clone().addScaledVector(right, 0.25).add(new V3(0, -0.15, 0)).addScaledVector(dir, 0.3);
       this.flashlight.position.copy(light);

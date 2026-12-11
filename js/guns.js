@@ -550,8 +550,22 @@
     return g;
   };
   // a gun in a body's right hand (third person, teammates, the menu): the grip inside the closed fingers, index on the trigger
+  // A melee weapon in a fist, in the weapon's space: the handle through it (its z), the thumb side toward the head and its x turned
+  // the way first person shows it (xs 1: the right fist; -1: the left, a mirror image). First and third person hold it the same way.
+  SS.MELEE_POSE = { pitch: 0.98, lean: 0.3, roll: Math.PI }; // at rest in first person: held up and across the body, the edge facing away from you
+  SS.meleeFist = function (xs) {
+    const MP = SS.MELEE_POSE, toGun = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, MP.lean)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(MP.pitch, PI, MP.roll))).invert();
+    const z = new V3(0, 0, 1), x = new V3(0, 0.2 * xs, xs).normalize().applyQuaternion(toGun);
+    x.addScaledVector(z, -x.dot(z)).normalize();
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, new V3().crossVectors(z, x), z));
+  };
+  SS.MELEE_TP_SCALE = 1.35; // a size up in third person, so it reads from behind
   SS.seatGun = function (gun) {
-    if (gun.userData.melee) { gun.rotation.set(Math.PI / 2, 0, 0); gun.position.set(0, -0.06, 0.01); return gun; }
+    if (gun.userData.melee) { // the right fist round the handle where first person holds it: the head out of the thumb side, the edge toward the knuckles
+      const s = SS.MELEE_TP_SCALE, zR = (gun.userData.hands || [0])[0], q = SS.meleeFist(1).invert();
+      gun.scale.setScalar(s); gun.quaternion.copy(q);
+      gun.position.set(0, 0, zR * s).applyQuaternion(q).negate().add(new V3(0.026, -0.08, 0)); return gun;
+    }
     if (!gun.userData.grip) gun.userData.grip = new V3(0, -0.03, SS.findGripZ(gun)); // the wonder weapons: find it on the model
     gun.rotation.set(Math.PI / 2, 0, 0);
     gun.position.set(0.03, -0.066 + gun.userData.grip.z, 0.025); return gun;

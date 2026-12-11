@@ -595,7 +595,8 @@
   }
   function animMat(m, t) { // idempotent for a given time: safe to run from every mesh that wears the material
     const a = m.userData.anim, e0 = m.userData.ei;
-    if (a === 'beat') { const b = Math.pow(Math.max(0, Math.sin(t * 4.2)), 8) + Math.pow(Math.max(0, Math.sin(t * 4.2 - 0.7)), 10) * 0.6; m.emissiveIntensity = e0 * (0.45 + b * 1.1); }
+    if (typeof a === 'function') a(m, t, e0);
+    else if (a === 'beat') { const b = Math.pow(Math.max(0, Math.sin(t * 4.2)), 8) + Math.pow(Math.max(0, Math.sin(t * 4.2 - 0.7)), 10) * 0.6; m.emissiveIntensity = e0 * (0.45 + b * 1.1); }
     else if (a === 'breathe') m.emissiveIntensity = e0 * (0.65 + 0.35 * Math.sin(t * 1.8));
     else if (a === 'surge') { const k = Math.sin(t * 2.3) * 0.5 + Math.sin(t * 5.7) * 0.25 + Math.sin(t * 13.1) * 0.12; m.emissiveIntensity = e0 * (0.75 + k * 0.6); }
     else if (a === 'flicker') m.emissiveIntensity = e0 * (0.78 + Math.sin(t * 9) * 0.1 + Math.sin(t * 23) * 0.08 - (Math.sin(t * 61) > 0.97 ? 0.3 : 0));
@@ -636,9 +637,10 @@
 
   // ======================= sprites: the aura around a gun and the kill effects =======================
   let ATLAS = null;
+  const XSPR = []; // more sprites (cells 16 and up), painted by other files through SkinKit.sprite before the atlas is first used
   function atlas() { // 4 x 4 white sprites, tinted per sprite: heart, sparkle, petal, bat (two frames), skull, ghost, smoke, glow, paw, pixel, bubble, cross, eye, star, drop
     if (ATLAS) return ATLAS;
-    const c = SS.canvas(256, 256, (x) => {
+    const c = SS.canvas(256, 512, (x) => {
       const W = '#ffffff', cell = (i, fn) => { x.save(); x.translate((i % 4) * 64 + 32, Math.floor(i / 4) * 64 + 32); fn(); x.restore(); };
       const glowC = (r, a0) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(255,255,255,${a0})`); g.addColorStop(0.25, `rgba(255,255,255,${a0 * 0.3})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-32, -32, 64, 64); };
       cell(0, () => SH.heart(x, 0, 2, 24, 0, W));
@@ -657,6 +659,7 @@
       cell(13, () => SH.eye(x, 0, 0, 28, 0, W, '#8a8a8a'));
       cell(14, () => SH.star(x, 0, 2, 27, 0, W));
       cell(15, () => SH.drop(x, 0, 0, 24, 0, W));
+      XSPR.forEach((fn, k) => cell(16 + k, () => fn(x, W)));
     });
     ATLAS = new THREE.CanvasTexture(c); ATLAS.minFilter = THREE.LinearMipmapLinearFilter; return ATLAS;
   }
@@ -667,7 +670,7 @@
   const FS = `uniform sampler2D uMap; varying float vA; varying float vF; varying float vR; varying vec3 vT;
     void main() { if (vA < 0.004) discard; vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
       if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;
-      float f = floor(vF + 0.5); vec2 uv = vec2((mod(f, 4.0) + p.x) / 4.0, 1.0 - (floor(f / 4.0) + p.y) / 4.0);
+      float f = floor(vF + 0.5); vec2 uv = vec2((mod(f, 4.0) + p.x) / 4.0, 1.0 - (floor(f / 4.0) + p.y) / 8.0);
       vec4 t = texture2D(uMap, uv); float a = t.a * vA; if (a < 0.01) discard; gl_FragColor = vec4(t.rgb * vT, a); }`;
   function pointMat(add) { return new THREE.ShaderMaterial({ uniforms: { uMap: { value: atlas() }, uH: { value: innerHeight } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); }
   const AMAT = {};
@@ -778,6 +781,7 @@
     ghost: '#e8f4ff', candle: '#ffb050', jar: '#60ffb0', banshee: '#c0f0ff', neonring: '#ff40d0', coin: '#f0c050', chip: '#40e0ff', glitchcube: '#ff00ff', tag: '#e8c020', barrel: '#4a8a20', vial: '#70ff40', core: '#a0ff60',
     icicle: '#c8ecff', snowflake: '#e8f4ff', crystal: '#9adcff', icecore: '#60d8ff', brazier: '#ff8a30', pitchfork: '#ffc030', seal: '#ff6010', flameskull: '#ff5a10',
     balloon: '#e8202a', ticket: '#c8202a', pinwheel: '#ff40d0', jesterhat: '#b060ff' };
+  const XCHARM = {}; // charms other files add (SkinKit.charms)
   // A charm hangs from its root (its flat side faces the gun's +x side, the one you see in first person) and swings
   function charm(kind) {
     const root = new THREE.Group(), sw = new THREE.Group(); root.add(sw); root.rotation.y = PI / 2;
@@ -788,7 +792,8 @@
     const to = (r, t, n = 12, arc = TAU) => G(`t${r}_${t}_${n}_${arc.toFixed(3)}`, () => new THREE.TorusGeometry(r, t, 5, n, arc));
     const chain = (mat, n = 3) => { for (let i = 0; i < n; i++) add(to(0.0026, 0.0007, 8), mat, 0, -0.0026 - i * 0.0046, 0, 0, i % 2 ? PI / 2 : 0, 0, 1, 1.35, 1); return -0.0024 - n * 0.0046; };
     let y = 0, upd = null;
-    switch (kind) {
+    if (XCHARM[kind]) upd = XCHARM[kind]({ add, sph, bx, cy, to, chain, sw, C, G, heartGeo, starGeo, batWing, wingGeo }) || null;
+    else switch (kind) {
       case 'rosary': { const jet = C.jet(), sil = C.silver(); for (let i = 0; i < 5; i++) add(sph(0.0021, 8, 6), jet, 0, -0.0028 - i * 0.0043); y = -0.024; add(bx(0.0024, 0.015, 0.0018), sil, 0, y - 0.0068); add(bx(0.009, 0.0024, 0.0018), sil, 0, y - 0.0035); break; }
       case 'rose': { y = chain(C.silver(), 2); const pet = sph(0.0042, 8, 6), red = C.blackrose(); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; add(pet, red, Math.cos(a) * 0.0028, y - 0.0065, Math.sin(a) * 0.0028, Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6, 1, 0.55, 1); } add(sph(0.0028, 8, 6), red, 0, y - 0.0052); add(cy(0.0006, 0.0006, 0.012, 5), C.stem(), 0, y - 0.016); add(sph(0.0022, 6, 4), C.stem(), 0.0018, y - 0.016, 0, 0, 0, 0.8, 1, 0.35, 0.6); break; }
       case 'goldcross': { const gold = C.gold(); y = chain(gold, 3); add(bx(0.0032, 0.021, 0.0024), gold, 0, y - 0.0105); add(bx(0.0125, 0.0032, 0.0024), gold, 0, y - 0.0065); add(G('gem', () => new THREE.OctahedronGeometry(0.0024)), C.glow(0xff2030), 0, y - 0.0065, 0.0016); break; }
@@ -1348,7 +1353,8 @@
   }
   function pumpIcons() { iqT = 0; const t0 = performance.now(); while (IQ.length && performance.now() - t0 < 14) { const [id, cb] = IQ.shift(); try { cb(icon(id)); } catch (e) { /* a picture is not worth a crash */ } } if (IQ.length) iqT = setTimeout(pumpIcons, 16); }
 
-  SS.SkinKit = { P, SH, KILL, SND, NORM, osc, crush, whisp, geiger, meow, now, rnd, pick, rdir, G, TC, V0, UPV, env, skinMats, mul32, hash, STAINED, ICE, CRUST, PIX, GLITCH, CHARM_CSS };
+  SS.SkinKit = { P, SH, KILL, SND, NORM, osc, crush, whisp, geiger, meow, now, rnd, pick, rdir, G, TC, V0, UPV, env, skinMats, mul32, hash, STAINED, ICE, CRUST, PIX, GLITCH, CHARM_CSS,
+    C, charms: XCHARM, sprite: (fn) => { if (ATLAS) throw new Error('sprites must be added before the atlas is built'); XSPR.push(fn); return 15 + XSPR.length; } };
 
   // ======================= the public side =======================
   let rbN = 0, syN = 0, jsN = 0;

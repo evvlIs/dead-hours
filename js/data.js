@@ -28,8 +28,13 @@ window.SS = window.SS || {};
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
       music: 0.6, soundtrack: 'original', gunSound: 'soft', zombieSounds: true,
       fpsCap: 'off', autoRes: true, crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
+      crosshair: 'classic', crossColor: 'white', crossSize: 1, vmFov: 54,
     };
   };
+  // crosshairs to pick from in Settings (drawn in style.css: .xh.cx-<id>), and their colours
+  SS.CROSSHAIRS = [['classic', 'Classic'], ['dot', 'Dot'], ['plus', 'Plus'], ['tee', 'T'], ['x', 'X'], ['thick', 'Bold'], ['fine', 'Fine'], ['circle', 'Circle'],
+    ['scope', 'Scope'], ['holo', 'Holo'], ['bracket', 'Brackets'], ['chevron', 'Chevron'], ['diamond', 'Diamond'], ['skull', 'Skull'], ['heart', 'Heart'], ['none', 'None']];
+  SS.CROSS_COLORS = { white: 'rgba(255,255,255,.9)', red: '#ff3a3a', green: '#46ff6e', cyan: '#3ae8ff', yellow: '#ffe03a', pink: '#ff5ad0', purple: '#b06aff', orange: '#ff9a2a' };
   SS.settings = () => SS.Save.data.settings;
   SS.qual = () => SS.QUALITY[SS.Save.data.settings.quality] || SS.QUALITY.high;
   SS.goreMul = () => ({ low: 0.3, normal: 1, extreme: 2 })[SS.Save.data.settings.gore] || 1;
@@ -197,11 +202,19 @@ window.SS = window.SS || {};
     { id: 'fortune',    name: 'The Fortune Teller', price: 1150, carnival: true, isNew: true, body: 'f', top: [0x3a1a4a, 'fortune'], legs: [0x2a1430, 'plain'], skirt: 0x5a1a3a, skirtLen: 0.7, skirtPat: 'fortuneskirt', shoes: 0x1a1010, skin: 0xd8a888, hair: [0x1a0e0a, 'longstraight'], sleeves: 'long', plainSleeves: true, eyes: 0x2a6a4a, mask: 'coinscarf', adorn: ['hoops'] },
     { id: 'trapeze',    name: 'The Trapeze Artist', price: 1000, carnival: true, isNew: true, body: 'f', top: [0x1a3a8a, 'sequins'], legs: [0xf0c8c0, 'plain'], skirt: 0x1a3a8a, skirtLen: 0.16, skirtPat: 'tutu', shoes: 0xf0d8d0, skin: 0xf2d4c0, hair: [0xe8c060, 'bun'], sleeves: 'none', eyes: 0x3a5a9a },
     { id: 'ticket',     name: 'The Ticket Girl',   price: 900,  carnival: true, isNew: true, body: 'f', top: [0xf0a0b8, 'candystripe'], legs: [0xf4ece4, 'plain'], skirt: 0xf0a0b8, skirtLen: 0.34, skirtPat: 'candyskirt', shoes: 0xc81a2a, skin: 0xf4dcc8, hair: [0x8a4a22, 'twintails'], sleeves: 'short', eyes: 0x5a3a2a },
+    // ---- Menacing (a new collection): the ones you cross the street to get away from ----
+    { id: 'grinner',     name: 'The Grinner',     price: 1300, menacing: true, isNew: true, body: 'm', top: [0x0e0e10, 'hoodie'], legs: [0x16161a, 'plain'], shoes: 0x0a0a0a, skin: 0xd8c4b4, hair: [0x111111, 'short'], sleeves: 'long', gloves: 0x0c0c0c, mask: 'grinmask' },
+    { id: 'nightcaller', name: 'The Night Caller', price: 1250, menacing: true, isNew: true, body: 'm', top: [0x121214, 'eyetee:#c0142a'], legs: [0x0e0e10, 'plain'], shoes: 0x080808, skin: 0xd0b8a4, hair: [0x111111, 'buzz'], sleeves: 'cap', plainSleeves: true, gloves: 0x0c0c0c, mask: 'balaclava' },
+    { id: 'barbwire',    name: 'Barbed Wire',     price: 1150, menacing: true, isNew: true, body: 'm', top: [0x2a2a2e, 'barbtee:#8a0a14'], legs: [0x1c1c22, 'jeans'], shoes: 0x0a0808, skin: 0xd8c0ac, hair: [0x0c0c0c, 'buzz'], sleeves: 'cap', plainSleeves: true, eyes: 0x8a1a10, adorn: ['chain', 'bloodlips'] },
+    { id: 'smilewider',  name: 'Smile Wider',     price: 1200, menacing: true, isNew: true, body: 'f', top: [0x0c0c0e, 'grintee:#c0142a'], legs: [0xd8c0b4, 'fishnet'], skirt: 0x0c0c0e, skirtLen: 0.28, skirtPat: 'pleats', shoes: 0x080808, skin: 0xf0e2d8, hair: [0x0a0a0c, 'sidebangs'], sleeves: 'cap', plainSleeves: true, eyes: 0x8a0a14, accent: 0xc0142a, adorn: ['eyeliner', 'bloodlips', 'choker'] },
+    { id: 'deadair',     name: 'Dead Air',        price: 1200, menacing: true, isNew: true, body: 'f', top: [0x16161a, 'eyetee:#5ab8d8'], legs: [0x0c0c0e, 'stripes:#d8e0dc'], skirt: 0x16161a, skirtLen: 0.28, skirtPat: 'checker:#d8e0dc', shoes: 0x0a0a0a, skin: 0xf2ece8, hair: [0xe8e4dc, 'bangbob'], sleeves: 'cap', plainSleeves: true, eyes: 0xe8ece8, adorn: ['eyeliner', 'darklips'] },
+    { id: 'livewire',    name: 'Live Wire',       price: 1300, menacing: true, isNew: true, body: 'f', top: [0x3a0a10, 'barbtee:#0c0c0e'], legs: [0x0c0c0e, 'plain'], skirt: 0x0c0c0e, skirtLen: 0.3, skirtPat: 'tartan', shoes: 0x080808, skin: 0xf0e4dc, hair: [0x0a0a0c, 'twintails'], sleeves: 'cap', plainSleeves: true, mask: 'grinmask' },
   ];
 
   // ---------- Collections: every outfit, headgear and back item belongs to one; the Wardrobe and the Shop are sorted by them ----------
   // (Emo and Emo × Gothic are part of Gothic now: their own flags only remain so old code and saves keep working)
   SS.COLLECTIONS = [
+    { id: 'menacing', name: 'Menacing', cls: 'men', isNew: true, tip: 'The ones you cross the street to get away from: a grin carved too wide, a balaclava with someone staring out of it, barbed wire and an eye that never blinks.' },
     { id: 'carnival', name: 'Carnival', cls: 'carn', isNew: true, tip: 'The travelling carnival that never left town: the ringmaster, the strongman, a clown that will not stop grinning, the fortune teller, the trapeze artist and the girl in the ticket booth.' },
     { id: 'gothic', name: 'Gothic', cls: 'goth', tip: 'Capes, lace, velvet and silver crosses; side fringes over one eye, eyeliner, studs and striped arm warmers. Dressed for a funeral, some of them their own.' },
     { id: 'sinister', name: 'Sinister', cls: 'sin', tip: 'Ferrymen, finders, drowned brides and the lamb at the altar. Some faces stay hidden, some headgear still shows.' },
@@ -209,7 +222,7 @@ window.SS = window.SS || {};
     { id: 'everyday', name: 'Everyday', cls: 'new', tip: '' },
     { id: 'anime', name: 'Anime', cls: 'anime', tip: '' },
   ];
-  SS.colOf = (it) => (it.carnival ? 'carnival' : it.gothic || it.emo || it.emogoth ? 'gothic' : it.sinister ? 'sinister' : it.nightmare ? 'nightmare' : it.anime ? 'anime' : 'everyday');
+  SS.colOf = (it) => (it.menacing ? 'menacing' : it.carnival ? 'carnival' : it.gothic || it.emo || it.emogoth ? 'gothic' : it.sinister ? 'sinister' : it.nightmare ? 'nightmare' : it.anime ? 'anime' : 'everyday');
 
   // ---------- Colourways: every look also comes in other colours (the dots under its card in the wardrobe) ----------
   // t top, l legs, s skirt, h hair, hs hair style, sh shoes, sk skin, g gloves, sc sleeves, e eyes, ln cape lining

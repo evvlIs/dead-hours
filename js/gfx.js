@@ -77,7 +77,7 @@
           break;
         }
         // ---- emo tees, round two: each print is drawn at the back and rolled round to the chest, like the others ----
-        case 'recordtee': case 'ghosttee': case 'bulbtee': case 'skulltee': case 'cassettetee': case 'webtee': {
+        case 'recordtee': case 'ghosttee': case 'bulbtee': case 'skulltee': case 'cassettetee': case 'webtee': case 'grintee': case 'eyetee': case 'barbtee': {
           const A = acc || '#c0102a', ink = 'rgba(232,226,216,0.92)', cx = s * 0.5, cy = s * 0.46;
           for (let i = 0; i < 14; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); } // creases
           x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(0, 0, s, 5); x.fillStyle = 'rgba(255,255,255,0.07)'; x.fillRect(0, 5, s, 1); // the ribbed neckband
@@ -129,6 +129,46 @@
             heart(cx, cy + 24, 8); x.stroke(); // …into a heart…
             x.beginPath(); x.moveTo(cx, cy + 32.8); x.quadraticCurveTo(cx + 18, cy + 40, cx + 30, cy + 26); x.quadraticCurveTo(cx + 36, cy + 18, cx + 30, cy + 14); x.stroke(); // …and off across the shirt
             x.fillStyle = A; for (const [tx, ty] of [[cx - 30, cy - 4], [cx - 27, cy + 14], [cx + 31, cy - 18]]) { x.beginPath(); x.moveTo(tx, ty - 4); x.quadraticCurveTo(tx + 3, ty + 1, tx, ty + 2.5); x.quadraticCurveTo(tx - 3, ty + 1, tx, ty - 4); x.fill(); }
+          } else if (pat === 'grintee') { // Menacing: a grin far too wide for any face, packed with teeth, two thin eyes slanted down at you, drips off both corners
+            const qp = (p0, c, p2, t) => [(1 - t) * (1 - t) * p0[0] + 2 * t * (1 - t) * c[0] + t * t * p2[0], (1 - t) * (1 - t) * p0[1] + 2 * t * (1 - t) * c[1] + t * t * p2[1]];
+            const L0 = [cx - 42, cy - 6], R0 = [cx + 42, cy - 6], top = [cx, cy + 12], bot = [cx, cy + 40];
+            x.fillStyle = '#060404'; x.beginPath(); x.moveTo(...L0); x.quadraticCurveTo(...top, ...R0); x.quadraticCurveTo(...bot, ...L0); x.fill();
+            x.fillStyle = ink; for (let k = 1; k < 14; k++) { // the teeth: long in the middle, little at the corners, top ones down and bottom ones up
+              const t = k / 14, a = qp(L0, top, R0, t), b = qp(L0, bot, R0, t), w = 2.6, len = (b[1] - a[1]) * 0.42;
+              x.beginPath(); x.moveTo(a[0] - w, a[1]); x.lineTo(a[0] + w, a[1]); x.lineTo(a[0], a[1] + len); x.fill();
+              if (k % 2) { const b2 = qp(L0, bot, R0, t + 0.5 / 14); x.beginPath(); x.moveTo(b2[0] - w, b2[1]); x.lineTo(b2[0] + w, b2[1]); x.lineTo(b2[0], b2[1] - len * 0.8); x.fill(); }
+            }
+            x.strokeStyle = A; x.lineWidth = 2.2; x.beginPath(); x.moveTo(...L0); x.quadraticCurveTo(...top, ...R0); x.quadraticCurveTo(...bot, ...L0); x.stroke();
+            x.fillStyle = A; for (const d of [-1, 1]) { // the eyes: thin and angry, the inner corners low; a pinprick of a pupil
+              x.beginPath(); x.moveTo(cx + d * 5, cy - 16); x.quadraticCurveTo(cx + d * 17, cy - 30, cx + d * 33, cy - 30); x.quadraticCurveTo(cx + d * 20, cy - 17, cx + d * 5, cy - 16); x.fill();
+              x.fillStyle = '#060404'; x.beginPath(); x.arc(cx + d * 19, cy - 23.5, 1.8, 0, 7); x.fill(); x.fillStyle = A;
+            }
+            for (const [dx, len] of [[-41, 16], [-37, 9], [40, 20], [35, 7], [-6, 12], [9, 8]]) { const py = dx === -6 || dx === 9 ? cy + 26 : cy - 4; x.fillRect(cx + dx - 1.2, py, 2.4, len); x.beginPath(); x.arc(cx + dx, py + len, 2, 0, 7); x.fill(); } // drips
+          } else if (pat === 'eyetee') { // Menacing: one huge eye wide open across the chest, bloodshot, the iris in the second colour, lashes like thorns, tears of blood
+            const ew = 36, eh = 16, ey = cy - 2;
+            x.strokeStyle = ink; x.lineWidth = 1.8; x.lineCap = 'round';
+            for (let k = 0; k <= 12; k++) { const t = k / 12, px = cx - ew + 2 * ew * t, py = ey - 2 * eh * t * (1 - t) * 2 + 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (t - 0.5) * 16, py - 7 - Math.sin(Math.PI * t) * 5); x.stroke(); } // the lashes, sharp
+            const almond = () => { x.beginPath(); x.moveTo(cx - ew, ey); x.quadraticCurveTo(cx, ey - eh * 2, cx + ew, ey); x.quadraticCurveTo(cx, ey + eh * 2, cx - ew, ey); };
+            x.fillStyle = ink; almond(); x.fill();
+            x.save(); almond(); x.clip(); x.strokeStyle = '#a0101a'; x.lineWidth = 0.8; // the veins, creeping in from the corners
+            for (let i = 0; i < 14; i++) { const d = i % 2 ? -1 : 1; let px = cx + d * ew, py = ey + rand(-4, 4); x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 5; k++) { px -= d * rand(3, 6); py += rand(-3, 3); x.lineTo(px, py); } x.stroke(); }
+            x.fillStyle = A; x.beginPath(); x.arc(cx, ey, 13, 0, 7); x.fill();
+            x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 1; for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; x.beginPath(); x.moveTo(cx + Math.cos(a) * 6, ey + Math.sin(a) * 6); x.lineTo(cx + Math.cos(a) * 12.5, ey + Math.sin(a) * 12.5); x.stroke(); }
+            x.fillStyle = '#060404'; x.beginPath(); x.arc(cx, ey, 5.5, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,0.9)'; x.beginPath(); x.arc(cx - 4, ey - 4, 2.2, 0, 7); x.fill();
+            x.restore();
+            x.strokeStyle = '#060404'; x.lineWidth = 2.4; almond(); x.stroke();
+            x.fillStyle = '#9a0a14'; for (const [dx, len] of [[-9, 22], [6, 14], [14, 26]]) { const py = ey + eh - 2 - Math.abs(dx) * 0.2; x.fillRect(cx + dx - 1.3, py, 2.6, len); x.beginPath(); x.arc(cx + dx, py + len, 2.2, 0, 7); x.fill(); }
+          } else if (pat === 'barbtee') { // Menacing: barbed wire wound twice across the chest, a heart caught in it and bleeding, drops falling off the print
+            x.fillStyle = A; heart(cx, cy - 2, 14); x.fill();
+            x.strokeStyle = 'rgba(0,0,0,0.45)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx - 2, cy - 12); x.lineTo(cx + 3, cy - 4); x.lineTo(cx - 2, cy + 3); x.lineTo(cx + 2, cy + 10); x.stroke(); // its crack
+            const wire = (y0, amp, ph) => {
+              x.strokeStyle = ink; x.lineWidth = 1.4;
+              for (const tw of [0, Math.PI]) { x.beginPath(); for (let px = 0; px <= s; px += 2) { const py = y0 + Math.sin(px * 0.07 + ph) * amp + Math.sin(px * 0.55 + tw) * 1.3; if (px === 0) x.moveTo(px, py); else x.lineTo(px, py); } x.stroke(); } // two strands twisted together
+              x.lineWidth = 1.1; for (let px = 6; px < s; px += 14) { const py = y0 + Math.sin(px * 0.07 + ph) * amp; x.beginPath(); x.moveTo(px - 3.5, py - 3.5); x.lineTo(px + 3.5, py + 3.5); x.moveTo(px + 3.5, py - 3.5); x.lineTo(px - 3.5, py + 3.5); x.stroke(); } // the barbs
+            };
+            wire(cy - 8, 9, 0.4); wire(cy + 8, 8, 2.2);
+            x.fillStyle = A; for (const [dx, dy, r] of [[-6, 22, 2.4], [-4, 30, 1.8], [8, 26, 2.6], [9, 36, 2], [-24, 12, 1.6], [26, 18, 2]]) { x.beginPath(); x.moveTo(cx + dx, cy + dy - r * 2.2); x.quadraticCurveTo(cx + dx + r, cy + dy, cx + dx, cy + dy + r); x.quadraticCurveTo(cx + dx - r, cy + dy, cx + dx, cy + dy - r * 2.2); x.fill(); }
+            scratch(cy - 38, 46);
           } else { // webtee: a spiderweb across the chest, a little spider hanging from it on a thread with a heart on its back, a moon and stars
             const wx = cx, wy = cy - 20; x.strokeStyle = ink; x.lineWidth = 0.9;
             const spokes = 10, pt = (k, r) => { const a = (k / spokes) * Math.PI * 2; return [wx + Math.cos(a) * r * 1.2, wy + Math.sin(a) * r]; };
@@ -2465,6 +2505,7 @@
       m(sh, HD ? HD.upperArm(s, { fem, sleeved: upS }) : fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeves === 'cap' ? o.skin : o.sleeve); // 'cap': the tee stops at the shoulder
       const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, HD ? HD.forearm(s, { tp: true, fem, sleeves: foreS ? 'long' : 'bare' }) : fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), o.fore);
       const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, HD ? HD.hand(s, pose, { lo: true, glove: !!o.gloved, fem }) : handGeo(s, o.zombie ? 'claw' : pose), o.hand); if (fem && !HD) hm.scale.setScalar(0.9); // (a girl's real hand is built smaller)
+      if (HD) hm.userData.hand = { pose, o: { lo: true, glove: !!o.gloved, fem } }; // (third person closes it round whatever it holds)
       if (HD && o.wrist && !foreS && !o.gloved) { const wa = HD.wristAcc(s, { fem, wrist: o.wrist }); if (wa) d(el, wa, HD.accMat()); } // her scrunchie, hair tie or beads
       const th = j(hips, 'th' + n, s * (fem ? 0.1 : 0.095), -0.03, 0); m(th, fem ? SS.limb(0.09, 0.058, 0.42) : SS.limb(0.088, 0.062, 0.42), o.legs);
       const kn = j(th, 'kn' + n, 0, -0.43, 0); m(kn, fem ? SS.limb(0.058, 0.04, 0.41) : SS.limb(0.062, 0.045, 0.41), o.legs);
@@ -3053,7 +3094,7 @@
   SS.buildMask = function (kind, head, tint, hairTint) {
     const M = maskMats(), add = (g, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.scale.set(sx, sy, sz); me.castShadow = true; head.add(me); return me; };
     const ball = geo('mkBall', () => new THREE.SphereGeometry(1, 10, 8));
-    const face = { porcelain: 1, veil: 1, gravehat: 1, crowcrown: 1, wimple: 1, ferryman: 1, capotain: 1, banshee: 1, mothcrown: 1, blindfold: 1, hearsehat: 1, ringhat: 1, coinscarf: 1, loupe: 1, sewneyes: 1 }; // these frame the face instead of covering it
+    const face = { porcelain: 1, veil: 1, gravehat: 1, crowcrown: 1, wimple: 1, ferryman: 1, capotain: 1, banshee: 1, mothcrown: 1, blindfold: 1, hearsehat: 1, ringhat: 1, coinscarf: 1, loupe: 1, sewneyes: 1, grinmask: 1 }; // these frame the face instead of covering it
     if (!face[kind]) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); // the face (and its hair) is under the mask
     else if (kind === 'wimple') head.children.forEach((c) => { if (c.isMesh && c.userData.hair) c.visible = false; });
     if (kind === 'sack' || kind === 'scarecrow') {
@@ -3381,6 +3422,48 @@
       put(bowler, geo('mkBowlerTop', () => new THREE.SphereGeometry(0.042, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2)), M.hat, 0, 0, 0, 0, 0, 0, 1, 0.9, 1);
       put(bowler, geo('mkBowlerBrim', () => new THREE.CylinderGeometry(0.06, 0.06, 0.005, 20)), M.hat);
       put(bowler, geo('mkBowlerBand', () => new THREE.CylinderGeometry(0.0425, 0.0425, 0.01, 20, 1, true)), red, 0, 0.007, 0);
+      return;
+    }
+    // ---- menacing ----
+    if (kind === 'grinmask') { // a smooth white mask over the face: a grin carved far too wide and full of teeth, thin eye slits slanted down with a red glint deep in them, a crack; the hair still shows round it
+      hideFace(['eye', 'mouth']);
+      const gw = M.grinW || (M.grinW = std(0xffffff, SS.tex(64, 64, (x, s) => { x.fillStyle = '#eeeae2'; x.fillRect(0, 0, s, s); grime(x, s, s, 3, '90,80,70', 0.12); grain(x, s, s, 4); }), 0.22));
+      const glint = M.grinG || (M.grinG = new THREE.MeshBasicMaterial({ color: 0xff2a1a })), tooth = M.grinT || (M.grinT = std(0xe8e0c8, null, 0.35)), blood = M.grinB || (M.grinB = std(0x7a0a10, null, 0.2));
+      const surf = (x, y) => 0.012 + 1.05 * Math.sqrt(Math.max(0, 0.124 * 0.124 - x * x - ((y + 0.004) / 1.1) ** 2));
+      add(shell, gw, 0, -0.004, 0.012, 0, Math.PI, 0, 1, 1.1, 1.05);
+      for (const s of [-1, 1]) {
+        const ex = s * 0.04, ey = 0.026, ez = surf(ex, ey);
+        add(ball, M.dark, ex, ey, ez - 0.0035, 0, Math.atan2(ex, ez), s * 0.45, 0.026, 0.0062, 0.006); // the slit, the inner corner low
+        add(ball, glint, ex - s * 0.004, ey + 0.001, ez + 0.0005, 0, 0, 0, 0.0035, 0.0025, 0.0015);
+      }
+      const seg = geo('mkGrinSeg', () => new THREE.BoxGeometry(0.0125, 1, 0.004)), th = geo('mkGrinTooth', () => new THREE.ConeGeometry(0.0042, 1, 3));
+      for (let i = 0; i <= 22; i++) { // the grin, curling up toward the ears
+        const t = (i - 11) / 11, x = t * 0.082, y = -0.05 + t * t * 0.03 + Math.max(0, Math.abs(t) - 0.72) * 0.13, z = surf(x, y), h = 0.024 * (1 - t * t * 0.75), ry = Math.atan2(x, z), rz = Math.atan(2 * t * 0.03 / 0.082 + Math.sign(t) * (Math.abs(t) > 0.72 ? 0.13 / 0.082 : 0));
+        add(seg, blood, x, y, z - 0.0016, 0, ry, rz, 1.15, h + 0.005, 1); // a raw red rim round the cut
+        add(seg, M.dark, x, y, z - 0.001, 0, ry, rz, 1, h, 1);
+        if (i % 2 === 0 && Math.abs(t) < 0.92) { add(th, tooth, x, y + h * 0.5, z + 0.0005, 0, ry, Math.PI + rz, 1.25, h * 0.72, 0.7); add(th, tooth, x + 0.0035, y - h * 0.5, z + 0.0005, 0, ry, rz, 1.1, h * 0.6, 0.7); }
+      }
+      for (const [x0, len] of [[-0.078, 0.028], [0.08, 0.04]]) { const y0 = -0.05 + 0.03 + 0.28 * 0.13 - 0.008, z = surf(x0, y0 - len / 2); add(geo('mkGrinDrip', () => new THREE.BoxGeometry(0.003, 1, 0.003)), blood, x0, y0 - len / 2, z, 0, Math.atan2(x0, z), 0, 1, len, 1); } // drips off the corners
+      const crack = geo('mkGrinCrack', () => new THREE.BoxGeometry(0.0013, 1, 0.002));
+      for (const [x, y, l, r] of [[0.02, 0.07, 0.03, 0.3], [0.03, 0.05, 0.022, -0.4], [0.026, 0.0, 0.03, 0.15]]) add(crack, M.dark, x, y, surf(x, y) + 0.0004, 0, Math.atan2(x, surf(x, y)), r, 1, l, 1);
+      return;
+    }
+    if (kind === 'balaclava') { // a black knit balaclava pulled down over the whole head: ribbed wool, one wide slit with two bloodshot eyes staring out of it, a ragged mouth hole with a grin stitched round it in red
+      const knit = std(0xffffff, SS.tex(64, 64, (x, s) => { x.fillStyle = css(tint || 0x131316); x.fillRect(0, 0, s, s); for (let i = 0; i < s; i += 4) { x.fillStyle = 'rgba(255,255,255,0.045)'; x.fillRect(i, 0, 2, s); x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(i + 2, 0, 1, s); } for (let i = 0; i < 400; i++) { x.fillStyle = `rgba(0,0,0,${rand(0.1, 0.35)})`; x.fillRect(rand(0, s), rand(0, s), 1, 2); } }), 1);
+      const R = 0.128, SX = 0.97, SY = 1.12, SZ = 1.04, surf = (x, y) => SZ * Math.sqrt(Math.max(0, R * R - (x / SX) ** 2 - ((y - 0.02) / SY) ** 2));
+      add(geo('mkBala', () => { const g = new THREE.SphereGeometry(R, 26, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.012 * Math.sin(x * 90 + y * 30) * Math.cos(z * 70); p.setXYZ(i, x * k, y * k, z * k); } g.computeVertexNormals(); return g; }), knit, 0, 0.02, 0, 0, 0, 0, SX, SY, SZ);
+      add(geo('mkBalaNeck', () => new THREE.CylinderGeometry(0.072, 0.11, 0.12, 20, 1, true)), knit, 0, -0.12, -0.006);
+      const white = M.balaW || (M.balaW = std(0xe6c8c0, null, 0.3)), red = M.balaR || (M.balaR = std(0xa0101c, null, 0.5));
+      add(ball, M.dark, 0, 0.028, surf(0, 0.028) - 0.006, 0, 0, 0, 0.07, 0.017, 0.012); // the eye slit
+      for (const s of [-1, 1]) {
+        const ex = s * 0.036, ez = surf(ex, 0.028);
+        add(ball, white, ex, 0.028, ez + 0.0062, 0, 0, 0, 0.0145, 0.0098, 0.008);
+        add(ball, M.dark, ex - s * 0.002, 0.028, ez + 0.0139, 0, 0, 0, 0.0042, 0.0042, 0.0012); // pinprick pupils, staring
+        for (let k = 0; k < 3; k++) add(geo('mkBalaVein', () => new THREE.BoxGeometry(0.006, 0.0008, 0.0008)), red, ex + s * (0.008 + k * 0.001), 0.0245 + k * 0.0035, ez + 0.0128, 0, 0, s * (k - 1) * 0.4);
+      }
+      add(ball, M.dark, 0, -0.046, surf(0, -0.046) - 0.004, 0, 0, 0, 0.02, 0.011, 0.01); // the mouth hole
+      const st = geo('mkBalaSt', () => new THREE.BoxGeometry(0.0028, 0.013, 0.0028));
+      for (let i = 0; i <= 12; i++) { const t = (i - 6) / 6, x = t * 0.066, y = -0.047 + t * t * 0.03, z = surf(x, y); add(st, red, x, y, z + 0.0006, 0, Math.atan2(x, z), (i % 2 ? 1 : -1) * 0.55); } // a grin stitched on in red thread
       return;
     }
 
