@@ -254,7 +254,7 @@
         if (this.deadT > 9) this.root.position.y -= dt * 0.25;
       } else if (this.state === 'rise') {
         this.root.position.y = -1.8 * this.scale + Math.min(1, this.st / 1.5) * 1.8 * this.scale;
-        if (Math.random() < 0.3) g.fx.dirt.emit(new V3(this.pos.x + rand(-0.3, 0.3), 0.02, this.pos.z + rand(-0.3, 0.3)), new V3(rand(-1, 1), rand(1, 3), rand(-1, 1)), 0.6, 0.03);
+        if (!(g.town && g.town.noDirt) && Math.random() < 0.3) g.fx.dirt.emit(new V3(this.pos.x + rand(-0.3, 0.3), 0.02, this.pos.z + rand(-0.3, 0.3)), new V3(rand(-1, 1), rand(1, 3), rand(-1, 1)), 0.6, 0.03);
         if (!this.puppet) {
           const tg = g.targetFor(this.pos);
           if (tg) this.face = lerpAngle(this.face, Math.atan2(tg.pos.x - this.pos.x, tg.pos.z - this.pos.z), dt * 2);
@@ -1170,8 +1170,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival') { // outdoor maps with their own builders
-        this.town = th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river') { // outdoor maps with their own builders
+        this.town = th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -2011,6 +2011,7 @@
       else if (f === 'freeze') { z.freezeT = z.boss ? 1.2 : 3; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // frozen solid: no moving, no attacking
       else if (f === 'lift') { if (z.boss) z.stag = Math.max(z.stag, 0.9); else z.freezeT = 2.4; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // carried up on balloons: its feet off the ground
       else if (f === 'dance') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 3.5); if (z.state === 'attack') z.set('chase'); } // the Calliope's tune: it dances instead of biting
+      else if (f === 'scald') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 2.4); if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // the Banshee Whistle's steam: it reels back blind
       if (this.wonder) this.wonder.mark(z, f);
       if (this.net) this.net.send({ t: 'zf', id: z.id, f });
     }

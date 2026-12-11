@@ -472,6 +472,7 @@ window.SS = window.SS || {};
     deadair:  { name: 'Dead Air',        wonder: 'wave',  map: 'nattmark',  color: 0xe8dcb8, dmg: 240, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_wave', desc: 'A broken shortwave radio that screams a wall of static through everything in front of you' },
     silentnight: { name: 'Silent Night', wonder: 'frost', map: 'kaltenberg', color: 0xd8ecff, dmg: 200, rpm: 110, auto: false, mag: 8, reserve: 48, reload: 3.0, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_lullaby', desc: 'A cracked music box on a pistol grip. Its lullaby freezes the dead where they stand, then shatters them' },
     lure:     { name: 'Abyssal Lure',    wonder: 'orb',   map: 'hadal',     color: 0x4affd8, dmg: 270, rpm: 110, auto: false, mag: 8,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_orb',   desc: 'A speargun with the glowing lure of something from the trench growing out of it. The lights it fires hunt the dead and burst' },
+    banshee:  { name: 'Banshee Whistle', wonder: 'steam', map: 'bayou',     color: 0xb8f0d0, dmg: 250, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_steam', desc: 'A three-chime steam whistle torn off a riverboat and bolted to a little boiler you carry on your arm. It screams like the boat it came from, and the steam sends the dead reeling back blind' },
     partycrash: { name: 'Party Crasher', wonder: 'balloon', map: 'carnival', color: 0xff5aa8, dmg: 240, rpm: 100, auto: false, mag: 6, reserve: 42, reload: 2.8, spread: 0, recoil: 0.035, range: 36, pellets: 1, pen: 1, sound: 'w_balloon', desc: 'A brass helium tank with a clown horn for a barrel. Balloons tie themselves to the dead, carry them up and pop in a blast of confetti' },
     calliope: { name: 'The Calliope', wonder: 'note', quest: 'carnival', color: 0xffd040, dmg: 150, rpm: 300, auto: true, mag: 30, reserve: 180, reload: 3.2, spread: 0, recoil: 0.02, range: 40, pellets: 1, pen: 1, sound: 'w_note', desc: 'A steam organ you wear on a strap. It plays the carousel tune: every note hunts a zombie, bursts and leaves it dancing' },
     // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
@@ -492,7 +493,7 @@ window.SS = window.SS || {};
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'], hadal: ['crowbar', 'cleaver'] };
+  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'], hadal: ['crowbar', 'cleaver'], bayou: ['machete', 'pipe'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
@@ -1086,6 +1087,34 @@ window.SS = window.SS || {};
       ],
       // props that block: [height that stops bullets, radius from the tile centre (null: the whole tile)]
       low: { A: [2.5, 0.66], X: [0.98, 0.9], B: [1.9, null], Y: [0.8, 0.95], M: [2.0, 0.85], K: [1.8, 0.55], U: [2.0, 0.3], V: [0, null] },
+    },
+    {
+      // Original map: a stern-wheel paddle steamer under way down a drowned bayou at night. The boat stands still and the swamp goes by.
+      id: 'bayou', name: 'The Mourning Belle', stars: 2, unlock: 0, hpMul: 1.1,
+      desc: 'A paddle steamer still under way down a black bayou, with nobody at the wheel. The swamp slides past on both sides, and the dead come up out of the river and over the rails. Buy your way aft along the guards and into the grand saloon, where the player piano is still playing.',
+      theme: { style: 'river', wall: 'wood', floor: 'wood', fog: 0x0a1411, fogNear: 6, fogFar: 72, sky: 0x4a6a5a, ambient: 0.7, lamp: 0xffb060, nearSpawns: true },
+      // the bow points east. h cabin walls (staterooms along the guards, the grand saloon between them)  j the boilers  O a paid door
+      // , under the boiler deck  . the open bow  M engine  X cordwood  C coffins  E barrels  N the bar  U the player piano  Y card table
+      // V the ship's bell  A the derrick and its landing stage  K the capstan  (the river, the swamp and everything in it: js/bayou.js)
+      grid: [
+        '#########################################',
+        '#,MMMMG,,,,G,,C,,G,,,,,G,E,X,,G,,.G..####',
+        '#,,,H,,,,,,,,,,,,,,,,,,,,,,O,,,,,..CCG###',
+        '#,,,,,,hhhhhhhhhhhhhhhhhhhhh,XX,,......##',
+        '#,,,,,,hNNN,,,,,,,,,,,,,,,Uh,jjj,...V..##',
+        '#,,,,,,h,,,Y,,,,,Y,,,,,Y,,,h,jjj,.......#',
+        '#,,?,,,,,,,,,F,,,?,,,,,,,,,O,jjjH.P..A.K#',
+        '#,,,,,,h,,,,,,,Y,,,,,Y,,,,,h,jjj,.......#',
+        '#,,,,,,h,,,,,,,,,,,,,,,,,,,h,jjj,...?..##',
+        '#,,,,,,hhhhhhhhhhhhhhhhhhhhh,XX,,......##',
+        '#,,,,,,,,,,,,,,,,,,,,,,,,,,O,,,,,..CCG###',
+        '#,MMMMG,,E,G,,,,,G,,C,,G,,,X,,G,,.G..####',
+        '#########################################',
+      ],
+      doors: [[27, 2, 750, 'Port Guard'], [27, 10, 750, 'Starboard Guard'], [27, 6, 1000, 'Grand Saloon']],
+      perkSpots: [[32, 4], [32, 8], [6, 5], [6, 7], [14, 4], [20, 4], [12, 8], [18, 8], [24, 8]], // two by the boilers, two in the engine room, the rest along the saloon walls
+      // props that block: [height that stops bullets, radius from the tile centre (null: the whole tile)]
+      low: { M: [1.5, null], X: [1.3, null], C: [0.9, null], E: [1.0, 0.55], Y: [0.8, 0.75], U: [1.3, null], N: [1.15, null], V: [1.6, 0.4], A: [1.0, 0.45], K: [0.9, 0.5] },
     },
   ];
 

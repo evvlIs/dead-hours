@@ -77,6 +77,13 @@
       paint: (x, w, h) => { x.fillStyle = '#5a0a10'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(230,220,200,0.35)'; x.lineWidth = 1.5; for (let y = 12; y < h; y += 28) for (let xx = (y / 28) % 2 ? 26 : 12; xx < w; xx += 30) for (let a = 0; a < 3; a++) { const an = (a * Math.PI) / 3; x.beginPath(); x.moveTo(xx - Math.cos(an) * 6, y - Math.sin(an) * 6); x.lineTo(xx + Math.cos(an) * 6, y + Math.sin(an) * 6); x.stroke(); }
         x.fillStyle = '#c8a040'; x.fillRect(w / 2 - 9, 0, 18, h); x.fillStyle = '#1a1008'; for (let i = 0; i < 4; i++) x.fillRect(rand(0, w), rand(0, h), rand(10, 30), rand(4, 10)); },
       mark: ['#e8dcc0', '#d8ecff'], glow: 0xd0e8ff, q: '#e8f4ff', trim: [0xc8a040, 0.8], props: 'presents' },
+    bayou: { // a passenger's steamer trunk: oilcloth over pine slats, brass corners, luggage labels faded past reading, the river's mud up its side
+      paint: (x, w, h) => { x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '90,70,50' : '20,14,8'},${Math.random() * 0.3})`; x.fillRect(rand(0, w), rand(0, h), rand(2, 8), 1.5); }
+        x.fillStyle = '#6a4a2a'; for (const bx of [w * 0.16, w * 0.5, w * 0.84]) x.fillRect(bx - 7, 0, 14, h); x.fillRect(0, 10, w, 10); x.fillRect(0, h - 20, w, 10);
+        x.fillStyle = '#b8903e'; for (const [cx, cy] of [[0, 0], [w, 0], [0, h], [w, h]]) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + (cx ? -20 : 20), cy); x.lineTo(cx, cy + (cy ? -20 : 20)); x.fill(); }
+        for (const [lx, ly, c] of [[w * 0.34, 30, '#c8b890'], [w * 0.6, 100, '#8a2a20'], [w * 0.74, 28, '#2a4a6a']]) { x.fillStyle = c; x.beginPath(); x.ellipse(lx, ly, 18, 11, rand(-0.3, 0.3), 0, 7); x.fill(); x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(lx - 10, ly - 2, 20, 1.5); x.fillRect(lx - 8, ly + 2, 16, 1.5); }
+        const gr = x.createLinearGradient(0, h * 0.55, 0, h); gr.addColorStop(0, 'rgba(40,46,30,0)'); gr.addColorStop(1, 'rgba(40,46,30,0.75)'); x.fillStyle = gr; x.fillRect(0, h * 0.55, w, h * 0.45); grit(x, w, h); },
+      mark: ['#1a1008', '#c8ff6a'], font: 'bold 78px "Pirata One", Georgia, serif', glow: 0xb8ff60, q: '#c8ff6a', trim: [0xb8903e, 0.8], lid: 'dome', props: 'candles', flame: 0xffb060 },
   };
   for (const k in STYLES) STYLES[k].id = k;
   const byStyle = { carnival: 'carnival', sakura: 'sakura', hell: 'hellmouth', nordic: 'nattmark', city: 'nattmark', town: 'town' };

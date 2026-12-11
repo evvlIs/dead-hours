@@ -531,6 +531,40 @@
         k.point('muzzle', 0, 0.05, 0.46); k.point('eject', 0.03, 0.06, 0.0);
         break;
       }
+      // ---------- The Mourning Belle: a riverboat's three-chime steam whistle bolted to a little copper boiler on a pistol grip ----------
+      case 'banshee': {
+        cyl(0.038, 0.2, 0, 0.05, 0.02, W.copper, 20);                                                     // the boiler
+        ball(0.038, 1, 1, 0.5, 0, 0.05, -0.08, W.copper, undefined, 18); ball(0.038, 1, 1, 0.5, 0, 0.05, 0.12, W.copper, undefined, 18); // its domed ends
+        for (const z of [-0.06, 0.02, 0.1]) k.ring(0.0385, 0.0025, 0, 0.05, z, W.brassDark);                // riveted bands
+        for (const z of [-0.035, 0.065]) k.ring(0.04, 0.004, 0, 0.05, z, W.leather);                      // the straps it rides your arm on
+        box(0.05, 0.032, 0.06, 0, 0.004, 0.075, W.steelDark);                                             // the firebox under its front
+        const coals = box(0.03, 0.014, 0.004, 0, 0.004, 0.106, own(W.lavaAdd));                           // the fire showing through the door
+        cylX(0.016, 0.01, -0.04, 0.072, 0.0, W.brass, 18);                                                // the pressure gauge on the left
+        mesh(SS.geo('wbsDial', () => new THREE.CircleGeometry(0.0135, 20)), W.dial, -0.0456, 0.072, 0.0, 0, -PI / 2, 0);
+        const needle = box(0.0012, 0.011, 0.0015, -0.0462, 0.074, 0.0, W.redGlow);
+        cylY(0.007, 0.022, 0, 0.096, -0.055, W.brass, 10); ball(0.009, 1, 0.7, 1, 0, 0.109, -0.055, W.brass, undefined, 10); // the safety valve
+        cylY(0.006, 0.05, 0, 0.105, 0.03, W.copper, 10);                                                  // the steam pipe up to the whistle
+        box(0.06, 0.03, 0.03, 0, 0.13, 0.04, W.brassDark);                                                // the manifold the three chimes sit on
+        const lever = new THREE.Group(); lever.position.set(0, 0.147, 0.03); g.add(lever);                // the pull lever (the trigger works it)
+        mesh(SS.geo('wbsLever', () => new THREE.BoxGeometry(0.005, 0.005, 0.09).translate(0, 0, -0.045)), W.steelDark, 0, 0, 0, 0, 0, 0, lever);
+        torus(0.006, 0.0018, 0, 0.0, -0.09, W.steelDark, 0, PI / 2, 0, PI * 2, lever);
+        for (const [x, y, len] of [[-0.017, 0.128, 0.2], [0.017, 0.128, 0.16], [0, 0.153, 0.13]]) {      // the three chimes: one pipe each, a slot cut round its foot
+          cyl(0.012, len, x, y, 0.055 + len / 2, W.brass, 14);
+          k.ring(0.0122, 0.0022, x, y, 0.068, W.socket);
+          k.ring(0.0128, 0.0016, x, y, 0.055 + len, W.brassDark);
+        }
+        k.grip(W.ebony, -0.035, -0.03, { w: 0.03, d: 0.044 }); guard(0.018, 0, 0.012, 0.03); k.trig(0.026, 0.012, W.brass);
+        const puffs = [0, 1, 2, 3].map((i) => { const p = ball(0.012, 1, 1, 1, 0, 0.12, -0.055, own(W.ghostAdd), undefined, 8); p.material.color.setHex(0xe8f4ee); p.userData.ph = i / 4; return p; });
+        anim.push((dt, t) => {
+          coals.material.opacity = 0.45 + Math.sin(t * 9) * 0.1 + Math.random() * 0.12;
+          needle.rotation.x = 0.4 + Math.sin(t * 1.3) * 0.2 + Math.sin(t * 17) * 0.04;
+          for (const p of puffs) { const u = (t * 0.7 + p.userData.ph) % 1; p.position.set(Math.sin(u * 9 + p.userData.ph * 6) * 0.01, 0.12 + u * 0.09, -0.055 - u * 0.03); p.scale.setScalar(0.6 + u * 2.2); p.material.opacity = 0.32 * (1 - u); } // it leaks
+          lever.rotation.x = Math.max(0, Math.sin(t * 0.8)) > 0.98 ? -0.12 : 0;
+        });
+        sight = [0, 0.175, -0.07]; fore = [0, 0.0, 0.16]; mag = [0.05, 0.06, 0.0];
+        k.point('muzzle', 0, 0.135, 0.29); k.point('eject', 0.04, 0.11, -0.05);
+        break;
+      }
       // ---------- Midway of the Damned: a candy-striped helium tank with a clown horn for a barrel and balloons tied to the back ----------
       case 'partycrash': {
         const white = W.white, red = W.red;
@@ -658,7 +692,7 @@
     balloon: { speed: 15, grav: -0.03, life: 2.6, r: 0.3, color: 0xff5aa8, home: 0.9, dmg: 30, boom: { r: 3.3, dmg: 330, n: 50, light: 5, f: 'stun' } }, // ties itself on; the pop is what hurts
     note: { speed: 19, grav: 0, life: 2.4, r: 0.22, color: 0xffd040, home: 4.2, dmg: 150 },
   };
-  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8, balloon: 0xff5aa8, note: 0xffd040 };
+  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8, steam: 0xe8f4ee, balloon: 0xff5aa8, note: 0xffd040 };
   const PARTY = [0xff4a8a, 0x4ad0ff, 0xffd040, 0x7aff5a, 0xb070ff, 0xff8a3a];
   const balloonMats = {}, balloonMat = (c) => balloonMats[c] || (balloonMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.22, metalness: 0.05, emissive: c, emissiveIntensity: 0.3 }));
   let stringMat = null, noteMat = null;
@@ -715,7 +749,7 @@
       let x = null;
       if (kind === 'chain') x = this.chain(cam.position, fwd, mz, true).map(arr);
       else if (kind === 'ray') x = arr(this.ray(cam.position, fwd, mz, true));
-      else if (kind === 'wave') { this.wave(mz, fwd, true); g.shake = Math.max(g.shake, 0.3); }
+      else if (kind === 'wave' || kind === 'steam') { this.wave(mz, fwd, true, kind); g.shake = Math.max(g.shake, 0.3); }
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), true, i);
       else this.spawn(kind, mz, dir, true);
       this.muzzle(mz, dir, COLORS[kind]);
@@ -726,7 +760,7 @@
       SS.Audio.shot('w_' + kind, this.vol(mz), { x: mz.x, y: mz.y, z: mz.z });
       if (kind === 'chain' && m.x) { const pts = m.x.map(vec); for (let i = 1; i < pts.length; i++) { this.bolt(pts[i - 1], pts[i], COLORS.chain); this.zapFx(pts[i]); } }
       else if (kind === 'ray' && m.x) this.beam(mz, vec(m.x), COLORS.ray);
-      else if (kind === 'wave') this.wave(mz, dir, false);
+      else if (kind === 'wave' || kind === 'steam') this.wave(mz, dir, false, kind);
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), false, i);
       else if (KIND[kind]) this.spawn(kind, mz, dir, false);
       this.muzzle(mz, dir, COLORS[kind] || 0xffffff);
@@ -781,9 +815,10 @@
       if (wall.hit) { this.burst(wall.point, COLORS.ray, 16, 3, 0.25); g.fx.decal('hole', wall.point, wall.normal, 0.2); }
       return wall.point;
     }
-    // Dead Air: a wall of static rolls out in a cone; everything it touches convulses (stunned) and comes apart
-    wave(mz, fwd, mine) {
-      const g = this.g, R = 17, half = 0.42, f2 = new V3(fwd.x, 0, fwd.z).normalize(), hit = [];
+    // Dead Air: a wall of static rolls out in a cone; everything it touches convulses (stunned) and comes apart.
+    // The Banshee Whistle ('steam') blasts the same cone full of scalding steam: they reel back blind for longer.
+    wave(mz, fwd, mine, kind = 'wave') {
+      const g = this.g, R = 17, half = 0.42, f2 = new V3(fwd.x, 0, fwd.z).normalize(), hit = [], steam = kind === 'steam';
       for (const z of this.alive()) {
         const c = this.center(z), d = c.clone().sub(mz), L = Math.hypot(d.x, d.z);
         if (L > R) continue;
@@ -792,10 +827,32 @@
         hit.push([z, c, L]);
       }
       for (const [z, c, L] of hit) {
-        if (mine) this.hit(z, 240 * this.mul() * (1 - 0.45 * L / R), c, f2, 'stun', 'body', L);
-        this.staticFx(c, z.scale || 1);
+        if (mine) this.hit(z, (steam ? 250 : 240) * this.mul() * (1 - 0.45 * L / R), c, f2, steam ? 'scald' : 'stun', 'body', L);
+        if (steam) this.scaldFx(c, z.scale || 1); else this.staticFx(c, z.scale || 1);
       }
-      this.waveFx(mz, fwd);
+      if (steam) this.steamFx(mz, fwd); else this.waveFx(mz, fwd);
+    }
+    steamFx(mz, fwd) { // a cone of steam rolling out of the whistle, a ring of it torn off the mouth, scalding droplets
+      const g = this.g, P = pgeo(), dir = fwd.clone().normalize(), side = new V3().crossVectors(dir, UP).normalize(), up2 = new V3().crossVectors(side, dir).normalize(), q = new THREE.Quaternion().setFromUnitVectors(UP, dir);
+      for (let i = 0; i < 64; i++) {
+        const a = rand(0, PI * 2), s = 0.42 * Math.sqrt(Math.random()), v = dir.clone().addScaledVector(side, Math.cos(a) * Math.tan(s)).addScaledVector(up2, Math.sin(a) * Math.tan(s)).normalize().multiplyScalar(rand(7, 22));
+        v.y += rand(0.4, 1.6);
+        this.glow.emit(mz.clone().addScaledVector(dir, rand(0.05, 0.4)), v, rand(0.55, 1.1), rand(0.2, 0.5), Math.random() < 0.7 ? 0xcfe2da : 0xffffff, { drag: 2.4, s1: rand(1.0, 1.8), a: 0.26 });
+      }
+      for (let i = 0; i < 26; i++) this.glow.emit(mz.clone(), dir.clone().multiplyScalar(rand(8, 16)).add(rndDir().multiplyScalar(2.5)), rand(0.3, 0.6), rand(0.03, 0.05), 0xffffff, { g: 0.6, drag: 0.6, a: 0.8 });
+      for (let i = 0; i < 2; i++) {
+        const m = new THREE.Mesh(P.ring, new THREE.MeshBasicMaterial({ color: 0xe8f4ee, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        m.quaternion.copy(q); m.position.copy(mz); g.scene.add(m); let t = -i * 0.06;
+        this.fx.push({ update: (dt) => {
+          t += dt; if (t < 0) return; const k = Math.min(1, t / 0.35), d = 0.2 + k * 3.5;
+          m.position.copy(mz).addScaledVector(dir, d); m.scale.setScalar(0.12 + d * 0.45); m.material.opacity = (1 - k) * 0.35;
+          if (k >= 1) { g.scene.remove(m); m.material.dispose(); return false; }
+        } });
+      }
+      this.flash(mz, 0xe8fff4, 3, 0.06);
+    }
+    scaldFx(c, s) { // the steam boiling off a body it caught
+      for (let i = 0; i < 16; i++) this.glow.emit(new V3(c.x + rand(-0.3, 0.3) * s, rand(0.3, 1.8) * s, c.z + rand(-0.3, 0.3) * s), new V3(rand(-0.6, 0.6), rand(0.6, 1.6), rand(-0.6, 0.6)), rand(0.5, 0.9), rand(0.12, 0.25), 0xe8f4ee, { drag: 1.5, s1: rand(0.4, 0.7), a: 0.35 });
     }
     waveFx(mz, fwd) { // rings of distortion racing outward, and a storm of white specks inside the cone
       const g = this.g, P = pgeo(), dir = fwd.clone().normalize(), q = new THREE.Quaternion().setFromUnitVectors(UP, dir);
@@ -1117,7 +1174,7 @@
     // ---- status effects on zombies (visuals everywhere; the host owns the damage) ----
     mark(z, f) {
       const w = z.wfx || (z.wfx = { burn: 0, shock: 0, slow: 0, freeze: 0 });
-      if (f === 'burn') w.burn = 4; else if (f === 'stun') w.shock = 0.9; else if (f === 'daze') w.shock = z.boss ? 0.6 : 3.5;
+      if (f === 'burn') w.burn = 4; else if (f === 'stun') w.shock = 0.9; else if (f === 'daze') w.shock = z.boss ? 0.6 : 3.5; else if (f === 'scald') w.steam = z.boss ? 0.6 : 2.4;
       else if (f === 'lift') { if (z.state !== 'dead' && !(w.lift > 0)) { w.lift = w.liftMax = z.boss ? 0.9 : 2.4; this.tie(z); } }
       else if (f === 'dance') w.dance = z.boss ? 0.8 : 3.5;
       else if (f === 'slow') { if (w.slow <= 0) this.roots(z.pos, 0.45, 5, 3.4); w.slow = 3.5; }
@@ -1184,13 +1241,14 @@
           for (let i = 0; i < 2; i++) this.glow.emit(new V3(z.pos.x + rand(-0.22, 0.22) * s, rand(0.15, 1.7) * s, z.pos.z + rand(-0.22, 0.22) * s), new V3(rand(-0.2, 0.2), rand(0.8, 1.7), rand(-0.2, 0.2)), rand(0.3, 0.55), rand(0.16, 0.3) * s, pick([0xff8a1a, 0xffc040, 0xff4a10]), { drag: 1 });
         }
         if (w.shock > 0) { w.shock -= dt; if (Math.random() < 0.5) this.glow.emit(new V3(z.pos.x + rand(-0.25, 0.25) * s, rand(0.3, 1.8) * s, z.pos.z + rand(-0.25, 0.25) * s), rndDir().multiplyScalar(2), 0.12, rand(0.06, 0.14), pick([0x8fd0ff, 0xffffff])); }
+        if (w.steam > 0) { w.steam -= dt; if (Math.random() < 0.5) this.glow.emit(new V3(z.pos.x + rand(-0.25, 0.25) * s, rand(0.4, 1.8) * s, z.pos.z + rand(-0.25, 0.25) * s), new V3(rand(-0.2, 0.2), rand(0.5, 1.1), rand(-0.2, 0.2)), rand(0.5, 0.8), rand(0.1, 0.18), 0xe8f4ee, { drag: 1, s1: 0.35, a: 0.3 }); } // still steaming
         if (w.slow > 0) w.slow -= dt;
         if (w.freeze > 0) {
           w.freeze -= dt;
           if (z.ice) { z.ice.material = w.freeze < 0.6 ? pgeo().iceThaw : pgeo().iceMat; if (Math.random() < 0.15) this.glow.emit(new V3(z.pos.x + rand(-0.3, 0.3) * s, rand(0.2, 1.8) * s, z.pos.z + rand(-0.3, 0.3) * s), new V3(0, rand(-0.3, 0.1), 0), 0.8, 0.06, 0xe8fbff); }
           if (w.freeze <= 0 && z.ice) { this.iceShards(this.center(z), 12, 2); z.root.remove(z.ice); z.ice = null; } // thawed: the shell cracks off
         }
-        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0 && !(w.freeze > 0) && !(w.lift > 0) && !(w.dance > 0)) z.wfx = null;
+        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0 && !(w.freeze > 0) && !(w.lift > 0) && !(w.dance > 0) && !(w.steam > 0)) z.wfx = null;
       }
       // the guns themselves are alive: spinning blades, flickering arcs, breathing pods
       const t = g.clock;
@@ -1274,6 +1332,12 @@
           O('sine', 1200, 3400, 0.45, 0.035 * vol, 0.02, out); O('square', 180, 120, 0.3, 0.02 * vol, 0, d);
           this.wobble(O('triangle', 300, 260, 0.35, 0.02 * vol, 0.08, out), 9, 40, 0.4); // the voice under the noise
           this.tone(55, 0.35, 'sine', 0.35 * vol, 35, 0, out);
+          break;
+        }
+        case 'steam': { // the riverboat's three-chime whistle, a minor chord coming up to pitch as the steam hits it, and the hiss
+          for (const [f, a] of [[233.1, 1], [277.2, 0.85], [349.2, 0.75], [415.3, 0.6]]) { this.wobble(O('triangle', f * 0.955, f, 0.75, 0.032 * a * vol, 0.01, out), 5.5, f * 0.006, 0.8); O('sine', f * 2.01, null, 0.6, 0.008 * a * vol, 0.04, out); }
+          this.noise(0.75, 0.12 * vol, 1400, 'bandpass', 0, out, 0.9, 2600); this.noise(0.55, 0.16 * vol, 6000, 'highpass', 0.02, out, 0.7, 3500);
+          this.tone(70, 0.25, 'sine', 0.25 * vol, 40, 0, out);
           break;
         }
         case 'balloon': { // a hiss of helium, a rubber squeak and the clown horn on the end of the barrel

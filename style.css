@@ -669,6 +669,23 @@ body.spectating #c { filter: contrast(1.1) saturate(.45) brightness(var(--bright
   linear-gradient(transparent 12%, #0b1214 12% 15%, transparent 15% 84%, #0b1214 84% 90%, transparent 90%),
   linear-gradient(#02090b, #04202a 55%, #010607); }
 
+/* The Mourning Belle: a stern-wheeler going down a black bayou at night, every window lit, the moon over the cypress and its path on the water */
+.thumb.bayou { background:
+  radial-gradient(circle at 24% 28%, #eef8e8 0 4.5%, rgba(180,220,190,.35) 6.5%, transparent 15%),
+  radial-gradient(circle at 45% 68%, rgba(255,140,60,.9) 0 1.5px, rgba(255,120,40,.35) 4px, transparent 9px),
+  repeating-linear-gradient(90deg, rgba(255,190,110,.9) 0 3px, transparent 3px 9px) 68% 65.3% / 34% 2.4% no-repeat,
+  linear-gradient(90deg, transparent 44%, #030605 44% 46.5%, transparent 46.5% 48.5%, #030605 48.5% 51%, transparent 51%) 0 41% / 100% 32% no-repeat,
+  linear-gradient(90deg, transparent 54%, #030605 54% 60%, transparent 60%) 0 56.5% / 100% 8% no-repeat,
+  linear-gradient(90deg, transparent 38%, #030605 38% 80%, transparent 80%) 0 66.7% / 100% 10% no-repeat,
+  linear-gradient(90deg, transparent 33%, #030605 33% 84%, transparent 84%) 0 73.7% / 100% 5% no-repeat,
+  repeating-linear-gradient(rgba(205,235,210,.42) 0 2px, transparent 2px 6px) 20.2% 100% / 6% 25% no-repeat,
+  radial-gradient(circle at 70% 12%, rgba(220,255,230,.8) 0 1px, transparent 1.6px),
+  radial-gradient(circle at 86% 30%, rgba(220,255,230,.7) 0 1px, transparent 1.6px),
+  radial-gradient(circle at 10% 50%, rgba(200,255,110,.9) 0 1.2px, transparent 3px),
+  radial-gradient(circle at 90% 60%, rgba(200,255,110,.9) 0 1.2px, transparent 3px),
+  linear-gradient(transparent 63%, #060c0a 63% 75%, transparent 75%),
+  linear-gradient(#020405, #0a1614 40%, #1a2b25 62%, #0f1c17 75%, #030605); }
+
 /* the right-hand panel can be put away (click the open section again, ✕ or Esc): only the room is left */
 #menu .panel { transition: opacity .3s ease, transform .4s cubic-bezier(.4, 0, .2, 1); }
 #menu.closed .panel { opacity: 0; transform: translateX(80px); pointer-events: none; animation: none; }

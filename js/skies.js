@@ -405,6 +405,7 @@
   // colours for the parts that need them. Everything else switches on a part of the shader.
   const SUN_TOWN = azOf(-0.9, 0.35), SUN_SAKURA = azOf(0.85, -0.5);
   const MOON_CARN = [azOf(-0.55, -0.75), elOf(-0.55, 0.32, -0.75)], MOON_HELL = [azOf(-0.55, -0.72), elOf(-0.55, 0.42, -0.72)];
+  const MOON_BAY = azOf(0.85, -0.5); // (js/bayou.js lights the river from the same moon, ahead of the boat and a little to port)
   const CFG = {
     mansion: {
       name: 'blood moon storm', window: 'gothic', glass: [0x0a0506, 0.32], rain: true,
@@ -560,6 +561,21 @@
       },
       body: { kind: 'tex', tex: () => moon({ hi: '#ffffff', mid: '#d0dcf0', lo: '#7a88a8', sea: '120,136,170', seed: 31 }), az: azOf(-0.5, -0.67), el: 0.42, rad: 0.075, glow: 0x6a7aa8, halo: true },
       stars: [0.96, 0.8, 0xe8f0ff], clouds: { dark: 0x0e1420, lit: 0x6a7a98, cover: 0.55, scale: 1.1, wind: [0.0016, 0.0006] }, sleigh: true, sil: 'kaltenberg',
+    },
+    bayou: {
+      name: 'moon over the bayou', cardAz: MOON_BAY + 0.45, horizon: 0.045,
+      paint(V) {
+        V.grad([[1.57, '#020405'], [0.9, '#040a0a'], [0.4, '#0a1614'], [0.15, '#132420'], [0.05, '#1c3029'], [0.01, '#1a2b25'], [0.0, '#13201b'], [-0.03, '#0b1410'], [-1.57, '#040705']]);
+        V.glow(MOON_BAY, 0.36, 0.9, 0.45, '120,160,135', 0.22); V.glow(MOON_BAY, 0.02, 1.4, 0.08, '110,150,125', 0.2); // the moon through the damp air, and the mist it lights on the water
+        V.streaks(30, 0.0, 0.05, '58,86,74', 0.32, [0.3, 0.9], [0.006, 0.02]); // mist lying on the swamp
+        V.streaks(14, 0.08, 0.3, '30,48,42', 0.3, [0.2, 0.6], [0.01, 0.03]);
+        const t1 = wave(81, 7, 9), t2 = wave(83, 7, 13); // the cypress line, two deep: flat crowns, now and then one standing taller
+        V.ridge((a) => 0.028 + t1(a) * 0.014 + Math.pow(Math.abs(Math.sin(a * 71)), 6) * 0.03, '#08110d', 1);
+        V.ridge((a) => 0.016 + t2(a) * 0.009 + Math.pow(Math.abs(Math.sin(a * 113 + 1)), 6) * 0.024, '#050a08', 1);
+        deadTrees(V, 22, '#040806', 0.03, 0.065);
+      },
+      body: { kind: 'tex', tex: () => moon({ hi: '#f6fff2', mid: '#d2e2cc', lo: '#7c927a', sea: '112,138,118', rim: 'rgba(220,255,225,0.4)', seed: 37 }), az: MOON_BAY, el: 0.36, cardEl: 0.42, rad: 0.065, glow: 0x5a7a62, halo: true },
+      stars: [0.972, 0.6, 0xe0ffe8], clouds: { dark: 0x08110e, lit: 0x5a7a6a, cover: 0.6, scale: 1.2, wind: [0.0009, 0.0003] }, sil: 'bayou',
     },
     hadal: {
       name: 'the abyss', cardAz: 0, horizon: 0,
@@ -862,6 +878,27 @@
     ravenmoor(x, w, h) { x.fillStyle = '#05070a'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 18; i++) { const px = i * 28, ht = 30 + ((i * 41) % 60); x.fillRect(px, h * 0.86 - ht, 24, ht); } x.beginPath(); x.moveTo(250, h * 0.86); x.lineTo(250, 120); x.lineTo(262, 70); x.lineTo(274, 120); x.lineTo(274, h * 0.86); x.fill(); x.fillStyle = 'rgba(255,150,60,0.75)'; for (let i = 0; i < 26; i++) x.fillRect((i * 97) % w, 160 + ((i * 31) % 40), 3, 4); blot(x, 400, 212, 40, '255,100,30', 0.5); },
     nattmark(x, w, h) { x.fillStyle = '#040508'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 9; i++) { const px = 10 + i * 54, wd = 40, ht = 30 + (i % 3) * 8; x.fillRect(px, h * 0.86 - ht, wd, ht); x.beginPath(); x.moveTo(px - 4, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 30); x.lineTo(px + wd + 4, h * 0.86 - ht); x.fill(); if (i % 2) { x.fillStyle = 'rgba(255,190,90,0.7)'; x.fillRect(px + 14, h * 0.86 - ht + 10, 6, 6); x.fillStyle = '#040508'; } } },
     kaltenberg(x, w, h) { x.fillStyle = '#080b12'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 8; i++) { const px = 20 + i * 58, wd = 42, ht = 26 + (i % 3) * 6; x.fillRect(px, h * 0.86 - ht, wd, ht); x.beginPath(); x.moveTo(px - 6, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 26); x.lineTo(px + wd + 6, h * 0.86 - ht); x.fill(); x.strokeStyle = 'rgba(220,235,255,0.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px - 6, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 26); x.lineTo(px + wd + 6, h * 0.86 - ht); x.stroke(); x.fillStyle = '#080b12'; } x.fillRect(384, 90, 18, 120); x.beginPath(); x.arc(393, 88, 13, 0, TAU); x.fill(); x.fillRect(391, 62, 4, 16); for (let i = 0; i < 60; i++) blot(x, (i * 89) % w, (i * 47) % (h * 0.8), 1.6, '255,255,255', 0.8); },
+    bayou(x, w, h) { // a stern-wheeler going down the river in front of the cypress, every window lit, the moon's path on the water
+      const wl = 200, ink = '#030605';
+      x.fillStyle = '#060c0a'; x.fillRect(0, wl - 12, w, 14);
+      for (let i = 0; i < 17; i++) { const px = i * 30 + ((i * 17) % 13), ht = 28 + ((i * 37) % 34); if (px > 96 && px < 156) continue; x.fillRect(px - 2, wl - ht, 4, ht); x.beginPath(); x.ellipse(px, wl - ht, 16 + (i % 3) * 3, 6, 0, 0, TAU); x.fill(); for (let k = 0; k < 6; k++) x.fillRect(px - 15 + k * 6, wl - ht + 3, 1.5, 6 + ((i + k) * 7) % 14); }
+      const g = x.createLinearGradient(0, wl, 0, h); g.addColorStop(0, '#0f1c17'); g.addColorStop(1, '#030605'); x.fillStyle = g; x.fillRect(0, wl, w, h - wl);
+      for (let i = 0; i < 12; i++) { const y = wl + 3 + i * 3.2, hw = 9 - i * 0.4 + ((i * 7) % 5); x.fillStyle = `rgba(205,235,210,${0.5 - i * 0.03})`; x.fillRect(126 - hw + ((i * 5) % 7) - 3, y, hw * 2, 1.2); }
+      x.fillStyle = ink;
+      x.beginPath(); x.moveTo(226, wl - 5); x.lineTo(452, wl - 5); x.lineTo(450, wl + 3); x.lineTo(240, wl + 3); x.fill();               // the hull
+      x.fillRect(244, wl - 21, 192, 3); x.fillRect(258, wl - 36, 172, 3); x.fillRect(306, wl - 46, 66, 10); x.fillRect(318, wl - 60, 14, 14); // the decks, the texas, the pilothouse
+      for (let i = 0; i < 13; i++) x.fillRect(248 + i * 15, wl - 21, 2, 16); for (let i = 0; i < 12; i++) x.fillRect(262 + i * 15, wl - 36, 1.5, 15);
+      x.fillRect(266, wl - 34, 160, 13);
+      for (const [sx, top] of [[276, 104], [290, 110]]) { x.fillRect(sx - 3, top, 6, wl - 36 - top); x.beginPath(); x.moveTo(sx - 7, top - 6); x.lineTo(sx + 7, top - 6); x.lineTo(sx + 3, top + 4); x.lineTo(sx - 3, top + 4); x.fill(); }
+      x.fillRect(228, wl - 30, 1.5, 26); blot(x, 229, wl - 30, 5, '255,190,110', 0.9);                                                   // the jackstaff and its lantern
+      x.strokeStyle = ink; x.lineWidth = 2; x.beginPath(); x.arc(458, wl - 9, 13, 0, TAU); x.stroke(); x.lineWidth = 1.2; for (let i = 0; i < 8; i++) { const a = (i / 8) * PI; x.beginPath(); x.moveTo(458 - Math.cos(a) * 13, wl - 9 - Math.sin(a) * 13); x.lineTo(458 + Math.cos(a) * 13, wl - 9 + Math.sin(a) * 13); x.stroke(); }
+      x.fillStyle = 'rgba(255,190,110,0.9)'; for (let i = 0; i < 11; i++) x.fillRect(272 + i * 14, wl - 31, 5, 6); for (let i = 0; i < 4; i++) x.fillRect(312 + i * 15, wl - 43, 4, 4); x.fillRect(321, wl - 56, 8, 5);
+      blot(x, 300, wl - 10, 16, '255,120,40', 0.7); blot(x, 300, wl - 10, 5, '255,200,120', 0.9);                                         // the fires under the boilers
+      for (let i = 0; i < 11; i++) x.fillStyle = 'rgba(255,180,100,0.28)', x.fillRect(274 + i * 14 + ((i * 3) % 4), wl + 5 + (i % 3) * 3, 3, 6 + (i % 4) * 3); // the windows in the water
+      for (let k = 0; k < 9; k++) blot(x, 290 + k * 16, 98 - k * 4 + Math.sin(k) * 3, 9 + k * 2.5, '26,34,30', 0.55 - k * 0.04);          // smoke trailing back
+      x.save(); x.globalCompositeOperation = 'lighter'; const sb = x.createLinearGradient(318, wl - 58, 150, wl - 20); sb.addColorStop(0, 'rgba(220,235,255,0.3)'); sb.addColorStop(1, 'rgba(220,235,255,0)'); x.fillStyle = sb; x.beginPath(); x.moveTo(320, wl - 60); x.lineTo(150, wl - 40); x.lineTo(160, wl - 6); x.lineTo(320, wl - 56); x.fill(); x.restore(); // the searchlight on the bank
+      for (let i = 0; i < 26; i++) blot(x, (i * 83) % w, wl - 6 - ((i * 29) % 40), 1.8, '200,255,110', 0.9);                               // fireflies
+    },
     hadal(x, w, h) { x.fillStyle = '#010608'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 16; i++) x.lineTo(i * 30, 190 + Math.sin(i * 1.3) * 10); x.lineTo(w, h); x.fill(); x.beginPath(); x.arc(250, 196, 54, PI, 0); x.fill(); x.fillRect(120, 186, 260, 12); for (let i = 0; i < 6; i++) blot(x, 210 + i * 16, 180 - Math.sin((i / 5) * PI) * 22, 3, '120,255,230', 0.9); x.strokeStyle = 'rgba(2,14,16,0.9)'; x.lineWidth = 3; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(30 + i * 50, h); x.quadraticCurveTo(40 + i * 50 + Math.sin(i) * 20, 150, 26 + i * 50, 110 + (i % 3) * 20); x.stroke(); } },
   };
   const cards = {};

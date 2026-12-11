@@ -37,6 +37,7 @@
     asylum: phrase([[0, 72], [4, 71], [8, 67], [12, 68], [16, 67], [20, 63], [24, 65], [28, 67], [32, 72], [36, 71], [40, 68], [44, 67], [48, 63], [56, 60]]),                       // an out-of-tune lullaby
     ravenmoor: phrase([[0, 64, 8], [8, 63, 8], [16, 60, 12], [32, 64, 6], [38, 67, 2], [40, 66, 8], [48, 63, 16]]),
     nattmark: phrase([[0, 69, 8], [20, 68, 8], [40, 64, 14]]),                                                                                                             // three notes in an empty flat, far apart                                                                      // a lonely piano in the rain
+    bayou: phrase([[0, 69, 4], [4, 72, 2], [6, 74, 6], [16, 76, 3], [20, 74, 2], [22, 72, 6], [32, 69, 4], [36, 67, 2], [38, 64, 10], [48, 69, 8]]), // a slide guitar on a porch somewhere across the water
     hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
   };
   const KOTO = [62, 63, 67, 69, 70, 74, 75, 79];                       // a Japanese pentatonic on D (koto arpeggios)
@@ -104,7 +105,7 @@
       const on = this.useOriginal(), game = on && this.mode === 'game', lobby = on && this.mode === 'lobby';
       const set = (n, v, tc = 1.6) => { if (Math.abs(L[n].target - v) > 0.002) { L[n].target = v; L[n].g.gain.setTargetAtTime(v, now, tc); } };
       set('lobby', lobby ? 1 : 0, 2);
-      const quiet = s.map === 'nattmark' || s.map === 'kaltenberg' || s.map === 'hadal'; // Nattmark and Kaltenberg are almost silent: the score keeps to the background
+      const quiet = s.map === 'nattmark' || s.map === 'kaltenberg' || s.map === 'hadal' || s.map === 'bayou'; // Nattmark and Kaltenberg are almost silent: the score keeps to the background (on the riverboat the saloon piano plays instead)
       set('calm', game && !s.over ? (s.boss ? 0.45 : quiet ? 0.22 : 1) : 0);
       set('tension', game && s.wave && !s.over ? (s.boss ? 0.5 : quiet ? 0.6 : 1) : 0, 1.2);
       set('fight', game && s.wave && !s.over ? Math.max(s.boss ? 1 : 0, s.intensity) : 0, 1.0);
@@ -295,6 +296,17 @@
       tight.connect(sh); sh.connect(scoop); scoop.connect(bite); bite.connect(cab); cab.connect(g); g.connect(dst);
       for (const m of ms) for (const det of [-7, 6]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.detune.value = det; const og = c.createGain(); og.gain.value = 0.5; o.connect(og); og.connect(tight); o.start(t); o.stop(t + dur + 0.05); }
     },
+    dobro(m, t, dur, vel, dst) { // a resonator guitar played with a bottleneck: each note slides in from below, a slow vibrato grows, the metal body rings
+      const c = A().ctx, f = mtof(m), d = Math.max(0.9, Math.min(3.2, dur * 1.5));
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5; lp.frequency.setValueAtTime(3400, t); lp.frequency.exponentialRampToValueAtTime(800, t + d);
+      const g = this.env(t, 0.004, vel, 0, d); lp.connect(g); g.connect(dst);
+      const v = c.createOscillator(), vg = c.createGain(); v.frequency.value = 5.1; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(20, t + d * 0.6); v.connect(vg); v.start(t); v.stop(t + d + 0.1);
+      for (const [h, type, a] of [[1, 'sawtooth', 0.35], [1, 'triangle', 0.8], [2.004, 'sine', 0.22], [3.012, 'sine', 0.1], [4.03, 'sine', 0.05]]) {
+        const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f * h * 0.943, t); o.frequency.exponentialRampToValueAtTime(f * h, t + 0.13); vg.connect(o.detune);
+        const og = c.createGain(); og.gain.value = a; o.connect(og); og.connect(lp); o.start(t); o.stop(t + d + 0.1);
+      }
+      this.noiseHit(t, 0.03, vel * 0.25, dst, 'bandpass', 2400, 3); // the pick, and the slide touching the string
+    },
     snare(t, vol, dst) { this.noiseHit(t, 0.16, vol, dst, 'bandpass', 1900, 0.8); this.noiseHit(t, 0.06, vol * 0.5, dst, 'highpass', 5000); const c = A().ctx, o = c.createOscillator(); o.frequency.setValueAtTime(200, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.08); const g = this.env(t, 0.002, vol * 0.6, 0, 0.1); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.15); },
     organ(ms, t, dur, vol, dst) { // church organ: stacked harmonics, slow swell
       const c = A().ctx, g = this.env(t, Math.min(0.06, dur * 0.2), vol, dur * 0.6, dur * 0.3); g.connect(dst);
@@ -385,6 +397,13 @@
           if (s === 0 && bar % 16 === 10) this.roar(t, 5, 0.05, dst);
           if (notes && bar % 4 >= 2 && chance(0.5)) for (const [n] of notes) this.musicBox(n - 12 - 0.4, t + rand(0, 0.03), 0.02, dst); // a music box under water, out of tune
           if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.06 : 0.09, dst, 0.55);
+          break;
+        case 'bayou': // the river: a slide guitar somewhere across the water, a drone like the current, a bell from another boat that is not there
+          if (notes) for (const [n, l] of notes) this.dobro(n - 12, t + rand(0, 0.02), l * sd, wave ? 0.03 : 0.045, dst);
+          if (s % 8 === 0 && bar % 2 === 1 && chance(0.55)) this.dobro([45, 52][s / 8], t, sd * 6, 0.02, dst); // a low string picked under it
+          if (s === 0 && bar % 4 === 0) this.pad([33, 40], t, sd * 64, 0.035, dst, 280);
+          if (s === 8 && bar % 16 === 13) this.toll(57, t, 0.014, dst);
+          if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.05 : 0.08, dst, 0.6); // a slow heartbeat under the waves
           break;
         case 'hellmouth': { // heavy metal: chugging power chords, double kick, backbeat, a screaming lead
           const root = METAL[bar % 4], ch = [root, root + 7, root + 12];

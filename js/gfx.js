@@ -3569,6 +3569,13 @@
         hair: hairCol([0x14120e, 0x2a2418, 0x4a4a40]), styles: ['long', 'bald', 'short', 'hag', 'long'], eye: glowEye(0x6affe0),
         barnacle: std(0xc0b8a4, null, 0.8), weed: std(0x24361c, null, 0.8, { side: THREE.DoubleSide }), gash: std(0x5a0a10, null, 0.3), mask: std(0x1a1c1e, null, 0.4), visor: std(0x6a9a9a, null, 0.05, { metalness: 0.6, transparent: true, opacity: 0.6 }),
       }; break;
+      case 'bayou': K = { // the Mourning Belle's passengers and crew, drowned and come back up: river-swollen skin gone green, Sunday best soaked black, weed, moss and leeches on them
+        skins: [0x7e8a74, 0x8a9480, 0x6e7a66, 0x94947e].map((c) => zskin(c, 0.42)), tops: [fab(0x1e1c1a, 'suit'), fab(0x5a2a1a, 'plaid', 1.3), fab(0x4a3e2c, 'patched', 1.4), fab(0x2a1e24, 'belle'), fab(0xc8c4b4, 'drowned', 1.2), fab(0x1a1a1e, 'coachman')],
+        legs: [fab(0x1a1a1e, 'plain'), fab(0x3a3024, 'plain'), fab(0x2a2a24, 'plain')], skirts: [fab(0x2a1e24, 'belleskirt', 1, true), fab(0xc8c4b4, 'drownedskirt', 1.2, true), fab(0x16141a, 'widowskirt', 1, true)], skirtP: 0.35, skirtLen: [0.75, 0.92],
+        hair: hairCol([0x14120e, 0x3a2a1a, 0x6a6458, 0x2a2418]), styles: ['long', 'bun', 'slick', 'hag', 'short', 'bald'], eye: glowEye(0xc8ff6a),
+        weed: std(0x2a3a1a, null, 0.8, { side: THREE.DoubleSide }), duck: std(0x5a8a2a, null, 0.7), leech: std(0x1a1410, null, 0.25),
+        moss: std(0xffffff, decalTex(32, 96, (x, w, h) => { x.lineCap = 'round'; for (let i = 0; i < 18; i++) { x.strokeStyle = 'rgb(' + ((110 + rand(-20, 20)) | 0) + ',' + ((126 + rand(-20, 20)) | 0) + ',' + ((100 + rand(-16, 16)) | 0) + ')'; x.lineWidth = rand(1, 2.2); let px = w / 2 + rand(-10, 10); x.beginPath(); x.moveTo(px, 0); for (let y = 0, e = rand(h * 0.4, h); y < e; y += 8) { px += rand(-2.5, 2.5); x.lineTo(px, y); } x.stroke(); } }), 1, { alphaTest: 0.4, side: THREE.DoubleSide }),
+      }; break;
     }
     return (KITS[kind] = K);
   }
@@ -3666,6 +3673,13 @@
         for (let i = 0; i < 3; i++) both((s, n) => { if (chance(0.5)) add(J['el' + n], geo('zWeed', () => new THREE.PlaneGeometry(0.04, 0.32).translate(0, -0.16, 0)), K.weed, rand(-0.03, 0.03), -0.05 - i * 0.06, rand(-0.03, 0.03), rand(-0.3, 0.3), rand(0, 3), s * 0.2); });
         for (const s of [-1, 1]) add(J.neck, geo('zGill', () => new THREE.BoxGeometry(0.004, 0.05, 0.03)), K.gash, s * 0.05, 0.02, 0.01, 0, 0, s * 0.2);
         if (!special && chance(0.25)) { add(J.head, geo('zMask', () => new THREE.BoxGeometry(0.15, 0.08, 0.05)), K.mask, 0, 0.03, 0.095); add(J.head, geo('zVisor', () => new THREE.BoxGeometry(0.13, 0.06, 0.012)), K.visor, 0, 0.03, 0.123); add(J.head, geo('zStrapH', () => new THREE.TorusGeometry(0.11, 0.008, 4, 16)), K.mask, 0, 0.03, 0, 0, 0, 0); }
+        break;
+      case 'bayou': // weed off the river trailing from the arms, Spanish moss caught on the shoulders, duckweed all over them, leeches still feeding
+        for (let i = 0; i < 3; i++) both((s, n) => { if (chance(0.45)) add(J['el' + n], geo('zWeed', () => new THREE.PlaneGeometry(0.04, 0.32).translate(0, -0.16, 0)), K.weed, rand(-0.03, 0.03), -0.05 - i * 0.06, rand(-0.03, 0.03), rand(-0.3, 0.3), rand(0, 3), s * 0.2); });
+        if (chance(0.55)) add(pick([J.shL, J.shR]), geo('zMossB', () => new THREE.PlaneGeometry(0.16, 0.42).translate(0, -0.2, 0)), K.moss, 0, 0.05, rand(-0.04, 0.04), 0, rand(-0.6, 0.6), 0);
+        if (chance(0.3)) add(J.head, geo('zMossH', () => new THREE.PlaneGeometry(0.2, 0.36).translate(0, -0.16, 0)), K.moss, rand(-0.05, 0.05), 0.11, -0.03, -0.2, rand(-0.5, 0.5), 0);
+        for (let i = 0; i < (special ? 6 : 14); i++) { const p = pick([J.head, J.chest, J.chest, J.spine]), r = p === J.head ? 0.12 : 0.155, a = rand(-1.6, 1.6); add(p, geo('zDuck', () => new THREE.SphereGeometry(0.009, 5, 3).scale(1, 0.35, 1)), K.duck, Math.sin(a) * r, p === J.head ? rand(-0.03, 0.08) : rand(-0.1, 0.15), Math.cos(a) * r * 0.85, rand(-0.5, 0.5), 0, rand(-0.5, 0.5)); }
+        for (let i = 0, n = special ? 1 : 3; i < n; i++) if (chance(0.6)) { const p = pick([J.chest, J.head, J.chest]), r = p === J.head ? 0.12 : 0.155, a = rand(-1.4, 1.4); add(p, geo('zLeech', () => new THREE.SphereGeometry(0.012, 6, 4).scale(1, 2.6, 1)), K.leech, Math.sin(a) * r, p === J.head ? rand(-0.06, 0.02) : rand(-0.08, 0.1), Math.cos(a) * r * 0.85, rand(-0.5, 0.5), 0, rand(-0.5, 0.5)); }
         break;
     }
   }
