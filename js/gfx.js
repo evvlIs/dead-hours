@@ -2456,8 +2456,8 @@
       const ball = m(sh, G.ball(), o.shoulder || o.top); if (fem) ball.scale.setScalar(0.86);
       // real arms (js/hands.js): a shaped upper arm and forearm, bare or in a sleeve, and a one-surface hand; the dead keep theirs
       const HD = !o.zombie && SS.Hands, pose = s < 0 ? (o.poseR || 'grip') : (o.poseL || 'relax');
-      const upS = o.sleeves ? o.sleeves !== 'none' : o.sleeve !== o.skin, foreS = o.sleeves ? o.sleeves === 'long' : o.fore !== o.skin;
-      m(sh, HD ? HD.upperArm(s, { fem, sleeved: upS }) : fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeve);
+      const upS = o.sleeves ? o.sleeves !== 'none' && o.sleeves !== 'cap' : o.sleeve !== o.skin, foreS = o.sleeves ? o.sleeves === 'long' : o.fore !== o.skin;
+      m(sh, HD ? HD.upperArm(s, { fem, sleeved: upS }) : fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeves === 'cap' ? o.skin : o.sleeve); // 'cap': the tee stops at the shoulder
       const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, HD ? HD.forearm(s, { tp: true, fem, sleeves: foreS ? 'long' : 'bare' }) : fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), o.fore);
       const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, HD ? HD.hand(s, pose, { lo: true, glove: !!o.gloved, fem }) : handGeo(s, o.zombie ? 'claw' : pose), o.hand); if (fem && !HD) hm.scale.setScalar(0.9); // (a girl's real hand is built smaller)
       if (HD && o.wrist && !foreS && !o.gloved) { const wa = HD.wristAcc(s, { fem, wrist: o.wrist }); if (wa) d(el, wa, HD.accMat()); } // her scrunchie, hair tie or beads
