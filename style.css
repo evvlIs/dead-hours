@@ -990,7 +990,8 @@ body.touch .pp-card { width: 28vw; padding: 10px 8px; } body.touch .pp-card i { 
 #menu .m-logo, #menu .tabs, #menu .stats, #menu .warn { transition: opacity .5s .25s, visibility 0s; }
 #menu:not(.closed) .m-logo, #menu:not(.closed) .tabs, #menu:not(.closed) .stats, #menu:not(.closed) .warn { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
 #menuFx { transition: opacity .6s .2s; }
-body.in-vault #menuFx { opacity: 0; transition: opacity .3s; }
+body.in-vault #menuFx { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+body.in-vault #menuFx * { animation-play-state: paused; } /* hidden under the vault: stop painting it */
 #vignette { transition: opacity .5s; }
 body.in-vault:not(.ingame) #vignette { opacity: 0; } /* the vault has its own, lighter */
 body.nograin .v-grain, body.ui3d .v-grain { display: none; } /* (on desktop the film grain already lies over the vault) */
@@ -1007,13 +1008,13 @@ body.nograin .v-grain, body.ui3d .v-grain { display: none; } /* (on desktop the 
 .v-smoke.s3 { inset: 0; animation: vRise 15s ease-in infinite; background: radial-gradient(ellipse 12% 30% at 20% 110%, rgba(150, 20, 20, .17), transparent 70%), radial-gradient(ellipse 10% 26% at 64% 110%, rgba(150, 20, 20, .14), transparent 70%), radial-gradient(ellipse 14% 34% at 88% 110%, rgba(130, 14, 14, .15), transparent 70%); }
 @keyframes vSmoke { from { transform: translate3d(-6%, 4%, 0) scale(1.04) rotate(-1.5deg); } to { transform: translate3d(6%, -5%, 0) scale(1.18) rotate(1.5deg); } }
 @keyframes vRise { 0% { transform: translateY(12%) scaleX(1); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-58%) scaleX(1.7); opacity: 0; } }
-.v-seal { position: absolute; right: -18vmin; top: 56%; width: 100vmin; height: 100vmin; translate: 0 -50%; opacity: .16; animation: vSpin 200s linear infinite; }
+.v-seal { position: absolute; right: -18vmin; top: 56%; width: 100vmin; height: 100vmin; translate: 0 -50%; opacity: .16; animation: vSpin 200s linear infinite; will-change: rotate; }
 .vault.mirror .v-seal { right: -30vmin; opacity: .12; }
 .v-seal circle, .v-seal path { fill: none; stroke: #b0121a; }
 .v-seal .s1 { stroke-width: 1.1; } .v-seal .s2 { stroke-width: .6; stroke-dasharray: 2 4; } .v-seal .s3 { stroke-width: 2.6; stroke-dasharray: .6 3.2; }
 .v-seal .star { stroke-width: .9; stroke-linejoin: miter; }
 .v-seal text { fill: #c8161e; font-family: 'Pirata One', serif; font-size: 8px; text-anchor: middle; dominant-baseline: middle; }
-.v-seal .in { animation: vSpinBack 110s linear infinite; } .v-seal .in text { font-size: 6px; }
+.v-seal .in { } .v-seal .in text { font-size: 6px; }
 @keyframes vSpin { to { rotate: 360deg; } }
 @keyframes vSpinBack { to { transform: rotate(-360deg); } }
 .v-claw { position: absolute; left: 1.5vw; bottom: 2vh; width: 26vmin; height: 26vmin; opacity: .75;
@@ -1027,7 +1028,8 @@ body.nograin .v-grain, body.ui3d .v-grain { display: none; } /* (on desktop the 
 .v-whisper { position: absolute; left: 0; top: 0; translate: var(--wx, -999px) var(--wy, 0); rotate: var(--wr, -3deg); font: italic 26px/1 'IM Fell English', Georgia, serif; letter-spacing: .2em; color: rgba(200, 34, 40, .6); white-space: nowrap; opacity: 0; }
 .v-whisper.on { animation: vWhisper 6.5s ease-in-out 1; }
 @keyframes vWhisper { 0% { opacity: 0; filter: blur(8px); letter-spacing: .5em; } 30% { opacity: .5; filter: blur(0); letter-spacing: .2em; } 70% { opacity: .4; } 100% { opacity: 0; filter: blur(6px); letter-spacing: .32em; } }
-.v-candle { position: absolute; inset: 0; background: radial-gradient(circle 34vmax at var(--cx, 50%) var(--cy, 40%), rgba(255, 120, 60, .075), rgba(170, 30, 10, .035) 45%, transparent 72%); }
+.v-candle { position: absolute; left: 0; top: 0; width: 68vmax; height: 68vmax; margin: -34vmax 0 0 -34vmax; transform: translate3d(50vw, 40vh, 0); will-change: transform; pointer-events: none;
+  background: radial-gradient(circle closest-side, rgba(255, 120, 60, .075), rgba(170, 30, 10, .035) 45%, transparent 72%); } /* moved, never repainted */
 .v-grain { position: absolute; inset: -50%; background-image: var(--noise); animation: grain .6s steps(6) infinite; }
 .v-vig { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0, 0, 0, .8) 100%); }
 .v-vig::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 46%, rgba(130, 0, 6, .32) 100%); animation: heartbeat 1.7s ease-in-out infinite; }
@@ -1199,3 +1201,8 @@ body.nograin .v-grain, body.ui3d .v-grain { display: none; } /* (on desktop the 
   .vault, #menu.closed .vault { transition: none; }
 }
 body.nofx .v-smoke, body.nofx .v-grain, body.nofx .v-eyes, body.nofx .v-whisper, body.nofx .v-seal { display: none; }
+
+/* ---------- smooth scrolling in the vault: no hover effects while the wheel turns, cards off screen skip layout and paint ---------- */
+.vault .map-card { contain: layout paint; }
+.vault #tabBody.scrolling { pointer-events: none; }
+.vault .map-card .thumb .art { will-change: transform; }

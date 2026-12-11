@@ -902,6 +902,7 @@
     hadal(x, w, h) { x.fillStyle = '#010608'; x.beginPath(); x.moveTo(0, h); for (let i = 0; i <= 16; i++) x.lineTo(i * 30, 190 + Math.sin(i * 1.3) * 10); x.lineTo(w, h); x.fill(); x.beginPath(); x.arc(250, 196, 54, PI, 0); x.fill(); x.fillRect(120, 186, 260, 12); for (let i = 0; i < 6; i++) blot(x, 210 + i * 16, 180 - Math.sin((i / 5) * PI) * 22, 3, '120,255,230', 0.9); x.strokeStyle = 'rgba(2,14,16,0.9)'; x.lineWidth = 3; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(30 + i * 50, h); x.quadraticCurveTo(40 + i * 50 + Math.sin(i) * 20, 150, 26 + i * 50, 110 + (i % 3) * 20); x.stroke(); } },
   };
   const cards = {};
+  const keep = [];
   SS.Sky.card = function (id) {
     if (cards[id] !== undefined) return cards[id];
     const c = CFG[id]; if (!c) return (cards[id] = null);
@@ -938,7 +939,7 @@
         (SIL[c.sil] || (() => {}))(x, W, H);
         const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
       });
-      return (cards[id] = cv.toDataURL('image/jpeg', 0.86));
+      cards[id] = cv.toDataURL('image/jpeg', 0.86); const im = new Image(); im.src = cards[id]; if (im.decode) im.decode().catch(() => {}); keep.push(im); return cards[id]; // decoded now, not mid-scroll
     } catch (e) { console.error('sky card', id, e); return (cards[id] = null); }
   };
   // paint the cards a little after the page is up, one at a time, so the Deploy page opens without a stall

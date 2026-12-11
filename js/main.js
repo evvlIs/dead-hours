@@ -1000,9 +1000,11 @@
     };
     if (window.ResizeObserver) new ResizeObserver(measure).observe(mirEl);
     addEventListener('resize', measure); vault.measure = measure;
+    // while the list scrolls, nothing under the cursor reacts (hover zooms and filters on the map cards were what stuttered)
+    { const tb = $('tabBody'); let st = 0; tb.addEventListener('scroll', () => { tb.classList.add('scrolling'); clearTimeout(st); st = setTimeout(() => tb.classList.remove('scrolling'), 160); }, { passive: true }); }
     // the candle follows the mouse
     const candle = vault.querySelector('.v-candle');
-    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !$('menu').classList.contains('closed')) { candle.style.setProperty('--cx', e.clientX + 'px'); candle.style.setProperty('--cy', e.clientY + 'px'); } }, { passive: true });
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !$('menu').classList.contains('closed')) { candle.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`; } }, { passive: true });
   })();
   const WHISPERS = ['it is already inside', 'don’t turn around', 'the hours are dead', 'we can hear you breathing', 'nobody leaves', 'it knows your name', 'your reflection blinked', 'stay a little longer', 'count the doors', 'something is wearing your face', 'the candles are counting', 'one of you is already dead'];
   function vaultTick(dt) {
