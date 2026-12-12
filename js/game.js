@@ -642,10 +642,10 @@
       J.thL.rotation.x = -s * stride; J.thR.rotation.x = s * stride;
       J.knL.rotation.x = Math.max(0, c) * knee * (still ? 0 : 1) + 0.08; J.knR.rotation.x = Math.max(0, -c) * knee * (still ? 0 : 1) + 0.08;
       J.hips.position.y = 0.95 - (run ? 0.07 : 0.03) + Math.abs(c) * 0.03;
-      J.hips.rotation.z = -c * 0.07; J.hips.rotation.y = -s * 0.1; J.hips.position.x = -c * 0.025; J.spine.rotation.y = s * 0.12; // weight over the planted leg, shoulders against the hips
+      J.hips.rotation.z = -c * 0.025; J.hips.rotation.y = -s * 0.04; J.hips.position.x = -c * 0.008; J.spine.rotation.y = s * 0.04; // weight over the planted leg, shoulders against the hips
       J.ftL.rotation.x = -s * stride * 0.7; J.ftR.rotation.x = s * stride * 0.7; // heel down, toes push off
-      J.spine.rotation.x = (run ? 0.45 : 0.18) - this.stag * 1.2; J.spine.rotation.z = this.tilt * 0.3 + s * 0.05;
-      J.head.rotation.z = this.tilt; J.head.rotation.x = run ? -0.35 : 0.15 + Math.sin(a * 0.5) * 0.1;
+      J.spine.rotation.x = (run ? 0.45 : 0.18) - this.stag * 1.2; J.spine.rotation.z = this.tilt * 0.3 + s * 0.015;
+      J.head.rotation.z = this.tilt; J.head.rotation.x = run ? -0.35 : 0.15 + Math.sin(a * 0.5) * 0.04;
       if (this.state === 'rise') { const q = this.st * 9; J.shL.rotation.set(-2.9 + Math.sin(q) * 0.45, 0, 0.3); J.shR.rotation.set(-2.7 - Math.sin(q) * 0.45, 0, -0.3); J.head.rotation.z = Math.sin(this.st * 7) * 0.4; J.head.rotation.x = -0.4; J.elL.rotation.x = J.elR.rotation.x = -0.3; return; }
       if (this.state === 'windup') {
         const k = Math.min(1, this.st / 0.5), shake = Math.sin(this.st * 50) * 0.04;
@@ -679,35 +679,35 @@
           J.knL.rotation.x += 0.25; J.knR.rotation.x += 0.25; J.hips.position.y -= 0.08;
         } else { J.shL.rotation.set(s * 0.9 - 0.2, 0, 0.15); J.shR.rotation.set(-s * 0.9 - 0.2, 0, -0.15); J.elL.rotation.x = J.elR.rotation.x = -1.3; J.head.rotation.z += Math.sin(a * 2.7) * 0.2; }
       }
-      else if (this.armsUp && this.type !== 'butcher') { J.shL.rotation.set(-1.35 + Math.sin(a * 0.5) * 0.12, 0, -0.08); J.shR.rotation.set(-1.42 - Math.sin(a * 0.5 + 1) * 0.12, 0, 0.08); J.elL.rotation.x = -0.25; J.elR.rotation.x = -0.12; }
-      else { J.shL.rotation.set(s * 0.3 + 0.12, 0, 0.1); J.shR.rotation.set(-s * 0.3 + 0.12, 0, -0.1); J.elL.rotation.x = -0.2 - Math.max(0, -s) * 0.25; J.elR.rotation.x = -0.2 - Math.max(0, s) * 0.25; } // arms hanging dead, swinging
+      else if (this.armsUp && this.type !== 'butcher') { J.shL.rotation.set(-1.35 + Math.sin(a * 0.5) * 0.04, 0, -0.08); J.shR.rotation.set(-1.42 - Math.sin(a * 0.5 + 1) * 0.04, 0, 0.08); J.elL.rotation.x = -0.25; J.elR.rotation.x = -0.12; }
+      else { J.shL.rotation.set(s * 0.1 + 0.1, 0, 0.1); J.shR.rotation.set(-s * 0.1 + 0.1, 0, -0.1); J.elL.rotation.x = -0.2 - Math.max(0, -s) * 0.08; J.elR.rotation.x = -0.2 - Math.max(0, s) * 0.08; } // arms hanging dead, barely moving
       if (!run && this.state === 'chase') this.gaitPose(J, a, s, c, dt);
     }
     // the ways the dead walk
     gaitPose(J, a, s, c, dt) {
       const G = this.gait, close = this.dist < 3.2;
-      J.head.rotation.z += -c * 0.06; J.head.rotation.x += Math.abs(c) * 0.05; // the head lolls with each step
+      J.head.rotation.z += -c * 0.02; J.head.rotation.x += Math.abs(c) * 0.02; // the head lolls with each step
       if (G === 'broken') { // a snapped neck: the head hangs on its shoulder... until you come close and it snaps up to look at you
         const want = this.dist < 4.5 ? 1 : 0;
         if (want && this.snapK < 0.15 && !this.snapped) { this.snapped = true; SS.Audio.boneCrack(0.4, this.g.sp(this)); }
         if (!want) this.snapped = false;
         this.snapK += (want - this.snapK) * (1 - Math.exp(-(want ? 14 : 1.5) * dt));
         const hang = 1 - this.snapK;
-        J.neck.rotation.z = this.neckSide * 0.4 * hang; J.head.rotation.z = this.neckSide * (1.2 * hang + 0.25) + s * 0.2 * hang; J.head.rotation.x = 0.35 * hang + Math.abs(c) * 0.15 * hang;
+        J.neck.rotation.z = this.neckSide * 0.4 * hang; J.head.rotation.z = this.neckSide * (1.2 * hang + 0.25) + s * 0.05 * hang; J.head.rotation.x = 0.35 * hang + Math.abs(c) * 0.15 * hang;
         const lim = this.neckSide > 0 ? 'L' : 'R', sh = J['sh' + lim]; // the arm on that side hangs out of its socket, swinging like a pendulum
-        sh.rotation.set(Math.sin(a + 0.8) * 0.45, 0, (lim === 'L' ? 1 : -1) * 0.04); J['el' + lim].rotation.x = -0.05;
+        sh.rotation.set(Math.sin(a + 0.8) * 0.12, 0, (lim === 'L' ? 1 : -1) * 0.04); J['el' + lim].rotation.x = -0.05;
         J.ftR.rotation.y = 0.5; J.thR.rotation.z = 0.1; // walking on a turned-in foot
       } else if (G === 'hunch') { // folded over at the waist, arms dragging, face craned up at you
         J.spine.rotation.x = 0.95 + Math.abs(c) * 0.05; J.chest.rotation.x = 0.3; J.neck.rotation.x = -0.35; J.head.rotation.x = -1.15;
         J.knL.rotation.x += 0.35; J.knR.rotation.x += 0.35; J.thL.rotation.x -= 0.3; J.thR.rotation.x -= 0.3; J.hips.position.y -= 0.1;
-        J.shL.rotation.set(-1.2 + s * 0.35, 0, 0.12); J.shR.rotation.set(-1.2 - s * 0.35, 0, -0.12); J.elL.rotation.x = J.elR.rotation.x = -0.1;
+        J.shL.rotation.set(-1.2 + s * 0.12, 0, 0.12); J.shR.rotation.set(-1.2 - s * 0.12, 0, -0.12); J.elL.rotation.x = J.elR.rotation.x = -0.1;
       } else if (G === 'stagger') { // knock-kneed, one foot twisted under, lurching from side to side
-        J.hips.rotation.z = -c * 0.18; J.spine.rotation.z += c * 0.22; J.head.rotation.z += -c * 0.25;
+        J.hips.rotation.z = -c * 0.06; J.spine.rotation.z += c * 0.07; J.head.rotation.z += -c * 0.08;
         J.thL.rotation.z = -0.1; J.thR.rotation.z = 0.12; J.ftL.rotation.y = 0.6; J.ftL.rotation.z = 0.3; J.thL.rotation.x *= 0.6;
-        J.shL.rotation.z = 0.5 + Math.sin(a * 1.3) * 0.2; J.shR.rotation.z = -0.45 - Math.sin(a * 1.1) * 0.2; J.shL.rotation.x = -0.4 + Math.sin(a * 2.1) * 0.2; J.shR.rotation.x = -0.35;
+        J.shL.rotation.z = 0.5 + Math.sin(a * 1.3) * 0.05; J.shR.rotation.z = -0.45 - Math.sin(a * 1.1) * 0.05; J.shL.rotation.x = -0.4 + Math.sin(a * 2.1) * 0.05; J.shR.rotation.x = -0.35;
         this.stumT -= dt; if (this.stumT <= 0) { this.stumT = rand(3, 7); this.stum = 0.6; }
         if (this.stum > 0) { this.stum -= dt; const k = Math.sin((1 - this.stum / 0.6) * Math.PI); J.spine.rotation.x += 0.6 * k; J.knL.rotation.x += 0.9 * k; J.shL.rotation.x -= 1.2 * k; J.shR.rotation.x -= 1.0 * k; }
-      } else if (G === 'jerk') { J.spine.rotation.y += Math.sin(a * 0.7 + this.seed) * 0.3; J.shL.rotation.x -= Math.max(0, Math.sin(a * 0.3 + this.seed)) * 1.2; }
+      } else if (G === 'jerk') { J.spine.rotation.y += Math.sin(a * 0.7 + this.seed) * 0.1; J.shL.rotation.x -= Math.max(0, Math.sin(a * 0.3 + this.seed)) * 1.2; }
       else if (G === 'reach') { J.shL.rotation.x += Math.sin(this.jawT * 23) * 0.03; J.shR.rotation.x += Math.sin(this.jawT * 19) * 0.03; } // hands trembling
       // close enough to grab: the arms come up for you, clawing
       this.reachK += ((close && G !== 'hunch' ? 1 : 0) - this.reachK) * (1 - Math.exp(-5 * dt));
