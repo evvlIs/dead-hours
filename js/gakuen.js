@@ -152,7 +152,9 @@
         x.fillStyle = '#d04070'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText('ろうかは', 80, 140); x.fillText('しずかに♪', 80, 154);
       } else if (kind === 'frost') { // frosted windows, the light coming through them
         x.fillStyle = '#e8eef0'; x.fillRect(8, 0.45 * WPX, w - 16, 1.85 * WPX);
-        const gr = x.createLinearGradient(0, 0.45 * WPX, 0, 2.3 * WPX); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#dfe8ec'); x.fillStyle = gr; x.fillRect(10, 0.47 * WPX, w - 20, 1.8 * WPX);
+        const gr = x.createLinearGradient(0, 0.45 * WPX, 0, 2.3 * WPX); gr.addColorStop(0, '#7ab8ea'); gr.addColorStop(0.65, '#c4e0f4'); gr.addColorStop(1, '#e6f0f4'); x.fillStyle = gr; x.fillRect(10, 0.47 * WPX, w - 20, 1.8 * WPX); // clear glass: the sky...
+        for (let i = 0; i < 5; i++) { x.fillStyle = 'rgba(255,255,255,0.75)'; x.beginPath(); x.ellipse(rand(20, w - 20), rand(0.6, 1.2) * WPX, rand(10, 22), rand(4, 7), 0, 0, 7); x.fill(); } // ...soft clouds...
+        for (let i = 0; i < 70; i++) { x.fillStyle = pick(['#f6b8cc', '#f2a2c0', '#fbd0de', '#ee98b6']); x.beginPath(); x.arc(rand(10, w - 10), rand(1.75, 2.3) * WPX, rand(3, 9), 0, 7); x.fill(); } // ...and the tops of the cherry trees
         x.fillStyle = '#b8bec4'; x.fillRect(8, 0.45 * WPX, w - 16, 4); x.fillRect(8, 2.3 * WPX - 4, w - 16, 5); x.fillRect(8, 0.45 * WPX, 4, 1.85 * WPX); x.fillRect(w - 12, 0.45 * WPX, 4, 1.85 * WPX); x.fillRect(w / 2 - 3, 0.45 * WPX, 6, 1.85 * WPX);
         x.fillStyle = '#9aa0a6'; x.fillRect(w / 2 - 8, 1.4 * WPX, 4, 10);
       } else if (kind === 'music') { // perforated sound boards and a row of composer portraits
@@ -353,6 +355,13 @@
       if (open(c, 18)) winAt.set(key(c, 17), { dc: 0, dr: 1, style: 'bal' });                 // 3F classrooms: over the courtyard
       if (open(c, 33) && !gap(c, 34)) winAt.set(key(c, 34), { dc: 0, dr: -1, style: c >= 19 && c <= 25 ? 'glaz' : 'A' }); // 1F: onto the front yard
     }
+    // ---------- glass in the walls between the corridors and the classrooms: you see in from the corridor, and out from your desk ----------
+    const inWin = new Set();
+    for (const r of [3, 22, 29]) for (let c = 3; c <= 44; c++) {
+      if (tile(c, r) !== 'j' || gap(c, r) || tile(c - 1, r) !== 'j' || tile(c + 1, r) !== 'j' || !open(c, r - 1) || !open(c, r + 1)) continue;
+      const rm = roomAt(c, r === 22 ? 21 : r + 1); if (rm === 'occult' || rm === 'genkan') continue;
+      inWin.add(key(c, r));
+    }
     // ---------- walls: a face on every side of a wall tile that you can see ----------
     const FACE_KINDS = {};
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -363,6 +372,7 @@
       for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const nc = c + dc, nr = r + dr; if (!open(nc, nr)) continue;
         if (win && win.dc === dc && win.dr === dr) continue;
+        if (dc === 0 && inWin.has(key(c, r))) continue; // (built below, with its glass)
         const room = roomAt(nc, nr), reg = regionOf(nc, nr);
         if (ch === 'k' && room !== 'gym' && !(nc === 48 && nr === 28)) continue; // the club building and the shed are drawn from outside
         let kind = 'plain';
@@ -388,6 +398,32 @@
     };
     const outerFace = (w, h) => { const t = plainOut().clone(); t.needsUpdate = true; t.repeat.set(w / 4, h / 4); return std(0xffffff, t, 0.9); };
 
+    // ---------- the corridor windows into the classrooms ----------
+    { const glassIn = M.glass.clone(); glassIn.side = THREE.DoubleSide;
+      const part = (y0, y1) => { const t = faceMat('plain').map.clone(); t.needsUpdate = true; t.repeat.set(1, (y1 - y0) / WALL_H); t.offset.set(0, y0 / WALL_H); return std(0xffffff, t, 0.85); };
+      const partLo = part(0, 0.95), partHi = part(2.25, WALL_H);
+      for (const k of inWin) {
+        const c = k % cols, r = Math.floor(k / cols), reg = regionOf(c, r === 22 ? 21 : r + 1), g = local(reg, c, r, 0, 1), lo = 0.95, hi = 2.25, gh = hi - lo;
+        for (const zz of [1, -1]) { plane(g, 2, lo, partLo, 0, lo / 2, zz, zz > 0 ? 0 : PI); plane(g, 2, WALL_H - hi, partHi, 0, (hi + WALL_H) / 2, zz, zz > 0 ? 0 : PI); } // the same wall as round it, under and over the glass
+        box(g, 2.02, 0.04, 2.06, M.white, 0, lo + 0.02, 0, 0, false); plane(g, 2, 2, M.cream, 0, hi, 0, 0, PI / 2); // the sill, the head
+        for (const sd of [-1, 1]) plane(g, 2, gh, M.cream, sd * 0.999, lo + gh / 2, 0, -sd * PI / 2); // the sides of the opening
+        for (const z of [-0.62, 0.62]) { // sliding panes on both faces, in aluminium
+          const gl = plane(g, 1.96, gh - 0.04, glassIn, 0, lo + gh / 2, z); gl.castShadow = false;
+          for (const y of [lo + 0.03, hi - 0.03]) box(g, 2, 0.05, 0.07, M.alu, 0, y, z, 0, false);
+          box(g, 0.05, gh, 0.07, M.alu, (z < 0 ? -0.02 : 0.02), lo + gh / 2, z, 0, false);
+        }
+      }
+    }
+    // ---------- cherry petals blown in through the windows, lying on the floors ----------
+    { const pet = [[], [], []], pm = std(0xf8c0d4, null, 0.8, { side: THREE.DoubleSide });
+      for (let r = 0; r <= 34; r++) for (let c = 3; c <= 44; c++) {
+        if (solid(c, r) || hsh(c, r, 5) % 3) continue;
+        const room = roomAt(c, r), reg = regionOf(c, r); if (reg > 2 || !isBuilding(room) || room === 'gym' || room === 'occult') continue;
+        for (let i = 0; i < 2 + (hsh(c, r, 6) % 4); i++) pet[reg].push(M4(c * S + rand(-0.9, 0.9), 0.014 + i * 0.0005, r * S + rand(-0.9, 0.9), rand(0, 6.3), rand(0.8, 1.3), 1, rand(0.8, 1.3)));
+      }
+      const pg = geo('gkFloorPetal', () => new THREE.CircleGeometry(0.028, 6).scale(1, 0.7, 1).rotateX(-PI / 2));
+      pet.forEach((l, reg) => inst(grp[reg], pg, pm, l, false));
+    }
     // ---------- the windows themselves ----------
     for (const [k, w] of winAt) {
       const c = k % cols, r = Math.floor(k / cols), reg = regionOf(c + w.dc, r + w.dr), g = local(reg, c, r, w.dc, w.dr), st = w.style;
