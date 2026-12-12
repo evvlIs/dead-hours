@@ -522,5 +522,5 @@
     faceless: [0.62, 0.61, 1.61], dalmatian: [3.02, 2, 2.4], fetch: [3.55, 1.61, 1.64], corgi: [4.97, 1.02, 1.4], goodboy: [1.45, 1.98, 2.7] });
 
   for (const sk of DEF) { SS.WSKINS.push(sk); SS.WSKIN[sk.id] = sk; }
-  SS.SkinPack2 = { ids: DEF.map((d) => d.id) };
+  SS.SkinPack2 = { ids: DEF.map((d) => d.id), D, T, S, fur, woof, yip, squeak }; // (the pictures, sprites and voices, for js/skins3.js)
 })(window.SS);

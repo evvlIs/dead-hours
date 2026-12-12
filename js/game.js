@@ -1191,8 +1191,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river') { // outdoor maps with their own builders
-        this.town = th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest') { // outdoor maps with their own builders
+        this.town = th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -1315,6 +1315,16 @@
         bulb.geometry = SS.geo('tubeB', () => new THREE.CylinderGeometry(0.035, 0.035, 1.2, 8).rotateZ(Math.PI / 2)); bulb.position.y = WALL_H - 0.48;
         for (const s of [-1, 1]) { const ch = new THREE.Mesh(SS.geo('tubeC', () => new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4)), SS.std(0x2a2a2a)); ch.position.set(s * 0.55, WALL_H - 0.2, 0); g.add(ch); }
         g.rotation.y = Math.random() < 0.5 ? 0 : Math.PI / 2; g.rotation.z = rand(-0.06, 0.06);
+      } else if (!inside && th.style === 'harvest') { // Scarecrow Hollow: a farm lantern hanging off a crooked post
+        const wood = this._hvWood || (this._hvWood = SS.std(0x4a3626, null, 0.95)), iron = this._hvIron || (this._hvIron = SS.std(0x26221e, null, 0.5, { metalness: 0.6 }));
+        const post = new THREE.Mesh(SS.geo('hvLPost', () => new THREE.CylinderGeometry(0.07, 0.1, 2.9, 6)), wood); post.position.y = 1.45; post.rotation.z = rand(-0.05, 0.05); post.castShadow = true; g.add(post);
+        const arm = new THREE.Mesh(SS.geo('hvLArm', () => new THREE.BoxGeometry(0.75, 0.08, 0.08)), wood); arm.position.set(0.32, 2.75, 0); g.add(arm);
+        const hook = new THREE.Mesh(SS.geo('hvLHook', () => new THREE.CylinderGeometry(0.008, 0.008, 0.2, 4)), iron); hook.position.set(0.6, 2.62, 0); g.add(hook);
+        const cap = new THREE.Mesh(SS.geo('hvLCap', () => new THREE.ConeGeometry(0.14, 0.13, 4)), iron); cap.position.set(0.6, 2.46, 0); cap.rotation.y = Math.PI / 4; g.add(cap);
+        const foot = new THREE.Mesh(SS.geo('hvLFoot', () => new THREE.BoxGeometry(0.2, 0.04, 0.2)), iron); foot.position.set(0.6, 2.1, 0); g.add(foot);
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const rod = new THREE.Mesh(SS.geo('hvLRod', () => new THREE.CylinderGeometry(0.008, 0.008, 0.32, 4)), iron); rod.position.set(0.6 + a * 0.085, 2.27, b * 0.085); g.add(rod); }
+        bulb.position.set(0.6, 2.26, 0); bulb.scale.set(1.1, 1.5, 1.1);
+        g.rotation.y = rand(0, 6.28);
       } else if (inside) {
         const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 4), SS.std(0x111111)); cord.position.y = WALL_H - 0.45; g.add(cord);
         bulb.position.y = WALL_H - 0.95;

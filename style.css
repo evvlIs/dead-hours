@@ -483,6 +483,7 @@ body.touch #bossBar { top: 46px; width: 50vw; } body.touch #bossName { font-size
 .mm-row span { color: #8fd89a; text-transform: none; font-size: 13px; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mymusic .btn.small { margin-top: 0; }
 .thumb.town { background: radial-gradient(circle at 70% 38%, #ffb060 0 4px, rgba(255,140,60,.5) 6px, transparent 14px), linear-gradient(#1c1430 0%, #4a2438 45%, #c0602c 58%, #2a1c18 60%, #1a1210 100%); }
+.thumb.harvest { background: radial-gradient(circle at 70% 32%, #ffd08a 0 9px, #e8742a 10px 15px, rgba(232,116,42,0.25) 16px 22px, transparent 23px), linear-gradient(#120c22, #5a2c28 68%, #0a0808 69%); }
 .thumb.sakura { background: radial-gradient(circle at 30% 34%, #fff 0 2px, #ffb8d0 3px 7px, transparent 8px), radial-gradient(circle at 72% 30%, #ffd0e0 0 6px, transparent 9px), radial-gradient(circle at 56% 62%, #ff9ac0 0 5px, transparent 8px), linear-gradient(transparent 70%, #c8341e 70% 74%, transparent 74%), linear-gradient(#a888c8 0%, #f0a8c8 50%, #ffd8b8 78%, #6a8a4a 80%); }
 
 /* Online chat */
@@ -880,6 +881,7 @@ body.moon #c { filter: grayscale(1) contrast(1.5) brightness(1.15) !important; t
 .chest::before { content: ''; position: absolute; inset: 3px; border: 1px solid rgba(255, 255, 255, .04); pointer-events: none; }
 .chest.done { filter: saturate(.5); opacity: .8; }
 .ch-top { display: flex; align-items: center; gap: 10px; }
+.chest .ch-new { position: absolute; top: 10px; right: 10px; font: 700 8px sans-serif; letter-spacing: 1.5px; font-style: normal; color: #0a0406; background: #e8c04a; padding: 2px 6px; pointer-events: none; }
 .ch-ic { flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-style: normal; font-size: 22px; color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--c) 28%, transparent), transparent 70%); text-shadow: 0 0 10px var(--c); border-radius: 50%; }
 .chest h3 { margin: 0; font: 700 15px Cinzel, Georgia, serif; letter-spacing: 3px; text-transform: uppercase; color: var(--c); }
 .chest small { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a8276; }

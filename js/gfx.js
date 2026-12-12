@@ -3657,6 +3657,14 @@
         hair: hairCol([0x14120e, 0x2a2418, 0x4a4a40]), styles: ['long', 'bald', 'short', 'hag', 'long'], eye: glowEye(0x6affe0),
         barnacle: std(0xc0b8a4, null, 0.8), weed: std(0x24361c, null, 0.8, { side: THREE.DoubleSide }), gash: std(0x5a0a10, null, 0.3), mask: std(0x1a1c1e, null, 0.4), visor: std(0x6a9a9a, null, 0.05, { metalness: 0.6, transparent: true, opacity: 0.6 }),
       }; break;
+      case 'harvest': K = { // the farm's own: farmhands in overalls and plaid, a few in scarecrow rags, eyes burning like jack-o'-lanterns
+        skins: [0x9a8a70, 0x8a7a62, 0xa89880].map((c) => zskin(c, 0.55)), tops: [fab(0x3a4a6a, 'overalls'), fab(0x7a2418, 'plaid', 1.2), fab(0x5a6a3a, 'plaid', 1.2), fab(0x6a5a3a, 'patched', 1.4)],
+        legs: [fab(0x2b3a58, 'jeans'), fab(0x3a4a6a, 'overalls'), fab(0x4a3a24, 'plain')], skirts: [fab(0x6a3a2a, 'plaid', 1, true), fab(0x4a4a5a, 'plain', 1, true)], skirtP: 0.2, skirtLen: [0.6, 0.8],
+        hair: hairCol([0x3a2a1a, 0x8a6a3a, 0x1a1410, 0xb89a5a]), styles: ['short', 'long', 'buzz', 'bald', 'ponytail', 'hag'], eye: glowEye(0xffa030),
+        straw: std(0xd8b860, null, 0.95), hat: std(0xc8a460, null, 0.95), band: std(0x3a1a14, null, 0.9), stem: std(0x4a5a26, null, 0.9),
+        pumpkin: std(0xffffff, SS.tex(64, 32, (x, w, h) => { x.fillStyle = '#d8701a'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(110,40,0,0.45)'; for (let i = 0; i < 8; i++) x.fillRect((i / 8) * w, 0, 2, h); ((x, w, h) => { const cx = w * 0.25, cy = h * 0.5; x.fillStyle = '#ffcc60'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx + s * 2, cy - 2); x.lineTo(cx + s * 7, cy - 2); x.lineTo(cx + s * 5, cy - 7); x.fill(); } x.fillRect(cx - 7, cy + 3, 14, 3); x.fillRect(cx - 5, cy + 2, 2, 2); x.fillRect(cx + 3, cy + 2, 2, 2); })(x, w, h); }), 0.6,
+          { emissive: 0xffa040, emissiveIntensity: 1.3, emissiveMap: SS.tex(64, 32, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); ((x, w, h) => { const cx = w * 0.25, cy = h * 0.5; x.fillStyle = '#fff'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(cx + s * 2, cy - 2); x.lineTo(cx + s * 7, cy - 2); x.lineTo(cx + s * 5, cy - 7); x.fill(); } x.fillRect(cx - 7, cy + 3, 14, 3); x.fillRect(cx - 5, cy + 2, 2, 2); x.fillRect(cx + 3, cy + 2, 2, 2); })(x, w, h); }) }),
+      }; break;
       case 'bayou': K = { // the Mourning Belle's passengers and crew, drowned and come back up: river-swollen skin gone green, Sunday best soaked black, weed, moss and leeches on them
         skins: [0x7e8a74, 0x8a9480, 0x6e7a66, 0x94947e].map((c) => zskin(c, 0.42)), tops: [fab(0x1e1c1a, 'suit'), fab(0x5a2a1a, 'plaid', 1.3), fab(0x4a3e2c, 'patched', 1.4), fab(0x2a1e24, 'belle'), fab(0xc8c4b4, 'drowned', 1.2), fab(0x1a1a1e, 'coachman')],
         legs: [fab(0x1a1a1e, 'plain'), fab(0x3a3024, 'plain'), fab(0x2a2a24, 'plain')], skirts: [fab(0x2a1e24, 'belleskirt', 1, true), fab(0xc8c4b4, 'drownedskirt', 1.2, true), fab(0x16141a, 'widowskirt', 1, true)], skirtP: 0.35, skirtLen: [0.75, 0.92],
@@ -3761,6 +3769,17 @@
         for (let i = 0; i < 3; i++) both((s, n) => { if (chance(0.5)) add(J['el' + n], geo('zWeed', () => new THREE.PlaneGeometry(0.04, 0.32).translate(0, -0.16, 0)), K.weed, rand(-0.03, 0.03), -0.05 - i * 0.06, rand(-0.03, 0.03), rand(-0.3, 0.3), rand(0, 3), s * 0.2); });
         for (const s of [-1, 1]) add(J.neck, geo('zGill', () => new THREE.BoxGeometry(0.004, 0.05, 0.03)), K.gash, s * 0.05, 0.02, 0.01, 0, 0, s * 0.2);
         if (!special && chance(0.25)) { add(J.head, geo('zMask', () => new THREE.BoxGeometry(0.15, 0.08, 0.05)), K.mask, 0, 0.03, 0.095); add(J.head, geo('zVisor', () => new THREE.BoxGeometry(0.13, 0.06, 0.012)), K.visor, 0, 0.03, 0.123); add(J.head, geo('zStrapH', () => new THREE.TorusGeometry(0.11, 0.008, 4, 16)), K.mask, 0, 0.03, 0, 0, 0, 0); }
+        break;
+      case 'harvest':
+        if (!special && chance(0.14)) { // a pumpkin for a head, carved and lit
+          add(J.head, geo('zPumpkin', () => { const g = new THREE.SphereGeometry(0.17, 16, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 - 0.08 * Math.abs(Math.sin(Math.atan2(z, x) * 4)); p.setXYZ(i, x * f, y * 0.82, z * f); } g.computeVertexNormals(); return g; }), K.pumpkin, 0, 0.03, 0.01);
+          add(J.head, geo('zPStem', () => new THREE.CylinderGeometry(0.012, 0.02, 0.06, 5)), K.stem, 0, 0.17, 0, 0.3);
+        } else if (chance(0.4)) { // a straw hat
+          add(J.head, geo('zHBrim', () => new THREE.CylinderGeometry(0.24, 0.25, 0.015, 16)), K.hat, 0, 0.085, -0.01, rand(-0.1, 0.15), 0, rand(-0.15, 0.15));
+          add(J.head, geo('zHCrown', () => new THREE.CylinderGeometry(0.1, 0.125, 0.11, 12)), K.hat, 0, 0.14, -0.01);
+          add(J.head, geo('zHBand', () => new THREE.CylinderGeometry(0.127, 0.127, 0.03, 12, 1, true)), K.band, 0, 0.1, -0.01);
+        }
+        for (let i = 0; i < 5; i++) if (chance(0.6)) add(pick([J.chest, J.handL, J.handR]), geo('zStraw', () => new THREE.ConeGeometry(0.01, 0.1, 4)), K.straw, rand(-0.06, 0.06), rand(-0.04, 0.08), rand(-0.04, 0.06), rand(-1.2, 1.2), 0, rand(-1.2, 1.2)); // straw poking out of the collar and cuffs
         break;
       case 'bayou': // weed off the river trailing from the arms, Spanish moss caught on the shoulders, duckweed all over them, leeches still feeding
         for (let i = 0; i < 3; i++) both((s, n) => { if (chance(0.45)) add(J['el' + n], geo('zWeed', () => new THREE.PlaneGeometry(0.04, 0.32).translate(0, -0.16, 0)), K.weed, rand(-0.03, 0.03), -0.05 - i * 0.06, rand(-0.03, 0.03), rand(-0.3, 0.3), rand(0, 3), s * 0.2); });

@@ -855,7 +855,7 @@
     let html = head + `<p class="tip">A chest costs <b>${SS.SKIN_PRICE} ¢</b> and holds one weapon skin from its collection that you do not have yet: ${r('rare')}, ${r('epic')}, ${r('legendary')} or, very rarely, ${r('mythic')}. A skin repaints the gun and gives it a charm, an aura, its own muzzle flash, tracers and sounds, and a kill effect. Wear them from the <a href="#" data-gowar="skins">Wardrobe</a>.</p><div class="chests">`;
     for (const C of SS.SKIN_CATS) {
       const all = SS.WSKINS.filter((k) => k.cat === C.id), got = all.filter((k) => owned.includes(k.id)).length, done = got === all.length, od = SS.Skins.odds(C.id, owned);
-      html += `<div class="chest ${done ? 'done' : ''}" style="--c:${C.color}">
+      html += `<div class="chest ${done ? 'done' : ''}" style="--c:${C.color}">${C.isNew && !done ? '<em class="ch-new">NEW</em>' : ''}
         <div class="ch-top"><i class="ch-ic">${C.icon}</i><div><h3>${C.name}</h3><small>${got} / ${all.length} collected</small></div></div>
         <p>${C.desc}</p>
         <div class="ch-skins">${all.map((k) => `<span class="ch-sk r-${k.rar} ${owned.includes(k.id) ? 'got' : ''}" data-sk="${k.id}" style="--rc:${RAR[k.rar].css}">${owned.includes(k.id) ? '✓ ' : ''}${k.name}<i>${RAR[k.rar].name}</i></span>`).join('')}</div>

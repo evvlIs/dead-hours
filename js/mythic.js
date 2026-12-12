@@ -996,14 +996,19 @@
   ];
   // measured like the others (js/skins.js), in the loudest quarter second (a shot: 80 ms), against the middle of the other skins
   const LOUD = { requiem: [0.7, 0.67, 0.97], maw: [0.59, 0.33, 1.33], wishmaker: [3.16, 1.24, 1.9], phantom: [4.36, 2.97, 3.33], hyperdrive: [0.71, 0.74, 1.69], reactor: [2, 1.59, 5], frostwyrm: [6.38, 0.51, 9.48], archfiend: [0.29, 0.18, 1.14], ringmaster: [2.64, 5.79, 8.33] }; // (a touch louder than the rest: they are Mythic)
-  for (const d of DEF) {
+  function reg(d, model, fx, snd, loud) {
     const sk = Object.assign({ rar: 'mythic', charm: null, kill: 'm_' + d.id, snd: 'm_' + d.id, model: true, gap: 100 }, d);
-    KILL[sk.kill] = FX[d.id]; SND[sk.snd] = SOUNDS[d.id]; NORM[d.id] = LOUD[d.id];
-    SS.WSKINS.push(sk); SS.WSKIN[d.id] = sk;
+    if (model) MODELS[d.id] = model;
+    KILL[sk.kill] = fx; SND[sk.snd] = snd; NORM[d.id] = loud;
+    SS.WSKINS.push(sk); SS.WSKIN[d.id] = sk; return sk;
   }
+  for (const d of DEF) reg(d, null, FX[d.id], SOUNDS[d.id], LOUD[d.id]);
 
   SS.Mythic = {
     ids: DEF.map((d) => d.id),
+    // for other files (js/skins3.js): the pieces a model is built from, and a way to add one more Mythic skin
+    kit: { U, M, mat, tex, tube, mergeG, mirror, GEO, kick, beat, clamp, emblem, dirQ },
+    add(d, model, fx, snd, loud) { this.ids.push(d.id); return reg(d, model, fx, snd, loud); },
     build(g, sk) {
       const fn = MODELS[sk.id]; if (!fn) return;
       try {

@@ -541,7 +541,7 @@ window.SS = window.SS || {};
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'], hadal: ['crowbar', 'cleaver'], bayou: ['machete', 'pipe'] };
+  SS.WALLBUYS = { harvest: ['axe', 'sledge'], mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'], hadal: ['crowbar', 'cleaver'], bayou: ['machete', 'pipe'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
@@ -714,6 +714,38 @@ window.SS = window.SS || {};
         '#G....T......T...T.......H..G#',
         '#...T....T.........T....T....#',
         '##############################',
+      ],
+    },
+    {
+      // Original map: a small farm under a huge orange harvest moon
+      id: 'harvest', name: 'Scarecrow Hollow', stars: 1, unlock: 0, hpMul: 1,
+      desc: 'A small farm under a huge orange harvest moon. Jack-o\'-lanterns grin in the pumpkin patches, the corn stands taller than you, and the scarecrows turn their heads to watch you go by. Buy your way into the barn and the corn maze.',
+      theme: { style: 'harvest', wall: 'wood', floor: 'grass', fog: 0x1c1626, fogNear: 12, fogFar: 62, sky: 0x8a7aa0, ambient: 0.7, lamp: 0xffa040 },
+      // h barn  k farmhouse  g corn (the maze and the edge)  , floorboards  - farm track  O a paid gate  T dead oak  L lantern
+      // x pumpkin patch  b hay bales  y scarecrow  o well  cc tractor  (the farm and everything on it: js/harvest.js)
+      doors: [[5, 7, 750, 'Barn'], [18, 9, 1000, 'Corn Maze']],
+      low: { y: [2.3, 0.35], b: [1.1, null] },
+      grid: [
+        '##########################',
+        '#G..T......x.gggggggggggG#',
+        '#.hhhhhhh....g...g.....g.#',
+        '#.h,,L,,h..T.g.g.g.ggg.g.#',
+        '#.h,F,,,h....g.g...g?..gL#',
+        '#.h,,,,bh.y..g.gggg.g.gg.#',
+        '#.h,,,H,h....g....g...Gg.#',
+        '#.hhhOhhh..L.ggg.gg.g..g.#',
+        '#....-.......g.....gF..g.#',
+        '#.x..-...b...gggggOggggg.#',
+        '#....----------------....#',
+        '#..T..xx.x.-.x.xx..T...b.#',
+        '#.G...x.y..-..x...cc..L..#',
+        '#....x..x.?-...x.x....F..#',
+        '#.L.T....bb-...kkkkkkk.T.#',
+        '#..x.......-...k,,L,,k..G#',
+        '#.o........----,,,H,,k...#',
+        '#G.....x...P...k,,F,,kx..#',
+        '#...T..........kkkkkkk..T#',
+        '##########################',
       ],
     },
     {

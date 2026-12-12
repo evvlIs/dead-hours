@@ -405,6 +405,7 @@
   // colours for the parts that need them. Everything else switches on a part of the shader.
   const SUN_TOWN = azOf(-0.9, 0.35), SUN_SAKURA = azOf(0.85, -0.5);
   const MOON_CARN = [azOf(-0.55, -0.75), elOf(-0.55, 0.32, -0.75)], MOON_HELL = [azOf(-0.55, -0.72), elOf(-0.55, 0.42, -0.72)];
+  const MOON_HARV = azOf(-0.55, -0.76); // (js/harvest.js lights the farm from the same moon)
   const MOON_BAY = azOf(0.85, -0.5); // (js/bayou.js lights the river from the same moon, ahead of the boat and a little to port)
   const CFG = {
     mansion: {
@@ -561,6 +562,17 @@
       },
       body: { kind: 'tex', tex: () => moon({ hi: '#ffffff', mid: '#d0dcf0', lo: '#7a88a8', sea: '120,136,170', seed: 31 }), az: azOf(-0.5, -0.67), el: 0.42, rad: 0.075, glow: 0x6a7aa8, halo: true },
       stars: [0.96, 0.8, 0xe8f0ff], clouds: { dark: 0x0e1420, lit: 0x6a7a98, cover: 0.55, scale: 1.1, wind: [0.0016, 0.0006] }, sleigh: true, sil: 'kaltenberg',
+    },
+    harvest: {
+      name: 'harvest moon', cardAz: MOON_HARV + 0.4, horizon: 0.04,
+      paint(V) {
+        V.grad([[1.57, '#05040c'], [0.9, '#0a0818'], [0.45, '#1a1230'], [0.2, '#3a2038'], [0.08, '#6a3428'], [0.02, '#8a4a24'], [0.0, '#3a2418'], [-0.04, '#1a1210'], [-1.57, '#0a0808']]);
+        V.glow(MOON_HARV, 0.25, 1.2, 0.5, '255,140,50', 0.35); V.glow(MOON_HARV, 0.02, 1.6, 0.1, '255,120,40', 0.3);
+        V.streaks(22, 0.05, 0.3, '120,60,50', 0.3, [0.2, 0.6], [0.008, 0.02]);
+        const far = wave(17, 5, 4); V.ridge((a) => 0.012 + far(a) * 0.01 + Math.abs(Math.sin(a * 83)) * 0.006, '#07060a', 1);
+      },
+      body: { kind: 'tex', tex: () => moon({ hi: '#ffe0a0', mid: '#f0a050', lo: '#a85020', sea: '170,80,30', rim: 'rgba(255,170,90,0.6)', seed: 41 }), az: MOON_HARV, el: 0.35, cardEl: 0.4, rad: 0.12, glow: 0xc05a1a },
+      stars: [0.975, 0.55, 0xfff0d8], clouds: { dark: 0x0c0812, lit: 0x7a4a3a, cover: 0.45, scale: 1.1, wind: [0.002, 0.0008] }, ravens: true, sil: 'harvest',
     },
     bayou: {
       name: 'moon over the bayou', cardAz: MOON_BAY + 0.45, horizon: 0.045,
@@ -870,6 +882,16 @@
     forest(x, w, h) { for (const [c, y0, k] of [['#030605', 0.68, 0.9], ['#020403', 0.78, 1.2], ['#010201', 0.88, 1.5]]) { x.fillStyle = c; for (let i = -1; i < 26; i++) { const px = i * 20 + ((y0 * 97) % 13), ht = (40 + ((i * 37) % 30)) * k; x.beginPath(); x.moveTo(px - 13 * k, h * y0 + 30); x.lineTo(px, h * y0 - ht + 30); x.lineTo(px + 13 * k, h * y0 + 30); x.fill(); } x.fillRect(0, h * y0 + 28, w, h); } blot(x, 120, 190, 2, '255,60,40', 1); blot(x, 128, 190, 2, '255,60,40', 1); blot(x, 352, 200, 2, '255,230,120', 1); blot(x, 359, 200, 2, '255,230,120', 1); },
     town(x, w, h) { x.fillStyle = '#120a0a'; x.fillRect(0, h * 0.86, w, h); x.fillStyle = 'rgba(255,170,80,0.6)'; x.beginPath(); x.moveTo(60, h * 0.86); x.lineTo(68, 130); x.lineTo(76, h * 0.86); x.fill(); blot(x, 72, 120, 34, '255,140,60', 0.55); blot(x, 72, 120, 18, '255,210,140', 0.5); x.fillStyle = '#0c0606'; for (const [px, wd, ht] of [[150, 46, 26], [220, 40, 30], [330, 52, 24], [420, 36, 22]]) { x.fillRect(px, h * 0.86 - ht, wd, ht); x.beginPath(); x.moveTo(px - 4, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 16); x.lineTo(px + wd + 4, h * 0.86 - ht); x.fill(); } x.fillRect(278, 120, 34, 26); x.strokeStyle = '#0c0606'; x.lineWidth = 3; for (const s of [282, 308]) { x.beginPath(); x.moveTo(s, 146); x.lineTo(s - (s - 295) * 0.4, h * 0.86); x.stroke(); } x.lineWidth = 1; x.beginPath(); x.moveTo(0, 176); x.quadraticCurveTo(120, 190, 240, 172); x.quadraticCurveTo(360, 190, 480, 174); x.stroke(); },
     sakura(x, w, h) { x.fillStyle = '#2a1424'; x.fillRect(0, h * 0.88, w, h); for (let i = 0; i < 5; i++) { const y = 110 + i * 20, wd = 70 - i * 10; x.beginPath(); x.moveTo(330 - wd, y + 6); x.quadraticCurveTo(330, y - 10, 330 + wd, y + 6); x.lineTo(330 + wd - 8, y + 10); x.lineTo(330 - wd + 8, y + 10); x.fill(); x.fillRect(330 - wd * 0.6, y + 8, wd * 1.2, 12); } x.fillRect(326, 80, 8, 32); x.fillStyle = '#5a0c18'; x.fillRect(110, 150, 8, 62); x.fillRect(176, 150, 8, 62); x.fillRect(96, 146, 102, 9); x.fillRect(104, 164, 86, 6); x.fillStyle = 'rgba(70,20,50,0.9)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(20 + i * 52, 196 - (i % 3) * 8, 24 + (i % 2) * 8, 0, TAU); x.fill(); } },
+    harvest(x, w, h) {
+      const k = '#08060a', gy = h * 0.86; x.fillStyle = k; x.fillRect(0, gy, w, h);
+      for (let i = 0; i < 120; i++) { const px = i * 4 + (i % 3), ht = 14 + ((i * 37) % 9); x.fillRect(px, gy - ht, 1.6, ht); x.beginPath(); x.moveTo(px, gy - ht * 0.6); x.lineTo(px + 5, gy - ht * 0.75); x.lineTo(px + 1, gy - ht * 0.55); x.fill(); } // the corn
+      x.beginPath(); x.moveTo(70, gy); x.lineTo(70, 160); x.lineTo(84, 138); x.lineTo(110, 126); x.lineTo(136, 138); x.lineTo(150, 160); x.lineTo(150, gy); x.fill(); // the barn
+      x.fillRect(156, 120, 24, 90); x.beginPath(); x.arc(168, 120, 12, PI, 0); x.fill(); // the silo
+      x.fillStyle = 'rgba(255,150,60,0.85)'; x.fillRect(104, 146, 12, 10);
+      x.strokeStyle = k; x.lineWidth = 2; x.beginPath(); x.moveTo(392, gy); x.lineTo(404, 120); x.lineTo(416, gy); x.stroke(); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; x.beginPath(); x.moveTo(404, 116); x.lineTo(404 + Math.cos(a) * 20, 116 + Math.sin(a) * 20); x.stroke(); } // the windmill
+      x.fillStyle = k; x.fillRect(258, 160, 3, 50); x.fillRect(244, 172, 31, 3); x.beginPath(); x.arc(259.5, 160, 6, 0, TAU); x.fill(); x.fillRect(250, 153, 19, 2); x.fillRect(255, 147, 9, 7); // a scarecrow
+      x.fillStyle = 'rgba(255,170,60,0.9)'; for (const [px, py] of [[210, 210], [300, 214], [340, 209]]) { x.beginPath(); x.arc(px, py, 3.5, 0, TAU); x.fill(); }
+    },
     carnival(x, w, h) { x.fillStyle = '#07040c'; x.fillRect(0, h * 0.88, w, h); x.strokeStyle = '#07040c'; x.lineWidth = 3; const cx = 340, cy = 120, R = 66; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.stroke(); x.lineWidth = 1.5; for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.stroke(); x.fillStyle = '#07040c'; x.fillRect(cx + Math.cos(a) * R - 5, cy + Math.sin(a) * R, 10, 8); } x.lineWidth = 4; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx - 40, h * 0.88); x.moveTo(cx, cy); x.lineTo(cx + 40, h * 0.88); x.stroke(); x.fillStyle = '#07040c'; x.beginPath(); x.moveTo(60, h * 0.88); x.lineTo(140, 128); x.lineTo(220, h * 0.88); x.fill(); x.fillStyle = 'rgba(160,20,30,0.5)'; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(140, 128); x.lineTo(76 + i * 40, h * 0.88); x.lineTo(92 + i * 40, h * 0.88); x.fill(); } for (let i = 0; i < 24; i++) { const px = i * 20 + 10, py = 176 + Math.sin(i * 0.8) * 6; blot(x, px, py, 4, i % 2 ? '255,200,90' : '255,80,120', 0.9); } },
     abattoir(x, w, h) { x.fillStyle = '#070302'; x.fillRect(0, h * 0.84, w, h); for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(20 + i * 64, h * 0.84); x.lineTo(20 + i * 64, 168); x.lineTo(70 + i * 64, 150); x.lineTo(70 + i * 64, h * 0.84); x.fill(); } for (const [px, ht] of [[90, 96], [300, 120], [350, 80]]) x.fillRect(px, h * 0.84 - ht, 14, ht); x.fillStyle = 'rgba(255,150,60,0.8)'; for (let i = 0; i < 9; i++) x.fillRect(40 + i * 48, 186, 5, 4); },
     asylum(x, w, h) { x.fillStyle = '#030504'; x.fillRect(0, h * 0.86, w, h); x.fillRect(90, 140, 300, 72); x.fillRect(215, 100, 50, 50); x.beginPath(); x.arc(240, 100, 25, PI, 0); x.fill(); x.fillStyle = 'rgba(200,255,200,0.12)'; for (let i = 0; i < 12; i++) x.fillRect(102 + i * 24, 154, 10, 14); x.fillStyle = 'rgba(210,255,210,0.85)'; x.fillRect(222, 116, 8, 10); x.strokeStyle = '#030504'; x.lineWidth = 1.5; for (let i = 0; i < 60; i++) { x.beginPath(); x.moveTo(i * 8, h); x.lineTo(i * 8, h * 0.78); x.stroke(); } x.beginPath(); for (let i = 0; i < 60; i++) { x.moveTo(i * 8, h * 0.78); x.lineTo(i * 8 + 8, h * 0.79); } x.stroke(); },
