@@ -411,7 +411,7 @@ body.touch #grain { animation: none; }
 .tb.reload { right: calc(28vmin + env(safe-area-inset-right)); bottom: 5vmin; width: 13vmin; height: 13vmin; font-size: 4.5vmin; }
 .tb.swap { right: calc(7vmin + env(safe-area-inset-right)); bottom: 32vmin; width: 12vmin; height: 12vmin; font-size: 5vmin; }
 .tb.knife { right: calc(21vmin + env(safe-area-inset-right)); bottom: 36vmin; width: 11vmin; height: 11vmin; font-size: 4.5vmin; }
-.tb.use { right: calc(43vmin + env(safe-area-inset-right)); bottom: 12vmin; width: 14vmin; height: 14vmin; font-size: 3.4vmin; display: none; border-color: #e8c850; color: #e8c850; animation: pulse 1s infinite; }
+.tb.use { left: calc(50% - 9vmin); right: auto; bottom: 16vmin; width: 18vmin; height: 18vmin; font-size: 4.2vmin; z-index: 5; background: rgba(60, 46, 6, .55); display: none; border-color: #e8c850; color: #e8c850; animation: pulse 1s infinite; }
 .tb.use.show { display: grid; }
 .tb.menu { left: calc(50% - 22px); top: calc(6px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 10px; font-size: 22px; bottom: auto; }
 body.touch .wave { left: calc(14px + env(safe-area-inset-left)); top: 10px; }
