@@ -1192,8 +1192,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest') { // outdoor maps with their own builders
-        this.town = th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen') { // outdoor maps with their own builders
+        this.town = th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -1326,6 +1326,13 @@
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const rod = new THREE.Mesh(SS.geo('hvLRod', () => new THREE.CylinderGeometry(0.008, 0.008, 0.32, 4)), iron); rod.position.set(0.6 + a * 0.085, 2.27, b * 0.085); g.add(rod); }
         bulb.position.set(0.6, 2.26, 0); bulb.scale.set(1.1, 1.5, 1.1);
         g.rotation.y = rand(0, 6.28);
+      } else if (inside && th.style === 'gakuen') { // Hoshikawa Academy: a twin-tube ceiling light, or a high-bay lamp in the gym
+        const gym = kind === 'gym', hy = gym ? 8.4 : WALL_H - 0.04, body = this._gkLampM || (this._gkLampM = SS.std(0xf4f4f0, null, 0.5, { side: THREE.DoubleSide }));
+        const housing = new THREE.Mesh(gym ? SS.geo('gkBay', () => new THREE.CylinderGeometry(0.16, 0.42, 0.4, 14, 1, true)) : SS.geo('gkTubeH', () => new THREE.BoxGeometry(1.4, 0.06, 0.36)), body); housing.position.y = hy; g.add(housing);
+        if (gym) { const rod = new THREE.Mesh(SS.geo('gkBayRod', () => new THREE.CylinderGeometry(0.015, 0.015, 0.4, 4)), body); rod.position.y = hy + 0.4; g.add(rod); }
+        bulb.geometry = gym ? SS.geo('gkBayB', () => new THREE.CircleGeometry(0.4, 14).rotateX(Math.PI / 2)) : SS.geo('gkTubeB', () => new THREE.CylinderGeometry(0.028, 0.028, 1.3, 8).rotateZ(Math.PI / 2));
+        bulb.position.set(0, gym ? hy - 0.2 : hy - 0.06, gym ? 0 : -0.09);
+        if (!gym) { const b2 = new THREE.Mesh(bulb.geometry, bulb.material); b2.position.set(0, hy - 0.06, 0.09); g.add(b2); }
       } else if (inside) {
         const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 4), SS.std(0x111111)); cord.position.y = WALL_H - 0.45; g.add(cord);
         bulb.position.y = WALL_H - 0.95;
@@ -1338,7 +1345,7 @@
       g.add(bulb); this.scene.add(g);
       const lm = SS.settings().lampsMax;
       if (this.lamps.length < (lm && lm !== 'auto' ? +lm : SS.qual().lamps)) {
-        const base = kind === 'flood' ? 2.6 : pulse ? 2.2 : 1.6;
+        const base = kind === 'flood' ? 2.6 : pulse ? 2.2 : th.style === 'gakuen' ? 0.5 : 1.6; // (a school in daylight: the tubes only add a little)
         const l = new THREE.PointLight(color, base, kind === 'flood' ? 16 : 10, 1.8); g.updateMatrixWorld(true); bulb.getWorldPosition(l.position); this.scene.add(l);
         this.lamps.push({ l, base, bulb, ph: rand(0, 10), off: 0, fire: th.style === 'hell', pulse }); // braziers flicker like fire; alarm lights pulse
       }

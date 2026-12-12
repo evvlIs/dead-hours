@@ -542,7 +542,7 @@ window.SS = window.SS || {};
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
+  SS.WALLBUYS = { gakuen: ['katana', 'bat', 'chainsaw'], carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
@@ -747,6 +747,87 @@ window.SS = window.SS || {};
         '#G.....x...P...k,,F,,kx..#',
         '#...T..........kkkkkkk..T#',
         '##########################',
+      ],
+    },
+    {
+      // Original map: a very big Japanese high school on a spring afternoon, every cherry tree in bloom
+      id: 'gakuen', name: 'Hoshikawa Academy', stars: 3, unlock: 0, hpMul: 1,
+      desc: 'A very big high school on the first day of spring term, every cherry tree in bloom. Start under the clock tower in the front yard, buy your way into the school and up its stairs: classrooms with the lesson still on the board, the music room, the library, the art room and the science lab, and a sealed club room on the 3F. Up top, the roof and the whole town. Outside: the gym, the pool, the sports field and petals falling everywhere.',
+      theme: { style: 'gakuen', wall: 'school', floor: 'tile', fog: 0xe8dce6, fogNear: 45, fogFar: 200, sky: 0xffe8f0, ambient: 0.55, lamp: 0xfff4e0, nearSpawns: true },
+      // h the school's walls  j the walls between rooms  k the gym, the club building, the shed  g hedges, the pool fence, the clock tower
+      // , inside  = the paved yard  O a paid door  Q a sealed wall  ^ stairs (pairs in links)  T cherry tree  L lamp
+      // d desks (chairs and stands, tables, easels, lab benches)  t teacher's desk  s shoe lockers, shelves, cupboards  a piano
+      // y infirmary bed  b benches, the stage, the store counter  x tulip beds, chairs, the vaulting box, air conditioners
+      // e bars, lifeguard chair, showers  q flag pole  i the founder's statue  p vending machines  c bicycles  w fountain, pool  D water tank
+      // The 1F and the grounds are rows 26-60, the 2F rows 0-8, the 3F rows 17-25, the roof the top right (everything in js/gakuen.js).
+      doors: [[22, 34, 750, 'Main Entrance'], [14, 50, 750, 'Sports Field'], [31, 50, 750, 'East Yard'], [58, 40, 1000, 'Gymnasium'], [45, 28, 1000, 'Gymnasium'], [40, 3, 1000, 'Library'], [44, 22, 1500, 'Rooftop']],
+      links: [[3, 27, 3, 1, 'u'], [44, 27, 44, 1, 'u'], [3, 2, 3, 23, 'u'], [44, 2, 44, 24, 'u'], [44, 21, 59, 11, 'u']],
+      low: { b: [0.9, null], p: [1.9, 0.7], c: [1.0, null], i: [2.4, 0.7], D: [3.5, null], a: [1.0, 0.9] },
+      perkSpots: [[19, 35], [25, 35], [6, 35], [53, 41], [68, 34], [19, 30], [26, 7], [33, 18], [50, 6]], // two by the entrance, then the field, the gym, the 1F, the 2F, the 3F and the roof
+      stash: [[40, 20]], // the weapon in the sealed club room is better than the rest
+      grid: [
+        '##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhgg########################',
+        '##h^,,,,,,,,,,L,,,,,,,G,,,,,,,,,,,,,,,,,,,,,^hgg########################',
+        '##h^,,,,,,,,,,,,,,,,,,,,,,,,,,,,L,,,,,,,,,,,^hgg##G..bb..............G##',
+        '##hj,jjj,jjj,jjj,jjj,jjjj,jjj,jjj,jjjjjjOjjjjhgg##....................##',
+        '##h,,,,,,,j,,,,,,,j,,,,,,,Gj,,,,,,,j,,,,,,,,,hgg##................DD..##',
+        '##ht,dddd,jt,dddd,j,aa,ddd,jt,dddd,jss,dd,,sshgg##................DD..##',
+        '##ht,dddd,jt,dddd,j,,,,ddd,jt,dddd,jss,dd,,sshgg##.H...?..............##',
+        '##h,,,,,,Gj,,,,,,GjH,,,,,,,j,,,,,,Gj,,,,,F,,?hgg##....................##',
+        '##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhgg##...................x##',
+        '##############################################gg##..............F...xx##',
+        '##############################################gg##G..bb.......G......G##',
+        '##############################################gg#########hh^hh##########',
+        '##############################################gg#########hhhhh##########',
+        '##############################################gg#########hhhhh##########',
+        '##############################################gg########################',
+        '##############################################gg########################',
+        '##############################################gg########################',
+        '##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhgg########################',
+        '##hG,,,,,,jG,,,,,,j,,,,,,HjG,,,,,,j,,,,,,s,jjhgg########################',
+        '##h,dddd,tj,dddd,tj,d,d,d,j,dd,dd,j,dd,,,,,jjhgg########################',
+        '##h,dddd,tj,dddd,tj,d,d,d,j,dd,dd,j,dd,,F,,jjhgg########################',
+        '##h,,,,,,,j,,,,,,,j,,G,,,,j,,,,,,sj,,,,,,,Hj^hgg########################',
+        '##hj,jjj,jjj,jjj,jjj,jjj,jjj,jjj,jjjjjQjjjjjOhgg########################',
+        '##h^,,,,,,,,L,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,hgg########################',
+        '##h,,,,,,,,,,,G,,,,,,,,,,,,,,,L,,,,,,,,,,,,,^hgg########################',
+        '##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhgg########################',
+        '##hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh##kkkkkkkkkkkkkkkkkkkkkk##',
+        '##h^,,,,,,,,,L,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,^h##k,,,,bbbbbbbbbbbb,,,?k##',
+        '##h,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,L,,,,,,,,,,,O,,,,,,,bbbbbbbbbbbb,,,,k##',
+        '##hj,jjj,jjj,jjj,jj,,,,,,,jj,jjj,jjjj,jjjjj,jh##k,,,,,,,,,,,,,,,,,,,,k##',
+        '##h,,,,,,,j,,,,,,Gj,,,,,,,j,,,,,,sj,,,,,sj,,Gh##k,,,,,,,,,,,,,,,,,,,,k##',
+        '##ht,dddd,jt,dddd,j,s,,,s,j,,ddd,,jy,,H,,jbb,h##k,,,,,,,,,,,,,,,,,,,Gk##',
+        '##ht,dddd,jt,dddd,j,s,,,s,j,,ddd,,j,,,,,,j,,,h##k,,,,,,,,,,,,,,,,,,,,k##',
+        '##h,,,F,,Gj,,,,,,,j,,,,,,,j?,,,,,,jy,,,d,jH,,h##k,,,,,L,,,,,,,,L,,,,,k##',
+        '##hhhhhhhhhhhhhhhhhhhhOhhhhhhhhhhhhhhhhhhhhhhh##k,,,,,,,,,,,,,,,,,,,,k##',
+        '#.............g================g................k,,,,,,,,,,,,,,,,,,,,k.#',
+        '#q...........Gg.x...=====....x.g.........i......k,,,,,,,,,,,,,,,,,,,,k.#',
+        '#G.......L....gx....=====.....xg..T.........T...kG,,,,,,,,,,,,,,,,F,,k.#',
+        '#...........eeg...T.=====.T....g................k,,,,,,,,,,,,,,,,,,,,k.#',
+        '#.............g.T...=====...T..g....b..T..b.....kxx,,,,G,,,,,,,,,,,,xk.#',
+        '#.............g.....=====......g................kkkkkkkkkkOkkkkkkkkkkk.#',
+        '#T............gx..T.=====.T...xg..................ppp..................#',
+        '#.............g.....=====......gG.....................................G#',
+        '#.............g....L=====L.....g............................L..........#',
+        '#............bg.T.=========..T.g........L......T.....................T.#',
+        '#............bg...=========....g.T..................gggggggg.gggggggg..#',
+        '#.F..........bgG..===www===.?..g....................g...............g..#',
+        '#G............g..b===www===b...g..kkkkkkkkkkkkk.....ge.............eg..#',
+        '#.............g...===www===....g..kkkkkkkkkkkkk.....g..wwwwwwwwwww..g..#',
+        '#.............g...=========....g..kkkkkkkkkkkkk.....g..wwwwwwwwwww..g..#',
+        '#.............O.T.=========..T.O..kkkkkkkkkkkkk.....g..wwwwwwwwwww..g..#',
+        '#.............g....L=====L.....g..kkkkkkkkkkkkk.....g..wwwwwwwwwww..g..#',
+        '#T..........H.g.....=====......g....................g..wwwwwwwwwww..g..#',
+        '#.............gH..T.=====.T....g.H..................g..wwwwwwwwwww..g..#',
+        '#.............g.....=====.....Gg...............G....g..wwwwwwwwwww..g..#',
+        '#G............g..b..=====..b...g....................g.............H.g..#',
+        '#.............g...T.=====.T....gG...................g.......G.......g..#',
+        '#kkk........T.g.x...==P==....x.g..cccccccccccc......ggggggggggggggggg..#',
+        '#kkk..........g.....=====......g.......................................#',
+        '#kkk..........g...T.=====.T....g.................TF..................T.#',
+        '#kkk...G.....GgGF...=====....HGg.........G............................G#',
+        '########################################################################',
       ],
     },
     {

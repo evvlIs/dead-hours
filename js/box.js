@@ -86,7 +86,7 @@
       mark: ['#1a1008', '#c8ff6a'], font: 'bold 78px "Pirata One", Georgia, serif', glow: 0xb8ff60, q: '#c8ff6a', trim: [0xb8903e, 0.8], lid: 'dome', props: 'candles', flame: 0xffb060 },
   };
   for (const k in STYLES) STYLES[k].id = k;
-  const byStyle = { carnival: 'carnival', sakura: 'sakura', harvest: 'town', hell: 'hellmouth', nordic: 'nattmark', city: 'nattmark', town: 'town' };
+  const byStyle = { carnival: 'carnival', sakura: 'sakura', gakuen: 'sakura', harvest: 'town', hell: 'hellmouth', nordic: 'nattmark', city: 'nattmark', town: 'town' };
   SS.boxStyle = (map) => STYLES[map.id] || STYLES[byStyle[map.theme && map.theme.style]] || STYLES.mansion;
   // the chest's skin and its emissive copy (only the glowing marks)
   function chestTex(st, glow) {

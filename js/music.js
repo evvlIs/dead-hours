@@ -37,6 +37,7 @@
     asylum: phrase([[0, 72], [4, 71], [8, 67], [12, 68], [16, 67], [20, 63], [24, 65], [28, 67], [32, 72], [36, 71], [40, 68], [44, 67], [48, 63], [56, 60]]),                       // an out-of-tune lullaby
     ravenmoor: phrase([[0, 64, 8], [8, 63, 8], [16, 60, 12], [32, 64, 6], [38, 67, 2], [40, 66, 8], [48, 63, 16]]),
     nattmark: phrase([[0, 69, 8], [20, 68, 8], [40, 64, 14]]),                                                                                                             // three notes in an empty flat, far apart                                                                      // a lonely piano in the rain
+    gakuen: phrase([[0, 76, 4], [4, 79, 4], [8, 81, 2], [10, 79, 2], [12, 76, 4], [16, 74, 6], [22, 72, 2], [24, 74, 4], [28, 76, 4], [32, 77, 4], [36, 76, 2], [38, 74, 2], [40, 72, 6], [48, 69, 4], [52, 72, 4], [56, 74, 8]]), // a gentle piano tune after school
     harvest: phrase([[0, 69, 4], [4, 72, 4], [8, 71, 2], [10, 69, 2], [12, 67, 4], [16, 64, 8], [24, 67, 4], [28, 69, 4], [32, 72, 6], [38, 74, 2], [40, 72, 4], [44, 71, 4], [48, 69, 12]]), // a lone fiddle on the porch
     bayou: phrase([[0, 69, 4], [4, 72, 2], [6, 74, 6], [16, 76, 3], [20, 74, 2], [22, 72, 6], [32, 69, 4], [36, 67, 2], [38, 64, 10], [48, 69, 8]]), // a slide guitar on a porch somewhere across the water
     hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
@@ -349,6 +350,14 @@
           if (s % 8 === 3 || s % 8 === 6) this.organ([[55, 59, 62], [50, 54, 57], [55, 59, 62], [51, 55, 58]][bar % 4], t, sd * 0.7, 0.008, dst);
           if (s % 2 === 0 && bar % 8 >= 6 && chance(0.6)) this.koto([79, 83, 86, 91][(bar * 5 + s) % 4], t, 0.03, dst);
           break;
+        case 'gakuen': { // a soft piano over broken chords (F, G, Em, Am), and now and then the school chime
+          if (notes) for (const [n] of notes) this.piano(n, t, 0.07, dst);
+          const ch = [[53, 57, 60, 64], [55, 59, 62, 67], [52, 55, 59, 64], [57, 60, 64, 69]][bar % 4];
+          if (s % 2 === 0 && chance(0.9)) this.piano(ch[(s / 2) % 4] - (s % 8 === 0 ? 12 : 0), t, 0.026, dst);
+          if (s === 0) this.bass([41, 43, 40, 45][bar % 4], t, sd * 2, 0.026, dst, false);
+          if (bar % 16 === 15 && s % 4 === 0) { const c2 = [76, 72, 74, 67][s / 4]; this.piano(c2, t, 0.06, dst); this.musicBox(c2 + 12, t + 0.01, 0.02, dst); } // キンコンカンコン
+          break;
+        }
         case 'harvest': // a fiddle over a banjo picking in A minor, a jug thumping the downbeat
           if (notes && bar % 4 >= 1) for (const [n, l] of notes) this.flute(n, t, l * sd * 1.1, 0.028, dst, 0.7);
           if (s % 2 === 0 && chance(0.75)) this.koto([57, 60, 64, 69, 64, 60, 57, 64][(s / 2) % 8] + [0, 0, -2, -4][bar % 4], t, 0.05, dst);

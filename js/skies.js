@@ -405,6 +405,7 @@
   // colours for the parts that need them. Everything else switches on a part of the shader.
   const SUN_TOWN = azOf(-0.9, 0.35), SUN_SAKURA = azOf(0.85, -0.5);
   const MOON_CARN = [azOf(-0.55, -0.75), elOf(-0.55, 0.32, -0.75)], MOON_HELL = [azOf(-0.55, -0.72), elOf(-0.55, 0.42, -0.72)];
+  const SUN_GAKUEN = azOf(-0.42, 0.72), SUN_GAKUEN_EL = elOf(-0.42, 0.55, 0.72); // (js/gakuen.js lights the school from the same sun)
   const MOON_HARV = azOf(-0.55, -0.76); // (js/harvest.js lights the farm from the same moon)
   const MOON_BAY = azOf(0.85, -0.5); // (js/bayou.js lights the river from the same moon, ahead of the boat and a little to port)
   const CFG = {
@@ -562,6 +563,18 @@
       },
       body: { kind: 'tex', tex: () => moon({ hi: '#ffffff', mid: '#d0dcf0', lo: '#7a88a8', sea: '120,136,170', seed: 31 }), az: azOf(-0.5, -0.67), el: 0.42, rad: 0.075, glow: 0x6a7aa8, halo: true },
       stars: [0.96, 0.8, 0xe8f0ff], clouds: { dark: 0x0e1420, lit: 0x6a7a98, cover: 0.55, scale: 1.1, wind: [0.0016, 0.0006] }, sleigh: true, sil: 'kaltenberg',
+    },
+    gakuen: { // a clear spring afternoon: soft clouds, the sun a little low, blue mountains far off, pink haze at the horizon
+      name: 'spring afternoon', cardAz: SUN_GAKUEN + 0.6, horizon: 0.03,
+      paint(V) {
+        V.grad([[1.57, '#4e8ed8'], [0.9, '#6aa6e6'], [0.5, '#90c0f0'], [0.25, '#bcd8f4'], [0.1, '#e8dcec'], [0.03, '#ffe2ea'], [0.0, '#f4dae2'], [-0.04, '#e6d2d8'], [-1.57, '#c4b4ba']]);
+        V.glow(SUN_GAKUEN, SUN_GAKUEN_EL, 1.0, 0.6, '255,244,220', 0.45); V.glow(SUN_GAKUEN, 0.08, 1.6, 0.16, '255,214,206', 0.35);
+        V.streaks(16, 0.1, 0.45, '255,255,255', 0.4, [0.3, 0.8], [0.008, 0.02]);
+        const far = wave(23, 5, 3); V.ridge((a) => 0.022 + far(a) * 0.02, 'rgba(126,150,196,0.7)');
+        const near = wave(57, 7, 4); V.ridge((a) => 0.009 + near(a) * 0.01, 'rgba(112,148,132,0.75)');
+      },
+      body: { kind: 'glow', az: SUN_GAKUEN, el: SUN_GAKUEN_EL, rad: 0.04, glow: 0xfff0d0 },
+      clouds: { dark: 0xc4d0e4, lit: 0xffffff, cover: 0.36, scale: 1.25, wind: [0.0012, 0.0005] }, sil: 'gakuen',
     },
     harvest: {
       name: 'harvest moon', cardAz: MOON_HARV + 0.4, horizon: 0.04,
@@ -882,6 +895,16 @@
     forest(x, w, h) { for (const [c, y0, k] of [['#030605', 0.68, 0.9], ['#020403', 0.78, 1.2], ['#010201', 0.88, 1.5]]) { x.fillStyle = c; for (let i = -1; i < 26; i++) { const px = i * 20 + ((y0 * 97) % 13), ht = (40 + ((i * 37) % 30)) * k; x.beginPath(); x.moveTo(px - 13 * k, h * y0 + 30); x.lineTo(px, h * y0 - ht + 30); x.lineTo(px + 13 * k, h * y0 + 30); x.fill(); } x.fillRect(0, h * y0 + 28, w, h); } blot(x, 120, 190, 2, '255,60,40', 1); blot(x, 128, 190, 2, '255,60,40', 1); blot(x, 352, 200, 2, '255,230,120', 1); blot(x, 359, 200, 2, '255,230,120', 1); },
     town(x, w, h) { x.fillStyle = '#120a0a'; x.fillRect(0, h * 0.86, w, h); x.fillStyle = 'rgba(255,170,80,0.6)'; x.beginPath(); x.moveTo(60, h * 0.86); x.lineTo(68, 130); x.lineTo(76, h * 0.86); x.fill(); blot(x, 72, 120, 34, '255,140,60', 0.55); blot(x, 72, 120, 18, '255,210,140', 0.5); x.fillStyle = '#0c0606'; for (const [px, wd, ht] of [[150, 46, 26], [220, 40, 30], [330, 52, 24], [420, 36, 22]]) { x.fillRect(px, h * 0.86 - ht, wd, ht); x.beginPath(); x.moveTo(px - 4, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 16); x.lineTo(px + wd + 4, h * 0.86 - ht); x.fill(); } x.fillRect(278, 120, 34, 26); x.strokeStyle = '#0c0606'; x.lineWidth = 3; for (const s of [282, 308]) { x.beginPath(); x.moveTo(s, 146); x.lineTo(s - (s - 295) * 0.4, h * 0.86); x.stroke(); } x.lineWidth = 1; x.beginPath(); x.moveTo(0, 176); x.quadraticCurveTo(120, 190, 240, 172); x.quadraticCurveTo(360, 190, 480, 174); x.stroke(); },
     sakura(x, w, h) { x.fillStyle = '#2a1424'; x.fillRect(0, h * 0.88, w, h); for (let i = 0; i < 5; i++) { const y = 110 + i * 20, wd = 70 - i * 10; x.beginPath(); x.moveTo(330 - wd, y + 6); x.quadraticCurveTo(330, y - 10, 330 + wd, y + 6); x.lineTo(330 + wd - 8, y + 10); x.lineTo(330 - wd + 8, y + 10); x.fill(); x.fillRect(330 - wd * 0.6, y + 8, wd * 1.2, 12); } x.fillRect(326, 80, 8, 32); x.fillStyle = '#5a0c18'; x.fillRect(110, 150, 8, 62); x.fillRect(176, 150, 8, 62); x.fillRect(96, 146, 102, 9); x.fillRect(104, 164, 86, 6); x.fillStyle = 'rgba(70,20,50,0.9)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.arc(20 + i * 52, 196 - (i % 3) * 8, 24 + (i % 2) * 8, 0, TAU); x.fill(); } },
+    gakuen(x, w, h) { // the school in the afternoon sun: cream walls, blue windows, the clock tower, cherry trees on either side
+      const gy = h * 0.86; x.fillStyle = '#7a9a62'; x.fillRect(0, gy, w, h); x.fillStyle = '#c8b8a8'; x.fillRect(0, gy - 3, w, 3);
+      x.fillStyle = '#efe7da'; x.fillRect(120, 140, 240, gy - 140); x.fillRect(222, 98, 36, 44); x.fillStyle = '#d8cfc2'; x.fillRect(120, 140, 240, 4); x.fillRect(222, 98, 36, 3);
+      x.fillStyle = '#3a7a64'; x.beginPath(); x.moveTo(216, 100); x.lineTo(240, 74); x.lineTo(264, 100); x.fill();
+      x.fillStyle = '#ffffff'; x.beginPath(); x.arc(240, 118, 10, 0, TAU); x.fill(); x.strokeStyle = '#4a4a52'; x.lineWidth = 1.5; x.beginPath(); x.arc(240, 118, 10, 0, TAU); x.moveTo(240, 118); x.lineTo(240, 111); x.moveTo(240, 118); x.lineTo(245, 120); x.stroke();
+      for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { x.fillStyle = r === 2 && i === 4 ? '#b8d4ec' : '#8eb8e2'; x.fillRect(132 + i * 26, 150 + r * 20, 16, 11); x.fillStyle = 'rgba(255,255,255,0.5)'; x.fillRect(132 + i * 26, 150 + r * 20, 16, 2); }
+      x.fillStyle = '#5a3a3a'; x.fillRect(58, 176, 6, gy - 176); x.fillRect(408, 178, 6, gy - 178);
+      for (const [cx, cy, rr, c] of [[60, 150, 40, '#f6b4cc'], [96, 168, 30, '#f2a4c0'], [30, 176, 26, '#f8bed4'], [410, 150, 42, '#f6b4cc'], [446, 172, 30, '#f2a4c0'], [376, 174, 26, '#f8bed4'], [52, 138, 22, '#ffd6e4'], [404, 136, 22, '#ffd6e4']]) { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, rr, 0, TAU); x.fill(); }
+      x.fillStyle = 'rgba(255,196,214,0.95)'; for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse((i * 97) % w, 60 + ((i * 53) % 150), 2.2, 1.3, i, 0, TAU); x.fill(); }
+    },
     harvest(x, w, h) {
       const k = '#08060a', gy = h * 0.86; x.fillStyle = k; x.fillRect(0, gy, w, h);
       for (let i = 0; i < 120; i++) { const px = i * 4 + (i % 3), ht = 14 + ((i * 37) % 9); x.fillRect(px, gy - ht, 1.6, ht); x.beginPath(); x.moveTo(px, gy - ht * 0.6); x.lineTo(px + 5, gy - ht * 0.75); x.lineTo(px + 1, gy - ht * 0.55); x.fill(); } // the corn

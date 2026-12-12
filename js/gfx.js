@@ -3583,6 +3583,18 @@
         hair: hairCol([0x1a1410, 0x3a2a1a, 0x6a4a2a, 0x1a1a1a]), styles: ['short', 'long', 'ponytail', 'bob', 'buzz', 'twintails'], eye: null,
         bag: [std(0x2a3a5a, null, 0.8), std(0x6a1a1a, null, 0.8), std(0x2a2a2a, null, 0.8)], strap: std(0x1a1a1a, null, 0.8), pencil: std(0xe8b820, null, 0.6), lead: std(0x2a2a2a, null, 0.5), lens: std(0x101418, null, 0.1, { metalness: 0.6 }),
       }; break;
+      case 'gakuen': K = { // the students of Hoshikawa Academy: sailor uniforms, gakuran and blazers, pleated and tartan skirts, anime hair in every colour, eyes glowing pink
+        skins: [0xdccfcc, 0xcfc0c0, 0xe4d6d0].map((c) => zskin(c, 0.5)),
+        tops: [fab(0x1e2a50, 'sailor', 0.6), fab(0xf2f0ea, 'sailor', 0.45), fab(0x141418, 'gakuran', 0.6), fab(0x26345e, 'blazer', 0.6), fab(0x2e4436, 'blazer', 0.6), fab(0xeadcc0, 'cardigan', 0.5), fab(0xf2c4d6, 'cardigan', 0.5)],
+        legs: [fab(0x1a2038, 'plain', 0.35), fab(0x22242e, 'plain', 0.35), fab(0x2a3048, 'plain', 0.35)],
+        skirts: [fab(0x1e2a50, 'pleats', 0.5, true), fab(0x3a3a4e, 'tartan', 0.5, true), fab(0x2a3a5a, 'tartan', 0.5, true), fab(0x2e4436, 'pleats', 0.5, true)], skirtP: 0.55, skirtLen: [0.28, 0.36],
+        hair: hairCol([0x1a1418, 0x3a2418, 0xf0d080, 0xff9ac0, 0x8ac8f0, 0xb08ae0, 0xe8e8f0, 0xc83a3a, 0x6a3a1a]),
+        styles: ['twintails', 'ponytail', 'bob', 'hime', 'sidetail', 'bangbob', 'spiky', 'sidebangs', 'braid', 'short', 'longstraight', 'bangtails'], eye: glowEye(0xff5aa8),
+        bag: [std(0x2a2018, null, 0.55), std(0x1a1a2a, null, 0.65), std(0x6a1a2a, null, 0.65)], strap: std(0x1a1a1a, null, 0.8), buckle: std(0xd8b850, null, 0.35, { metalness: 0.7 }),
+        bows: [std(0xd8203c, null, 0.7, { side: THREE.DoubleSide }), std(0x1e2a50, null, 0.7, { side: THREE.DoubleSide }), std(0xff8ab4, null, 0.7, { side: THREE.DoubleSide })],
+        petal: std(0xffc0d4, null, 0.7, { side: THREE.DoubleSide, emissive: 0x6a2a3a, emissiveIntensity: 0.4 }),
+        band: std(0xf4f0e8, null, 0.85), dot: std(0xd01a2a, null, 0.7), knife: std(0xd8dce4, null, 0.22, { metalness: 0.85 }), grip: std(0x2a1a14, null, 0.8), gore: std(0x6a0a10, null, 0.35),
+      }; break;
       case 'forest': K = { // the woods grew into them: bark-brown skin, moss, mushrooms and branches out of their backs
         skins: [0x5a6040, 0x4e563a, 0x6a6448].map((c) => zskin(c, 0.75)), tops: [fab(0x3a4a2a, 'ranger', 1.2), fab(0x5a2a1a, 'plaid', 1.2), fab(0x4a3e2c, 'patched', 1.4), fab(0x2a3a2a, 'camo')],
         legs: [fab(0x3a3024, 'plain'), fab(0x2a3220, 'camo')], skirtP: 0,
@@ -3696,6 +3708,41 @@
         if (chance(0.2)) both((s) => add(J.head, geo('zLens', () => new THREE.TorusGeometry(0.022, 0.003, 4, 14)), K.lens, s * 0.04, 0.025, 0.128));
         if (chance(0.25)) { const p = add(J.head, geo('zPencil', () => new THREE.CylinderGeometry(0.004, 0.004, 0.11, 6)), K.pencil, 0.05, 0.02, 0.15, 1.3, 0, 0.4); add(p, geo('zLead', () => new THREE.ConeGeometry(0.004, 0.012, 6)), K.lead, 0, -0.06, 0, Math.PI); }
         break;
+      case 'gakuen': {
+        const bowG = geo('zGkBow', () => new THREE.ConeGeometry(0.035, 0.07, 4).rotateZ(-Math.PI / 2).translate(0.035, 0, 0)), knotG = geo('zGkKnot', () => new THREE.SphereGeometry(0.016, 6, 5));
+        if (!special && chance(0.5)) { // the school bag: a stiff satchel on the back, or swinging from one hand
+          const b = pick(K.bag);
+          if (chance(0.5)) {
+            add(J.chest, geo('zGkBag', () => new THREE.BoxGeometry(0.27, 0.22, 0.1)), b, 0, -0.12, -0.18, 0.1, 0, 0, true); add(J.chest, geo('zGkBuckle', () => new THREE.BoxGeometry(0.04, 0.03, 0.01)), K.buckle, 0, -0.1, -0.235);
+            both((s) => add(J.chest, geo('zStrap', () => new THREE.BoxGeometry(0.03, 0.32, 0.01)), K.strap, s * 0.09, -0.06, 0.125, -0.1));
+          } else { add(J.handR, geo('zGkBagH', () => new THREE.BoxGeometry(0.08, 0.24, 0.32)), b, 0, -0.2, 0.02, 0, 0, 0, true); add(J.handR, geo('zGkHandle', () => new THREE.TorusGeometry(0.035, 0.008, 5, 10, Math.PI)), K.strap, 0, -0.07, 0.02, 0, Math.PI / 2, 0); }
+        }
+        if (chance(0.6)) { // a big bow at the collar
+          const rb = pick(K.bows);
+          both((s) => add(J.chest, bowG, rb, 0, 0.03, 0.118, 0, 0, s < 0 ? Math.PI : 0)); add(J.chest, knotG, rb, 0, 0.03, 0.124);
+          both((s) => add(J.chest, geo('zGkTail', () => new THREE.BoxGeometry(0.022, 0.07, 0.004).translate(0, -0.035, 0)), rb, s * 0.012, 0.02, 0.12, 0, 0, s * 0.25));
+        }
+        if (chance(0.4)) { // a bow in the hair, over one ear
+          const hb = pick(K.bows), s = chance(0.5) ? 1 : -1, g = new THREE.Group(); g.position.set(s * 0.09, 0.09, -0.02); g.rotation.set(0, s * 0.9, s * 0.4); J.head.add(g);
+          for (const k of [-1, 1]) add(g, bowG, hb, 0, 0, 0, 0, 0, k < 0 ? Math.PI : 0);
+          add(g, knotG, hb, 0, 0, 0.005);
+        }
+        if (!special && chance(0.12)) { // a sports-day headband, the red sun on the forehead
+          add(J.head, geo('zGkBand', () => new THREE.CylinderGeometry(0.128, 0.128, 0.03, 18, 1, true)), K.band, 0, 0.04, 0);
+          add(J.head, geo('zGkDot', () => new THREE.CircleGeometry(0.014, 10)), K.dot, 0, 0.04, 0.129);
+        }
+        for (let i = 0, n = 2 + Math.floor(rand(0, 4)); i < n; i++) { // cherry petals caught in the hair and on the shoulders
+          const p = pick([J.head, J.head, J.shL, J.shR]), onHead = p === J.head, a = rand(0, Math.PI * 2), r = onHead ? rand(0.02, 0.09) : rand(0, 0.03);
+          add(p, geo('zGkPetal', () => new THREE.CircleGeometry(0.014, 5).scale(1, 0.7, 1)), K.petal, Math.cos(a) * r, onHead ? Math.sqrt(Math.max(0, 0.0196 - r * r)) + 0.004 : 0.05, Math.sin(a) * r, -Math.PI / 2 + rand(-0.4, 0.4), 0, rand(0, 6));
+        }
+        if (!special && chance(0.1)) { // a kitchen knife, held low
+          const kn = new THREE.Group(); kn.position.set(0, -0.07, 0.02); J.handR.add(kn);
+          add(kn, geo('zKnH', () => new THREE.CylinderGeometry(0.012, 0.013, 0.1, 6)), K.grip, 0, 0, 0);
+          const bl = add(kn, geo('zKnB', () => new THREE.BoxGeometry(0.006, 0.18, 0.04)), K.knife, 0, -0.14, 0.012);
+          add(bl, geo('zGkGore', () => new THREE.BoxGeometry(0.0065, 0.07, 0.03)), K.gore, 0, -0.04, 0.004);
+        }
+        break;
+      }
       case 'forest':
         for (let i = 0, n = special ? 2 : 3 + Math.floor(rand(0, 3)); i < n; i++) { // branches out of the back and shoulders
           const sx = rand(-0.15, 0.15), base = [sx, rand(-0.05, 0.12), -0.11], tip = [sx * 2.2 + rand(-0.1, 0.1), base[1] + rand(0.18, 0.4), -0.3 + rand(-0.1, 0.05)];
