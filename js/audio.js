@@ -388,15 +388,16 @@
       if (!this.ctx) return; const out = this.bus(0, 0), soft = this.softGuns();
       this.burst(0, 0.006, soft ? 0.1 : 0.15, out, { type: 'bandpass', f0: soft ? 2600 : 3400, q: 1.2, atk: 0.0003 });
     },
-    hurt() { // you get hit: the blow, and a grunt through the teeth
+    hurt(girl) { // you get hit: the blow, and a grunt through the teeth (a girl's outfit: a sharp, high cry of pain)
       if (!this.ctx) return; const out = this.bus(0, 0.08);
       this.thump(0, 0.32, out, 95); this.burst(0, 0.12, 0.32, out, { color: 'pink', type: 'bandpass', f0: 700, f1: 250, q: 1.6, atk: 0.002 });
+      if (girl) { const k = Math.random(); this.vox(0.015, k < 0.5 ? 0.26 : 0.36, 0.15, out, { f0: rand(330, 390), f1: rand(240, 280), form: k < 0.5 ? [[850, 1650, 2950], [700, 1300, 2800]] : [[750, 1500, 2900], [520, 1100, 2700], [420, 950, 2600]], breath: 0.55, rough: 0.25, atk: 0.012, bright: 3400 }); return; }
       this.vox(0.02, 0.3, 0.14, out, { f0: rand(105, 125), f1: rand(85, 95), form: [[640, 1190, 2390], [500, 1000, 2300]], breath: 0.6, rough: 0.5, atk: 0.02, bright: 2200 });
     },
-    death() { // the body hits the floor, a last breath goes out, the world drops away, the ears ring
+    death(girl) { // the body hits the floor, a last breath goes out, the world drops away, the ears ring
       if (!this.ctx) return; const out = this.bus(0, 0.4);
       this.thump(0, 0.9, out, 70); this.burst(0, 0.5, 0.5, out, { color: 'brown', type: 'lowpass', f0: 500, f1: 90, q: 0.6, atk: 0.003 });
-      this.vox(0.1, 1.1, 0.11, out, { f0: 110, f1: 70, form: [[600, 1000, 2400], [400, 800, 2300]], breath: 0.9, rough: 0.6, atk: 0.04, bright: 1800 });
+      this.vox(0.1, 1.1, 0.11, out, { f0: girl ? 320 : 110, f1: girl ? 190 : 70, form: [[600, 1000, 2400], [400, 800, 2300]], breath: 0.9, rough: 0.6, atk: 0.04, bright: 1800 });
       this.sub(0.3, 50, 32, 3, 0.45, out);
       this.tone(3900, 2.8, 'sine', 0.012, 3700, 0.2, 0);
       this.splat(0.6);

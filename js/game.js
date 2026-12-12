@@ -1835,6 +1835,7 @@
       return v.applyMatrix4(this.camera.matrixWorld);
     }
     get weapon() { return this.player.weapons[this.player.cur]; }
+    isGirl() { const o = SS.OUTFITS.find((x) => x.id === (this.sv && this.sv.equip && this.sv.equip.outfit)); return !!(o && o.body === 'f'); } // a girl's outfit cries out in a girl's voice
     isOut() { return this.player.down || this.player.dead; }
     perk(id) { return !!(this.perks && this.perks.has(id)); } // do you hold this perk drink?
     reviveTime() { return this.perks ? this.perks.reviveTime() : 3; }
@@ -2516,7 +2517,7 @@
       if (kx || kz) p.knock.set(kx, 0, kz);
       this.shake = Math.max(0.6, Math.min(1.4, dmg / 40)); this.hurtFx = 1;
       this.camFx.kickP += 0.05 + dmg * 0.0015; this.camFx.kickR += rand(-0.09, 0.09);
-      SS.Audio.hurt(); this.screenBlood(dmg > 30 ? 3 : 2);
+      SS.Audio.hurt(this.isGirl()); this.screenBlood(dmg > 30 ? 3 : 2);
       this.fx.bleed(new V3(p.pos.x, 1.3, p.pos.z), new V3(rand(-1, 1), 0.5, rand(-1, 1)), 10, 2);
       if (p.hp <= 0) { p.hp = 0; if (this.net) this.goDown(); else if (!(this.perks && this.perks.selfRevive())) this.die(); } // solo: Lazarus Fizz gets you back up
     }
@@ -2524,7 +2525,7 @@
       const p = this.player;
       p.down = true; p.bleed = this.perks ? this.perks.bleedTime() : 30; p.deadT = 0; this.firing = false; this.adsHeld = false; p.reloadT = 0;
       if (this.perks) this.perks.lose(); // going down costs you every drink
-      SS.Audio.death();
+      SS.Audio.death(this.isGirl());
       this.message("YOU'RE DOWN", 'A teammate can revive you — hold E next to you.', true);
     }
     revived() {
@@ -3352,7 +3353,7 @@
     die() {
       const p = this.player;
       p.dead = true; p.deadT = 0; this.firing = false; this.adsHeld = false;
-      SS.Audio.death();
+      SS.Audio.death(this.isGirl());
       this.endMatch();
     }
     endMatch() {
