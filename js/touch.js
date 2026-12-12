@@ -68,6 +68,7 @@
             else if (act === 'knife') g.knife();
             else if (act === 'ability') g.ability();
             else if (act === 'jump') g.jumpBuf = 0.15;
+            else if (act === 'crouch') { g.crouchOn = !g.crouchOn; press(el, g.crouchOn); }
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }
             else if (act === 'menu') onMenu();
             else if (act === 'view') g.setView(g.view === 'first' ? 'third' : 'first');
@@ -96,7 +97,7 @@
           if (look && t.identifier === look.id) look = null;
           if (t.identifier === fireId) { fireId = null; if (g) g.setTrigger(false); press(btn('fire'), false); }
           const el = t.target.closest ? t.target.closest('[data-act]') : null;
-          if (el && el.dataset.act !== 'aim') press(el, false);
+          if (el && el.dataset.act !== 'aim' && el.dataset.act !== 'crouch') press(el, false);
           if (el && el.dataset.act === 'use' && g) g.keys.KeyE = false;
         }
       };
@@ -117,6 +118,8 @@
       if (use && use.classList.contains('show') !== show) use.classList.toggle('show', show);
       const aim = document.querySelector('#touchLayer [data-act="aim"]');
       if (aim && aim.classList.contains('on') !== g.adsHeld) aim.classList.toggle('on', g.adsHeld);
+      const cro = document.querySelector('#touchLayer [data-act="crouch"]'), crOn = !!g.crouchOn;
+      if (cro && cro.classList.contains('on') !== crOn) cro.classList.toggle('on', crOn);
       const ab = document.querySelector('#touchLayer [data-act="ability"]'), has = !!(g.upg && g.upg.pulse);
       if (ab && ab.classList.contains('show') !== has) ab.classList.toggle('show', has);
     },

@@ -28,7 +28,7 @@ window.SS = window.SS || {};
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
       music: 0.6, soundtrack: 'original', gunSound: 'soft', zombieSounds: true,
       fpsCap: 'off', autoRes: true, crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
-      crosshair: 'classic', crossColor: 'white', crossSize: 1, vmFov: 54,
+      crosshair: 'classic', crossColor: 'white', crossSize: 1, vmFov: 54, crouch: 'hold',
     };
   };
   // crosshairs to pick from in Settings (drawn in style.css: .xh.cx-<id>), and their colours
@@ -535,13 +535,14 @@ window.SS = window.SS || {};
     katana:   { name: 'Katana',         melee: true, color: 0xe8e2f2, price: 1150, dmg: 175, swing: 0.38, reach: 2.45, arc: 0.35, hits: 3, kb: 1,   head: 0.25, limbs: 0.45, slow: 1.08, rpm: 155, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade' },
     sledge:   { name: 'Sledgehammer',   melee: true, color: 0x9aa0a8, price: 1300, dmg: 320, swing: 1.0,  reach: 2.3,  arc: 0.4,  hits: 3, kb: 9,   head: 0.3,  limbs: 0,    slow: 0.9,  rpm: 60,  auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_heavy', heavy: true, stun: true },
     scythe:   { name: 'Reaper Scythe',  melee: true, color: 0xff3a2a, price: 1600, dmg: 265, swing: 0.78, reach: 2.9,  arc: 0.15, hits: 5, kb: 3,   head: 0.25, limbs: 0.5,  slow: 0.95, rpm: 77,  auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 3, pellets: 1, pen: 1, sound: 'm_heavy', heavy: true },
+    chainsaw: { name: 'Chainsaw',       melee: true, saw: true, color: 0xff6a1a, price: 1500, dmg: 30, swing: 0.25, tick: 0.1, reach: 2.05, arc: 0.5, hits: 3, kb: 0, head: 0.2, limbs: 0.45, slow: 0.92, rpm: 600, auto: true, mag: 0, reserve: 0, reload: 0, spread: 0, recoil: 0, range: 2, pellets: 1, pen: 1, sound: 'm_blade', heavy: true }, // hold fire: it revs and cuts every tick (js/chainsaw.js)
   };
   SS.WEAPON_LOOT = ['pistol', 'revolver', 'smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'lmg', 'dbarrel', 'battle'];
   // display helpers: wonder weapons show their own name and color instead of a rarity
   SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
   SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { harvest: ['axe', 'sledge'], mansion: ['axe', 'machete'], school: ['bat', 'crowbar'], forest: ['axe', 'machete'], town: ['sledge', 'bat'], sakura: ['katana', 'bat'], abattoir: ['cleaver', 'sledge'], asylum: ['crowbar', 'machete'], hellmouth: ['scythe', 'sledge'], gehenna: ['cleaver', 'axe'], ravenmoor: ['axe', 'crowbar'], nattmark: ['pipe', 'axe'], kaltenberg: ['axe', 'sledge'], hadal: ['crowbar', 'cleaver'], bayou: ['machete', 'pipe'] };
+  SS.WALLBUYS = { carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color

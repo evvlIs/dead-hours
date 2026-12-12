@@ -31,6 +31,7 @@
   // a melee weapon in third person (the chest's space: +z ahead, -x its right): the right fist, the swing angle (the head from straight
   // ahead up and over; the edge leads the swing), the tilt of the swing across the body and its turn, at rest, wound up and at the end of the blow
   const MELEE_TP = { rest: [new V3(-0.16, -0.17, 0.24), 1.75, 0.35, -0.12], up: [new V3(-0.2, 0.12, 0.06), 2.55, 0.1, -0.35], hit: [new V3(0.02, -0.3, 0.38), -0.7, 0.15, 0.35] }; // (at rest: up past the right shoulder, so it shows from behind)
+  const SAW_TP = { rest: MELEE_TP.rest, up: MELEE_TP.up, hit: [new V3(-0.1, -0.24, 0.36), -0.12, 0.08, 0.12] }; // the chainsaw revved: at the hip, the bar ahead
   const arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
   const vec = (a) => new V3(a[0], a[1], a[2]);
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1428,7 +1429,7 @@
       const second = [null, 'revolver', 'smg', 'rifle'][u.start];
       this.player = {
         pos, yaw, pitch: -0.05, hp: 100, maxHp: 100, stamina: 100, regenT: 0,
-        walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0, jy: 0, vy: 0,
+        walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0, jy: 0, vy: 0, cr: 0,
         weapons: [this.makeWeapon('pistol', 0), second ? this.makeWeapon(second, 0) : null], cur: second ? 1 : 0,
         reloadT: 0, reloadMax: 1, switchT: 0, fireCd: 0, knifeCd: 0, knifeT: 0, dead: false, down: false, bleed: 0, deadT: 0,
         knock: new V3(),
@@ -1502,8 +1503,9 @@
       vm.flash.material.color.setHex(d.wonder ? d.color : sf !== null ? sf : 0xffffff); this.vmMuzzleLight.color.setHex(d.wonder ? d.color : sf !== null ? sf : 0xffb060); // wonder weapons flash in their own color
       vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
       vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
-      vm.melee = !!d.melee; vm.handL.visible = vm.foreL.visible = true; // both hands on every weapon
+      vm.melee = !!d.melee; vm.saw = !!d.saw; vm.handL.visible = vm.foreL.visible = true; // both hands on every weapon
       if (d.melee) { const hs = g.userData.hands || [0, 0.2]; vm.hip = hs[1] < hs[0] ? new V3(0.24, -0.25, -0.56) : new V3(0.25, -0.31, -0.56); vm.ads = vm.hip.clone(); vm.flash.visible = false; } // further out and to the right: the hands keep to the corner
+      if (d.saw) { vm.hip = new V3(0.27, -0.33, -0.66); vm.ads = vm.hip.clone(); } // the chainsaw is big: a little further off
       this.seatHands(g, w.type, !!d.melee);
     }
     // Put the hands on the gun the way you really hold one (gun space: barrel +z, up +y, your right is -x).
@@ -1643,7 +1645,8 @@
       }
       if (vm.melee) { // first person: held up over the shoulder, then a wind-up and a diagonal chop across the view
         rot.x += MELEE_POSE.pitch; rot.z += MELEE_POSE.roll; let lean = MELEE_POSE.lean; // rolled half a turn: blades and edges face away from you
-        if ((p.swingT || 0) > 0) {
+        if (vm.saw && SS.Chainsaw) { const o = SS.Chainsaw.vmPose(p); rot.x += o.rx; lean += o.lean; pos.x += o.x; pos.y += o.y; pos.z += o.z; } // the chainsaw: brought down and juddering while revved
+        else if ((p.swingT || 0) > 0) {
           const t = 1 - p.swingT / p.swingMax, sm = (a, b, x) => { const kk = clamp((x - a) / (b - a), 0, 1); return kk * kk * (3 - 2 * kk); };
           const up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)), strike = sm(0.22, 0.42, t) * (1 - sm(0.58, 1, t));
           rot.x += up * 0.55 - strike * 2.0; lean += -up * 0.45 + strike * 1.0;
@@ -1707,11 +1710,11 @@
     }
     applyRemoteState(id, s) {
       const r = this.addRemote(id); if (!r) return;
-      r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0;
+      r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
       r.dk = s.dk || 0; r.gh = !!s.gh; // drinking a perk; faded with Phantom Phosphate
       r.wType = s.w; const wd = SS.WEAPONS[s.w];
-      if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); SS.Audio.swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings
+      if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); (wd.saw && SS.Chainsaw ? SS.Chainsaw : SS.Audio).swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings (or revs a chainsaw)
       if (s.dn && !r.dn) r.deadT = 0;
       if (s.dd && !r.dd && !r.dn) r.deadT = 0;
       const wasDn = r.dn;
@@ -1733,6 +1736,7 @@
       const s = { x: r2(p.pos.x), z: r2(p.pos.z), y: r2(p.yaw), p: r2(p.pitch), mv: r2(p.move), sp: p.sprint ? 1 : 0, w: w.type, r: w.rar,
         rl: p.reloadT > 0 ? 1 : 0, kn: p.knifeT > 0 ? 1 : 0, sw: p.swingT > 0 ? 1 : 0, dn: p.down ? 1 : 0, dd: p.dead ? 1 : 0, h: Math.round((100 * p.hp) / p.maxHp) };
       if (p.jy > 0) s.j = r2(p.jy); // mid-jump
+      if (p.cr > 0.02) s.cr = r2(p.cr); // crouching
       if (p.down) s.bl = r2(p.bleed); // seconds left before you bleed out (the team's revive marker shows it)
       if (p.drinkT > 0 && this.perks && this.perks.drink) s.dk = this.perks.drink.k.i + 1; // drinking a perk (which one)
       if (p.ghostT > 0) s.gh = 1; // faded: the host's zombies lose you
@@ -1743,7 +1747,7 @@
         const r = this.remotes[id], k = 1 - Math.exp(-14 * dt);
         if (Math.abs(r.tx - r.pos.x) + Math.abs(r.tz - r.pos.z) > 5) { r.pos.x = r.tx; r.pos.z = r.tz; } // they took the stairs: no sliding through walls
         const ox = r.pos.x, oz = r.pos.z;
-        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k; r.jy = lerp(r.jy || 0, r.tj || 0, k);
+        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k; r.jy = lerp(r.jy || 0, r.tj || 0, k); r.cr = lerp(r.cr || 0, r.tcr || 0, k); r.tag.position.y = 2.05 - 0.55 * r.cr;
         const mx = r.pos.x - ox, mz = r.pos.z - oz, moved = Math.hypot(mx, mz);
         r.walkT += moved * 2.3;
         r.dirSign = (mx * -Math.sin(r.yaw) + mz * -Math.cos(r.yaw)) < -0.001 ? -1 : 1;
@@ -1837,7 +1841,7 @@
       const yaw = S.yaw, pitch = S.pitch;
       const dir = new V3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
       const right = new V3(Math.cos(yaw), 0, -Math.sin(yaw));
-      const head = new V3(r.pos.x, out ? 0.7 : 1.62, r.pos.z);
+      const head = new V3(r.pos.x, out ? 0.7 : 1.62 - 0.55 * (r.cr || 0), r.pos.z);
       let pivot = out ? head.clone() : head.clone().addScaledVector(right, 0.5); pivot.y += 0.08;
       if (this.camBlocked(pivot.x, pivot.z)) pivot = head.clone();
       const want = out ? 3.2 : 2.5; let dist = want;
@@ -1939,6 +1943,45 @@
       this.camFx.kickY += (Math.random() < 0.5 ? -1 : 1) * 0.015;
       setTimeout(() => { if (!this.over && !this.isOut() && SS.WEAPONS[this.weapon.type] === d) this.meleeHit(d); }, d.swing * 330); // the blow lands mid-swing
     }
+    // the chainsaw: hold fire to rev it; once it is up to speed every tick cuts whatever is in front of it (a few at once),
+    // holds them while it bites, or throws sparks off a wall
+    sawCut(d) {
+      const p = this.player;
+      if (p.switchT > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0) return;
+      p.sawHeld = 0.12; p.sprint = false; p.sprintLock = 0.25;
+      if (p.fireCd > 0 || (p.sawRev || 0) < 0.55) return;
+      p.fireCd = d.tick; p.swingT = p.swingMax = d.swing; // (teammates see and hear it revving)
+      const fwd = new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw)), t = this.clock;
+      const mult = (1 + 0.12 * Math.max(0, this.wave - 1)) * (this.fury > 0 ? 2 : 1) * (this.pact ? this.pact.dmg() : 1), cands = [];
+      for (const z of this.zombies) {
+        if (z.state === 'dead' || z.state === 'rise' || z.state === 'blink') continue;
+        const to = new V3(z.pos.x - p.pos.x, 0, z.pos.z - p.pos.z), dist = to.length();
+        if (dist > d.reach + 0.35 * (z.scale || 1) || (dist > 0.45 && to.normalize().dot(fwd) < d.arc)) continue;
+        if (!this.clearLine(p.pos.x, p.pos.z, z.pos.x, z.pos.z)) continue;
+        cands.push({ z, dist });
+      }
+      cands.sort((a, b) => a.dist - b.dist);
+      let killed = false, n = 0;
+      for (const { z } of cands.slice(0, d.hits)) {
+        const c = new V3(), r = Math.random(); let part = 'body', pm = 1;
+        if (p.pitch > 0.2 || r < d.head) { part = 'head'; pm = 1.4; z.J.head.getWorldPosition(c); }
+        else { z.J.chest.getWorldPosition(c); if (r < d.head + d.limbs) part = pick(['armL', 'armR', 'legL', 'legR']); }
+        const dir = new V3(z.pos.x - p.pos.x, 0.1, z.pos.z - p.pos.z).normalize(), md = d.dmg * mult * pm;
+        this.dealDamage(z, Math.round(this.pact ? this.pact.execute(z, md) : md), part, c, dir, 1);
+        if (this.isHost && !z.boss && z.state !== 'dead' && Math.random() < 0.55) z.stag = Math.max(z.stag || 0, 0.14); // it holds them while it bites
+        if (z.state === 'dead') killed = true;
+        if (!(z.sawPts > t)) { z.sawPts = t + 0.3; this.addPoints(10); }
+        n++;
+      }
+      if (n) {
+        this.hitmark(killed); p.sawLoad = 1; this.shake = Math.max(this.shake, 0.12); this.camFx.kickP += 0.004;
+        if (!(this.sawSnd > t)) { this.sawSnd = t + 0.22; SS.Audio.meleeHit(killed ? 'm_heavy' : 'm_blade', 0.4, 0); }
+      } else { // nothing alive in reach: into a wall?
+        const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, d.reach + 0.4);
+        if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
+        if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); p.sawLoad = Math.max(p.sawLoad || 0, 0.5); if (!(this.sawSnd > t)) { this.sawSnd = t + 0.16; SS.Audio.meleeWall(0.35, 0); } }
+      }
+    }
     meleeHit(d) {
       const p = this.player, fwd = new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
       const mult = (1 + 0.12 * Math.max(0, this.wave - 1)) * (this.fury > 0 ? 2 : 1) * (this.pact ? this.pact.dmg() : 1), cands = [];
@@ -1975,13 +2018,15 @@
       const one = false; // every melee weapon is held with both hands now
       const sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
       let up = 0, strike = 0;
-      if ((p.swingT || 0) > 0) { const t = 1 - p.swingT / (p.swingMax || 0.5); up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)); strike = sm(0.22, 0.42, t) * (1 - sm(0.6, 1, t)); }
+      if (type === 'chainsaw') strike = p.sawRev || 0; // (revved: down at the hip, pointing ahead)
+      else if ((p.swingT || 0) > 0) { const t = 1 - p.swingT / (p.swingMax || 0.5); up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)); strike = sm(0.22, 0.42, t) * (1 - sm(0.6, 1, t)); }
       const L = (a, b, c) => a + (b - a) * up + (c - a) * strike; // idle → wind-up → strike
       const g = this.tpGun(J);
       if (g && g.userData.melee) { // the weapon swings (one angle, so it goes up and over), the chest turns with it, both fists stay on the handle
-        const t = this.tpInfo(g), V = TPV, K = MELEE_TP, Li = (i) => L(K.rest[i], K.up[i], K.hit[i]);
+        const t = this.tpInfo(g), V = TPV, K = type === 'chainsaw' ? SAW_TP : MELEE_TP, Li = (i) => L(K.rest[i], K.up[i], K.hit[i]);
         J.spine.rotation.y = Li(3); J.spine.rotation.x += L(0, -0.12, 0.22);
         V.G.copy(K.rest[0]).lerp(K.up[0], up).addScaledVector(V.P.subVectors(K.hit[0], K.rest[0]), strike);
+        if (type === 'chainsaw') V.G.y += (Math.random() - 0.5) * 0.005 * (0.4 + strike); // the engine shakes it
         V.e.set(-Li(1), 0, Li(2)); // up and over, then tilted across the body (Y→Z→X: the swing angle innermost)
         V.qg.setFromEuler(V.e).multiply(V.qh.setFromAxisAngle(V.Z.set(0, 0, 1), Math.PI)); // the weapon's +z the head, its +y the edge (down when it points ahead)
         V.O.set(0, 0, t.zR).applyQuaternion(V.qg).negate().add(V.G);
@@ -2077,6 +2122,7 @@
     // ---------------- shooting ----------------
     fire() {
       const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
+      if (d.saw) { this.sawCut(d); return; } // the chainsaw: held down, it cuts
       if (d.melee) { this.swing(d); return; } // a melee weapon swings instead of firing
       if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0) return;
       if (!d.auto && !this.triggerFresh) return;
@@ -2109,7 +2155,7 @@
       else {
       const cam = this.camera, fwd = new V3(0, 0, -1).applyQuaternion(cam.quaternion);
       const base = d.hip && this.ads < 0.5 ? d.hip : d.spread; // the marksman rifle is only precise when aiming
-      const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (p.jy > 0.05 ? 1.8 : 1);
+      const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (p.jy > 0.05 ? 1.8 : 1) * (1 - 0.3 * p.cr); // crouched: steadier
       const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1) * (lucky ? 3 : 1) * (this.pact ? this.pact.dmg() : 1);
       const hitboxes = []; for (const z of this.zombies) if (z.state !== 'dead' && z.state !== 'blink') hitboxes.push(...z.hit);
       const hits = new Map(), ends = [];
@@ -2147,7 +2193,7 @@
       }
       if (hits.size) { this.hitmark(killed); SS.Audio.hitmark(); if (this.pact) this.pact.chain(hits); }
       }
-      p.pitch = clamp(p.pitch + d.recoil * rand(0.7, 1.2) * (this.ads > 0.5 ? 0.6 : 1), -1.1, 1.0);
+      p.pitch = clamp(p.pitch + d.recoil * rand(0.7, 1.2) * (this.ads > 0.5 ? 0.6 : 1) * (1 - 0.25 * p.cr), -1.1, 1.0);
       p.yaw += rand(-0.5, 0.5) * d.recoil * 0.4;
       p.kick = Math.min(0.4, p.kick + d.recoil * 2);
       p.bloom = Math.min(2.5, p.bloom + (d.auto ? 0.25 : 0.5));
@@ -2723,13 +2769,18 @@
       const ml = mv.length();
       const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
       p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0);
+      // crouching: hold Z (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
+      if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
+      const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && (k.KeyZ || k.KeyY);
+      const crouchT = !p.sprint && !this.isOut() && !this.stair && (this.crouchOn || crouchHeld) ? 1 : 0;
+      p.cr += (crouchT - p.cr) * Math.min(1, dt * 11); if (Math.abs(crouchT - p.cr) < 0.002) p.cr = crouchT;
       if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * analog * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * analog * (1 - 0.5 * p.cr) * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1);
         this.slideMove(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
-        if (Math.floor(p.walkT / Math.PI) !== before) SS.Audio.step(p.sprint ? 0.14 : 0.08, this.surfaceAt(p.pos.x, p.pos.z));
+        if (Math.floor(p.walkT / Math.PI) !== before) SS.Audio.step(p.sprint ? 0.14 : p.cr > 0.5 ? 0.035 : 0.08, this.surfaceAt(p.pos.x, p.pos.z));
       } else p.sprint = false;
       this.strafeInput = lerp(this.strafeInput || 0, ix, Math.min(1, dt * 8));
       if (p.knock.lengthSq() > 0.01) { // shoved by a boss hit or an explosion
@@ -2738,6 +2789,7 @@
       }
       // jumping: Space (or the phone's jump button) gives a short hop; a press just before landing still counts
       this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      if (this.jumpBuf > 0 && this.crouchOn) { this.crouchOn = false; this.jumpBuf = 0; } // jump from a toggled crouch: stand up first
       const jumpCost = JUMP_COST * (this.perk('jack') ? 0.5 : 1); // Jackrabbit Juice: half the breath
       if (this.jumpBuf > 0 && p.jy <= 0 && p.vy <= 0 && !this.isOut() && !this.stair && !this.paused && p.stamina >= jumpCost) {
         this.jumpBuf = 0; p.vy = JUMP_V * (this.mut === 'lowgrav' ? 1.35 : 1); p.stamina -= jumpCost; p.regenT = Math.min(p.regenT, 4);
@@ -2768,6 +2820,7 @@
 
       if (SS.Touch.enabled && SS.settings().aimAssist && !this.isOut() && !this.paused && (this.firing || this.adsHeld)) this.assist(dt * 5);
       if (!this.isOut() && this.firing && !this.paused && !this.stair) this.fire();
+      if (SS.Chainsaw) SS.Chainsaw.tick(this, dt); // the chainsaw's engine, chain and shake
 
       this.updateDoors();
       // revive a downed teammate by holding E
@@ -2847,11 +2900,24 @@
       }
     }
 
+    // crouched legs, blended in by cr: low on both feet when moving, down on the right knee when still
+    poseCrouch(J, cr, s, c, m, dir) {
+      if (!J.ftL) return;
+      if (cr <= 0.001) { J.ftL.rotation.x = 0; J.ftR.rotation.x = 0; return; }
+      const st = s * 0.3 * m * dir, k = 1 - m; // the stride; k: how still
+      const aL = lerp(1.0 - st, 1.3, k), bL = lerp(1.8 + Math.max(0, c) * 0.35 * m, 1.95, k);
+      const aR = lerp(1.0 + st, 0.2, k), bR = lerp(1.8 + Math.max(0, -c) * 0.35 * m, 1.9, k);
+      J.thL.rotation.x = lerp(J.thL.rotation.x, -aL, cr); J.knL.rotation.x = lerp(J.knL.rotation.x, bL, cr);
+      J.thR.rotation.x = lerp(J.thR.rotation.x, -aR, cr); J.knR.rotation.x = lerp(J.knR.rotation.x, bR, cr);
+      J.ftL.rotation.x = (aL - bL) * cr; J.ftR.rotation.x = (aR - bR + 1.0 * k) * cr; // feet flat (the kneeling one up on its toes)
+      J.hips.position.y = lerp(J.hips.position.y, lerp(0.62, 0.55, k), cr);
+    }
     // Pose any player body (you or a teammate) from its movement/aim state
     poseAvatar(p, J, r, out, down) {
       r.position.set(p.pos.x, 0, p.pos.z);
       if (out) {
         const k = Math.min(1, p.deadT / 0.8);
+        if (J.ftL) { J.ftL.rotation.x = 0; J.ftR.rotation.x = 0; J.hips.position.y = 0.95; } // (out of a crouch)
         r.rotation.x = -1.5 * k * k; r.position.y = 0.12 * k; J.handR.rotation.set(0, 0, 0); J.handL.rotation.set(0, 0, 0);
         if (down) { J.shR.rotation.set(-2.6 + Math.sin(this.clock * 2) * 0.3, 0, -0.3); J.shL.rotation.set(-0.3, 0, 1.0 * k); }
         else { J.shR.rotation.set(-0.3, 0, -1.2 * k); J.shL.rotation.set(-0.3, 0, 1.2 * k); }
@@ -2867,8 +2933,9 @@
       if (air > 0) { r.position.y = p.jy; J.thL.rotation.x = lerp(J.thL.rotation.x, -0.55, air); J.thR.rotation.x = lerp(J.thR.rotation.x, -0.3, air); J.knL.rotation.x = lerp(J.knL.rotation.x, 1.0, air); J.knR.rotation.x = lerp(J.knR.rotation.x, 0.7, air); }
       J.hips.position.y = 0.95 - 0.02 * m + Math.abs(c) * 0.025 * m;
       J.hips.rotation.y = s * 0.08 * m;
+      this.poseCrouch(J, (p.cr || 0) * (1 - air), s, c, m, p.dirSign);
       const aim = p.pitch, breathe = Math.sin(this.clock * 1.6) * 0.015;
-      J.head.rotation.set(-aim * 0.5, 0, 0);
+      J.head.rotation.set(-aim * 0.5 - 0.2 * (p.cr || 0), 0, 0);
       J.handR.rotation.set(0, 0, 0); J.handL.rotation.set(0, 0, 0);
       const held = this.tpGun(J), mel = !!(held && held.userData.melee), shortGun = held && !mel && !this.tpInfo(held).long;
       this.handPose(J, -1, mel ? 'fist' : 'grip');
@@ -2878,7 +2945,7 @@
         J.shR.rotation.set(-0.6, 0, 0.3); J.elR.rotation.x = -1.0; J.spine.rotation.set(0.1, lerp(0.4, -0.4, t), 0);
         return;
       }
-      J.spine.rotation.set(0.05 + breathe - p.kick * 0.4, 0, 0);
+      J.spine.rotation.set(0.05 + breathe - p.kick * 0.4 + 0.2 * (p.cr || 0), 0, 0); // (crouched: leaning in)
       const dkT = p === this.player ? (this.perks && this.perks.drink ? this.perks.drink.t : -1) : (p.dk > 0 && p.drinkT !== undefined ? p.drinkT : -1);
       if (dkT >= 0 && SS.Perks) { SS.Perks.pose(J, dkT); return; } // drinking a perk: the bottle to the mouth, the head back
       const wType =p.weapons ? (p.weapons[p.cur] && p.weapons[p.cur].type) : p.wType, wDef = SS.WEAPONS[wType];
@@ -2969,7 +3036,7 @@
       const p = this.player, cam = this.camera, out = this.isOut(), set = SS.settings(), C = this.camFx, fp = this.fp;
       const ease = (r) => 1 - Math.exp(-r * dt);
       C.sprint = lerp(C.sprint, p.sprint ? 1 : 0, ease(p.sprint ? 6 : 3.5)); // smooth in and out of the sprint pose
-      const ampT = set.bob && !out ? p.move * (p.sprint ? 1.7 : this.ads > 0.5 ? 0.35 : 1) : 0;
+      const ampT = set.bob && !out ? p.move * (p.sprint ? 1.7 : this.ads > 0.5 ? 0.35 : 1) * (1 - 0.35 * p.cr) : 0;
       C.amp = lerp(C.amp, ampT, ease(6));
       const ph = p.walkT;
       const bobY = (0.5 - Math.abs(Math.cos(ph))) * 0.05 * C.amp;    // dip on every footstep
@@ -2982,7 +3049,7 @@
       const breathe = set.bob ? Math.sin(this.clock * 1.3) * 0.0022 + Math.sin(this.clock * 0.71) * 0.0014 : 0;
       const wobble = this.screamFx > 0 ? Math.sin(this.clock * 8) * 0.05 * Math.min(1, this.screamFx) : 0;
       C.landV += (-C.landY * 170 - C.landV * 17) * dt; C.landY = clamp(C.landY + C.landV * dt, -0.16, 0.05); // the landing dip springs back
-      let pitch = p.pitch, height = 1.62 + (p.jy || 0) + (set.bob ? C.landY : C.landY * 0.4);
+      let pitch = p.pitch, height = 1.62 - 0.55 * p.cr + (p.jy || 0) + (set.bob ? C.landY : C.landY * 0.4);
       if (out) { pitch = lerp(-0.3, -1.0, Math.min(1, p.deadT / 2)); height = lerp(1.62, 0.6, Math.min(1, p.deadT / 1.5)); }
       if (this.stair) { const s = this.stair, d = s.up ? 1 : -1; height += s.t < STAIR_OUT ? d * (s.t / STAIR_OUT) * 0.8 : -d * Math.max(0, 1 - (s.t - STAIR_OUT) / STAIR_IN) * 0.5; } // climbing or going down
       const yaw = p.yaw;
@@ -3229,7 +3296,7 @@
           $('specHp').style.width = (r.dn || r.dd ? 0 : clamp(r.hp, 0, 100)) + '%';
         }
       }
-      const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * 260;
+      const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (1 - 0.3 * p.cr) * 260;
       $('cross').style.setProperty('--gap', gap + 'px');
       $('cross').style.opacity = p.sprint || this.isOut() || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? 0 : 1; // scoped guns keep the crosshair as their reticle
       $('hurt').style.opacity = this.spec ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0);
@@ -3238,6 +3305,7 @@
     }
 
     dispose() {
+      if (SS.Chainsaw) SS.Chainsaw.stop(); // (the engine with it)
       if (this.skinFx) this.skinFx.dispose();
       if (this.pact) this.pact.dispose();
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.

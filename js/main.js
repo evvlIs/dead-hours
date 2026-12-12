@@ -502,6 +502,7 @@
       ${slider('adsSens', 'Aiming sensitivity (AIM)', 0.2, 1.5, 0.05)}
       ${slider('fov', 'Field of view', 55, 120, 1)}
       ${toggle('invertY', 'Invert look up / down')}
+      ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch (Z)', [['hold', 'Hold'], ['toggle', 'Toggle']]) : ''}
       ${SS.hasTouch ? toggle('aimAssist', SS.mobile ? 'Aim assist' : 'Aim assist (touch controls)') : ''}
       <h2>Gore &amp; sound</h2>
       ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']])}
@@ -699,7 +700,7 @@
     } else {
       body.innerHTML = `<div class="cols"><h2>How to survive</h2>
         <ul class="help">
-          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Mouse</kbd> aim</li>
+          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
           <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
@@ -709,7 +710,7 @@
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
         <p><b>Mystery Box:</b> every map has a glowing box, dressed for its map (a circus trunk on the pier, a gift box in Kaltenberg, a horned box in Hellmouth...). Walk up and press <kbd>E</kbd> to spend <b>950 points</b> on a random weapon (you earn points for every hit and kill). Take it before it sinks back. If a grinning doll pops out, you get your points back and the box moves somewhere else.</p>
         <p><b>✦ Wonder weapons:</b> every map hides one in its Mystery Box, and you can only get it there: the Wraith Lantern (Hollow Manor), Detention Coil (Midnight School), Thornmother (Whispering Woods), Atomizer X-9 (Ashfall Acres), Kitsune Fan (Sakura Shrine), The Ripper (Slaughterhouse 9), Shock Therapy (Ward 13), the Hellfire Skull (Hellmouth and Gehenna), the Cryo Lance (Ravenmoor), Dead Air (Nattmark), Silent Night (Kaltenberg) and the Party Crasher (Midway of the Damned). Each one shoots something different. One more is not in any box: it is the prize for a secret.</p>
-        <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Machete, Nail Bat, Crowbar, Lead Pipe, Butcher's Cleaver, Fire Axe, Katana, Sledgehammer, Reaper Scythe). Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
+        <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Machete, Nail Bat, Crowbar, Lead Pipe, Butcher's Cleaver, Fire Axe, Katana, Sledgehammer, Reaper Scythe), and a <b>Chainsaw</b> (1500): it pull-starts when you take it out, and holding fire revs it and cuts through everything in front of you. Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
         <p><b>Melee specials:</b> kills you make with a melee weapon fill the meter above its name. When it glows, hold <kbd>RMB</kbd> (the aim button on a phone) to unleash it: the Machete's <i>Red Mile</i> blinks you through the horde, the Nail Bat's <i>Grand Slam</i> sends them flying into each other, the Crowbar's <i>Pry the Gate</i> opens the floor under them, the Lead Pipe's <i>Death Knell</i> rings out and dazes them, the Cleaver's <i>Return to Sender</i> flies out and back, the Fire Axe's <i>Backdraft</i> rolls a wall of fire, the Katana's <i>Quiet Moon</i> cuts everything in sight at once, the Sledgehammer's <i>Meteor</i> crashes down in a ring of rock spikes, and the Reaper Scythe's <i>Danse Macabre</i> circles you with ghost scythes that heal you as they reap.</p>
         <p><b>✦ Secrets:</b> every map hides one small secret somewhere off the beaten path. Some want to be used, some want to be shot, and one only wants you to stand still for a while. Find one and its map card gets a ✦.</p>
         <p><b>New zombies:</b> Spitters spit acid from range, Stalkers pounce on all fours, Bombers explode, and Riot zombies' armor shrugs off bullets: aim for the head. Bosses have far more health, new tricks, and below 40% they turn enraged and call for help.</p>
@@ -1237,6 +1238,7 @@
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
     if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
+    if ((e.code === 'KeyZ' || e.code === 'KeyY') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle; Y for German keyboards)
     if (game.spec && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(e.code)) game.pickSpec(e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1); // spectating: switch player
   });
   addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; });

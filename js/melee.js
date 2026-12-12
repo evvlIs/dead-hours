@@ -469,6 +469,7 @@
 
   SS.meleeMats = mats; // js/skins.js swaps these for a skin's
   SS.buildMelee = function (type) {
+    if (type === 'chainsaw' && SS.buildChainsaw) return SS.buildChainsaw(mats()); // js/chainsaw.js (its chain runs, so it is not one mesh)
     const g = new THREE.Group(), k = SS.gunKit(g), M = mats(), [geo, names] = model(type);
     const mesh = new THREE.Mesh(geo, names.map((n) => M[n])); mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh);
     const fore = ['machete', 'crowbar', 'cleaver'].includes(type) ? [-0.2, -0.32, -0.1] : [0, 0, -0.13];
@@ -533,9 +534,9 @@
       const frame = new THREE.MeshStandardMaterial({ color: d.color, emissive: d.color, emissiveIntensity: 0.6, roughness: 0.5 });
       for (const [w, h, px, py] of [[1.46, 0.04, 0, 1.885], [1.46, 0.04, 0, 1.015], [0.04, 0.9, -0.71, 1.45], [0.04, 0.9, 0.71, 1.45]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.03), frame); f.position.set(px, py, 0.02); root.add(f); }
       const weapon = SS.buildMelee(type); // hung across the board
-      const len = { axe: 0.85, machete: 0.6, bat: 0.85, crowbar: 0.8, cleaver: 0.4, katana: 0.95, sledge: 0.95, scythe: 1.45 }[type] || 0.8;
+      const len = { axe: 0.85, machete: 0.6, bat: 0.85, crowbar: 0.8, cleaver: 0.4, katana: 0.95, sledge: 0.95, scythe: 1.45, chainsaw: 1.0 }[type] || 0.8;
       const sc = Math.min(1.2, 1.15 / len), hang = new THREE.Group(); hang.position.set(0, 1.5, 0.07); hang.rotation.z = 0.5; root.add(hang); // tilted across the board
-      weapon.scale.setScalar(sc); weapon.rotation.y = PI / 2; weapon.position.set(-len * sc * 0.42, 0, 0); hang.add(weapon);
+      weapon.scale.setScalar(sc); weapon.rotation.y = PI / 2; if (type === 'chainsaw') { weapon.rotation.z = PI; hang.position.y = 1.6; hang.rotation.z = 0.3; } /* (the saw hangs right way up, above its name) */ weapon.position.set(-len * sc * 0.42, 0, 0); hang.add(weapon);
       for (const [px, py] of [[-0.35, 1.3], [0.3, 1.66]]) { const hook = new THREE.Mesh(SS.geo('wbHook', () => new THREE.TorusGeometry(0.025, 0.006, 4, 10, PI)), M.iron); hook.position.set(px, py, 0.04); hook.rotation.z = PI; root.add(hook); }
       const fx = new THREE.Vector3(c * S, 0, r * S); // where you stand to buy it
       this.list.push({ type, c, r, root, frame, board, pos: fx });
