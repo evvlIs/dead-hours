@@ -77,7 +77,7 @@
           break;
         }
         // ---- emo tees, round two: each print is drawn at the back and rolled round to the chest, like the others ----
-        case 'recordtee': case 'ghosttee': case 'bulbtee': case 'skulltee': case 'cassettetee': case 'webtee': case 'grintee': case 'eyetee': case 'barbtee': {
+        case 'recordtee': case 'ghosttee': case 'bulbtee': case 'skulltee': case 'cassettetee': case 'webtee': case 'grintee': case 'eyetee': case 'barbtee': case 'rosetee': case 'bunnytee': {
           const A = acc || '#c0102a', ink = 'rgba(232,226,216,0.92)', cx = s * 0.5, cy = s * 0.46;
           for (let i = 0; i < 14; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); } // creases
           x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(0, 0, s, 5); x.fillStyle = 'rgba(255,255,255,0.07)'; x.fillRect(0, 5, s, 1); // the ribbed neckband
@@ -118,6 +118,23 @@
             for (let k = -2; k <= 2; k++) x.fillRect(cx + k * 4.2 - 0.7, cy + 8, 1.4, 6); // the teeth
             x.fillStyle = ink; x.beginPath(); x.moveTo(cx + 9, cy - 21); x.lineTo(cx - 1, cy - 28); x.lineTo(cx + 1, cy - 16); x.fill(); x.beginPath(); x.moveTo(cx + 9, cy - 21); x.lineTo(cx + 19, cy - 28); x.lineTo(cx + 17, cy - 16); x.fill(); x.beginPath(); x.arc(cx + 9, cy - 21, 3, 0, 7); x.fill(); // the bow
             x.fillStyle = A; for (const [hx, hy, r] of [[cx - 29, cy - 18, 3.2], [cx + 29, cy + 6, 3.6], [cx - 25, cy + 20, 2.6], [cx + 27, cy - 26, 2.4]]) { heart(hx, hy, r); x.fill(); }
+          } else if (pat === 'rosetee') { // a rose wound round a dagger, thorns on the stem, a crescent moon and little crosses
+            x.strokeStyle = ink; x.lineWidth = 2.4; x.beginPath(); x.moveTo(cx, cy - 4); x.lineTo(cx, cy + 34); x.stroke(); // the blade
+            x.fillStyle = ink; x.fillRect(cx - 10, cy + 2, 20, 3); x.beginPath(); x.moveTo(cx - 2.4, cy + 34); x.lineTo(cx, cy + 40); x.lineTo(cx + 2.4, cy + 34); x.fill();
+            x.strokeStyle = '#3a6a3a'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy + 4); for (let k = 0; k < 4; k++) x.quadraticCurveTo(cx + (k % 2 ? -9 : 9), cy + 9 + k * 7, cx, cy + 12 + k * 7); x.stroke(); // the stem curling round it
+            x.fillStyle = '#3a6a3a'; for (const [lx, ly, s2] of [[cx - 8, cy + 14, -1], [cx + 8, cy + 24, 1]]) { x.beginPath(); x.ellipse(lx, ly, 6, 2.6, s2 * 0.5, 0, 7); x.fill(); }
+            x.fillStyle = A; for (let k = 0; k < 7; k++) { const a = k * 0.9, r = 12 - k * 1.4; x.beginPath(); x.arc(cx + Math.cos(a) * (9 - k), cy - 14 + Math.sin(a) * (6 - k * 0.7), r, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 1; x.stroke(); } // the bloom
+            x.fillStyle = ink; x.beginPath(); x.arc(cx - 26, cy - 24, 8, 0, 7); x.fill(); x.fillStyle = css(color); x.beginPath(); x.arc(cx - 23, cy - 26, 7, 0, 7); x.fill(); // the moon
+            x.fillStyle = A; for (const [qx, qy] of [[cx + 26, cy - 22], [cx - 28, cy + 18], [cx + 28, cy + 22]]) { x.fillRect(qx - 1, qy - 5, 2, 10); x.fillRect(qx - 3.5, qy - 2.5, 7, 2); }
+          } else if (pat === 'bunnytee') { // a sleepy bunny with a plaster on one ear and the other flopped over, blushing, sparkles round it
+            x.fillStyle = '#fffaf8'; x.strokeStyle = '#3a2a32'; x.lineWidth = 2.2; // white with a dark outline, so it reads on any tee
+            for (const [ex, ey, rx, ry, ro] of [[cx - 8, cy - 20, 5, 14, -0.15], [cx + 12, cy - 14, 5, 13, 1.1], [cx, cy + 4, 20, 16, 0]]) { x.beginPath(); x.ellipse(ex, ey, rx, ry, ro, 0, 7); x.fill(); x.stroke(); } // ears (one flopped), the head
+            x.fillStyle = A; x.beginPath(); x.ellipse(cx - 8, cy - 20, 2.4, 9, -0.15, 0, 7); x.fill(); x.fillStyle = '#f4e2c8'; x.save(); x.translate(cx - 8, cy - 18); x.rotate(0.6); x.fillRect(-5, -2, 10, 4); x.restore(); // the plaster
+            x.fillStyle = '#2a2026'; x.lineWidth = 1.6; x.strokeStyle = '#2a2026'; for (const s2 of [-1, 1]) { x.beginPath(); x.arc(cx + s2 * 8, cy + 2, 3, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke(); } // closed sleepy eyes
+            x.beginPath(); x.moveTo(cx - 2, cy + 8); x.lineTo(cx + 2, cy + 8); x.lineTo(cx, cy + 10); x.fill();
+            x.fillStyle = A; x.globalAlpha = 0.6; for (const s2 of [-1, 1]) { x.beginPath(); x.ellipse(cx + s2 * 13, cy + 8, 4, 2.4, 0, 0, 7); x.fill(); } x.globalAlpha = 1; // blush
+            x.fillStyle = A; for (const [sx2, sy2, r] of [[cx - 30, cy - 18, 5], [cx + 30, cy + 14, 4], [cx + 26, cy - 28, 3], [cx - 26, cy + 22, 3]]) star(sx2, sy2, r);
+            x.fillStyle = A; x.font = 'bold 9px sans-serif'; x.textAlign = 'center'; x.fillText('z z z', cx + 26, cy - 6);
           } else if (pat === 'cassettetee') { // a cassette, its tape pulled out and looped into a heart, a scribbled label, teardrops
             const rr = (rx, ry, w, h, r) => { x.beginPath(); x.moveTo(rx + r, ry); x.arcTo(rx + w, ry, rx + w, ry + h, r); x.arcTo(rx + w, ry + h, rx, ry + h, r); x.arcTo(rx, ry + h, rx, ry, r); x.arcTo(rx, ry, rx + w, ry, r); x.fill(); };
             x.fillStyle = '#1a1820'; rr(cx - 23, cy - 22, 46, 30, 3); x.strokeStyle = ink; x.lineWidth = 1; x.strokeRect(cx - 22.5, cy - 21.5, 45, 29);
@@ -2298,6 +2315,13 @@
     },
     // anime: the princess cut (blunt fringe, cheek-length side locks, very long straight back)
     hime: () => [cap(1.11, -0.48), ...bangs(7, 0.044), E(0.118, 0.32, 0.06, 0, -0.16, -0.08), ...both((s) => E(0.024, 0.075, 0.03, s * 0.09, -0.02, 0.05)), ...both((s) => E(0.03, 0.2, 0.035, s * 0.095, -0.12, -0.02))],
+    // cute: two round buns high on the head with little tails falling out of them, full bangs
+    spacebuns: () => [cap(1.1, -0.5), ...bangs(6, 0.05), ...both((s) => E(0.046, 0.044, 0.046, s * 0.072, 0.135, -0.035)), ...both((s) => E(0.02, 0.09, 0.026, s * 0.095, 0.05, -0.065, 0.2, 0, s * 0.35)),
+      ...both((s) => E(0.024, 0.08, 0.03, s * 0.092, -0.01, 0.025)), E(0.1, 0.08, 0.055, 0, -0.01, -0.085)],
+    // a princess: long twin drill curls spiralling down at the sides, a neat fringe
+    drills: () => { const p = [cap(1.11, -0.48), ...fringe(1.15, 0.046, 12), E(0.11, 0.12, 0.06, 0, -0.04, -0.085)];
+      for (const s of [-1, 1]) { p.push(E(0.03, 0.03, 0.03, s * 0.1, 0.07, -0.05)); for (let i = 0; i < 6; i++) { const r = 0.04 - i * 0.004, a = i * 1.9; p.push(E(r, r * 0.75, r, s * (0.135 + Math.cos(a) * 0.012), 0.02 - i * 0.045, -0.05 + Math.sin(a) * 0.012)); } }
+      return p; },
     // anime: a side ponytail tied high above one ear
     sidetail: () => [cap(1.1, -0.5), ...bangs(5), E(0.03, 0.03, 0.03, 0.1, 0.075, -0.05), E(0.05, 0.17, 0.045, 0.15, -0.05, -0.07, 0.15, 0, 0.32), E(0.03, 0.08, 0.04, -0.092, -0.01, -0.012)],
     // anime: a wild hero's mane, spikes everywhere and long ones streaming down the back
