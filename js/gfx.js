@@ -1539,6 +1539,42 @@
         add(new THREE.TorusGeometry(0.104, 0.007, 6, 24).scale(1, 1.1, 1), rub, 0, 0.03, -0.01, Math.PI / 2);
         break;
       }
+      // ---- cute and creepy extras ----
+      case 'bigbow': { // a big satin bow tied on top of the head, two tails hanging down the back
+        const m = std(0xd81a3a, null, 0.45), k = std(0xa8102a, null, 0.5);
+        for (const sd of [-1, 1]) add(new THREE.SphereGeometry(0.062, 12, 8).scale(1.3, 0.85, 0.45), m, sd * 0.072, 0.175, -0.03, 0, sd * 0.35);
+        add(new THREE.SphereGeometry(0.026, 10, 8), k, 0, 0.17, -0.03);
+        for (const sd of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.11, 0.006), m, sd * 0.03, 0.075, -0.06, 0.5, sd * 0.25);
+        break;
+      }
+      case 'bunnyears': { // soft white bunny ears on a band, one of them flopped over
+        const fur = std(0xf6f2f0, null, 0.9), pink = std(0xf4b0c4, null, 0.8), band = std(0xf4b0c4, null, 0.5);
+        add(new THREE.TorusGeometry(0.126, 0.006, 6, 20, Math.PI), band, 0, 0.03, 0.0);
+        for (const sd of [-1, 1]) {
+          const flop = sd > 0, e = add(new THREE.SphereGeometry(0.03, 10, 8).scale(1, 3.2, 0.5), fur, sd * 0.05, flop ? 0.19 : 0.215, -0.01, 0, flop ? -1.0 : 0.15);
+          const i = add(new THREE.SphereGeometry(0.018, 8, 6).scale(1, 3.0, 0.3), pink, sd * 0.05, flop ? 0.19 : 0.215, 0.004, 0, flop ? -1.0 : 0.15);
+          if (flop) { e.position.x += 0.04; i.position.x += 0.04; e.position.y -= 0.03; i.position.y -= 0.03; }
+        }
+        break;
+      }
+      case 'horns': { // two small curled horns of black bone, coming out through the hair
+        const bone = std(0x1a1214, null, 0.35, { metalness: 0.2 });
+        for (const sd of [-1, 1]) { const c = add(new THREE.ConeGeometry(0.022, 0.085, 10), bone, sd * 0.06, 0.135, 0.03, -0.25, sd * -0.45); c.rotation.y = sd * 0.2; }
+        break;
+      }
+      case 'brokenhalo': { // a dull gold halo hovering over the head, cracked through and a piece missing
+        const gold = std(0xd8b860, null, 0.35, { metalness: 0.7, emissive: 0x5a4410, emissiveIntensity: 0.6 });
+        add(new THREE.TorusGeometry(0.1, 0.009, 6, 32, Math.PI * 1.7), gold, 0, 0.21, 0, Math.PI / 2 - 0.15);
+        add(new THREE.BoxGeometry(0.03, 0.012, 0.012), gold, 0.11, 0.17, 0.06, 0.4, 0.9);
+        break;
+      }
+      case 'flowercrown': { // a ring of cherry blossoms and little leaves round the head
+        const pet = std(0xffc4d8, null, 0.8), mid = std(0xe86a8a, null, 0.7), leaf = std(0x5a9a4a, null, 0.8);
+        for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, x = Math.sin(a) * 0.118, z = Math.cos(a) * 0.118;
+          if (i % 2) add(new THREE.SphereGeometry(0.016, 6, 4).scale(1.6, 0.4, 0.8), leaf, x, 0.07, z);
+          else { for (let k = 0; k < 5; k++) { const b = (k / 5) * Math.PI * 2; add(new THREE.SphereGeometry(0.012, 6, 4).scale(1, 0.4, 1), pet, x + Math.cos(b) * 0.013, 0.08, z + Math.sin(b) * 0.013); } add(new THREE.SphereGeometry(0.007, 6, 4), mid, x, 0.084, z); } }
+        break;
+      }
       // ---- anime accessories (original designs) ----
       case 'catears': {
         const fur = std(0x1c1a20, SS.hairTex(), 0.8), pink = std(0xe8a0b4, null, 0.7), band = std(0x111114, null, 0.4);

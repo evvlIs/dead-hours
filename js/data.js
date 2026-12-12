@@ -421,6 +421,11 @@ window.SS = window.SS || {};
     { id: 'pumpkin',   name: 'Jack-o\'-Lantern', price: 680, icon: '🎃', nightmare: true, zone: 'full' },
     { id: 'riot',      name: 'Riot Helmet',    price: 720, icon: '🛡️', zone: 'full' },
     { id: 'nvg',       name: 'Night Vision',   price: 820, icon: '🟢', zone: 'full' },
+    { id: 'bigbow',      name: 'Big Bow',        price: 260, icon: '🎀', anime: true, isNew: true },
+    { id: 'bunnyears',   name: 'Bunny Ears',     price: 300, icon: '🐰', anime: true, isNew: true },
+    { id: 'flowercrown', name: 'Blossom Crown',  price: 340, icon: '🌸', isNew: true },
+    { id: 'horns',       name: 'Little Horns',   price: 480, icon: '😈', sinister: true, isNew: true },
+    { id: 'brokenhalo',  name: 'Broken Halo',    price: 620, icon: '😇', gothic: true, isNew: true },
     // ---- Sinister headgear ----
     { id: 'thorns',    name: 'Crown of Thorns', price: 520, icon: '🥀', sinister: true },
     { id: 'ramhorns',  name: 'Ram Horns',       price: 640, icon: '🐏', sinister: true },
