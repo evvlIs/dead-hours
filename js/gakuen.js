@@ -834,6 +834,10 @@
     const poolRing = (c, r) => c >= 52 && c <= 68 && r >= 45 && r <= 57 && tile(c, r) === 'g';
     const tulipStem = [], tulipHead = [[], [], [], []], TUL = [0xe83a4a, 0xff8ab0, 0xffd040, 0xffffff];
     const benchWood = std(0xb07a4a, null, 0.7), lampPostM = std(0xf0ece2, null, 0.5, { metalness: 0.3 }), lampGlow = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
+    // a pool of warm light on the ground under each lamp post: drawn, not a light, and only there after dark (js/gakuen.js dayStep fades it)
+    const poolT = SS.tex(128, 128, (x, s) => { const gr = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); gr.addColorStop(0, 'rgba(255,226,160,1)'); gr.addColorStop(0.25, 'rgba(255,206,130,0.55)'); gr.addColorStop(0.6, 'rgba(255,180,100,0.16)'); gr.addColorStop(1, 'rgba(255,160,80,0)'); x.clearRect(0, 0, s, s); x.fillStyle = gr; x.fillRect(0, 0, s, s); });
+    const poolM = new THREE.MeshBasicMaterial({ map: poolT, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    T.lampPools = poolM;
     let fountain = null, flag = null, poolWater = null;
     for (const [ch, c, r] of items) {
       const x = c * S, z = r * S, room = roomAt(c, r);
@@ -953,7 +957,7 @@
       }
       else if (ch === 'L' && (room === 'yard' || room === 'field')) { // a garden lamp post with a little festival banner
         stick(A, lampPostM, [x, 0, z], [x, 3.4, z], 0.06, 0.05, 8); cyl(A, 0.16, 0.2, 0.2, lampPostM, x, 0.1, z, 8);
-        const gl = new THREE.Mesh(geo('lampGlobe', () => new THREE.SphereGeometry(0.2, 12, 8)), lampGlow); gl.position.set(x, 3.6, z); A.add(gl); cyl(A, 0.06, 0.16, 0.12, lampPostM, x, 3.84, z, 8);
+        const gl = new THREE.Mesh(geo('lampGlobe', () => new THREE.SphereGeometry(0.2, 12, 8)), lampGlow); gl.position.set(x, 3.6, z); A.add(gl); { const pm = plane(A, 9, 9, poolM, x, 0.04, z, 0, -PI / 2); pm.castShadow = pm.receiveShadow = false; pm.renderOrder = 2; pm.raycast = () => {}; pm.userData.noCollide = true; } cyl(A, 0.06, 0.16, 0.12, lampPostM, x, 3.84, z, 8);
         const bnr = SS.tex(32, 96, (x2, w, h) => { x2.fillStyle = '#ffd8e4'; x2.fillRect(0, 0, w, h); x2.fillStyle = '#d04070'; x2.font = 'bold 20px serif'; x2.textAlign = 'center'; x2.fillText('桜', w / 2, 30); x2.fillText('祭', w / 2, 58); petal(x2, w / 2, 80, 6, 0.4, '#f8a0bc'); });
         stick(A, lampPostM, [x, 3.0, z], [x + 0.5, 3.0, z], 0.015, 0.015, 4); plane(A, 0.4, 1.1, std(0xffffff, bnr, 0.9, { side: THREE.DoubleSide }), x + 0.28, 2.45, z).castShadow = false;
       }
@@ -1194,7 +1198,7 @@
       T.dayAmb = L(3); T.hemiCol.copy(lerpC('hemi', a[4], b[4], f)); T.lampMul = L(9);
       const fog = sc.fog; if (fog) { fog.color.copy(lerpC('fog', a[5], b[5], f)); fog.far = L(17); fog.near = Math.min(45, fog.far * 0.25); if (sc.background && sc.background.isColor) sc.background.copy(fog.color); }
       const fr = FACE.frost; if (fr) { const k2 = L(16); fr.emissiveIntensity = 0.75 * k2; fr.color.copy(tmpC.setHex(0x2a3250).lerp(C1, k2)); }
-      DN.night = L(8);
+      DN.night = L(8); if (T.lampPools) T.lampPools.opacity = Math.min(1, L(8) * 1.1) * 0.85; // the lamp posts light the ground after dark
       const sky = game.sky; if (sky && sky.set) {
         sky.set('uTint', lerpC('tint', a[6], b[6], f)); sky.set('uDusk', L(7)); sky.set('uStars', L(8));
         sky.set('uCloudLit', lerpC('cl', a[10], b[10], f)); sky.set('uCloudDark', lerpC('cd', a[11], b[11], f)); sky.set('uBodyGlow', lerpC('glow', a[12], b[12], f));
