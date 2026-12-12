@@ -74,6 +74,8 @@
             else if (act === 'view') g.setView(g.view === 'first' ? 'third' : 'first');
             continue;
           }
+          const pr = document.getElementById('prompt'); // tapping the gold prompt line works like USE too
+          if (pr && pr.style.display === 'block') { const r = pr.getBoundingClientRect(); if (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top - 10 && t.clientY <= r.bottom + 10) { g.interact(); continue; } }
           if (!stick && t.clientX < innerWidth * 0.42) startStick(t);
           else if (!look) look = { id: t.identifier, x: t.clientX, y: t.clientY };
         }
