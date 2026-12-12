@@ -114,7 +114,7 @@
     update(g) {
       if (!this.enabled || !g) return;
       const use = document.querySelector('#touchLayer [data-act="use"]');
-      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near) || (g.eggs && g.eggs.near)) && !g.isOut();
+      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near) || (g.eggs && g.eggs.near) || (g.perks && g.perks.near) || (g.wallbuys && g.wallbuys.near) || g.doorNear) && !g.isOut(); // perk machines, wall buys and doors too
       if (use && use.classList.contains('show') !== show) use.classList.toggle('show', show);
       const aim = document.querySelector('#touchLayer [data-act="aim"]');
       if (aim && aim.classList.contains('on') !== g.adsHeld) aim.classList.toggle('on', g.adsHeld);
