@@ -28,7 +28,7 @@ window.SS = window.SS || {};
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
       music: 0.6, soundtrack: 'original', gunSound: 'soft', zombieSounds: true,
       fpsCap: 'off', autoRes: true, crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
-      crosshair: 'classic', crossColor: 'white', crossSize: 1, vmFov: 54, crouch: 'hold',
+      crosshair: 'classic', crossColor: 'white', crossSize: 1, vmFov: 54, crouch: 'hold', flashlight: true,
     };
   };
   // crosshairs to pick from in Settings (drawn in style.css: .xh.cx-<id>), and their colours

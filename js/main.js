@@ -453,6 +453,7 @@
     const cx = $('cross'); if (cx) { cx.className = 'xh cx-' + (s.crosshair || 'classic'); cx.style.setProperty('--cc', SS.CROSS_COLORS[s.crossColor] || SS.CROSS_COLORS.white); cx.style.setProperty('--cs', s.crossSize || 1); }
     SS.Audio.setVolume(s.volume, s.ambience);
     SS.Music.applyVolume(); SS.Music.refresh();
+    if (game && game.applyFlash) game.applyFlash();
     for (const l of [menu.spot, game && game.flashlight]) {
       if (!l) continue;
       l.castShadow = s.shadows;
@@ -474,6 +475,7 @@
       <h2>Graphics</h2>
       ${seg('quality', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']])}
       ${slider('res', 'Resolution', 0.5, 1, 0.05)}
+      ${toggle('flashlight', 'Flashlight (L turns it on and off in a match)')}
       ${toggle('shadows', 'Flashlight shadows')}
       ${slider('brightness', 'Brightness', 0.6, 1.6, 0.05)}
       ${toggle('grain', 'Film grain')}
@@ -505,7 +507,7 @@
       ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch (Z)', [['hold', 'Hold'], ['toggle', 'Toggle']]) : ''}
       ${SS.hasTouch ? toggle('aimAssist', SS.mobile ? 'Aim assist' : 'Aim assist (touch controls)') : ''}
       <h2>Gore &amp; sound</h2>
-      ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']])}
+      ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme (super gore)']])}
       ${toggle('shake', 'Screen shake')}
       ${seg('gunSound', 'Gun sounds', [['soft', 'Suppressed'], ['punchy', 'Loud &amp; real']])}
       ${toggle('zombieSounds', 'Zombie sounds (groans, screams, whispers)')}
@@ -1237,6 +1239,7 @@
     if (e.code === 'KeyQ') game.switchWeapon();
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
+    if (e.code === 'KeyL') game.toggleFlash(); // flashlight on / off
     if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
     if ((e.code === 'KeyZ' || e.code === 'KeyY') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle; Y for German keyboards)
     if (game.spec && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(e.code)) game.pickSpec(e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1); // spectating: switch player

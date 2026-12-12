@@ -37,7 +37,7 @@
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const HITMAT = new THREE.MeshBasicMaterial();
-  const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun', 'blink', 'spit', 'pounce', 'leap', 'wail'];
+  const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun', 'blink', 'spit', 'pounce', 'leap', 'wail', 'stare', 'lunge'];
   const SOLID = '#hjkg';    // full-height walls: block movement, bullets, line of sight and the camera
   // desks, cars, pumps, sandbags, fences, debris, water tower, carcasses, tables, grinders/drawers, beds, wheelchairs,
   // electroshock chairs, the mystery box, sofas, TVs and wardrobes: block movement only...
@@ -111,6 +111,15 @@
       this.jawBase = h.jawBase || 0.08; this.limp = !this.boss && type === 'walker' && Math.random() < 0.4;
       this.twT = rand(0.4, 2.5); this.tw = 0; this.twx = 0; this.twz = 0; this.twArm = 'L'; this.jawT = rand(0, 9);
       this.kb = new V3(); // knockback (Shockwave)
+      // how this one walks: each of the dead moves wrong in its own way
+      const walkerish = !this.boss && !this.quad && type !== 'bride';
+      this.gait = walkerish ? pick(['shamble', 'shamble', 'reach', 'broken', 'broken', 'hunch', 'jerk', 'jerk', 'stagger']) : 'none';
+      if (this.gait === 'reach') this.armsUp = true; else if (this.gait !== 'none') this.armsUp = false;
+      if (this.gait !== 'shamble' && this.gait !== 'reach') this.limp = false;
+      this.runStyle = pick(['flail', 'feral', 'pump']); this.neckSide = Math.random() < 0.5 ? -1 : 1; this.lookY = 0; this.snapK = 0; this.reachK = 0;
+      this.convT = rand(4, 12); this.conv = 0; this.stumT = rand(3, 7); this.stum = 0; this.fl = 0; this.seed = rand(0, 50);
+      this.starer = walkerish && (type === 'walker' || type === 'riot') && Math.random() < 0.3; this.stareCd = rand(3, 8);
+      this.bleeders = [];
       this.floats = !!h.floats; this.shed = type === 'abom' ? 2 : 0; // the bride hovers; the abomination tears off crawlers twice
       this.quad = type === 'stalker'; this.belly = h.belly || null; this.spitCd = rand(1.5, 3); this.pounceCd = rand(1, 2.5); // the new species
       if (this.t.intro && !g.seenTypes[type]) { g.seenTypes[type] = 1; g.message(this.t.name.toUpperCase(), this.t.intro.split('— ')[1] || this.t.intro); } // the first one you meet
@@ -129,7 +138,15 @@
       else if (Math.random() < 0.5) SS.Audio.groan(0.25 * clamp(1 - pos.distanceTo(g.player.pos) / 22, 0, 1), { x: pos.x, y: 1.5, z: pos.z }, 0.9);
     }
     set(s) { this.state = s; this.st = 0; }
-    get runGait() { return this.type === 'runner' || this.type === 'screamer' || this.state === 'charge'; }
+    get runGait() { return this.type === 'runner' || this.type === 'screamer' || this.state === 'charge' || this.state === 'lunge'; }
+    // which half of a limb a point is on: 'sh'/'el' for arms, 'th'/'kn' for legs
+    segAt(part, p) {
+      const s = part.slice(-1), arm = part[0] === 'a', J = this.J, a = new V3(), b = new V3(), c = new V3();
+      (arm ? J['sh' + s] : J['th' + s]).getWorldPosition(a); (arm ? J['el' + s] : J['kn' + s]).getWorldPosition(b); (arm ? J['hand' + s] : J['ft' + s]).getWorldPosition(c);
+      const seg = (x, y) => { const d = y.clone().sub(x), t = clamp(p.clone().sub(x).dot(d) / (d.lengthSq() || 1), 0, 1); return p.distanceTo(x.clone().addScaledVector(d, t)); };
+      return seg(a, b) < seg(b, c) ? (arm ? 'sh' : 'th') : (arm ? 'el' : 'kn');
+    }
+    flinch(part, dir) { this.fl = 1; this.flPart = part; this.flSide = Math.sign(dir.x * Math.cos(this.face) - dir.z * Math.sin(this.face)) || 1; }
     dropHitboxesUnder(obj) {
       this.hit = this.hit.filter((h) => { for (let p = h.parent; p; p = p.parent) if (p === obj) return false; return true; });
     }
@@ -144,7 +161,7 @@
       if (g.mode.id === 'headhunter' && part !== 'head' && by !== 'blast' && !quiet) dmg *= 0.12; // Headhunter: only the head counts
       if (!quiet) {
         if (armored) { g.fx.spark(point, dir.clone().negate()); SS.Audio.meleeWall && SS.Audio.meleeWall(0.35, g.sp(this)); }
-        else g.hitFx(point, dir, part);
+        else g.hitFx(point, dir, part, this);
         if (g.net) g.net.send({ t: 'zd', id: this.id, pt: part, p: arr(point), d: arr(dir), by, a: armored ? 1 : 0 });
       }
       const before = this.hp;
@@ -153,8 +170,9 @@
       if (this.hp <= 0) {
         const head = part === 'head';
         const overkill = !this.boss && ((dmg >= this.maxHp * 1.1 && before - dmg < -0.45 * this.maxHp && dist < 7) || (dmg > 260 && dist < 4));
-        if (g.net) g.net.send({ t: 'zk', id: this.id, h: head, o: overkill, d: arr(dir), by });
-        this.kill(head, overkill, dir);
+        const ex = SS.settings().gore === 'extreme', v = head ? Math.random() < (ex ? 0.55 : 0.4) : overkill ? Math.random() < (ex ? 0.6 : 0.5) : false; // the head comes off whole / the body comes apart in two
+        if (g.net) g.net.send({ t: 'zk', id: this.id, h: head, o: overkill, d: arr(dir), by, v: v ? 1 : 0 });
+        this.kill(head, overkill, dir, v);
         g.onKill(this, head, overkill, by);
         return;
       }
@@ -165,34 +183,40 @@
       if (this.shed > 0 && this.hpPct < this.shed / 3) { this.shed--; g.abomShed(this); } // the abomination tears crawlers out of itself
       if (this.boss) return; // bosses don't lose limbs and don't stagger
       if ((part === 'armL' || part === 'armR') && this.limbs[part] && this.partDmg[part] > this.maxHp * 0.3) {
-        const s = part.slice(-1);
-        if (g.net) g.net.send({ t: 'zsv', id: this.id, s, d: arr(dir) });
-        this.sever(s, dir);
+        const s = part.slice(-1), at = this.segAt(part, point);
+        if (g.net) g.net.send({ t: 'zsv', id: this.id, s, d: arr(dir), at });
+        this.sever(s, dir, at);
         if (by === g.myId) g.addPoints(20, 'DISMEMBER');
       }
       if ((part === 'legL' || part === 'legR') && !this.crawler && this.type !== 'brute' && this.partDmg[part] > this.maxHp * 0.42) {
-        if (g.net) g.net.send({ t: 'zcr', id: this.id });
-        this.cripple();
+        const s = part.slice(-1), at = this.segAt(part, point);
+        if (g.net) g.net.send({ t: 'zcr', id: this.id, s, at, d: arr(dir) });
+        this.cripple(s, at, dir);
         if (by === g.myId) g.addPoints(30, 'CRIPPLED');
       }
       if (dmg > this.maxHp * 0.22) this.stag = 0.35;
     }
-    sever(s, dir) {
+    sever(s, dir, at = 'el') {
       if (!this.limbs['arm' + s]) return;
-      const fx = this.g.fx; this.limbs['arm' + s] = 0;
-      this.dropHitboxesUnder(this.J['el' + s]);
-      fx.sever(this.J['el' + s], dir.clone().multiplyScalar(3).add(new V3(0, 2, 0)));
-      fx.fountain(this.J['el' + s], 1.3); SS.Audio.splat(0.5, this.g.sp(this)); SS.Audio.boneCrack(0.55, this.g.sp(this));
+      const fx = this.g.fx, cut = this.J[at + s] || this.J['el' + s], r = at === 'sh' ? 0.06 : 0.048; this.limbs['arm' + s] = 0;
+      this.dropHitboxesUnder(cut);
+      fx.sever(cut, dir.clone().multiplyScalar(3).add(new V3(0, 2, 0)), { cap: r });
+      const st = fx.stump(cut.parent, cut.position, new V3(0, -1, 0), r); this.bleeders.push(st);
+      fx.fountain(st, 2.2, true); SS.Audio.splat(0.5, this.g.sp(this)); SS.Audio.boneCrack(0.55, this.g.sp(this));
     }
-    cripple() {
+    cripple(side, at = 'kn', dir) {
       if (this.crawler) return;
       this.crawler = true;
-      for (const s of ['L', 'R']) { this.dropHitboxesUnder(this.J['kn' + s]); this.g.fx.sever(this.J['kn' + s], new V3(rand(-2, 2), 2, rand(-2, 2))); }
+      for (const s of side ? [side] : ['L', 'R']) { // one leg torn off (or both, when the abomination sheds a crawler)
+        const cut = this.J[at + s] || this.J['kn' + s], r = at === 'th' ? 0.09 : 0.062;
+        this.dropHitboxesUnder(cut); this.g.fx.sever(cut, (dir ? dir.clone().multiplyScalar(2) : new V3()).add(new V3(rand(-2, 2), 2, rand(-2, 2))), { cap: r });
+        const st = this.g.fx.stump(cut.parent, cut.position, new V3(0, -1, 0), r); this.bleeders.push(st); this.g.fx.fountain(st, 2, true);
+      }
       SS.Audio.splat(0.6, this.g.sp(this)); SS.Audio.boneCrack(0.7, this.g.sp(this));
       if (this.state === 'attack') this.set('chase');
     }
     // Death visuals (runs on every client)
-    kill(head, overkill, dir) {
+    kill(head, overkill, dir, v) {
       if (this.state === 'dead') return;
       const g = this.g, fx = g.fx, J = this.J;
       this.set('dead'); this.hit = []; this.hpPct = 0;
@@ -216,6 +240,16 @@
         if (g.isHost) g.bloaterBlast(this);
         return;
       }
+      if (overkill && v && !this.crawler) { // torn in two: the upper body flies, the legs stand a moment and fold
+        const chest = new V3(); J.chest.getWorldPosition(chest);
+        fx.sever(J.spine, dir.clone().multiplyScalar(2.5).add(new V3(0, 4.2, 0)), { cap: 0.14, down: true, r: 0.14, tumble: 1.9 });
+        const st = fx.stump(J.hips, J.spine.position, new V3(0, 1, 0), 0.14, 'waist'); fx.fountain(st, 2.6, true);
+        fx.goreChunks(chest, 12, 5, 'torso'); fx.chunks(chest, 8, 5); fx.bleed(chest, UP, 70, 5, 0.03); fx.mistPuff(chest, dir);
+        fx.floorSplat(this.pos.x, this.pos.z, 2.4, 'pool'); this.bisected = true;
+        { const hv = clamp(1.25 - this.dist / 26, 0.15, 1); SS.Audio.splat(0.9 * hv, g.sp(this)); SS.Audio.boneCrack(0.7 * hv, g.sp(this)); }
+        if (this.dist < 4) g.screenBlood(2);
+        return;
+      }
       if (overkill) {
         const chest = new V3(); J.chest.getWorldPosition(chest);
         fx.chunks(chest, 24, 6); fx.bleed(chest, UP, 60, 5, 0.03);
@@ -232,9 +266,12 @@
       }
       if (head) {
         const hp = new V3(); J.head.getWorldPosition(hp);
-        J.head.visible = false;
-        fx.chunks(hp, 12, 3.5); fx.bleed(hp, UP, 36, 4, 0.025);
-        fx.fountain(J.neck, 2.2);
+        if (v) fx.sever(J.head, dir.clone().multiplyScalar(2.5).add(new V3(0, 3.2, 0)), { cap: 0.05, down: true, r: 0.11 }); // off at the neck, whole
+        else { J.head.visible = false; fx.chunks(hp, 12, 3.5); fx.goreChunks(hp, 10, 3.5, 'head'); } // burst: skull and brain everywhere
+        fx.bleed(hp, UP, 44, 4, 0.025); fx.mistPuff(hp, dir);
+        const st = fx.stump(J.neck, J.head.position, new V3(0, 1, 0), 0.05, 'neck'); this.bleeders.push(st);
+        fx.fountain(st, 3, true);
+        if (this.dist < 3.5) g.screenBlood(1);
         SS.Audio.headPop(g.sp(this), clamp(1.25 - this.dist / 26, 0.15, 1)); // quieter the further away it happens
       } else SS.Audio.splat(0.5, g.sp(this));
       this.pool = fx.floorSplat(this.pos.x, this.pos.z, this.boss ? 0.6 : 0.3, 'pool');
@@ -293,7 +330,7 @@
       else { this.think(dt); if (g.links && this.state === 'chase') g.zombieStairs(this); }
       this.twT -= dt; this.jawT += dt;
       if (this.twT <= 0) { // a sudden jerk of the head and one arm
-        this.twT = rand(0.35, 2.6); this.tw = 1;
+        this.twT = this.gait === 'jerk' ? rand(0.15, 0.9) : rand(0.35, 2.6); this.tw = 1;
         this.twx = rand(-0.55, 0.45); this.twz = rand(-0.8, 0.8) * (Math.random() < 0.5 ? 1 : 0.4); this.twArm = Math.random() < 0.5 ? 'L' : 'R';
       }
       this.tw = Math.max(0, this.tw - dt * 6);
@@ -302,7 +339,14 @@
         this.kb.multiplyScalar(Math.exp(-5 * dt));
       }
       const frozen = this.wfx && this.wfx.freeze > 0; // frozen in ice: the body stops dead in its pose
-      if (!this.gone && !frozen) this.pose();
+      if (!this.gone && !frozen) this.pose(dt);
+      if (!this.gone && (this.state !== 'dead' || this.deadT < 6) && SS.settings().gore !== 'low') { // wounds and stumps drip as it walks: a trail of blood behind it
+        const src = this.bleeders.length + (this.wounds ? this.wounds.length * 0.5 : 0);
+        if (src && Math.random() < dt * Math.min(3, 0.4 + src * 0.35)) {
+          const b = Math.random() < this.bleeders.length / src ? pick(this.bleeders) : pick(this.wounds || this.bleeders);
+          if (b && b.parent) { const w = new V3(); b.getWorldPosition(w); if (w.y > 0.05) g.fx.blood.emit(w, new V3(rand(-0.2, 0.2), -0.5, rand(-0.2, 0.2)), 1.2, rand(0.012, 0.02)); }
+        }
+      }
     }
 
     // Zombie AI (solo / host only)
@@ -312,8 +356,18 @@
       const p = tg.pos, dx = p.x - this.pos.x, dz = p.z - this.pos.z, dist = Math.hypot(dx, dz);
       const toTarget = Math.atan2(dx, dz);
       switch (this.state) {
+        case 'stare': // it stops dead, turns its head... and then it runs at you
+          this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-3 * dt));
+          if (dist < 2.4 || this.st > (this.stareT || 1.2)) { this.set('lunge'); SS.Audio.screech(0.4 * clamp(1 - dist / 20, 0.2, 1), g.sp(this)); }
+          break;
+        case 'lunge':
         case 'chase': {
           const los = () => g.clearLine(this.pos.x, this.pos.z, p.x, p.z);
+          if (this.state === 'lunge' && this.st > 1.4) this.state = 'chase';
+          if (this.starer && this.state === 'chase' && (this.stareCd -= dt) <= 0 && dist > 4.5 && dist < 16) { // you are looking right at it
+            const ly = tg.yaw || 0; this.stareCd = rand(1, 2);
+            if ((dx * Math.sin(ly) + dz * Math.cos(ly)) / dist > 0.92 && los()) { this.set('stare'); this.stareT = rand(0.9, 1.7); this.stareCd = rand(9, 15); SS.Audio.clicks(0.35 * clamp(1 - dist / 16, 0.2, 1), g.sp(this)); return; }
+          }
           if (this.boss) {
             this.abT -= dt * (this.enrageApplied ? 1.7 : 1); // enraged bosses use their tricks far more often
             if (this.abT <= 0 && this.type === 'butcher' && dist > 3 && dist < 15 && los()) { // a charge, or the meat hook from further away
@@ -350,7 +404,7 @@
           let ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
           ang = g.steer(this, ang, rad, Math.hypot(tx - this.pos.x, tz - this.pos.z));
           this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
-          const spd = this.speed * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
+          const spd = this.speed * (this.state === 'lunge' ? 1.85 : 1) * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
           if (hold) this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-7 * dt));
           else if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, rad);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
@@ -437,12 +491,42 @@
     }
 
     // Body pose, then the creepy extras on top: jaw, twitches, limp
-    pose() {
-      this.poseBody();
+    pose(dt = 0) {
+      if (this.gait === 'jerk' && this.state !== 'dead' && this.state !== 'rise' && !this.crawler) { // stop-motion: the body glides, the limbs snap from pose to pose
+        this.holdT = (this.holdT || 0) - dt;
+        if (this.holdT > 0) { const r = this.root; r.rotation.y = this.face; r.position.x = this.pos.x; r.position.z = this.pos.z; return; }
+        this.holdT = rand(0.05, 0.17) * (this.dist < 6 ? 0.7 : 1);
+        if (this.dist < 7 && Math.random() < 0.12) SS.Audio.boneCrack(0.12, this.g.sp(this));
+      }
+      this.poseBody(dt);
       const J = this.J, alive = this.state !== 'dead';
+      if (alive) {
+        this.fl = Math.max(0, this.fl - dt * 6); const f = this.fl * this.fl, P = this.flPart || 'body';
+        if (f > 0.001) { // a hit knocks the part it struck
+          if (P === 'head') { J.head.rotation.x -= 0.7 * f; J.head.rotation.z += 0.35 * f * this.flSide; }
+          else if (P[0] === 'a') { const sh = J['sh' + P.slice(-1)]; sh.rotation.x += 0.6 * f; }
+          else if (P[0] === 'l') J['th' + P.slice(-1)].rotation.x += 0.45 * f;
+          else { J.spine.rotation.x -= 0.4 * f; J.spine.rotation.y += 0.35 * f * this.flSide; }
+        }
+        if (!this.quad && this.state !== 'rise') { // the head turns to keep staring at you, further than a neck should go
+          const lp = this.g.player.pos; let rel = Math.atan2(lp.x - this.pos.x, lp.z - this.pos.z) - this.face;
+          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          const lim = this.gait === 'broken' || this.gait === 'jerk' ? 2.3 : this.gait === 'hunch' ? 0.6 : 1.1;
+          const want = this.dist < 16 ? clamp(rel, -lim, lim) : 0;
+          this.lookY += (want - this.lookY) * (1 - Math.exp(-(this.gait === 'jerk' ? 40 : 5) * dt));
+          J.neck.rotation.y = this.lookY;
+        }
+        if (this.gait !== 'none' && !this.crawler && (this.state === 'chase' || this.state === 'stare')) { // seizures: the whole body shakes for a moment
+          this.convT -= dt; if (this.convT <= 0) { this.convT = rand(5, 14); this.conv = rand(0.35, 0.7); }
+          if (this.conv > 0) { this.conv -= dt; const t = this.jawT;
+            J.spine.rotation.x += Math.sin(t * 47) * 0.1; J.spine.rotation.z += Math.sin(t * 39) * 0.08; J.head.rotation.x += Math.sin(t * 53) * 0.28; J.head.rotation.z += Math.sin(t * 61) * 0.22;
+            J.shL.rotation.z += Math.sin(t * 43) * 0.3; J.shR.rotation.z += Math.sin(t * 37) * 0.3; }
+        }
+      }
       if (J.jaw) {
         let open = this.jawBase;
         if (!alive) open = 0.45;
+        else if (this.state === 'stare') open = Math.min(0.75, 0.15 + this.st * 0.4); // the mouth slowly falls open
         else if (this.state === 'attack' || this.state === 'windup' || this.state === 'charge' || this.state === 'rise') open = Math.max(open, 0.5 + Math.sin(this.jawT * 30) * 0.05);
         else if (this.dist < 7) open += Math.max(0, Math.sin(this.jawT * 16)) * 0.3; // teeth snapping as it closes in
         else open += (Math.sin(this.jawT * 1.3) * 0.5 + 0.5) * 0.14;
@@ -452,7 +536,8 @@
       if (this.type === 'spitter' && this.state !== 'spit') J.spine.rotation.x += 0.3; // hunched over its swollen throat
       const tw = this.tw * this.tw;
       if (tw > 0.001) {
-        J.head.rotation.x += this.twx * tw; J.head.rotation.z += this.twz * tw;
+        const tk = this.gait === 'jerk' || this.gait === 'broken' ? 1.8 : 1;
+        J.head.rotation.x += this.twx * tw * tk; J.head.rotation.z += this.twz * tw * tk;
         const sh = J['sh' + this.twArm]; sh.rotation.x -= 0.5 * tw; sh.rotation.z += (this.twArm === 'L' ? 0.3 : -0.3) * tw;
         J.spine.rotation.z += this.twz * 0.2 * tw;
       }
@@ -479,10 +564,19 @@
       }
     }
 
-    poseBody() {
+    poseBody(dt = 0) {
       const J = this.J, r = this.root, a = this.anim, s = Math.sin(a), c = Math.cos(a);
       r.rotation.y = this.face;
       r.position.x = this.pos.x; r.position.z = this.pos.z;
+      J.neck.rotation.set(0, 0, 0); J.chest.rotation.set(0, 0, 0); J.hips.position.x = 0; J.spine.rotation.y = 0;
+      for (const k of ['L', 'R']) { J['ft' + k].rotation.set(0, 0, 0); J['th' + k].rotation.z = 0; J['th' + k].rotation.y = 0; }
+      if (this.state === 'dead' && this.bisected) { // only the legs are left: they stand a moment, then fold
+        const t = this.st, k = clamp((t - 0.5) / 0.6, 0, 1), e = k * k;
+        J.thL.rotation.x = Math.sin(t * 9) * 0.06 * (1 - k); J.thR.rotation.x = -J.thL.rotation.x;
+        J.knL.rotation.x = 1.2 * k; J.knR.rotation.x = 0.9 * k;
+        r.rotation.x = this.fallDir * 1.4 * e; if (this.deadT <= 9) r.position.y = -0.35 * e * this.scale;
+        return;
+      }
       if (this.state === 'dead') {
         const k = Math.min(1, this.st / 0.75), e = k * k;
         if (!this.crawler) { r.rotation.x = this.fallDir * 1.5 * e; if (this.deadT <= 9) r.position.y = 0.1 * e * this.scale; }
@@ -490,6 +584,13 @@
         J.elL.rotation.x = J.elR.rotation.x = -0.4 * k;
         J.thL.rotation.x = -0.2 * k; J.thR.rotation.x = 0.15 * k; J.knL.rotation.x = 0.3 * k; J.knR.rotation.x = 0.1 * k;
         J.head.rotation.z = 0.6 * k;
+        J.knL.rotation.x += Math.sin(Math.min(1, this.st / 0.5) * Math.PI) * 0.7; // the knees go first
+        if (this.st > 0.75) { const q = this.st - 0.75; J.head.rotation.x = Math.sin(q * 18) * Math.exp(-q * 6) * 0.35; } // the head bounces off the floor
+        if (this.st > 1 && this.st < 8) { // nerves still firing: a leg kicks, a hand claws, the head jerks
+          const fade = 1 - (this.st - 1) / 7, t = this.st + this.seed, g1 = Math.max(0, Math.sin(t * 1.7) - 0.75) * 4 * fade, g2 = Math.max(0, Math.sin(t * 2.3 + 1) - 0.8) * 5 * fade;
+          J.thL.rotation.x += g1 * Math.sin(t * 31) * 0.3; J.knR.rotation.x += g1 * Math.sin(t * 27) * 0.3;
+          J.shR.rotation.z -= g2 * Math.sin(t * 29) * 0.35; J.elL.rotation.x -= g2 * Math.abs(Math.sin(t * 23)) * 0.5; J.head.rotation.z += g2 * Math.sin(t * 41) * 0.15;
+        }
         return;
       }
       if (this.state !== 'rise') r.position.y = 0;
@@ -505,15 +606,22 @@
       }
       if (this.crawler) {
         r.rotation.x = 1.3; r.position.y = 0.2 * this.scale;
-        J.shL.rotation.set(-2.6 + s * 0.6, 0, 0.25); J.shR.rotation.set(-2.6 - s * 0.6, 0, -0.25);
-        J.elL.rotation.x = -0.4 + Math.max(0, c) * 0.5; J.elR.rotation.x = -0.4 + Math.max(0, -c) * 0.5;
-        J.head.rotation.x = -0.9; J.spine.rotation.x = 0;
+        J.shL.rotation.set(-2.65 + s * 0.85, 0, 0.25); J.shR.rotation.set(-2.65 - s * 0.85, 0, -0.25); // one hand claws ahead, then drags the body after it
+        J.elL.rotation.x = -0.35 + Math.max(0, c) * 0.8; J.elR.rotation.x = -0.35 + Math.max(0, -c) * 0.8;
+        J.head.rotation.x = -1.0 + Math.sin(a * 0.5) * 0.08; J.head.rotation.z = this.tilt * 0.8; J.spine.rotation.x = 0; J.spine.rotation.z = s * 0.12; J.hips.rotation.z = -s * 0.08;
         J.thL.rotation.x = 0.2 + s * 0.15; J.thR.rotation.x = 0.2 - s * 0.15;
         if (this.state === 'attack') { const k = Math.sin(clamp(this.st / 0.6, 0, 1) * Math.PI); J.shL.rotation.x = J.shR.rotation.x = -2.6 + k * 0.8; }
         return;
       }
       r.rotation.x = 0;
       const run = this.runGait, still = this.state === 'windup' || this.state === 'stun' || this.state === 'spit' || this.state === 'wail';
+      if (this.state === 'stare') { // stock-still, staring, the head tipping further and further over
+        J.thL.rotation.x = J.thR.rotation.x = 0; J.knL.rotation.x = J.knR.rotation.x = 0.08; J.hips.position.y = 0.92; J.hips.rotation.set(0, 0, 0);
+        J.spine.rotation.x = 0.1 + Math.sin(this.st * 1.3) * 0.02; J.spine.rotation.z = this.tilt * 0.3;
+        J.head.rotation.x = 0.05; J.head.rotation.z = this.tilt + (this.tilt >= 0 ? 1 : -1) * Math.min(1.1, 0.2 + this.st * 0.45);
+        J.shL.rotation.set(0.05, 0, 0.06); J.shR.rotation.set(0.05, 0, -0.06); J.elL.rotation.x = J.elR.rotation.x = -0.08;
+        return;
+      }
       if (this.state === 'spit') { // throat swells, head back... then forward
         const k = this.st, back = k < 0.5;
         J.spine.rotation.x = back ? -0.35 * (k / 0.5) : 0.45; J.head.rotation.x = back ? -0.7 : 0.55; J.head.rotation.z = this.tilt;
@@ -534,10 +642,11 @@
       J.thL.rotation.x = -s * stride; J.thR.rotation.x = s * stride;
       J.knL.rotation.x = Math.max(0, c) * knee * (still ? 0 : 1) + 0.08; J.knR.rotation.x = Math.max(0, -c) * knee * (still ? 0 : 1) + 0.08;
       J.hips.position.y = 0.95 - (run ? 0.07 : 0.03) + Math.abs(c) * 0.03;
-      J.hips.rotation.z = s * 0.07; J.hips.rotation.y = s * 0.12;
+      J.hips.rotation.z = -c * 0.07; J.hips.rotation.y = -s * 0.1; J.hips.position.x = -c * 0.025; J.spine.rotation.y = s * 0.12; // weight over the planted leg, shoulders against the hips
+      J.ftL.rotation.x = -s * stride * 0.7; J.ftR.rotation.x = s * stride * 0.7; // heel down, toes push off
       J.spine.rotation.x = (run ? 0.45 : 0.18) - this.stag * 1.2; J.spine.rotation.z = this.tilt * 0.3 + s * 0.05;
       J.head.rotation.z = this.tilt; J.head.rotation.x = run ? -0.35 : 0.15 + Math.sin(a * 0.5) * 0.1;
-      if (this.state === 'rise') { J.shL.rotation.set(-2.9, 0, 0.3); J.shR.rotation.set(-2.7, 0, -0.3); J.elL.rotation.x = J.elR.rotation.x = -0.3; return; }
+      if (this.state === 'rise') { const q = this.st * 9; J.shL.rotation.set(-2.9 + Math.sin(q) * 0.45, 0, 0.3); J.shR.rotation.set(-2.7 - Math.sin(q) * 0.45, 0, -0.3); J.head.rotation.z = Math.sin(this.st * 7) * 0.4; J.head.rotation.x = -0.4; J.elL.rotation.x = J.elR.rotation.x = -0.3; return; }
       if (this.state === 'windup') {
         const k = Math.min(1, this.st / 0.5), shake = Math.sin(this.st * 50) * 0.04;
         if (this.type === 'screamer') { // arms flung wide, head thrown back
@@ -558,11 +667,55 @@
         const t = this.st, x = t < 0.3 ? lerp(-1.4, -2.6, t / 0.3) : t < 0.48 ? lerp(-2.6, -0.6, (t - 0.3) / 0.18) : lerp(-0.6, -1.3, Math.min(1, (t - 0.48) / 0.37));
         J.shL.rotation.set(x, 0, -0.15); J.shR.rotation.set(x - 0.15, 0, 0.15); J.elL.rotation.x = J.elR.rotation.x = -0.2;
         J.spine.rotation.x = 0.25 + (t > 0.3 && t < 0.5 ? 0.25 : 0);
+        J.head.rotation.x = t > 0.28 && t < 0.55 ? 0.45 : -0.15; // the head darts in to bite
         return;
       }
-      if (run) { J.shL.rotation.set(s * 0.9 - 0.2, 0, 0.15); J.shR.rotation.set(-s * 0.9 - 0.2, 0, -0.15); J.elL.rotation.x = J.elR.rotation.x = -1.3; }
+      if (run) {
+        if (this.runStyle === 'flail') { // arms thrown out ahead, clawing the air, head thrashing
+          J.shL.rotation.set(-1.6 + s * 1.0, 0, 0.35 + Math.sin(a * 1.7) * 0.25); J.shR.rotation.set(-1.6 - s * 1.0, 0, -0.35 - Math.sin(a * 1.3) * 0.25); J.elL.rotation.x = -0.4 + c * 0.3; J.elR.rotation.x = -0.4 - c * 0.3;
+          J.head.rotation.z += Math.sin(a * 2.3) * 0.35; J.head.rotation.x = -0.2 + Math.sin(a * 3.1) * 0.15;
+        } else if (this.runStyle === 'feral') { // low, bent over, arms trailing, face up at you
+          J.spine.rotation.x = 0.85; J.head.rotation.x = -1.0; J.shL.rotation.set(0.7 + s * 0.5, 0, 0.3); J.shR.rotation.set(0.7 - s * 0.5, 0, -0.3); J.elL.rotation.x = J.elR.rotation.x = -0.5;
+          J.knL.rotation.x += 0.25; J.knR.rotation.x += 0.25; J.hips.position.y -= 0.08;
+        } else { J.shL.rotation.set(s * 0.9 - 0.2, 0, 0.15); J.shR.rotation.set(-s * 0.9 - 0.2, 0, -0.15); J.elL.rotation.x = J.elR.rotation.x = -1.3; J.head.rotation.z += Math.sin(a * 2.7) * 0.2; }
+      }
       else if (this.armsUp && this.type !== 'butcher') { J.shL.rotation.set(-1.35 + Math.sin(a * 0.5) * 0.12, 0, -0.08); J.shR.rotation.set(-1.42 - Math.sin(a * 0.5 + 1) * 0.12, 0, 0.08); J.elL.rotation.x = -0.25; J.elR.rotation.x = -0.12; }
-      else { J.shL.rotation.set(s * 0.25 + 0.1, 0, 0.12); J.shR.rotation.set(-s * 0.25 + 0.1, 0, -0.12); J.elL.rotation.x = J.elR.rotation.x = -0.2; }
+      else { J.shL.rotation.set(s * 0.3 + 0.12, 0, 0.1); J.shR.rotation.set(-s * 0.3 + 0.12, 0, -0.1); J.elL.rotation.x = -0.2 - Math.max(0, -s) * 0.25; J.elR.rotation.x = -0.2 - Math.max(0, s) * 0.25; } // arms hanging dead, swinging
+      if (!run && this.state === 'chase') this.gaitPose(J, a, s, c, dt);
+    }
+    // the ways the dead walk
+    gaitPose(J, a, s, c, dt) {
+      const G = this.gait, close = this.dist < 3.2;
+      J.head.rotation.z += -c * 0.06; J.head.rotation.x += Math.abs(c) * 0.05; // the head lolls with each step
+      if (G === 'broken') { // a snapped neck: the head hangs on its shoulder... until you come close and it snaps up to look at you
+        const want = this.dist < 4.5 ? 1 : 0;
+        if (want && this.snapK < 0.15 && !this.snapped) { this.snapped = true; SS.Audio.boneCrack(0.4, this.g.sp(this)); }
+        if (!want) this.snapped = false;
+        this.snapK += (want - this.snapK) * (1 - Math.exp(-(want ? 14 : 1.5) * dt));
+        const hang = 1 - this.snapK;
+        J.neck.rotation.z = this.neckSide * 0.4 * hang; J.head.rotation.z = this.neckSide * (1.2 * hang + 0.25) + s * 0.2 * hang; J.head.rotation.x = 0.35 * hang + Math.abs(c) * 0.15 * hang;
+        const lim = this.neckSide > 0 ? 'L' : 'R', sh = J['sh' + lim]; // the arm on that side hangs out of its socket, swinging like a pendulum
+        sh.rotation.set(Math.sin(a + 0.8) * 0.45, 0, (lim === 'L' ? 1 : -1) * 0.04); J['el' + lim].rotation.x = -0.05;
+        J.ftR.rotation.y = 0.5; J.thR.rotation.z = 0.1; // walking on a turned-in foot
+      } else if (G === 'hunch') { // folded over at the waist, arms dragging, face craned up at you
+        J.spine.rotation.x = 0.95 + Math.abs(c) * 0.05; J.chest.rotation.x = 0.3; J.neck.rotation.x = -0.35; J.head.rotation.x = -1.15;
+        J.knL.rotation.x += 0.35; J.knR.rotation.x += 0.35; J.thL.rotation.x -= 0.3; J.thR.rotation.x -= 0.3; J.hips.position.y -= 0.1;
+        J.shL.rotation.set(-1.2 + s * 0.35, 0, 0.12); J.shR.rotation.set(-1.2 - s * 0.35, 0, -0.12); J.elL.rotation.x = J.elR.rotation.x = -0.1;
+      } else if (G === 'stagger') { // knock-kneed, one foot twisted under, lurching from side to side
+        J.hips.rotation.z = -c * 0.18; J.spine.rotation.z += c * 0.22; J.head.rotation.z += -c * 0.25;
+        J.thL.rotation.z = -0.1; J.thR.rotation.z = 0.12; J.ftL.rotation.y = 0.6; J.ftL.rotation.z = 0.3; J.thL.rotation.x *= 0.6;
+        J.shL.rotation.z = 0.5 + Math.sin(a * 1.3) * 0.2; J.shR.rotation.z = -0.45 - Math.sin(a * 1.1) * 0.2; J.shL.rotation.x = -0.4 + Math.sin(a * 2.1) * 0.2; J.shR.rotation.x = -0.35;
+        this.stumT -= dt; if (this.stumT <= 0) { this.stumT = rand(3, 7); this.stum = 0.6; }
+        if (this.stum > 0) { this.stum -= dt; const k = Math.sin((1 - this.stum / 0.6) * Math.PI); J.spine.rotation.x += 0.6 * k; J.knL.rotation.x += 0.9 * k; J.shL.rotation.x -= 1.2 * k; J.shR.rotation.x -= 1.0 * k; }
+      } else if (G === 'jerk') { J.spine.rotation.y += Math.sin(a * 0.7 + this.seed) * 0.3; J.shL.rotation.x -= Math.max(0, Math.sin(a * 0.3 + this.seed)) * 1.2; }
+      else if (G === 'reach') { J.shL.rotation.x += Math.sin(this.jawT * 23) * 0.03; J.shR.rotation.x += Math.sin(this.jawT * 19) * 0.03; } // hands trembling
+      // close enough to grab: the arms come up for you, clawing
+      this.reachK += ((close && G !== 'hunch' ? 1 : 0) - this.reachK) * (1 - Math.exp(-5 * dt));
+      if (this.reachK > 0.01) {
+        const k = this.reachK, t = this.jawT;
+        J.shL.rotation.x = lerp(J.shL.rotation.x, -1.45 + Math.sin(t * 7) * 0.18, k); J.shR.rotation.x = lerp(J.shR.rotation.x, -1.5 + Math.sin(t * 7 + 2) * 0.18, k);
+        J.shL.rotation.z = lerp(J.shL.rotation.z, -0.12, k); J.shR.rotation.z = lerp(J.shR.rotation.z, 0.12, k); J.elL.rotation.x = lerp(J.elL.rotation.x, -0.3, k); J.elR.rotation.x = lerp(J.elR.rotation.x, -0.3, k);
+      }
     }
   }
 
@@ -1244,7 +1397,11 @@
       this.flashlight = fl; this.flashTarget = new THREE.Object3D(); fl.target = this.flashTarget;
       sc.add(fl, this.flashTarget);
       this.fill = new THREE.PointLight(0x9aa0c0, 0.9, 6, 1.5); sc.add(this.fill);
+      this.applyFlash();
     }
+    // Settings / L: the flashlight on or off (the light stays in the scene, only dark: no shader rebuilds)
+    applyFlash() { this.flashOn = SS.settings().flashlight !== false; if (this.flashlight) this.flashlight.color.setHex(this.flashOn ? 0xfff0d8 : 0x000000); }
+    toggleFlash() { const s = SS.settings(); s.flashlight = !(s.flashlight !== false); SS.Save.save(); this.applyFlash(); SS.Audio.meleeWall && SS.Audio.meleeWall(0.08, 0); }
     addLamp(x, z, th, inside = this.indoor, color = th.lamp, kind = '') { // kind (city): 'alarm' red wall light, 'flood' military floodlight
       const g = new THREE.Group(); g.position.set(x, 0, z);
       const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color }));
@@ -2093,7 +2250,7 @@
     // Send damage to the authority (or apply it directly when we are the authority)
     dealDamage(z, dmg, part, point, dir, dist, f) { // f: wonder weapon effect ('burn' | 'slow' | 'stun')
       if (this.isHost) { z.damage(dmg, part, point, dir, dist, this.myId); if (f) this.applyWfx(z, f, this.myId); return; }
-      this.hitFx(point, dir, part);
+      this.hitFx(point, dir, part, z);
       const m = { t: 'hit', id: z.id, dmg: Math.round(dmg), pt: part, p: arr(point), d: arr(dir), ds: r2(dist) };
       if (f) m.f = f;
       this.net.send(m);
@@ -2111,8 +2268,9 @@
       if (this.wonder) this.wonder.mark(z, f);
       if (this.net) this.net.send({ t: 'zf', id: z.id, f });
     }
-    hitFx(point, dir, part) {
-      this.fx.bleed(point, dir, part === 'head' ? 14 : 9, 3.5);
+    hitFx(point, dir, part, z) {
+      if (z) { this.fx.wound(z, point, dir); z.flinch(part, dir); this.fx.mistPuff(point, dir); }
+      this.fx.bleed(point, dir, part === 'head' ? 18 : 12, 3.8);
       this.fx.bleed(point, dir.clone().negate(), 4, 1.5);
       this.splatterBehind(point, dir);
     }
@@ -2699,10 +2857,10 @@
           }
           this.leftCount = m.left; this.phase = m.ph ? 'break' : 'wave'; this.phaseT = m.pt;
           break;
-        case 'zd': if (m.by !== this.myId) { const z = this.zmap[m.id]; if (z && m.a) this.fx.spark(vec(m.p), vec(m.d).negate()); else if (z) this.hitFx(vec(m.p), vec(m.d), m.pt); } break;
-        case 'zsv': { const z = this.zmap[m.id]; if (z) z.sever(m.s, vec(m.d)); break; }
-        case 'zcr': { const z = this.zmap[m.id]; if (z) z.cripple(); break; }
-        case 'zk': { const z = this.zmap[m.id]; if (z) { z.kill(m.h, m.o, vec(m.d)); this.skinKill(z, m.by); if (m.by === this.myId) this.credit(z, m.h, m.o); } break; }
+        case 'zd': if (m.by !== this.myId) { const z = this.zmap[m.id]; if (z && m.a) this.fx.spark(vec(m.p), vec(m.d).negate()); else if (z) this.hitFx(vec(m.p), vec(m.d), m.pt, z); } break;
+        case 'zsv': { const z = this.zmap[m.id]; if (z) z.sever(m.s, vec(m.d), m.at); break; }
+        case 'zcr': { const z = this.zmap[m.id]; if (z) z.cripple(m.s, m.at, m.d ? vec(m.d) : undefined); break; }
+        case 'zk': { const z = this.zmap[m.id]; if (z) { z.kill(m.h, m.o, vec(m.d), m.v); this.skinKill(z, m.by); if (m.by === this.myId) this.credit(z, m.h, m.o); } break; }
         case 'ln': if (!this.findLoot(m.id)) this.addLoot(m.id, m.k, m.x, m.z, { type: m.ty, rar: m.r, state: m.st, life: m.l }); break;
         case 'lr': { const l = this.findLoot(m.id); if (l) { this.removeLoot(l); if (m.by) this.applyLoot(l, m.by); } break; }
         case 'wave': this.waveStarted(m.n, m.c, m.b, m.mu); break;
