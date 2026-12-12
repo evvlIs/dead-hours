@@ -3335,10 +3335,10 @@
         if (L.pulse) { const k = Math.max(0, Math.sin(L.ph * 2.6)); L.l.intensity = L.base * (0.08 + 0.92 * k * k) * (Math.random() < 0.02 ? 0.2 : 1); L.bulb.visible = k > 0.15; continue; } // a slow red alarm pulse
         if (L.off > 0) L.off -= dt; else if (Math.random() < dt * 0.25) L.off = rand(0.05, 0.6);
         const f = L.off > 0 ? 0.03 : 0.75 + 0.25 * Math.sin(L.ph * 17) * Math.sin(L.ph * 5.3);
-        L.l.intensity = L.base * f; L.bulb.visible = f > 0.2;
+        L.l.intensity = L.base * f * ((this.town && this.town.lampMul) || 1); L.bulb.visible = f > 0.2; // (lampMul: brighter after dark)
       }
-      this.hemi.intensity = this.map.theme.ambient * (this.fury > 0 ? 1.6 : 1) * ((this.town && this.town.amb) || 1) * (1 + ((this.sky && this.sky.lit) || 0)); // a map can darken itself (Nattmark, under the street); lightning lights up the manor
-      this.hemi.color.setHex(this.fury > 0 ? 0xaa2020 : this.map.theme.sky);
+      this.hemi.intensity = this.map.theme.ambient * (this.fury > 0 ? 1.6 : 1) * ((this.town && this.town.amb) || 1) * ((this.town && this.town.dayAmb) || 1) * (1 + ((this.sky && this.sky.lit) || 0)); // a map can darken itself (Nattmark, under the street); lightning lights up the manor
+      if (this.fury > 0) this.hemi.color.setHex(0xaa2020); else if (this.town && this.town.hemiCol) this.hemi.color.copy(this.town.hemiCol); else this.hemi.color.setHex(this.map.theme.sky);
       this.screamT -= dt;
       if (this.screamT <= 0) { this.screamT = rand(25, 55); SS.Audio.scream(); }
       const p = this.player;

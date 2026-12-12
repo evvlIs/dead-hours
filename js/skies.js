@@ -194,6 +194,7 @@
     uniform sampler2D tSky, tNoise, tBody;
     uniform float uTime, uFlash, uStars, uStarThr, uCover, uCloudAmt, uCloudScale, uBodyRad, uBodyVis, uGlass, uHorizon;
     uniform vec2 uWind, uBodySize;
+    uniform vec3 uTint; uniform float uDusk;
     uniform vec3 uBodyDir, uBodyGlow, uCloudDark, uCloudLit, uFlashCol, uStarCol, uAccA, uAccB, uAccC, uGlassTint, uFogCol;
     uniform vec4 uEye, uExtra;
     varying vec3 vWorld;
@@ -213,6 +214,8 @@
       vec3 d = normalize(vWorld - cameraPosition);
       float el = asin(clamp(d.y, -1.0, 1.0));
       vec3 col = texture2D(tSky, vec2(atan(d.z, d.x) / 6.2831853 + 0.5, 0.5 + el / 3.14159265)).rgb;
+      col *= uTint; // a map whose day goes by (Hoshikawa Academy) tints its sky toward sunset and night
+      if (uDusk > 0.0) { float f = max(dot(normalize(d.xz + 1e-4), normalize(uBodyDir.xz + 1e-4)), 0.0); col += uDusk * (vec3(1.0, 0.42, 0.16) * fall(-0.02, 0.34, el) * (0.3 + 0.7 * f * f) + vec3(0.42, 0.16, 0.34) * fall(0.0, 0.9, el) * 0.3); }
       if (uHorizon > 0.0) col = mix(col, uFogCol, fall(-0.01, uHorizon, el)); // the horizon melts into the map's fog
       #ifdef STARS
       {
@@ -574,6 +577,7 @@
         const near = wave(57, 7, 4); V.ridge((a) => 0.009 + near(a) * 0.01, 'rgba(112,148,132,0.75)');
       },
       body: { kind: 'glow', az: SUN_GAKUEN, el: SUN_GAKUEN_EL, rad: 0.04, glow: 0xfff0d0 },
+      stars: [0.962, 0, 0xf0f4ff], // (none by day: the school's day goes by, and they come out at night, js/gakuen.js)
       clouds: { dark: 0xc4d0e4, lit: 0xffffff, cover: 0.36, scale: 1.25, wind: [0.0012, 0.0005] }, sil: 'gakuen',
     },
     harvest: {
@@ -646,6 +650,7 @@
       uAccA: { value: col(acc[0] || 0xffffff) }, uAccB: { value: col(acc[1] || 0xffffff) }, uAccC: { value: col(acc[2] || 0xffffff) },
       uEye: { value: new THREE.Vector4(0, 0, 1, 0) }, uExtra: { value: new THREE.Vector4(c.beams || 0, 0, 0, 0) },
       uGlassTint: { value: col(c.glass ? c.glass[0] : 0) }, uGlass: { value: c.glass ? c.glass[1] : 0 },
+      uTint: { value: new THREE.Color(1, 1, 1) }, uDusk: { value: 0 },
       uFogCol: { value: o.fogCol }, uHorizon: { value: o.window ? 0 : c.horizon != null ? c.horizon : 0.03 },
     });
     return new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines, fog: !!o.window, side: o.window ? THREE.FrontSide : THREE.BackSide, depthWrite: !!o.window });
@@ -883,7 +888,7 @@
         for (const m of movers) m(dt, T);
       };
       sky.dispose = () => { for (const t of trash) if (t && t.dispose) t.dispose(); trash.length = 0; };
-      sky.dome = dome; sky.mats = mats;
+      sky.dome = dome; sky.mats = mats; sky.set = set; sky.dir = dir; sky.body0 = b ? [bodyAz, b.el] : null;
       return sky;
     },
   };

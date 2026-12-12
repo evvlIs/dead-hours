@@ -1168,6 +1168,43 @@
     const SURF = { hall: 'tile', genkan: 'tile', infirm: 'tile', store: 'tile', lab: 'tile', cls: 'wood', music: 'wood', library: 'wood', art: 'wood', occult: 'wood', staff: 'wood', gym: 'wood', roof: 'stone', field: 'dirt', pool: 'tile' };
     T.surface = (c, r) => { const rm = roomAt(c, r); if (rm === 'yard') return tile(c, r) === '=' ? 'stone' : 'dirt'; return SURF[rm] || null; };
 
+    // ---------- the day goes by: afternoon, a red sunset, a long night under the stars, dawn, and round again (10 minutes) ----------
+    const DAYLEN = 600, HC = (h) => new THREE.Color(h), MOON_AZ = -2.2;
+    // t, sun, sun colour, ambient, hemi colour, fog, sky tint, dusk glow, stars, lamps, cloud lit/dark, sun-or-moon glow, its el, az, shown, frost windows, fog far
+    const KEYS = [
+      [0,   1.0,  0xfff0dc, 1.0,  0xffe8f0, 0xe8dce6, 0xffffff, 0,    0,    1,   0xffffff, 0xc4d0e4, 0xfff0d0, 0.6,   0, 1, 1,    200],
+      [190, 1.0,  0xfff0dc, 1.0,  0xffe8f0, 0xe8dce6, 0xffffff, 0,    0,    1,   0xffffff, 0xc4d0e4, 0xfff0d0, 0.6,   0, 1, 1,    200],
+      [255, 0.8,  0xffa060, 0.78, 0xffc0a0, 0xf0b090, 0xffa880, 1.2,   0,    1.6, 0xffc890, 0xb07a8a, 0xff9040, 0.06,  0, 1, 0.8,  170],
+      [300, 0.28, 0xc06a6a, 0.48, 0x8a6a9a, 0x4a3050, 0x6a5a8a, 0.45, 0.35, 2.6, 0xc08a9a, 0x4a3a5a, 0xc05030, -0.06, 0, 0, 0.35, 130],
+      [320, 0.22, 0x8aa0e0, 0.36, 0x5a6aa0, 0x141a2c, 0x26304e, 0.1,  0.8,  3.2, 0x6a7698, 0x1c2234, 0x9aaee0, 0.55,  1, 0, 0.15, 110],
+      [350, 0.22, 0x8aa0e0, 0.42, 0x5a6aa0, 0x0e1424, 0x1c2440, 0,    1,    3.4, 0x5a6688, 0x141a2a, 0x9aaee0, 0.55,  1, 1, 0.12, 100],
+      [520, 0.22, 0x8aa0e0, 0.42, 0x5a6aa0, 0x0e1424, 0x1c2440, 0,    1,    3.4, 0x5a6688, 0x141a2a, 0x9aaee0, 0.55,  1, 1, 0.12, 100],
+      [540, 0.3,  0xa0a0d8, 0.42, 0x7a7aa8, 0x3a3450, 0x4a4468, 0.2,  0.6,  3,   0x8a8aa8, 0x3a3a52, 0x9aaee0, 0.55,  1, 0, 0.25, 120],
+      [555, 0.45, 0xffa8a0, 0.58, 0xc8a0c0, 0xc89aa8, 0xc0a0b8, 0.7,  0.15, 2,   0xffd0d8, 0x9a8aa8, 0xffb090, -0.04, 0, 0, 0.5,  160],
+      [580, 0.85, 0xffe0c8, 0.9,  0xffe0e8, 0xe8d0da, 0xf0e4ec, 0.25, 0,    1.2, 0xfff4f4, 0xc0c4d8, 0xffe0c0, 0.3,   0, 1, 0.9,  190],
+      [600, 1.0,  0xfff0dc, 1.0,  0xffe8f0, 0xe8dce6, 0xffffff, 0,    0,    1,   0xffffff, 0xc4d0e4, 0xfff0d0, 0.6,   0, 1, 1,    200],
+    ].map((k) => k.map((v, i) => ([2, 4, 5, 6, 10, 11, 12].includes(i) ? HC(v) : v)));
+    const DN = { t: 20, night: 0, cols: {}, said: -1 }, tmpC = new THREE.Color(), lerpC = (key, a, b, f) => (DN.cols[key] || (DN.cols[key] = new THREE.Color())).copy(a).lerp(b, f);
+    T.hemiCol = new THREE.Color(0xffe8f0); T.dayAmb = 1; T.lampMul = 1; T.dayTime = () => DN.t;
+    const dayStep = (dt) => {
+      DN.t = (DN.t + dt) % DAYLEN;
+      let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= DN.t) i++;
+      const a = KEYS[i], b = KEYS[i + 1], f0 = (DN.t - a[0]) / Math.max(1e-6, b[0] - a[0]), f = f0 * f0 * (3 - 2 * f0), L = (j) => a[j] + (b[j] - a[j]) * f;
+      sun.intensity = L(1); sun.color.copy(lerpC('sun', a[2], b[2], f));
+      T.dayAmb = L(3); T.hemiCol.copy(lerpC('hemi', a[4], b[4], f)); T.lampMul = L(9);
+      const fog = sc.fog; if (fog) { fog.color.copy(lerpC('fog', a[5], b[5], f)); fog.far = L(17); fog.near = Math.min(45, fog.far * 0.25); if (sc.background && sc.background.isColor) sc.background.copy(fog.color); }
+      const fr = FACE.frost; if (fr) { const k2 = L(16); fr.emissiveIntensity = 0.75 * k2; fr.color.copy(tmpC.setHex(0x2a3250).lerp(C1, k2)); }
+      DN.night = L(8);
+      const sky = game.sky; if (sky && sky.set) {
+        sky.set('uTint', lerpC('tint', a[6], b[6], f)); sky.set('uDusk', L(7)); sky.set('uStars', L(8));
+        sky.set('uCloudLit', lerpC('cl', a[10], b[10], f)); sky.set('uCloudDark', lerpC('cd', a[11], b[11], f)); sky.set('uBodyGlow', lerpC('glow', a[12], b[12], f));
+        if (sky.body0) { const sunAz = sky.body0[0], az = a[14] === b[14] ? (a[14] ? MOON_AZ : sunAz) : (b[14] ? MOON_AZ : sunAz); sky.set('uBodyDir', sky.dir(az, L(13))); sky.set('uBodyVis', L(15)); }
+      }
+      const ph = DN.t >= 300 && DN.t < 545 ? 1 : 2; // a word when night falls and when it ends
+      if (DN.said > 0 && ph !== DN.said && game.toast) game.toast(ph === 1 ? 'NIGHT FALLS OVER HOSHIKAWA' : 'THE SUN COMES UP'); DN.said = ph;
+    };
+    const C1 = new THREE.Color(1, 1, 1);
+
     let clock = 0, cur = -1; T.amb = 1;
     const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
     const regionNow = () => {
@@ -1177,7 +1214,7 @@
       return cur < 0 ? 0 : cur;
     };
     T.update = (dt) => {
-      clock += dt;
+      clock += dt; dayStep(dt);
       const k = regionNow(); if (k !== cur) { cur = k; grp.forEach((g, i) => { g.visible = i === k; }); }
       const cam = game.camera.position, out = (k === 0 && !game.isRoofed(cam.x, cam.z)) || k === 3;
       petals.visible = out;
