@@ -108,15 +108,16 @@
       const set = (n, v, tc = 1.6) => { if (Math.abs(L[n].target - v) > 0.002) { L[n].target = v; L[n].g.gain.setTargetAtTime(v, now, tc); } };
       set('lobby', lobby ? 1 : 0, 2);
       const quiet = s.map === 'nattmark' || s.map === 'kaltenberg' || s.map === 'hadal' || s.map === 'bayou'; // Nattmark and Kaltenberg are almost silent: the score keeps to the background (on the riverboat the saloon piano plays instead)
-      set('calm', game && !s.over ? (s.boss ? 0.45 : quiet ? 0.22 : 1) : 0);
-      set('tension', game && s.wave && !s.over ? (s.boss ? 0.5 : quiet ? 0.6 : 1) : 0, 1.2);
-      set('fight', game && s.wave && !s.over ? Math.max(s.boss ? 1 : 0, s.intensity) : 0, 1.0);
-      set('boss', game && s.boss && !s.over ? 1 : 0, 0.7);
+      // in a match only the map's own song plays: the old shared score (calm, tension, fight, boss, ritual) stays silent
+      void quiet; set('calm', 0);
+      set('tension', 0, 1.2);
+      set('fight', 0, 1.0);
+      set('boss', 0, 0.7);
       // the ritual: chanting, tolling and drums. Always under the hell map, otherwise when the horde gets thick (and faintly in the lobby)
-      set('ritual', game && !s.over ? (s.hell ? (s.wave ? 0.55 : 0.6) : s.wave && s.intensity > 0.55 ? 0.65 : 0) : lobby ? 0.55 : 0, 2.2);
+      set('ritual', lobby ? 0.55 : 0, 2.2);
       // each map's own theme: softer under a wave (Hellmouth's metal gets louder instead), gone for the boss song
-      set('theme', game && !s.over && !s.boss ? (s.hell ? (s.wave ? 1 : 0.6) : s.wave ? 0.55 : 1) : 0, 1.8);
-      if (game && s.boss && !this.lastBoss && !s.over) this.bossSting(now + 0.05); // a boss arrives: a huge hit before its song
+      set('theme', game && !s.over ? 1 : 0, 1.8); // (the whole match, waves and bosses too)
+      if (false && game && s.boss && !this.lastBoss && !s.over) this.bossSting(now + 0.05); // a boss arrives: a huge hit before its song
       this.lastBoss = game && s.boss;
       const cut = s.low && game ? 650 : 18000; // nearly dead: everything goes muffled
       if (Math.abs((this._cut || 0) - cut) > 1) { this._cut = cut; this.lp.frequency.setTargetAtTime(cut, now, 0.5); }
