@@ -818,7 +818,7 @@
         if (Math.random() < 0.6) { const dr = new THREE.Mesh(pick(clumpGeos()), pick(bloomMats())); dr.position.set(end[0] + Math.cos(a) * 0.6 * s, end[1] - 0.9 * s, end[2] + Math.sin(a) * 0.6 * s); dr.scale.set(0.7 * s, 1.2 * s, 0.7 * s); parent.add(dr); } // a drooping spray
       }
       const crown = new THREE.Mesh(pick(clumpGeos()), pick(bloomMats())); crown.position.set(top[0], top[1] + 2.1 * s, top[2]); crown.scale.setScalar(2.1 * s); crown.castShadow = true; parent.add(crown);
-      const cp = plane(parent, 8 * s, 8 * s, carpetM, x, y + 0.025, z, rand(0, 6), -PI / 2); cp.castShadow = false;
+      const cp = plane(parent, 8 * s, 8 * s, carpetM, x, y + 0.025, z, rand(0, 6), -PI / 2); cp.rotation.order = 'YXZ'; cp.castShadow = false; // (turn it round flat on the ground, not tipped up on edge)
     }
     const farTrees = [[], [], [], []], farTrunks = [[], [], [], []]; // cheap ones for the distance, per part
     const farTree = (reg, x, y, z, s = 1) => { farTrees[reg].push(M4(x, y, z, rand(0, 6), s, s * rand(0.9, 1.1), s)); farTrunks[reg].push(M4(x, y, z, 0, s, s, s)); };
