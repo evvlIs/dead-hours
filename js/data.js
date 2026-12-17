@@ -508,6 +508,7 @@ window.SS = window.SS || {};
     { id: 'edge',   name: "Butcher's Edge",  icon: '🔪', desc: 'Your knife (V) hits 50% harder per level and comes back faster', prices: [100, 220, 400] },
     { id: 'ammo',   name: 'Ammo Belt',       icon: '▤', desc: '+30% max reserve ammo per level',         prices: [90, 200, 380] },
     { id: 'pulse',  name: 'Shockwave',       icon: '💥', desc: 'Ability: press G (⚡ on phones) to blast nearby zombies away. Bigger, stronger blast and shorter cooldown per level', prices: [150, 320, 600] },
+    { id: 'thirst', name: 'Blood Thirst',    icon: '🩸', isNew: true, desc: 'Every kill heals you: +2 HP per level, +3 for a headshot (not in Hardcore)', prices: [140, 300, 560] },
     { id: 'start',  name: 'Starting Arsenal', icon: '✚', desc: 'Spawn with Revolver → SMG → Assault Rifle', prices: [200, 450, 800] },
   ];
 
@@ -1328,7 +1329,7 @@ window.SS = window.SS || {};
     coins: 0, bestWave: 0, best: {}, kills: 0, matches: 0,
     owned: { outfits: ['survivor'], gear: ['none'], back: ['none'], wskins: [] }, // wskins: weapon skins won from Shop chests
     equip: { outfit: 'survivor', gear: 'none', back: 'none', wskins: {} }, // wskins: { all | melee | <weapon type>: skin id or 'none' }
-    upg: { nest: 0, edge: 0, ammo: 0, pulse: 0, start: 0 },
+    upg: { nest: 0, edge: 0, ammo: 0, pulse: 0, start: 0, thirst: 0 },
     settings: SS.defaultSettings(),
   });
   SS.Save = {

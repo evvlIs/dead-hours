@@ -2413,6 +2413,7 @@
       this.kills++; if (head) this.headshots++;
       if (this.specials) this.specials.onKill(); // a kill with a melee weapon in hand charges its special
       if (this.mut === 'vampire') { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + (head ? 12 : 7)); }
+      if (this.upg.thirst && this.mode.id !== 'hardcore') { const p = this.player; if (!p.down && !p.dead) p.hp = Math.min(p.maxHp, p.hp + this.upg.thirst * (head ? 3 : 2)); } // Blood Thirst (menu perk): every kill heals you
       if (this.perks) this.perks.onKill(head); // Bloodwine
       if (this.mode.id === 'gungame') { this.ggKills++; if (this.ggKills >= 4 + this.ggLevel) this.gunGame(this.ggLevel + 1); else if (this.weapon) this.weapon.reserve = this.weapon.max; }
       const base = z.t.points * (head ? 1.5 : 1), km = this.pact ? this.pact.onKill(z, head) : 1; // Blood Pact: the combo and the pacts multiply it
