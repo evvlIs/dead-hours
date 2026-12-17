@@ -722,7 +722,7 @@
     constructor(g) {
       this.g = g; this.glow = new Glow(g.scene, SS.mobile ? 500 : 900); this.proj = []; this.fx = []; this.v2 = new THREE.Vector2();
     }
-    mul() { const g = this.g; return (1 + 0.12 * Math.max(0, g.wave - 1)) * (g.fury > 0 ? 2 : 1); }
+    mul() { const g = this.g, w = g.weapon; return (1 + 0.12 * Math.max(0, g.wave - 1)) * (g.fury > 0 ? 2 : 1) * (w && w.forged && SS.WEAPONS[w.type].wonder ? 1.75 : 1); } // (forged in The Witching Hour: far harder)
     alive() { return this.g.zombies.filter((z) => z.state !== 'dead' && z.state !== 'blink' && z.state !== 'rise'); }
     center(z) { return new V3(z.pos.x, 1.0 * (z.scale || 1), z.pos.z); }
     vol(pos) { const p = this.g.camera.position; return clamp(1.25 - Math.hypot(pos.x - p.x, pos.z - p.z) / 30, 0.06, 1); }

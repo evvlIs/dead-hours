@@ -274,10 +274,252 @@
     g.userData.aura = F.aura; // loot and the Mystery Box can glow in the gun's colour
   }
 
+  // ================= Forged in The Witching Hour (js/forge.js) =================
+  // The clock-forge makes a weapon into another one: blackened witch-iron with veins of cold teal fire running through
+  // the engraving, brass clockwork, ebony furniture with runes burnt into it, a flared bell of a muzzle with bone fangs round
+  // its mouth and a ring of fire inside, a vial of souls, a gear on each side that never stops turning, a pocket-watch charm,
+  // and on every gun something of its own: four barrels, a gravedigger's spade, organ pipes, a lantern, a bell, a scythe.
+  // Every part added here is marked noProbe, so the hands still find the grip and the handguard where they were.
+  const TEAL = 0x3cf2e4;
+  let FF = null;
+  function forgeMats() {
+    if (FF) return FF;
+    const std = (color, map, rough, metal, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, map: map || null, roughness: rough, metalness: metal }, extra || {}));
+    const rune = (x, cx, cy, r) => { // a made-up rune: a stave and a branch or two
+      x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx, cy + r); const k = Math.random();
+      if (k < 0.33) { x.moveTo(cx, cy - r * 0.4); x.lineTo(cx + r * 0.6, cy - r); x.moveTo(cx, cy + r * 0.1); x.lineTo(cx + r * 0.6, cy - r * 0.4); }
+      else if (k < 0.66) { x.moveTo(cx - r * 0.6, cy - r * 0.2); x.lineTo(cx + r * 0.6, cy - r * 0.8); x.moveTo(cx - r * 0.6, cy + r * 0.6); x.lineTo(cx, cy); }
+      else { x.moveTo(cx, cy); x.lineTo(cx + r * 0.6, cy + r * 0.6); x.moveTo(cx, cy); x.lineTo(cx - r * 0.6, cy + r * 0.6); x.moveTo(cx, cy - r * 0.5); x.lineTo(cx + r * 0.5, cy - r); }
+      x.stroke();
+    };
+    const veins = ftex((x, s) => { // what glows: the veins along the engraving, and runes
+      x.fillStyle = '#000'; x.fillRect(0, 0, s, s); scroll(x, s, '#ffffff', 1.4, 14);
+      x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.lineCap = 'round'; for (let i = 0; i < 10; i++) rune(x, Math.random() * s, Math.random() * s, 5 + Math.random() * 4);
+    });
+    const iron = ftex((x, s) => { // blackened, hammered iron with the engraving cut into it
+      x.fillStyle = '#17191e'; x.fillRect(0, 0, s, s);
+      for (let i = 0; i < 150; i++) { const px = Math.random() * s, py = Math.random() * s, r = 3 + Math.random() * 9, gr = x.createRadialGradient(px - r * 0.3, py - r * 0.3, 0, px, py, r); gr.addColorStop(0, 'rgba(130,140,150,0.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
+      for (let i = 0; i < 1300; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '90,110,120' : '0,0,0'},${Math.random() * 0.25})`; x.fillRect(Math.random() * s, Math.random() * s, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+      scroll(x, s, 'rgba(70,200,190,0.22)', 1, 10);
+    });
+    const ebony = ftex((x, s) => { // near-black wood with a brass wire inlay
+      x.fillStyle = '#1d1411'; x.fillRect(0, 0, s, s);
+      for (let i = 0; i < 90; i++) { x.strokeStyle = `rgba(${Math.random() < 0.6 ? '0,0,0' : '80,52,40'},${0.2 + Math.random() * 0.3})`; x.lineWidth = 0.5 + Math.random() * 1.5; x.beginPath(); const y = Math.random() * s; x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + (Math.random() - 0.5) * 12, s * 0.7, y + (Math.random() - 0.5) * 12, s, y); x.stroke(); }
+      x.strokeStyle = 'rgba(210,170,90,0.6)'; x.lineWidth = 1.2; for (let i = 0; i < 5; i++) { const y = Math.random() * s; x.beginPath(); x.moveTo(0, y); x.lineTo(s, y + (Math.random() - 0.5) * 6); x.stroke(); }
+    });
+    const burnt = ftex((x, s) => { x.fillStyle = '#000'; x.fillRect(0, 0, s, s); x.strokeStyle = '#ffffff'; x.lineWidth = 1.6; x.lineCap = 'round'; for (let i = 0; i < 18; i++) rune(x, Math.random() * s, Math.random() * s, 5 + Math.random() * 4); });
+    FF = {
+      steel: std(0xffffff, iron, 0.3, 0.75, { emissive: TEAL, emissiveIntensity: 0.9, emissiveMap: veins }),
+      park: std(0xc8a04e, null, 0.28, 0.9, { emissive: 0x2a1c04, emissiveIntensity: 0.5 }), // brass fittings
+      wood: std(0xffffff, ebony, 0.45, 0.1, { emissive: TEAL, emissiveIntensity: 0.55, emissiveMap: burnt }),
+      dark: std(0x101216, null, 0.45, 0.7),
+      edge: std(0x1c2226, null, 0.18, 0.9, { emissive: TEAL, emissiveIntensity: 0.55 }), // a blade's edge burning cold
+      bone: std(0xe2d6bc, null, 0.6, 0),
+      glass: std(0xa8e0e8, null, 0.05, 0.4, { transparent: true, opacity: 0.3, depthWrite: false }),
+      core: new THREE.MeshBasicMaterial({ color: 0x8afff4 }), soul: new THREE.MeshBasicMaterial({ color: TEAL }),
+    };
+    FF.pulse = () => { // the veins and the souls breathe slowly (shared by every forged weapon)
+      const t = performance.now() * 0.001, b = 0.5 + 0.5 * Math.sin(t * 2.1);
+      FF.steel.emissiveIntensity = 0.55 + b * 0.55; FF.wood.emissiveIntensity = 0.35 + b * 0.35; FF.soul.color.setRGB(0.2 + b * 0.35, 0.9 + b * 0.1, 0.85 + b * 0.1);
+    };
+    return FF;
+  }
+  SS.forgeMats = forgeMats;
+  const markForged = (g, from) => { for (let i = from; i < g.children.length; i++) g.children[i].traverse((o) => { o.userData.noProbe = true; }); };
+  // the little pieces every forged weapon is made of
+  function forgeKit(g) {
+    const F = forgeMats(), geo = SS.geo;
+    const add = (gm, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(gm, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
+    const point = (o, dir) => { o.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir.clone().normalize()); return o; };
+    const K = {
+      add, point,
+      // a flared brass mouth on the muzzle (r0 at the barrel, r1 at the rim, L long), bone fangs round the rim and a ring of fire inside
+      bell(x, y, z, r0, r1, L, fangs = 6) {
+        add(geo(`fgBell${r0}_${r1}_${L}`, () => new THREE.LatheGeometry([[r0 * 0.7, 0], [r0, 0], [r0 * 1.05, L * 0.3], [r0 * 1.22, L * 0.58], [r1 * 0.94, L * 0.88], [r1, L], [r1 * 0.84, L], [r0 * 0.9, L * 0.45], [r0 * 0.7, L * 0.2]].map(([a, b]) => new THREE.Vector2(a, b)), 22).rotateX(PI / 2)), F.park, x, y, z);
+        add(geo(`fgBellR${r1}`, () => new THREE.TorusGeometry(r1 * 0.97, Math.max(0.0012, r1 * 0.08), 6, 24)), F.park, x, y, z + L);
+        add(geo(`fgBellC${r1}`, () => new THREE.TorusGeometry(r1 * 0.66, Math.max(0.001, r1 * 0.07), 5, 20)), F.core, x, y, z + L * 0.72);
+        for (let i = 0; i < fangs; i++) {
+          const a = (i / fangs) * PI * 2 + PI / fangs, cx = Math.cos(a), cy = Math.sin(a);
+          point(add(geo(`fgFang${r1}`, () => new THREE.ConeGeometry(r1 * 0.2, r1 * 0.95, 5)), F.bone, x + cx * r1 * 0.9, y + cy * r1 * 0.9, z + L + r1 * 0.32), new V3(-cx * 0.45, -cy * 0.45, 1));
+        }
+      },
+      // a brass band round the barrel with a thread of fire through it
+      band(x, y, z, R) { add(geo(`fgBand${R}`, () => new THREE.TorusGeometry(R, R * 0.17, 6, 24)), F.park, x, y, z); add(geo(`fgBandC${R}`, () => new THREE.TorusGeometry(R * 1.06, R * 0.06, 4, 24)), F.core, x, y, z); },
+      // a cog standing on the side of the gun (its face toward x), turning all the time
+      gear(x, y, z, R, dir = 1) {
+        const gm = geo(`fgGear${R}`, () => {
+          const sh = new THREE.Shape(), n = 10, r = R * 0.8;
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * PI * 2, w = (PI * 2) / n;
+            [[r, a], [R, a + w * 0.14], [R, a + w * 0.42], [r, a + w * 0.56]].forEach(([rr, aa], j) => { const px = Math.cos(aa) * rr, py = Math.sin(aa) * rr; if (!i && !j) sh.moveTo(px, py); else sh.lineTo(px, py); });
+          }
+          sh.closePath();
+          const hole = new THREE.Path(); hole.absarc(0, 0, R * 0.3, 0, PI * 2, true); sh.holes.push(hole);
+          for (let i = 0; i < 4; i++) { const h = new THREE.Path(), a = (i * PI) / 2 + PI / 4; h.absarc(Math.cos(a) * R * 0.56, Math.sin(a) * R * 0.56, R * 0.12, 0, PI * 2, true); sh.holes.push(h); }
+          return new THREE.ExtrudeGeometry(sh, { depth: R * 0.18, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -R * 0.09).rotateY(PI / 2);
+        });
+        const o = add(gm, F.park, x, y, z), sp = 0.0011 * dir * (0.9 + Math.random() * 0.3);
+        o.onBeforeRender = () => { o.rotation.x = performance.now() * sp; F.pulse(); };
+        add(geo(`fgHub${R}`, () => new THREE.CylinderGeometry(R * 0.3, R * 0.3, R * 0.24, 12).rotateZ(PI / 2)), F.soul, x, y, z);
+        return o;
+      },
+      // a glass vial of souls lying along the gun, brass caps on both ends
+      vial(x, y, z, len, r) {
+        add(geo(`fgVialG${len}_${r}`, () => new THREE.CylinderGeometry(r, r, len, 14, 1, true).rotateX(PI / 2)), F.glass, x, y, z).renderOrder = 2;
+        add(geo(`fgVialL${len}_${r}`, () => new THREE.CylinderGeometry(r * 0.74, r * 0.74, len * 0.9, 12).rotateX(PI / 2)), F.soul, x, y, z);
+        for (const s of [-1, 1]) add(geo(`fgVialC${r}`, () => new THREE.CylinderGeometry(r * 1.25, r * 1.25, r * 0.9, 14).rotateX(PI / 2)), F.park, x, y, z + s * (len / 2 + r * 0.3));
+      },
+      // a pocket watch on three links, its face burning teal
+      charm(x, y, z) {
+        for (let i = 0; i < 3; i++) add(geo('fgLink', () => new THREE.TorusGeometry(0.004, 0.0012, 4, 8)), F.park, x, y - i * 0.007, z, 0, i % 2 ? PI / 2 : 0, 0);
+        add(geo('fgWatch', () => new THREE.CylinderGeometry(0.0095, 0.0095, 0.0045, 18).rotateZ(PI / 2)), F.park, x, y - 0.03, z);
+        add(geo('fgWatchF', () => new THREE.CircleGeometry(0.0078, 18).rotateY(PI / 2)), F.core, x + 0.0024, y - 0.03, z);
+        add(geo('fgWatchH', () => new THREE.BoxGeometry(0.0008, 0.006, 0.0012).translate(0, 0.0026, 0)), F.dark, x + 0.0028, y - 0.03, z, 0.6, 0, 0);
+      },
+    };
+    return K;
+  }
+  function forgeGun(g, type, A) {
+    const F = forgeMats(), m = mats(), first = g.children.length;
+    // the finish: witch-iron, brass, ebony
+    const swap = new Map([[m.steel, F.steel], [m.park, F.park], [m.poly, F.wood], [m.polyTan, F.wood], [m.wood, F.wood]]);
+    g.traverse((o) => { if (o.isMesh && !Array.isArray(o.material)) { const n = swap.get(o.material); if (n) o.material = n; } });
+    const K = forgeKit(g), k = kit(g), mzO = g.userData.muzzle, M = mzO.position.clone(), sx = A.accentX + 0.0035, long = !['pistol', 'revolver'].includes(type);
+    for (const s of [-1, 1]) K.gear(s * (sx + 0.0025), A.accentY + 0.005, A.accentZ - A.accentLen * 0.32, long ? 0.017 : 0.0125, s);
+    K.vial(sx + 0.0085, A.accentY - 0.009, A.accentZ + A.accentLen * 0.2, Math.min(0.058, A.accentLen * 0.42), long ? 0.0068 : 0.0055);
+    K.charm(sx + 0.006, A.accentY - 0.016, A.accentZ - A.accentLen * 0.5);
+    let L = 0;
+    switch (type) {
+      case 'pistol': L = 0.036; K.bell(0, M.y, M.z, 0.0072, 0.015, L); break;
+      case 'revolver': // Coffin Nail: a coffin on each side of the barrel, a nail of fire through each lid
+        L = 0.04; K.bell(0, M.y, M.z, 0.0102, 0.019, L); K.band(0, M.y, M.z - 0.03, 0.0112);
+        for (const s of [-1, 1]) { k.shape([[0.095, 0.0545], [0.112, 0.0595], [0.186, 0.0565], [0.186, 0.0455], [0.112, 0.0425], [0.095, 0.0475]], 0.003, F.dark, { b: 0.0008, x: s * 0.0082 }); k.sph(0.0016, s * 0.0099, 0.0512, 0.142, F.core); }
+        break;
+      case 'smg': { // Bonechatter: a jawbone under the muzzle, its teeth biting up at the barrel
+        L = 0.045; K.bell(0, M.y, M.z, 0.0095, 0.019, L);
+        const jy = M.y - 0.024; k.rbox(0.016, 0.007, 0.085, 0.003, 0, jy, M.z - 0.03, F.bone);
+        for (let i = 0; i < 6; i++) for (const s of [-1, 1]) K.point(K.add(SS.geo('fgTooth', () => new THREE.ConeGeometry(0.0026, 0.011, 5)), F.bone, s * 0.0045, jy + 0.008, M.z - 0.065 + i * 0.012), new V3(0, 1, 0.25));
+        break;
+      }
+      case 'shotgun': { // Graveshaker: a gravedigger's spade bolted under the muzzle
+        L = 0.05; K.bell(0, M.y, M.z, 0.012, 0.024, L, 8);
+        k.box(0.008, 0.022, 0.05, 0, M.y - 0.024, M.z - 0.02, F.park);
+        k.shape([[M.z - 0.04, M.y - 0.03], [M.z + 0.05, M.y - 0.026], [M.z + 0.12, M.y - 0.046], [M.z + 0.05, M.y - 0.068], [M.z - 0.04, M.y - 0.064]], 0.0045, F.edge, { b: 0.0012, r: 0.004 });
+        k.cyl(0.0035, 0.05, 0, M.y - 0.047, M.z - 0.06, F.wood, 10);
+        break;
+      }
+      case 'rifle': // Midnight Requiem: organ pipes along both sides of the handguard
+        L = 0.05; K.bell(0, M.y, M.z, 0.0095, 0.02, L); K.band(0, M.y, M.z - 0.035, 0.0105);
+        for (const s of [-1, 1]) [0.13, 0.1, 0.075].forEach((len, j) => {
+          const y = M.y - 0.016 + j * 0.011, z = M.z - 0.07 - len / 2;
+          k.cyl(0.0048, len, s * 0.031, y, z, F.park, 12); k.pbox(0.0034, 0.0022, 0.008, s * 0.031 + s * 0.003, y + 0.002, z + len / 2 - 0.012, F.core);
+        });
+        break;
+      case 'lmg': { // The Long Night: a lantern swinging off the side, a chain looped along the gun
+        L = 0.055; K.bell(0, M.y, M.z, 0.011, 0.022, L, 8); K.band(0, M.y, M.z - 0.04, 0.012);
+        const lx = 0.042, ly = M.y - 0.03, lz = M.z - 0.17;
+        k.box(0.004, 0.016, 0.004, lx, ly + 0.03, lz, F.park); k.ring(0.005, 0.0013, lx, ly + 0.02, lz, F.park, 0, PI / 2, 0);
+        K.add(SS.geo('fgLampTop', () => new THREE.ConeGeometry(0.014, 0.012, 6)), F.park, lx, ly + 0.012, lz);
+        K.add(SS.geo('fgLampGlass', () => new THREE.CylinderGeometry(0.011, 0.011, 0.024, 10, 1, true)), F.glass, lx, ly - 0.006, lz).renderOrder = 2;
+        K.add(SS.geo('fgLampFire', () => new THREE.SphereGeometry(0.0065, 10, 8).scale(1, 1.5, 1)), F.soul, lx, ly - 0.006, lz);
+        for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + PI / 4; k.box(0.002, 0.026, 0.002, lx + Math.cos(a) * 0.011, ly - 0.006, lz + Math.sin(a) * 0.011, F.park); }
+        k.cylY(0.012, 0.004, lx, ly - 0.02, lz, F.park, 10);
+        for (let i = 0; i < 9; i++) k.ring(0.0045, 0.0012, -0.034, M.y - 0.012 - Math.sin((i / 8) * PI) * 0.018, M.z - 0.32 + i * 0.016, F.park, 0, i % 2 ? PI / 2 : 0, 0);
+        break;
+      }
+      case 'dbarrel': // Twin Coffins: two more barrels, one on each side, and coffin plates on the action
+        for (const s of [-1, 1]) {
+          k.cyl(0.0105, 0.36, s * 0.0372, 0.057, 0.32, F.steel, 24); k.cyl(0.0072, 0.362, s * 0.0372, 0.057, 0.321, m.black, 14);
+          K.bell(s * 0.0372, 0.057, 0.5, 0.0105, 0.0145, 0.026, 4); K.bell(s * 0.0125, 0.06, 0.52, 0.012, 0.0155, 0.028, 4);
+          k.shape([[-0.05, 0.052], [-0.03, 0.062], [0.045, 0.058], [0.045, 0.036], [-0.03, 0.032], [-0.05, 0.042]], 0.003, F.dark, { b: 0.0008, x: s * 0.0262 });
+          k.sph(0.0018, s * 0.028, 0.047, 0.0, F.core);
+        }
+        for (const z of [0.2, 0.42]) k.box(0.092, 0.006, 0.012, 0, 0.044, z, F.park);
+        L = 0.03; mzO.position.z = 0.52 + L; break;
+      case 'sniper': { // Thirteenth Bell: a church bell hanging under the barrel, its clapper a drop of fire
+        L = 0.055; K.bell(0, M.y, M.z, 0.0095, 0.02, L); K.band(0, M.y, M.z - 0.04, 0.0105); K.band(0, M.y, M.z - 0.2, 0.0105);
+        const bz = M.z - 0.11, by = M.y - 0.05;
+        k.box(0.004, 0.03, 0.006, 0, M.y - 0.022, bz, F.park); k.ring(0.006, 0.0014, 0, by + 0.024, bz, F.park, 0, PI / 2, 0);
+        K.add(SS.geo('fgChBell', () => new THREE.LatheGeometry([[0, 0.032], [0.008, 0.031], [0.011, 0.024], [0.012, 0.012], [0.016, 0.003], [0.019, 0], [0.017, 0], [0.009, 0.012], [0.006, 0.026], [0, 0.028]].map(([a, b]) => new THREE.Vector2(a, b)), 20)), F.park, 0, by - 0.012, bz);
+        K.add(SS.geo('fgClap', () => new THREE.SphereGeometry(0.0045, 8, 6)), F.soul, 0, by - 0.014, bz);
+        break;
+      }
+      case 'battle': { // Hollow Oath: a scythe blade curving down under the barrel
+        L = 0.05; K.bell(0, M.y, M.z, 0.01, 0.021, L); K.band(0, M.y, M.z - 0.04, 0.0112);
+        const P = [], Q = [];
+        for (let i = 0; i <= 8; i++) { const t = i / 8, z = M.z - 0.09 + t * 0.24, y = M.y - 0.026 - t * t * 0.07; P.push([z, y]); Q.push([z - t * 0.01, y - 0.026 * (1 - t) - 0.002]); }
+        k.shape(P.concat(Q.reverse()), 0.004, F.edge, { b: 0.001, r: 0.002 });
+        k.box(0.01, 0.02, 0.03, 0, M.y - 0.02, M.z - 0.08, F.park);
+        break;
+      }
+    }
+    if (type !== 'dbarrel') mzO.position.z = M.z + L + 0.004; // the shot leaves from the bell's mouth
+    g.userData.aura = TEAL; g.userData.forged = true;
+    markForged(g, first);
+  }
+  // melee: the blade or head in witch-iron, the edge burning, the handle in ebony; brass rune bands and a watch charm
+  function forgeMelee(g, type) {
+    const F = forgeMats(), MM = SS.meleeMats ? SS.meleeMats() : null; if (!MM) return;
+    if (!F.melee) {
+      const map = F.melee = new Map(), edge = F.edge, emb = MM.ember;
+      for (const n of ['coat', 'satin', 'knife', 'cleaverSteel', 'burnish', 'galv', 'malleable', 'face', 'forged', 'paintBlack', 'axePaint', 'barPaint', 'nail', 'wire', 'iron']) if (MM[n]) map.set(MM[n], F.steel);
+      for (const n of ['edge', 'edgeClean', 'cleaverEdge', 'hamon']) if (MM[n]) map.set(MM[n], edge);
+      for (const n of ['ash', 'hickory', 'walnut', 'charWood', 'leather', 'ito', 'tape', 'duct', 'fiberglass', 'rubber']) if (MM[n]) map.set(MM[n], F.wood);
+      if (MM.boneT) map.set(MM.boneT, F.bone);
+      if (emb) map.set(emb, new THREE.MeshStandardMaterial({ color: 0x06201e, roughness: 0.4, metalness: 0.6, emissive: TEAL, emissiveIntensity: 2.2, emissiveMap: emb.emissiveMap || null }));
+    }
+    g.traverse((o) => { if (!o.isMesh) return; if (Array.isArray(o.material)) o.material = o.material.map((mm) => F.melee.get(mm) || mm); else { const n = F.melee.get(o.material); if (n) o.material = n; } });
+    const first = g.children.length, K = forgeKit(g), hs = g.userData.hands || [0, 0.2], hi = Math.max(hs[0], hs[1]), lo = Math.min(hs[0], hs[1]);
+    for (const z of [hi + 0.075, lo - 0.06]) K.band(0, 0, z, 0.0175);
+    K.gear(0.019, 0, hi + 0.12, 0.012, 1);
+    K.charm(0.008, -0.018, lo - 0.085);
+    // the blunt ones grow teeth: a ring of soul-fire and bone fangs round the head, spiked faces on the sledge
+    const geo = SS.geo, ring = (z, R) => { K.add(geo(`fgSoulR${R}`, () => new THREE.TorusGeometry(R, R * 0.13, 6, 24)), F.core, 0, 0, z); K.add(geo(`fgSoulB${R}`, () => new THREE.TorusGeometry(R * 1.02, R * 0.2, 6, 24)), F.park, 0, 0, z - R * 0.32); };
+    const fangs = (z, R, n, len, y0 = 0) => { for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, cx = Math.cos(a), cy = Math.sin(a); K.point(K.add(geo(`fgMFang${len}`, () => new THREE.ConeGeometry(len * 0.22, len, 5).translate(0, len / 2, 0)), F.bone, cx * R, y0 + cy * R, z), new V3(cx, cy, 0.25)); } };
+    if (type === 'bat') { ring(0.46, 0.036); fangs(0.6, 0.038, 7, 0.05); fangs(0.66, 0.035, 5, 0.04); K.add(geo('fgBatCap', () => new THREE.CircleGeometry(0.03, 18)), F.soul, 0, 0, 0.7); }
+    else if (type === 'pipe') { ring(0.36, 0.024); fangs(0.42, 0.022, 6, 0.035); }
+    else if (type === 'crowbar') { ring(0.34, 0.019); for (let i = 0; i < 3; i++) K.point(K.add(geo('fgMFang0.03', () => new THREE.ConeGeometry(0.0066, 0.03, 5).translate(0, 0.015, 0)), F.bone, 0, -0.006, 0.4 + i * 0.05), new V3(0, -1, 0.3)); }
+    else if (type === 'sledge') {
+      ring(0.62, 0.024);
+      for (const sy of [-1, 1]) { // both faces of the head: a glowing plate and four iron spikes
+        K.add(geo('fgSledgeP', () => new THREE.BoxGeometry(0.056, 0.006, 0.072)), F.soul, 0, sy * 0.09, 0.745);
+        for (const [dx, dz] of [[-0.016, -0.02], [0.016, -0.02], [-0.016, 0.02], [0.016, 0.02]]) K.point(K.add(geo('fgSledgeS', () => new THREE.ConeGeometry(0.007, 0.03, 5).translate(0, 0.015, 0)), F.steel, dx, sy * 0.092, 0.745 + dz), new V3(0, sy, 0));
+      }
+    }
+    g.userData.aura = TEAL; g.userData.forged = true;
+    markForged(g, first);
+  }
+  // a wonder weapon, Unbound: a fanged brass collar round its mouth, gears on its flanks, a vial of souls
+  // its own fire turns to witch-fire: every glowing part burns teal, the rest darkens a little toward the forge's iron
+  const WTINT = new WeakMap(), TC3 = new THREE.Color(TEAL), IRON3 = new THREE.Color(0x0c2a28);
+  function tintWonder(g) {
+    const sw = (m) => {
+      if (!m) return m; let n = WTINT.get(m); if (n) return n;
+      n = m.clone();
+      if (n.isMeshBasicMaterial || n.isSpriteMaterial || n.isPointsMaterial || n.isLineBasicMaterial) n.color.lerp(TC3, 0.85);
+      else if (n.color) { n.color.lerp(IRON3, 0.22); if (n.emissive && n.emissive.getHex() !== 0 && n.emissiveIntensity > 0) n.emissive.copy(TC3); }
+      WTINT.set(m, n); WTINT.set(n, n); return n;
+    };
+    g.traverse((o) => { if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material) o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); });
+  }
+  function forgeWonder(g) {
+    tintWonder(g);
+    const first = g.children.length, K = forgeKit(g), bb = new THREE.Box3().setFromObject(g), my = (bb.min.y + bb.max.y) / 2, mz = (bb.min.z + bb.max.z) / 2;
+    const mu = g.userData.muzzle ? g.userData.muzzle.position : new V3(0, my, bb.max.z);
+    K.bell(mu.x, mu.y, mu.z - 0.012, 0.018, 0.03, 0.03, 8);
+    for (const s of [-1, 1]) K.gear(s < 0 ? bb.min.x - 0.003 : bb.max.x + 0.003, my, mz, 0.022, s);
+    K.vial(bb.max.x + 0.009, my - 0.022, mz + 0.05, 0.05, 0.0065);
+    g.userData.aura = TEAL; g.userData.forged = true;
+    markForged(g, first);
+  }
+  SS.forgeWeapon = (g, type) => { const d = SS.WEAPONS[type]; if (d && d.wonder) forgeWonder(g); else if (d && d.melee) forgeMelee(g); return g; };
+
   // skin: a weapon skin id (js/skins.js) or null; ctx: where the gun is shown ('vm' first person, 'world', 'menu')
-  SS.buildGun = function (type, rar = 0, skin = null, ctx = 'world') {
-    if (SS.WEAPONS[type] && SS.WEAPONS[type].wonder && SS.buildWonder) return SS.buildWonder(type); // js/wonder.js
-    if (SS.WEAPONS[type] && SS.WEAPONS[type].melee && SS.buildMelee) { const me = SS.buildMelee(type); if (skin && SS.Skins) SS.Skins.apply(me, skin, ctx); return me; } // js/melee.js
+  // forged: made over by The Witching Hour (js/forge.js): its own look, and no skin (the forge burns it away)
+  SS.buildGun = function (type, rar = 0, skin = null, ctx = 'world', forged = false) {
+    if (forged) skin = null;
+    if (SS.WEAPONS[type] && SS.WEAPONS[type].wonder && SS.buildWonder) { const wo = SS.buildWonder(type); if (forged) forgeWonder(wo); return wo; } // js/wonder.js
+    if (SS.WEAPONS[type] && SS.WEAPONS[type].melee && SS.buildMelee) { const me = SS.buildMelee(type); if (skin && SS.Skins) SS.Skins.apply(me, skin, ctx); if (forged) forgeMelee(me, type); return me; } // js/melee.js
     const g = new THREE.Group();
     const k = kit(g), m = k.m;
     const { box, rbox, pbox, shape, cyl, cylY, cylX, sph, rail } = k;
@@ -541,11 +783,12 @@
       }
     }
     const skinned = !!(skin && SS.Skins && SS.WSKIN[skin]);
-    dressGun(g, type, rar, { accentLen, accentY, accentZ, accentX }, skinned);
+    if (!forged) dressGun(g, type, rar, { accentLen, accentY, accentZ, accentX }, skinned);
     g.userData.sight = new V3(...sight); g.userData.fore = new V3(...fore); g.userData.mag = new V3(...mag);
     const GZ = { revolver: -0.04, rifle: -0.045, lmg: -0.045, sniper: -0.045, battle: -0.04, dbarrel: -0.03, shotgun: -0.03 }; // where the hand closes round the grip
     g.userData.grip = new V3(0, -0.03, GZ[type] !== undefined ? GZ[type] : -0.012);
     g.userData.type = type;
+    if (forged) forgeGun(g, type, { accentLen, accentY, accentZ, accentX });
     if (skinned) SS.Skins.apply(g, skin, ctx, { accentLen, accentY, accentZ });
     return g;
   };
@@ -573,7 +816,7 @@
   // Where a gun's grip is, by casting rays at the model across it at grip height: the solid column nearest the guess
   SS.findGripZ = function (gun, guess = -0.012) {
     const parts = [], rc = new THREE.Raycaster(), hits = [];
-    gun.traverse((o) => { if (o.isMesh) parts.push(o); });
+    gun.traverse((o) => { if (o.isMesh && !o.userData.noProbe) parts.push(o); });
     gun.updateMatrixWorld(true);
     const M = gun.matrixWorld, inv = M.clone().invert();
     for (let z = -0.14; z <= 0.06; z += 0.004) {

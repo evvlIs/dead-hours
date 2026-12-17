@@ -673,7 +673,7 @@
   }
   function addWindows(g, c, mat, trash) {
     const st = STYLE[c.window];
-    const used = [].concat(g.wallbuys ? g.wallbuys.list : [], g.perks ? g.perks.list : [], g.boxSpots || [], g.start ? [g.start] : []);
+    const used = [].concat(g.wallbuys ? g.wallbuys.list : [], g.perks ? g.perks.list : [], g.forge && g.forge.used ? g.forge.used : [], g.boxSpots || [], g.start ? [g.start] : []);
     const busy = (cc, rr) => used.some((u) => u && Math.abs(u.c - cc) <= 1 && Math.abs(u.r - rr) <= 1);
     const cand = [];
     for (let cc = 1; cc < g.cols - 1; cc++) { cand.push({ c: cc, r: 0, dc: 0, dr: 1, side: 0 }); cand.push({ c: cc, r: g.rows - 1, dc: 0, dr: -1, side: 1 }); }

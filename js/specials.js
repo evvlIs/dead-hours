@@ -79,7 +79,7 @@
         if (SS.Audio.ctx) { SS.Audio.power(); }
       }
     }
-    mult() { const g = this.g; return (1 + 0.12 * Math.max(0, g.wave - 1)) * (g.fury > 0 ? 2 : 1); }
+    mult() { const g = this.g, w = g.weapon; return (1 + 0.12 * Math.max(0, g.wave - 1)) * (g.fury > 0 ? 2 : 1) * (w && w.forged ? 1.6 : 1); } // (a forged blade: harder specials)
     alive() { return this.g.zombies.filter((z) => z.state !== 'dead' && z.state !== 'rise' && z.state !== 'blink'); }
     hit(z, dmg, f, part, from) { // one blow, through the same path as a melee hit (the host owns the damage)
       const g = this.g, c = new V3(), o = from || g.player.pos;

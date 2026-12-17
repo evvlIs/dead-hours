@@ -582,8 +582,33 @@ window.SS = window.SS || {};
   };
   SS.WEAPON_LOOT = ['pistol', 'revolver', 'smg', 'smg', 'shotgun', 'shotgun', 'rifle', 'rifle', 'lmg', 'dbarrel', 'battle'];
   // display helpers: wonder weapons show their own name and color instead of a rarity
-  SS.wname = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
-  SS.wcolor = (type, rar) => { const d = SS.WEAPONS[type]; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
+  // forged: The Witching Hour (js/forge.js) has turned it into something else, with a name of its own
+  SS.wname = (type, rar, forged) => { const d = SS.WEAPONS[type]; if (forged) return SS.forgedName(type); return d.wonder || d.melee ? d.name : `${SS.RARITY[rar || 0].name} ${d.name}`; };
+  SS.wcolor = (type, rar, forged) => { const d = SS.WEAPONS[type]; if (forged) return SS.FORGE_COLOR; return d.wonder || d.melee ? d.color : SS.RARITY[rar || 0].color; };
+  // ---- The Witching Hour: a clock-forge chained up on every map. Finish its quest and it forges your weapon into another ----
+  SS.FORGE_COLOR = 0x3cf2e4;
+  SS.FORGED = {
+    pistol: 'Last Rites', revolver: 'Coffin Nail', smg: 'Bonechatter', shotgun: 'Graveshaker', rifle: 'Midnight Requiem', lmg: 'The Long Night',
+    dbarrel: 'Twin Coffins', sniper: 'Thirteenth Bell', battle: 'Hollow Oath',
+    machete: 'Widowmaker', bat: 'Bonebreaker', crowbar: 'Gravepry', pipe: 'Leaden Toll', cleaver: 'Carver of Hours', axe: "Headsman's Due",
+    katana: 'Moonless Edge', sledge: 'Tombstone', scythe: 'Harvest of Souls', chainsaw: 'Midnight Mangler',
+  };
+  SS.forgedName = (type) => SS.FORGED[type] || `${SS.WEAPONS[type].name} Unbound`; // (a wonder weapon: Unbound)
+  // a weapon as it fights: its own stats, or (forged) far harder hitting, a bigger magazine, more ammo and a quicker reload
+  const FDEF = {};
+  SS.wdef = (w) => {
+    const d = w && SS.WEAPONS[w.type]; if (!d || !w.forged) return d;
+    if (FDEF[w.type]) return FDEF[w.type];
+    const f = Object.assign({}, d, { name: SS.forgedName(w.type), forged: true });
+    if (d.melee) { f.dmg = d.dmg * 2.2; f.swing = d.swing * 0.85; f.reach = d.reach + 0.25; f.hits = d.hits + 1; f.kb = (d.kb || 0) * 1.3; if (d.tick) f.tick = d.tick * 0.8; }
+    else if (d.wonder) { f.mag = Math.ceil(d.mag * 1.5); f.reserve = Math.ceil(d.reserve * 1.5); f.reload = d.reload * 0.8; f.rpm = d.rpm * 1.15; } // (its damage: js/wonder.js)
+    else {
+      f.dmg = d.dmg * 2.2; f.mag = { dbarrel: 4, revolver: 8 }[w.type] || Math.ceil(d.mag * 1.5); f.reserve = Math.ceil((d.reserve * 1.6) / 2) * 2;
+      f.reload = d.reload * 0.8; f.rpm = d.rpm * 1.12; f.spread = d.spread * 0.85; if (d.hip) f.hip = d.hip * 0.85; f.recoil = d.recoil * 0.85;
+      f.pen = d.pen + (w.type === 'sniper' ? 3 : 1); f.range = d.range * 1.15; if (d.pellets > 1) f.pellets = d.pellets + 2;
+    }
+    return (FDEF[w.type] = f);
+  };
   // the two melee weapons hanging on each map's walls
   SS.WALLBUYS = { gakuen: ['katana', 'bat', 'chainsaw'], carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)

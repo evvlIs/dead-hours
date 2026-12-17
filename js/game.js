@@ -220,6 +220,7 @@
       if (this.state === 'dead') return;
       const g = this.g, fx = g.fx, J = this.J;
       this.set('dead'); this.hit = []; this.hpPct = 0;
+      if (g.forge) g.forge.zdied(this); // The Witching Hour hungers for souls (js/forge.js)
       if (this.wfx && this.wfx.freeze > 0 && g.wonder) { g.wonder.shatter(this); this.wfx.freeze = 0; } // killed while frozen: it shatters
       if (this.type === 'bride') this.root.visible = true;
       this.fallDir = Math.random() < 0.6 ? -1 : 1;
@@ -754,6 +755,7 @@
       this.wallbuys = SS.WallBuys ? new SS.WallBuys(this) : null; // melee weapons on the walls
       this.eggs = SS.Eggs ? new SS.Eggs(this) : null; // one small secret hidden on every map (js/eggs.js)
       this.perks = SS.Perks ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
+      this.forge = SS.Forge ? new SS.Forge(this) : null; // The Witching Hour: every map's quest, and the machine that forges weapons once it is done (js/forge.js)
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
       this.pact = this.mode.id === 'pact' && SS.Pacts ? new SS.Pacts(this) : null; // Blood Pact mode: pacts and the kill combo (js/pacts.js)
@@ -1608,8 +1610,8 @@
     equipModel() {
       const w = this.player.weapons[this.player.cur];
       if (this.gunMesh) { this.pJ.handR.remove(this.gunMesh); if (SS.Skins) SS.Skins.free(this.gunMesh); }
-      this.curSkin = this.skinFor(w.type);
-      this.gunMesh = SS.buildGun(w.type, w.rar, this.curSkin, 'world');
+      this.curSkin = w.forged ? null : this.skinFor(w.type); // (a forged weapon is a new weapon: it wears no skin)
+      this.gunMesh = SS.buildGun(w.type, w.rar, this.curSkin, 'world', !!w.forged);
       this.gunMesh.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       SS.seatGun(this.gunMesh);
       this.pJ.handR.add(this.gunMesh);
@@ -1653,8 +1655,8 @@
     equipViewmodel() {
       const vm = this.vm, w = this.weapon;
       if (vm.gun) { vm.root.remove(vm.gun); if (SS.Skins) SS.Skins.free(vm.gun); }
-      this.curSkin = this.skinFor(w.type);
-      const g = vm.gun = SS.buildGun(w.type, w.rar, this.curSkin, 'vm');
+      this.curSkin = w.forged ? null : this.skinFor(w.type);
+      const g = vm.gun = SS.buildGun(w.type, w.rar, this.curSkin, 'vm', !!w.forged);
       g.rotation.y = Math.PI; // barrel points away from the camera
       g.add(vm.foreR, vm.foreL, vm.handR, vm.handL);
       g.userData.muzzle.add(vm.flash);
@@ -1664,7 +1666,8 @@
       vm.hip = new V3(long ? 0.15 : 0.13, long ? -0.14 : -0.12, long ? -0.44 : -0.36);
       vm.adsDist = g.userData.scope || (w.rar >= 2 && !d.wonder && !['pistol', 'revolver', 'shotgun', 'dbarrel'].includes(w.type)) ? 0.2 : 0.27;
       const sf = this.curSkin ? SS.Skins.flash(this.curSkin) : null; // a skin flashes in its own colour
-      vm.flash.material.color.setHex(d.wonder ? d.color : sf !== null ? sf : 0xffffff); this.vmMuzzleLight.color.setHex(d.wonder ? d.color : sf !== null ? sf : 0xffb060); // wonder weapons flash in their own color
+      const fc = w.forged && !d.wonder ? SS.FORGE_COLOR : null; // a forged gun flashes witch-fire
+      vm.flash.material.color.setHex(fc !== null ? fc : d.wonder ? d.color : sf !== null ? sf : 0xffffff); this.vmMuzzleLight.color.setHex(fc !== null ? fc : d.wonder ? d.color : sf !== null ? sf : 0xffb060); // wonder weapons flash in their own color
       vm.ads = new V3(s.x, -s.y, -vm.adsDist + s.z);
       vm.foreGrip = g.userData.fore.clone(); vm.magPt = g.userData.mag.clone();
       vm.melee = !!d.melee; vm.saw = !!d.saw; vm.handL.visible = vm.foreL.visible = true; // both hands on every weapon
@@ -1718,7 +1721,7 @@
     // Cast a ray at the gun model itself (gun space in and out), ignoring the arms and hands on it
     gunRay(g) {
       const vm = this.vm, parts = [], rc = new THREE.Raycaster();
-      g.traverse((o) => { if (o.isMesh && o !== vm.handR && o !== vm.handL && o !== vm.foreR && o !== vm.foreL) parts.push(o); });
+      g.traverse((o) => { if (o.isMesh && o !== vm.handR && o !== vm.handL && o !== vm.foreR && o !== vm.foreL && !o.userData.noProbe) parts.push(o); });
       g.updateMatrixWorld(true);
       const M = g.matrixWorld, inv = M.clone().invert();
       return (o, d) => { rc.set(o.clone().applyMatrix4(M), d.clone().transformDirection(M)); rc.far = 1; const h = rc.intersectObjects(parts, false)[0]; return h ? h.point.applyMatrix4(inv) : null; };
@@ -1798,7 +1801,7 @@
         handL = vm.foreGrip.clone().lerp(vm.magPt.clone().add(new V3(0, -0.06 - Math.sin(t * Math.PI * 2) * 0.04, 0)), m);
       }
       if (p.switchT > 0) { const e = p.switchT / 0.45; pos.y -= e * 0.25; rot.x -= e * 0.7; }
-      const dl = this.perks ? this.perks.vmLower() : 0; // drinking a perk: the gun goes down out of sight
+      const dl = Math.max(this.perks ? this.perks.vmLower() : 0, this.forge ? this.forge.vmLower() : 0); // drinking a perk: the gun goes down out of sight
       if (dl > 0) { pos.y -= dl * 0.34; pos.x += dl * 0.05; rot.x -= dl * 0.9; rot.z -= dl * 0.3; }
       vm.knife.visible = p.knifeT > 0;
       if (p.knifeT > 0) {
@@ -1865,12 +1868,13 @@
       this.setRemoteGun(r, 'pistol', 0);
       return r;
     }
-    setRemoteGun(r, type, rar) {
-      const info = this.net && this.net.players[r.id], sk = SS.Skins && info ? SS.Skins.forType(SS.Skins.clean(info.ws), type) : null; // the skins they wear
-      if (r.w === type && r.rar === rar && r.sk === sk) return;
-      r.w = type; r.rar = rar; r.sk = sk;
+    setRemoteGun(r, type, rar, fg) {
+      fg = !!fg; // forged (js/forge.js): its own model, no skin
+      const info = this.net && this.net.players[r.id], sk = !fg && SS.Skins && info ? SS.Skins.forType(SS.Skins.clean(info.ws), type) : null; // the skins they wear
+      if (r.w === type && r.rar === rar && r.sk === sk && r.fg === fg) return;
+      r.w = type; r.rar = rar; r.sk = sk; r.fg = fg;
       if (r.gun) { r.J.handR.remove(r.gun); if (SS.Skins) SS.Skins.free(r.gun); }
-      r.gun = SS.seatGun(SS.buildGun(type, rar, sk, 'world'));
+      r.gun = SS.seatGun(SS.buildGun(type, rar, sk, 'world', fg));
       r.J.handR.add(r.gun);
     }
     applyRemoteState(id, s) {
@@ -1878,7 +1882,7 @@
       r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
       r.dk = s.dk || 0; r.gh = !!s.gh; // drinking a perk; faded with Phantom Phosphate
-      r.wType = s.w; const wd = SS.WEAPONS[s.w];
+      r.wType = s.w; const wd = s.fg ? SS.wdef({ type: s.w, forged: true }) : SS.WEAPONS[s.w];
       if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); (wd.saw && SS.Chainsaw ? SS.Chainsaw : SS.Audio).swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings (or revs a chainsaw)
       if (s.dn && !r.dn) r.deadT = 0;
       if (s.dd && !r.dd && !r.dn) r.deadT = 0;
@@ -1889,7 +1893,7 @@
         else if (wasDn && !r.dn) this.toast(r.dd ? `${r.name.toUpperCase()} BLED OUT` : `${r.name.toUpperCase()} IS BACK UP`);
       }
       r.seen = true;
-      this.setRemoteGun(r, s.w, s.r);
+      this.setRemoteGun(r, s.w, s.r, s.fg);
     }
     removeRemote(id) {
       const r = this.remotes[id]; if (!r) return;
@@ -1905,6 +1909,7 @@
       if (p.down) s.bl = r2(p.bleed); // seconds left before you bleed out (the team's revive marker shows it)
       if (p.drinkT > 0 && this.perks && this.perks.drink) s.dk = this.perks.drink.k.i + 1; // drinking a perk (which one)
       if (p.ghostT > 0) s.gh = 1; // faded: the host's zombies lose you
+      if (w.forged) s.fg = 1; // forged in The Witching Hour
       return s;
     }
     updateRemotes(dt) {
@@ -2062,21 +2067,21 @@
     }
     snapAssist() { this.assist(1, 0.32); }
     reload() {
-      const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
-      if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut() || p.drinkT > 0) return;
+      const p = this.player, w = this.weapon, d = SS.wdef(w);
+      if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut() || p.drinkT > 0 || p.forgeT > 0) return;
       p.reloadMax = p.reloadT = d.reload * (this.perk('quick') ? 0.5 : 1) * (this.pact ? this.pact.reload() : 1); // Quicksilver Soda
       SS.Audio.reload(p.reloadT, d.sound === 'magnum' ? 'revolver' : w.type);
     }
     switchWeapon(i) {
       const p = this.player;
       if (i === undefined) { const n = p.weapons.length; for (let k = 1; k < n; k++) { const j = (p.cur + k) % n; if (p.weapons[j]) { i = j; break; } } } // the next gun you carry (two, or three with Third Hand Tonic)
-      if (this.isOut() || i === undefined || i === p.cur || !p.weapons[i] || p.drinkT > 0) return;
+      if (this.isOut() || i === undefined || i === p.cur || !p.weapons[i] || p.drinkT > 0 || p.forgeT > 0) return;
       p.cur = i; p.reloadT = 0; p.switchT = 0.45; SS.Audio.swap(); this.equipModel();
       if (this.curSkin && SS.WSKIN[this.curSkin].rar !== 'rare') SS.Skins.equipSound(this.curSkin, 0.3); // the better skins announce themselves
     }
     knife() {
       const p = this.player;
-      if (this.isOut() || p.knifeCd > 0 || p.drinkT > 0) return;
+      if (this.isOut() || p.knifeCd > 0 || p.drinkT > 0 || p.forgeT > 0) return;
       p.knifeCd = 0.75 - 0.08 * (this.upg.edge || 0); p.knifeT = 0.35; SS.Audio.knife(); // Butcher's Edge (menu perk): a quicker knife
       setTimeout(() => {
         if (this.over || this.isOut()) return;
@@ -2091,9 +2096,10 @@
           const c = new V3(); best.z.J.chest.getWorldPosition(c);
           this.dealDamage(best.z, 150 * (1 + 0.5 * (this.upg.edge || 0)) * (this.fury > 0 ? 2 : 1), 'body', c, fwd, best.d); // Butcher's Edge: +50% a level
           this.hitmark(false);
-        } else if (this.secrets.length || (this.eggs && this.eggs.shootable)) { // a stab at a cracked wall (or at a secret)
+        } else if (this.secrets.length || (this.eggs && this.eggs.shootable) || (this.forge && this.forge.shootable)) { // a stab at a cracked wall (or at a secret, or a ghost clock)
           const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, 2.2);
           if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
+          if (this.forge && this.forge.shootable) this.forge.shot(this.camera.position, f3, w.dist);
           if (this.secrets.length && w.hit && w.normal) { this.fx.spark(w.point, w.normal); this.hitWall(w.point, w.normal, 90); }
         }
       }, 120);
@@ -2101,18 +2107,18 @@
     // ---------------- melee weapons (bought from the walls): hold fire to keep swinging ----------------
     swing(d) {
       const p = this.player;
-      if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0) return;
+      if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0 || p.forgeT > 0) return;
       p.swingT = p.swingMax = d.swing; p.fireCd = d.swing; p.sprint = false; p.sprintLock = 0.3;
       SS.Audio.swing(d.heavy, 0.8, 0);
       if (this.curSkin) SS.Skins.fireSound(this.curSkin, 0.7);
       this.camFx.kickY += (Math.random() < 0.5 ? -1 : 1) * 0.015;
-      setTimeout(() => { if (!this.over && !this.isOut() && SS.WEAPONS[this.weapon.type] === d) this.meleeHit(d); }, d.swing * 330); // the blow lands mid-swing
+      setTimeout(() => { if (!this.over && !this.isOut() && SS.wdef(this.weapon) === d) this.meleeHit(d); }, d.swing * 330); // the blow lands mid-swing
     }
     // the chainsaw: hold fire to rev it; once it is up to speed every tick cuts whatever is in front of it (a few at once),
     // holds them while it bites, or throws sparks off a wall
     sawCut(d) {
       const p = this.player;
-      if (p.switchT > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0) return;
+      if (p.switchT > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0 || p.forgeT > 0) return;
       p.sawHeld = 0.12; p.sprint = false; p.sprintLock = 0.25;
       if (p.fireCd > 0 || (p.sawRev || 0) < 0.55) return;
       p.fireCd = d.tick; p.swingT = p.swingMax = d.swing; // (teammates see and hear it revving)
@@ -2276,10 +2282,11 @@
       this.splatterBehind(point, dir);
     }
     interact() {
-      if (this.isOut() || this.reviveTarget || this.stair) return;
+      if (this.isOut() || this.reviveTarget || this.stair || this.player.forgeT > 0) return;
       if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
       if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
       if (this.eggs && this.eggs.near && this.eggs.interact()) return; // a secret
+      if (this.forge && this.forge.near && this.forge.interact()) return; // The Witching Hour: its quest, or forging a weapon
       if (this.perks && this.perks.near && this.perks.interact()) return; // a perk machine
       if (this.box && this.mode.id !== 'gungame' && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
       if (this.nearLoot) this.requestTake(this.nearLoot);
@@ -2287,10 +2294,10 @@
 
     // ---------------- shooting ----------------
     fire() {
-      const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
+      const p = this.player, w = this.weapon, d = SS.wdef(w);
       if (d.saw) { this.sawCut(d); return; } // the chainsaw: held down, it cuts
       if (d.melee) { this.swing(d); return; } // a melee weapon swings instead of firing
-      if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0) return;
+      if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0 || p.forgeT > 0) return;
       if (!d.auto && !this.triggerFresh) return;
       this.triggerFresh = false;
       if (w.mag <= 0) { SS.Audio.dry(); p.fireCd = 0.25; if (w.reserve > 0) this.reload(); return; }
@@ -2298,7 +2305,7 @@
       if (!(this.bottomless > 0) && !lucky) w.mag--; // Bottomless Mag: the magazine never empties
       p.fireCd = 60 / d.rpm / (this.perk('hammer') ? 1.33 : 1) / (this.pact ? this.pact.rate() : 1); p.sprint = false; p.sprintLock = 0.35; // Hammerfall Ale: a third faster
       SS.Audio.shot(d.sound);
-      const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : undefined; // a weapon skin: its own flash, tracer and shot layer
+      const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : w.forged && !d.wonder ? SS.FORGE_COLOR : undefined; // a weapon skin: its own flash, tracer and shot layer
       if (sk) { SS.Skins.fireSound(sk, 0.75); const T = performance.now(); if (this.vm && this.vm.gun) this.vm.gun.userData.shotT = T; if (this.gunMesh) this.gunMesh.userData.shotT = T; } // (Mythic models answer the shot)
       this.pRoot.updateMatrixWorld(true);
       let mz = new V3();
@@ -2306,7 +2313,7 @@
         this.vm.root.updateMatrixWorld(true);
         mz = this.vmMuzzleWorld(); this.vm.flashT = 0.05; this.vm.flash.material.rotation = rand(0, 6.28);
         if (sk) { this.vm.flash.material.color.setHex(fcol); this.vmMuzzleLight.color.setHex(fcol); }
-        this.fx.flashLight.color.setHex(d.wonder ? d.color : sk ? fcol : 0xffb060);
+        this.fx.flashLight.color.setHex(d.wonder ? d.color : fcol !== undefined ? fcol : 0xffb060);
         this.fx.flashLight.position.copy(mz); this.fx.flashLight.intensity = 3.5; this.fx.flashT = 0.05;
       } else { this.gunMesh.userData.muzzle.getWorldPosition(mz); if (!d.wonder) this.fx.muzzle(mz, fcol); }
       this.scene.updateMatrixWorld();
@@ -2329,6 +2336,7 @@
         const dir = fwd.clone().add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(spread)).normalize();
         const wall = this.rayWall(cam.position, dir, d.range);
         if (this.eggs && this.eggs.shootable) this.eggs.shot(cam.position, dir, wall.dist);
+        if (this.forge && this.forge.shootable) this.forge.shot(cam.position, dir, wall.dist); // The Witching Hour's ghost clocks
         this.rc.set(cam.position, dir); this.rc.far = wall.dist;
         const ints = this.rc.intersectObjects(hitboxes, false);
         let pen = d.pen, end = wall.point; const seen = new Set();
@@ -2346,9 +2354,9 @@
           if (--pen <= 0) { end = it.point; break; }
         }
         if (pen > 0 && wall.hit) { this.fx.decal('hole', wall.point, wall.normal, rand(0.06, 0.1)); this.fx.spark(wall.point, wall.normal); if (this.secrets.length) this.hitWall(wall.point, wall.normal, d.dmg * mult); }
-        if (i < 3) { this.fx.tracer(mz, end, lucky ? 0x40fff0 : sk ? SS.Skins.tracer(sk) : undefined); ends.push(arr(end)); }
+        if (i < 3) { this.fx.tracer(mz, end, lucky ? 0x40fff0 : sk ? SS.Skins.tracer(sk) : w.forged ? SS.FORGE_COLOR : undefined); ends.push(arr(end)); }
       }
-      if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound, k: sk || undefined });
+      if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound, k: sk || undefined, fg: w.forged ? 1 : undefined });
       if (sk) SS.Skins.trail(sk, this, mz, ends); // Mythic skins leave something along the shot
       let killed = false;
       for (const [z, h] of hits) {
@@ -2374,7 +2382,7 @@
     // Another player's shot: flash, tracers, sound
     remoteShot(m) {
       const mz = vec(m.m), d = mz.distanceTo(this.player.pos), k = typeof m.k === 'string' && SS.WSKIN && SS.WSKIN[m.k] ? m.k : null; // k: their weapon skin
-      if (d < 30) { this.fx.muzzle(mz, k ? SS.Skins.flash(k) : undefined); for (const e of m.e) this.fx.tracer(mz, vec(e), k ? SS.Skins.tracer(k) : undefined); if (k && Array.isArray(m.e)) SS.Skins.trail(k, this, mz, m.e.slice(0, 3)); }
+      if (d < 30) { this.fx.muzzle(mz, k ? SS.Skins.flash(k) : m.fg ? SS.FORGE_COLOR : undefined); for (const e of m.e) this.fx.tracer(mz, vec(e), k ? SS.Skins.tracer(k) : m.fg ? SS.FORGE_COLOR : undefined); if (k && Array.isArray(m.e)) SS.Skins.trail(k, this, mz, m.e.slice(0, 3)); }
       SS.Audio.shot(m.s, clamp(1.2 - d / 28, 0.08, 1), mz);
       if (k) { SS.Skins.fireSound(k, clamp(1.1 - d / 28, 0.05, 0.8), mz); const r = this.remotes[m.by]; if (r && r.gun) r.gun.userData.shotT = performance.now(); }
     }
@@ -2574,8 +2582,8 @@
       const item = new THREE.Group(); item.position.y = 0.45; g.add(item);
       let color;
       if (kind === 'weapon') {
-        const gun = SS.buildGun(o.type, o.rar); gun.rotation.z = Math.PI / 2; gun.scale.setScalar(1.5); item.add(gun); item.userData.gun = gun;
-        color = SS.wcolor(o.type, o.rar);
+        const fg = !!(o.state && o.state.forged), gun = SS.buildGun(o.type, o.rar, null, 'world', fg); gun.rotation.z = Math.PI / 2; gun.scale.setScalar(1.5); item.add(gun); item.userData.gun = gun;
+        color = SS.wcolor(o.type, o.rar, fg);
       } else if (kind === 'ammo') {
         item.add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.26), SS.std(0x3a4228, null, 0.8)));
         item.add(new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.05, 0.27), new THREE.MeshBasicMaterial({ color: 0xc8a030 })));
@@ -2685,7 +2693,11 @@
     giveWeapon(l) {
       const p = this.player, have = p.weapons.findIndex((w) => w && w.type === l.type);
       const nw = l.state ? Object.assign({}, l.state) : this.makeWeapon(l.type, l.rar); nw.rar = l.rar;
-      if (have >= 0 && p.weapons[have].rar >= l.rar) {
+      const hw = have >= 0 ? p.weapons[have] : null;
+      if (hw && hw.forged && !nw.forged) { // a forged weapon stays forged: a better find of the same gun only raises its rarity
+        const up = l.rar > hw.rar; if (up) { hw.rar = l.rar; if (have === p.cur) this.equipModel(); }
+        hw.reserve = hw.max; this.toast(up ? `${SS.forgedName(hw.type).toUpperCase()} GROWS STRONGER · ${SS.RARITY[hw.rar].name.toUpperCase()}` : 'Ammo refilled');
+      } else if (have >= 0 && p.weapons[have].rar >= l.rar && !(nw.forged && !hw.forged)) {
         p.weapons[have].reserve = p.weapons[have].max; this.toast('Ammo refilled');
       } else if (have >= 0) {
         p.weapons[have] = nw; p.cur = have; this.equipModel();
@@ -2847,6 +2859,7 @@
         case 'sec': if (host && this.net) this.net.sendExcept(from, m); this.breakSecret(m.i); break; // a cracked wall came down
         case 'egg': if (host && this.net) this.net.sendExcept(from, m); if (this.eggs) this.eggs.onNet(m); break; // a teammate set off the map's secret
         case 'perk': if (host && this.net) this.net.sendExcept(from, m); if (this.perks) this.perks.onNet(m); break; // a teammate bought a drink: the machine plays its tune
+        case 'q': if (this.forge) this.forge.onNet(m, from); break; // The Witching Hour: a teammate asks the host for a quest step, or the host says what happened
         // --- host → guests ---
         case 'pl': for (const id in m.a) if (id !== this.myId) this.applyRemoteState(id, m.a[id]); break;
         case 'zn': if (!this.zmap[m.id]) { const z = new Zombie(this, m.ty, new V3(m.x, 0, m.z), this.wave, { id: m.id, puppet: true, sc: m.sc, au: m.au, tl: m.tl, f: m.f }); this.zombies.push(z); this.zmap[m.id] = z; } break;
@@ -2910,7 +2923,7 @@
       p.sprintLock = Math.max(0, (p.sprintLock || 0) - dt);
       if (p.reloadT > 0) {
         p.reloadT -= dt;
-        if (p.reloadT <= 0) { const w = this.weapon, d = SS.WEAPONS[w.type], take = Math.min(d.mag - w.mag, w.reserve); w.mag += take; w.reserve -= take; }
+        if (p.reloadT <= 0) { const w = this.weapon, d = SS.wdef(w), take = Math.min(d.mag - w.mag, w.reserve); w.mag += take; w.reserve -= take; }
       }
       if (p.down || p.dead) p.deadT += dt;
       if (p.down) {
@@ -2930,12 +2943,12 @@
           ix = this.stick.x; iz = this.stick.y; analog = Math.min(1, Math.hypot(ix, iz));
         }
       }
-      this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint && !(p.drinkT > 0) && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, Math.min(1, dt * 12)); // no aiming down a blade
+      this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint && !(p.drinkT > 0) && !(p.forgeT > 0) && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, Math.min(1, dt * 12)); // no aiming down a blade
       const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
       const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
-      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0);
+      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying); // (no running with the witch-flame)
       // crouching: hold Z (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
       if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
       const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && (k.KeyZ || k.KeyY);
@@ -3023,6 +3036,7 @@
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
       if (this.perks) this.perks.update(dt);
+      if (this.forge) this.forge.update(dt);
       if (this.pact) this.pact.update(dt);
       if (this.horde) this.horde.update(dt);
       this.updatePulses(dt);
@@ -3394,7 +3408,7 @@
     }
     toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
     updateHud() {
-      const p = this.player, w = this.weapon, d = SS.WEAPONS[w.type];
+      const p = this.player, w = this.weapon, d = SS.wdef(w);
       $('waveNum').textContent = this.wave || '—';
       const tag = (this.mode.id !== 'classic' ? this.mode.icon + ' ' + this.mode.name.toUpperCase() : '') + (this.mut ? ' · ' + SS.MUTATORS.find((x) => x.id === this.mut).name : '');
       if (tag !== this._modeTag) { this._modeTag = tag; $('modeTag').textContent = tag; }
@@ -3403,7 +3417,7 @@
       $('score').textContent = this.points; $('kills').textContent = this.kills;
       $('hpFill').style.width = (100 * p.hp) / p.maxHp + '%'; $('hpText').textContent = Math.ceil(p.hp);
       $('stamFill').style.width = p.stamina + '%'; $('stamFill').classList.toggle('winded', !!p.winded);
-      const wn = $('wName'); wn.textContent = (d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar); wn.style.color = SS.css(SS.wcolor(w.type, w.rar));
+      const wn = $('wName'); wn.textContent = (w.forged ? "✠ " : d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar, w.forged); wn.style.color = SS.css(SS.wcolor(w.type, w.rar, w.forged));
       $('wAmmo').textContent = d.melee ? '∞' : w.mag; $('wAmmo').classList.toggle('low', !d.melee && w.mag <= Math.ceil(d.mag * 0.25));
       $('wReserve').textContent = d.melee ? 'melee' : w.reserve;
       $('reloadBar').style.width = p.reloadT > 0 ? (100 * (1 - p.reloadT / p.reloadMax)) + '%' : '0%';
@@ -3411,8 +3425,8 @@
         const sw = p.weapons[i], el = $('slot' + i); if (!el) continue;
         el.style.display = i < p.weapons.length ? '' : 'none'; // the third slot only with Third Hand Tonic
         if (i >= p.weapons.length) continue;
-        el.textContent = sw ? `${i + 1}  ${SS.WEAPONS[sw.type].name}` : `${i + 1}  —`;
-        el.style.borderColor = sw ? SS.css(SS.wcolor(sw.type, sw.rar)) : '#444'; el.classList.toggle('on', i === p.cur);
+        el.textContent = sw ? `${i + 1}  ${sw.forged ? SS.forgedName(sw.type) : SS.WEAPONS[sw.type].name}` : `${i + 1}  —`;
+        el.style.borderColor = sw ? SS.css(SS.wcolor(sw.type, sw.rar, sw.forged)) : '#444'; el.classList.toggle('on', i === p.cur);
       }
       let prompt = '';
       if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / this.reviveTime()) * 100) + '%' : ''}</span>`;
@@ -3422,11 +3436,12 @@
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
       else if (this.eggs && this.eggs.near && !this.isOut()) prompt = this.eggs.prompt();
+      else if (this.forge && this.forge.near && !this.isOut() && this.forge.prompt()) prompt = this.forge.prompt();
       else if (this.perks && this.perks.near && !this.isOut() && this.perks.prompt()) prompt = this.perks.prompt();
       else if (this.box && this.mode.id !== 'gungame' && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
-        const l = this.nearLoot, ld = SS.WEAPONS[l.type];
-        prompt = `<kbd>E</kbd> Take <b style="color:${SS.css(SS.wcolor(l.type, l.rar))}">${ld.wonder ? "✦ " : ""}${SS.wname(l.type, l.rar)}</b> <span>${ld.wonder ? "WONDER WEAPON" : "DMG " + Math.round(ld.dmg * SS.RARITY[l.rar].mult) + (ld.pellets > 1 ? "×" + ld.pellets : "")}</span>`;
+        const l = this.nearLoot, lf = !!(l.state && l.state.forged), ld = SS.wdef({ type: l.type, forged: lf });
+        prompt = `<kbd>E</kbd> Take <b style="color:${SS.css(SS.wcolor(l.type, l.rar, lf))}">${lf ? "✠ " : ld.wonder ? "✦ " : ""}${SS.wname(l.type, l.rar, lf)}</b> <span>${ld.wonder ? "WONDER WEAPON" : "DMG " + Math.round(ld.dmg * SS.RARITY[l.rar].mult) + (ld.pellets > 1 ? "×" + ld.pellets : "")}</span>`;
       }
       if (prompt !== this._prompt) { this._prompt = prompt; $('prompt').innerHTML = prompt; $('prompt').style.display = prompt ? 'block' : 'none'; }
       let pu = '';

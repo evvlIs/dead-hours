@@ -841,6 +841,24 @@ body.ui3d .item.tilting .emoji, body.ui3d .item.tilting .swatch { translate: 0 -
 #relic.ready small { color: #fff; animation: pulse 1s infinite; }
 @keyframes relicGlow { 50% { filter: brightness(1.6); } }
 body.touch #relic { width: 170px; }
+
+/* The Witching Hour: the quest tracker down the left of the screen (js/forge.js) */
+#quest { position: absolute; left: 26px; top: 50%; transform: translateY(-50%); width: 250px; padding: 8px 12px 10px; color: var(--bone); background: linear-gradient(90deg, rgba(3, 20, 20, .74), rgba(3, 20, 20, 0)); border-left: 2px solid #3cf2e4; pointer-events: none; transition: opacity 1.2s; }
+#quest > b { display: block; font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 3px; color: #3cf2e4; font-weight: 600; text-shadow: 0 0 10px rgba(60, 242, 228, .55), 0 2px 4px #000; }
+#quest p { margin: 4px 0 0; font-family: 'Special Elite', monospace; font-size: 13px; line-height: 1.4; }
+#quest p i { font-style: normal; white-space: nowrap; color: var(--ash); }
+#quest p i.ok { color: #3cf2e4; }
+#quest p u { text-decoration: none; color: #3cf2e4; font-family: 'Oswald', sans-serif; letter-spacing: 1px; white-space: nowrap; }
+#quest p em { font-style: normal; color: #ff5a4a; animation: pulse 1s infinite; }
+#quest .qb { position: relative; height: 5px; margin-top: 6px; background: rgba(0, 0, 0, .6); border: 1px solid rgba(60, 242, 228, .25); overflow: hidden; transform: skewX(-18deg); }
+#quest .qb i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #3cf2e4; box-shadow: 0 0 8px #3cf2e4; transition: width .25s; }
+#quest.flash { animation: questFlash 1.6s ease-out; }
+@keyframes questFlash { 0% { background-color: rgba(60, 242, 228, .45); } 100% { background-color: rgba(60, 242, 228, 0); } }
+#quest.done { opacity: 0; }
+body.touch #quest { left: calc(14px + env(safe-area-inset-left)); top: 190px; transform: none; width: 170px; padding: 5px 8px 6px; }
+body.touch #quest > b { font-size: 10px; letter-spacing: 2px; }
+body.touch #quest p { font-size: 10.5px; line-height: 1.3; }
+body.touch #quest.low { top: 240px; }
 /* Quiet Moon (katana): the world goes still and pale */
 body.moon #c { filter: grayscale(1) contrast(1.5) brightness(1.15) !important; transition: filter .15s; }
 
