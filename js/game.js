@@ -223,7 +223,7 @@
       if (g.forge) g.forge.zdied(this); // The Witching Hour hungers for souls (js/forge.js)
       if (this.wfx && this.wfx.freeze > 0 && g.wonder) { g.wonder.shatter(this); this.wfx.freeze = 0; } // killed while frozen: it shatters
       if (this.type === 'bride') this.root.visible = true;
-      this.fallDir = Math.random() < 0.6 ? -1 : 1;
+      this.fallDir = Math.random() < 0.6 ? -1 : 1; if (SS.ZAnim) SS.ZAnim.pickDeath(this, head, dir); // which way it goes down (js/zanims.js)
       if (this.boss) g.message(`${this.t.name.toUpperCase()} IS DEAD`, 'It dropped a medkit, ammo and Blood Money.', true);
       if (this.type === 'bomber' || (g.mut === 'volatile' && !this.boss && this.id % 4 === 1)) { // it goes off: fire, flesh and blood everywhere, and everyone close gets hurt
         this.root.visible = false; this.gone = true;
@@ -509,6 +509,7 @@
           else if (P[0] === 'l') J['th' + P.slice(-1)].rotation.x += 0.45 * f;
           else { J.spine.rotation.x -= 0.4 * f; J.spine.rotation.y += 0.35 * f * this.flSide; }
         }
+        if (SS.ZAnim && !this.crawler && !this.quad && this.state !== 'rise') SS.ZAnim.stagger(this, J, dt); // a heavy hit: it reels its own way
         if (!this.quad && this.state !== 'rise') { // the head turns to keep staring at you, further than a neck should go
           const lp = this.g.player.pos; let rel = Math.atan2(lp.x - this.pos.x, lp.z - this.pos.z) - this.face;
           rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -579,6 +580,7 @@
         return;
       }
       if (this.state === 'dead') {
+        if (SS.ZAnim && SS.ZAnim.death(this, J, r)) return; // its own way of dying (js/zanims.js)
         const k = Math.min(1, this.st / 0.75), e = k * k;
         if (!this.crawler) { r.rotation.x = this.fallDir * 1.5 * e; if (this.deadT <= 9) r.position.y = 0.1 * e * this.scale; }
         J.shL.rotation.set(-0.4 * k, 0, 1.1 * k); J.shR.rotation.set(-0.4 * k, 0, -1.1 * k);
@@ -603,6 +605,7 @@
         J.elL.rotation.x = -0.3 + Math.max(0, c) * 0.6; J.elR.rotation.x = -0.3 + Math.max(0, -c) * 0.6;
         J.head.rotation.x = -1.1; J.spine.rotation.x = 0;
         J.thL.rotation.x = 1.2 + s * 0.5; J.thR.rotation.x = 1.2 - s * 0.5; J.knL.rotation.x = 1.4 - Math.max(0, c) * 0.6; J.knR.rotation.x = 1.4 - Math.max(0, -c) * 0.6;
+        if (this.state === 'attack' && SS.ZAnim) SS.ZAnim.attack(this, J, r); // rears up and rakes
         return;
       }
       if (this.crawler) {
@@ -645,7 +648,7 @@
       J.hips.position.y = 0.95 - (run ? 0.07 : 0.03) + Math.abs(c) * 0.03;
       J.hips.rotation.z = -c * 0.025; J.hips.rotation.y = -s * 0.04; J.hips.position.x = -c * 0.008; J.spine.rotation.y = s * 0.04; // weight over the planted leg, shoulders against the hips
       J.ftL.rotation.x = -s * stride * 0.7; J.ftR.rotation.x = s * stride * 0.7; // heel down, toes push off
-      J.spine.rotation.x = (run ? 0.45 : 0.18) - this.stag * 1.2; J.spine.rotation.z = this.tilt * 0.3 + s * 0.015;
+      J.spine.rotation.x = (run ? 0.45 : 0.18) - (SS.ZAnim ? 0 : this.stag * 1.2); // (js/zanims.js poses the hit reactions) J.spine.rotation.z = this.tilt * 0.3 + s * 0.015;
       J.head.rotation.z = this.tilt; J.head.rotation.x = run ? -0.35 : 0.15 + Math.sin(a * 0.5) * 0.04;
       if (this.state === 'rise') { const q = this.st * 9; J.shL.rotation.set(-2.9 + Math.sin(q) * 0.45, 0, 0.3); J.shR.rotation.set(-2.7 - Math.sin(q) * 0.45, 0, -0.3); J.head.rotation.z = Math.sin(this.st * 7) * 0.4; J.head.rotation.x = -0.4; J.elL.rotation.x = J.elR.rotation.x = -0.3; return; }
       if (this.state === 'windup') {
@@ -665,6 +668,7 @@
         J.shL.rotation.set(0.15, 0, 0.1); J.shR.rotation.set(0.15, 0, -0.1); J.elL.rotation.x = J.elR.rotation.x = -0.1; return;
       }
       if (this.state === 'attack') {
+        if (SS.ZAnim && SS.ZAnim.attack(this, J, r)) return; // each kind attacks its own way (js/zanims.js)
         const t = this.st, x = t < 0.3 ? lerp(-1.4, -2.6, t / 0.3) : t < 0.48 ? lerp(-2.6, -0.6, (t - 0.3) / 0.18) : lerp(-0.6, -1.3, Math.min(1, (t - 0.48) / 0.37));
         J.shL.rotation.set(x, 0, -0.15); J.shR.rotation.set(x - 0.15, 0, 0.15); J.elL.rotation.x = J.elR.rotation.x = -0.2;
         J.spine.rotation.x = 0.25 + (t > 0.3 && t < 0.5 ? 0.25 : 0);
@@ -868,6 +872,7 @@
       const d = this.doors[i]; if (!d || d.open) return;
       d.open = true; this.clearTile(d.c, d.r);
       if (this.town && this.town.openDoor) this.town.openDoor(d);
+      if (SS.WorldFx) SS.WorldFx.doorOpen(this, d); // dust from the frame
       const p = this.player; SS.Audio.doorOpen(clamp(1.2 - Math.hypot(d.c * S - p.pos.x, d.r * S - p.pos.z) / 30, 0.1, 1), { x: d.c * S, y: 1.4, z: d.r * S });
     }
     hitWall(point, normal, dmg) { // bullets, swings and stabs wear a cracked wall down
@@ -1674,6 +1679,9 @@
       if (d.melee) { const hs = g.userData.hands || [0, 0.2]; vm.hip = hs[1] < hs[0] ? new V3(0.24, -0.25, -0.56) : new V3(0.25, -0.31, -0.56); vm.ads = vm.hip.clone(); vm.flash.visible = false; } // further out and to the right: the hands keep to the corner
       if (d.saw) { vm.hip = new V3(0.27, -0.33, -0.66); vm.ads = vm.hip.clone(); } // the chainsaw is big: a little further off
       this.seatHands(g, w.type, !!d.melee);
+      vm.handLq0 = vm.handL.quaternion.clone(); vm.handLpose = vm.handLcur = d.melee ? 'fist' : w.type === 'pistol' || w.type === 'revolver' ? 'cup' : 'support'; // the left hand at rest
+      if (!this.anim && SS.WeaponAnim) this.anim = new SS.WeaponAnim(this); // every weapon moves its own way (js/anims.js)
+      if (this.anim) this.anim.equip(g, w);
     }
     // Put the hands on the gun the way you really hold one (gun space: barrel +z, up +y, your right is -x).
     // Each hand model has a "closed" point inside its curled fingers; that point goes on the grip, the handguard or the handle.
@@ -1770,7 +1778,7 @@
       const vm = this.vm, p = this.player, C = this.camFx, set = SS.settings();
       vm.root.visible = this.fp;
       this.vmCam.aspect = innerWidth / innerHeight; this.vmCam.updateProjectionMatrix();
-      if (!this.fp) return;
+      if (!this.fp) { if (this.anim && this.anim.def) { this.anim.pose(dt, new V3(), new V3()); this.anim.hands(vm); this.anim.update(dt); } return; } // (its reload still sounds)
       this.vmHemi.intensity = this.hemi.intensity * 0.85; this.vmHemi.color.copy(this.hemi.color);
       const g = vm.gun, ads = this.ads, bob = set.bob ? C.amp : 0, ph = p.walkT;
       // weapon sway follows the mouse with a little lag
@@ -1792,17 +1800,19 @@
       const sp = C.sprint;
       pos.x += 0.04 * sp; pos.y -= 0.05 * sp; pos.z += 0.03 * sp;
       rot.x -= 0.45 * sp; rot.y += 0.55 * sp; rot.z += 0.25 * sp;
-      // reload / weapon switch / knife
+      // reload / weapon switch / knife (a weapon that moves its own way does its own: js/anims.js)
+      const A = this.anim && this.anim.def ? this.anim : null;
       let handL = vm.foreGrip.clone();
-      if (p.reloadT > 0) {
+      if (p.reloadT > 0 && !(A && A.L.reload)) {
         const t = 1 - p.reloadT / p.reloadMax, e = Math.sin(t * Math.PI);
         rot.z += e * 0.6; rot.x += e * 0.3; pos.y -= e * 0.05; pos.x -= e * 0.03;
         const m = clamp((t - 0.15) / 0.25, 0, 1) * (1 - clamp((t - 0.6) / 0.25, 0, 1)); // hand goes to the magazine and back
         handL = vm.foreGrip.clone().lerp(vm.magPt.clone().add(new V3(0, -0.06 - Math.sin(t * Math.PI * 2) * 0.04, 0)), m);
       }
-      if (p.switchT > 0) { const e = p.switchT / 0.45; pos.y -= e * 0.25; rot.x -= e * 0.7; }
+      if (p.switchT > 0 && !(A && A.L.draw)) { const e = p.switchT / 0.45; pos.y -= e * 0.25; rot.x -= e * 0.7; }
       const dl = Math.max(this.perks ? this.perks.vmLower() : 0, this.forge ? this.forge.vmLower() : 0); // drinking a perk: the gun goes down out of sight
       if (dl > 0) { pos.y -= dl * 0.34; pos.x += dl * 0.05; rot.x -= dl * 0.9; rot.z -= dl * 0.3; }
+      const dr = rot.clone(); if (A) A.pose(dt, pos, rot, dl); dr.subVectors(rot, dr); // how far its own moves turn it
       vm.knife.visible = p.knifeT > 0;
       if (p.knifeT > 0) {
         const t = 1 - p.knifeT / 0.35;
@@ -1813,18 +1823,33 @@
       if (vm.melee) { // first person: held up over the shoulder, then a wind-up and a diagonal chop across the view
         rot.x += MELEE_POSE.pitch; rot.z += MELEE_POSE.roll; let lean = MELEE_POSE.lean; // rolled half a turn: blades and edges face away from you
         if (vm.saw && SS.Chainsaw) { const o = SS.Chainsaw.vmPose(p); rot.x += o.rx; lean += o.lean; pos.x += o.x; pos.y += o.y; pos.z += o.z; } // the chainsaw: brought down and juddering while revved
-        else if ((p.swingT || 0) > 0) {
+        else if ((p.swingT || 0) > 0 && !(A && A.L.fire && A.L.fire.kind === 'swing')) { // (a weapon with its own swings: js/anims2.js)
           const t = 1 - p.swingT / p.swingMax, sm = (a, b, x) => { const kk = clamp((x - a) / (b - a), 0, 1); return kk * kk * (3 - 2 * kk); };
           const up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)), strike = sm(0.22, 0.42, t) * (1 - sm(0.58, 1, t));
           rot.x += up * 0.55 - strike * 2.0; lean += -up * 0.45 + strike * 1.0;
           pos.x += up * 0.05 - strike * 0.32; pos.y += up * 0.06 - strike * 0.12; pos.z -= strike * 0.1;
         }
-        vm.root.rotation.z = lean;
+        vm.root.rotation.z = lean + (A ? A.lean || 0 : 0);
       } else vm.root.rotation.z = 0;
       g.position.copy(pos); g.rotation.set(rot.x, Math.PI + rot.y, rot.z);
-      this.vmLimb(vm.foreR, vm.wristR, vm.elbowR, vm.handR.quaternion); vm.handR.position.copy(vm.wristR);
-      const wl = vm.wristL.clone().add(handL.sub(vm.foreGrip)); // the left hand travels with the reload (to the magazine and back)
-      this.vmLimb(vm.foreL, wl, wl.clone().add(vm.elbowLd), vm.handL.quaternion); vm.handL.position.copy(wl);
+      // while a weapon is turned in the hands the elbows stay about where they were on screen: the wrists do the turning
+      let fixE = (e) => e;
+      if (A && (dr.x || dr.y || dr.z)) {
+        const qf = g.quaternion.clone().invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rot.x - dr.x, Math.PI + rot.y - dr.y, rot.z - dr.z)));
+        fixE = (e) => e.clone().lerp(e.clone().applyQuaternion(qf), 0.75);
+      }
+      this.vmLimb(vm.foreR, vm.wristR, fixE(vm.elbowR), vm.handR.quaternion); vm.handR.position.copy(vm.wristR);
+      const H = A ? A.hands(vm) : null; // the left hand: on a part, a fresh magazine, a shell... (js/anims.js)
+      if (H) {
+        vm.handL.quaternion.copy(H.q); if (vm.handLcur !== H.h) { vm.handL.geometry = SS.Hands.hand(1, H.h, this.vmArm); vm.handLcur = H.h; }
+        this.vmLimb(vm.foreL, H.p, fixE(H.e), H.q); vm.handL.position.copy(H.p);
+      } else {
+        if (vm.handLq0) vm.handL.quaternion.copy(vm.handLq0);
+        if (vm.handLpose && vm.handLcur !== vm.handLpose) { vm.handL.geometry = SS.Hands.hand(1, vm.handLpose, this.vmArm); vm.handLcur = vm.handLpose; }
+        const wl = vm.wristL.clone().add(handL.sub(vm.foreGrip)); // the left hand travels with the reload (to the magazine and back)
+        this.vmLimb(vm.foreL, wl, fixE(wl.clone().add(vm.elbowLd)), vm.handL.quaternion); vm.handL.position.copy(wl);
+      }
+      if (A) A.update(dt);
       vm.flashT -= dt; vm.flash.visible = vm.flashT > 0; this.vmMuzzleLight.intensity = vm.flashT > 0 ? 2.5 : 0;
       if (vm.flashT > 0) { g.userData.muzzle.getWorldPosition(this.vmMuzzleLight.position); }
       if (this.perks) this.perks.updateVM(); // the hand and the bottle
@@ -2070,8 +2095,9 @@
       const p = this.player, w = this.weapon, d = SS.wdef(w);
       if (p.reloadT > 0 || w.mag >= d.mag || w.reserve <= 0 || this.isOut() || p.drinkT > 0 || p.forgeT > 0) return;
       p.reloadMax = p.reloadT = d.reload * (this.perk('quick') ? 0.5 : 1) * (this.pact ? this.pact.reload() : 1); // Quicksilver Soda
-      SS.Audio.reload(p.reloadT, d.sound === 'magnum' ? 'revolver' : w.type);
+      if (!(this.anim && this.anim.def && this.anim.w === w && this.anim.reload(p.reloadT, w.mag === 0))) SS.Audio.reload(p.reloadT, d.sound === 'magnum' ? 'revolver' : w.type); // (its own reload makes its own sounds)
     }
+    inspect() { if (this.anim && !this.paused) this.anim.inspect(); } // I: turn the weapon over in your hands and look at it
     switchWeapon(i) {
       const p = this.player;
       if (i === undefined) { const n = p.weapons.length; for (let k = 1; k < n; k++) { const j = (p.cur + k) % n; if (p.weapons[j]) { i = j; break; } } } // the next gun you carry (two, or three with Third Hand Tonic)
@@ -2110,6 +2136,7 @@
       if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0 || p.forgeT > 0) return;
       p.swingT = p.swingMax = d.swing; p.fireCd = d.swing; p.sprint = false; p.sprintLock = 0.3;
       SS.Audio.swing(d.heavy, 0.8, 0);
+      if (this.anim && this.anim.w === this.weapon) this.anim.swing(); // its own swing (js/anims2.js)
       if (this.curSkin) SS.Skins.fireSound(this.curSkin, 0.7);
       this.camFx.kickY += (Math.random() < 0.5 ? -1 : 1) * 0.015;
       setTimeout(() => { if (!this.over && !this.isOut() && SS.wdef(this.weapon) === d) this.meleeHit(d); }, d.swing * 330); // the blow lands mid-swing
@@ -2304,6 +2331,7 @@
       const lucky = this.perks ? this.perks.luckyShot() : false; // Lucky Seven: every 7th shot is free and hits three times as hard
       if (!(this.bottomless > 0) && !lucky) w.mag--; // Bottomless Mag: the magazine never empties
       p.fireCd = 60 / d.rpm / (this.perk('hammer') ? 1.33 : 1) / (this.pact ? this.pact.rate() : 1); p.sprint = false; p.sprintLock = 0.35; // Hammerfall Ale: a third faster
+      if (this.anim && this.anim.w === w) this.anim.shot(w, p.fireCd); // the slide, the pump, the bolt, the hammer (js/anims.js)
       SS.Audio.shot(d.sound);
       const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : w.forged && !d.wonder ? SS.FORGE_COLOR : undefined; // a weapon skin: its own flash, tracer and shot layer
       if (sk) { SS.Skins.fireSound(sk, 0.75); const T = performance.now(); if (this.vm && this.vm.gun) this.vm.gun.userData.shotT = T; if (this.gunMesh) this.gunMesh.userData.shotT = T; } // (Mythic models answer the shot)
@@ -2397,8 +2425,11 @@
     addPoints(n, label) {
       const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1));
       this.points += v;
-      const el = document.createElement('div'); el.className = 'pt' + (label ? ' big' : ''); el.textContent = `+${v}${label ? ' ' + label : ''}`;
-      $('popups').appendChild(el); setTimeout(() => el.remove(), 900);
+      const el = document.createElement('div'), L = label || '';
+      el.className = 'pt' + (L ? ' big' : '') + (L === 'HEADSHOT' ? ' head' : /GIBBED|DISMEMBER|CRIPPLED/.test(L) ? ' gore' : L && L !== 'REVIVE' ? ' huge' : ''); el.textContent = `+${v}${L ? ' ' + L : ''}`;
+      const now = performance.now(); this._ptStack = now - (this._ptLast || 0) < 350 ? ((this._ptStack || 0) + 1) % 4 : 0; this._ptLast = now; // quick kills stack instead of landing on top of each other
+      el.style.top = 4 + this._ptStack * 20 + 'px'; el.style.setProperty('--dx', Math.round(rand(-16, 6)) + 'px');
+      $('popups').appendChild(el); setTimeout(() => el.remove(), 1150);
     }
     // Host: a zombie died. Loot is decided here; points go to whoever killed it.
     // a kill with a skinned weapon: the skin's own effect and sting where the zombie fell (every client shows it)
@@ -2648,10 +2679,14 @@
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       ring.position.y = 0.02; g.add(ring);
       this.scene.add(g);
-      this.loot.push({ id, kind, g, item, x, z, ph: rand(0, 6), life: o.life, type: o.type, rar: o.rar || 0, state: o.state, pending: 0 });
+      const rec = { id, kind, g, item, x, z, ph: rand(0, 6), life: o.life, type: o.type, rar: o.rar || 0, state: o.state, pending: 0, beam, ring, color };
+      this.loot.push(rec); if (SS.WorldFx) SS.WorldFx.lootIn(this, rec); // it pops up out of the floor (js/worldfx.js)
     }
     findLoot(id) { return this.loot.find((l) => l.id === id); }
-    removeLoot(l) { this.scene.remove(l.g); this.loot = this.loot.filter((x) => x !== l); if (this.nearLoot === l) this.nearLoot = null; }
+    removeLoot(l, taken) { // (taken: it leaps up and bursts first)
+      if (taken && SS.WorldFx) SS.WorldFx.lootOut(this, l); else this.scene.remove(l.g);
+      this.loot = this.loot.filter((x) => x !== l); if (this.nearLoot === l) this.nearLoot = null;
+    }
     requestTake(l) {
       if (l.pending > 0) return;
       if (this.isHost) this.takeLoot(l.id, this.myId);
@@ -2659,7 +2694,7 @@
     }
     takeLoot(id, by) { // host only
       const l = this.findLoot(id); if (!l) return;
-      this.removeLoot(l);
+      this.removeLoot(l, true);
       if (this.net) this.net.send({ t: 'lr', id, by });
       this.applyLoot(l, by);
     }
@@ -2716,8 +2751,8 @@
       const p = this.player; let near = null, nd = 1.8;
       for (const l of [...this.loot]) {
         l.ph += dt; l.life -= dt; l.pending = Math.max(0, l.pending - dt);
-        l.item.rotation.y += dt * 1.5; l.item.position.y = 0.45 + Math.sin(l.ph * 2.5) * 0.07;
-        l.g.visible = l.life > 6 || Math.sin(l.life * 12) > 0;
+        if (SS.WorldFx) SS.WorldFx.lootIdle(this, l, dt); // each kind idles its own way
+        else { l.item.rotation.y += dt * 1.5; l.item.position.y = 0.45 + Math.sin(l.ph * 2.5) * 0.07; l.g.visible = l.life > 6 || Math.sin(l.life * 12) > 0; }
         if (l.life <= 0 && this.isHost) { this.removeLoot(l); if (this.net) this.net.send({ t: 'lr', id: l.id, by: null }); continue; }
         if (this.isOut()) continue;
         const d = Math.hypot(l.x - p.pos.x, l.z - p.pos.z);
@@ -2877,7 +2912,7 @@
         case 'zcr': { const z = this.zmap[m.id]; if (z) z.cripple(m.s, m.at, m.d ? vec(m.d) : undefined); break; }
         case 'zk': { const z = this.zmap[m.id]; if (z) { z.kill(m.h, m.o, vec(m.d), m.v); this.skinKill(z, m.by); if (m.by === this.myId) this.credit(z, m.h, m.o); } break; }
         case 'ln': if (!this.findLoot(m.id)) this.addLoot(m.id, m.k, m.x, m.z, { type: m.ty, rar: m.r, state: m.st, life: m.l }); break;
-        case 'lr': { const l = this.findLoot(m.id); if (l) { this.removeLoot(l); if (m.by) this.applyLoot(l, m.by); } break; }
+        case 'lr': { const l = this.findLoot(m.id); if (l) { this.removeLoot(l, !!m.by); if (m.by) this.applyLoot(l, m.by); } break; }
         case 'wave': this.waveStarted(m.n, m.c, m.b, m.mu); break;
         case 'wcl': this.waveCleared(m.n); break;
         case 'hurt': this.hurtPlayer(m.dmg, m.kx || 0, m.kz || 0); break;
@@ -3031,7 +3066,7 @@
 
       if (this.isHost && !this.over) this.updateWaves(dt);
       else if (!this.isHost && this.phase === 'break') this.phaseT = Math.max(0, this.phaseT - dt);
-      this.updateLoot(dt);
+      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt);
       if (this.box) this.box.update(dt);
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
@@ -3414,7 +3449,18 @@
       if (tag !== this._modeTag) { this._modeTag = tag; $('modeTag').textContent = tag; }
       const left = this.isHost ? this.zombies.filter((z) => z.state !== 'dead').length + this.toSpawn : this.leftCount;
       $('zLeft').textContent = this.phase === 'break' ? (this.wave ? `next wave in ${Math.ceil(this.phaseT)}` : `get ready ${Math.ceil(this.phaseT)}`) : `${left} left`;
-      $('score').textContent = this.points; $('kills').textContent = this.kills;
+      { // the score counts up (and down, in red, when you spend) with a bump
+        const now = performance.now(), hdt = Math.min(0.1, (now - (this._hudT || now)) / 1000), sc = $('score'); this._hudT = now;
+        if (this._pLast === undefined) this._pLast = this._pShow = this.points;
+        if (this.points !== this._pLast) {
+          const up = this.points > this._pLast; sc.classList.remove('up', 'down'); void sc.offsetWidth; sc.classList.add(up ? 'up' : 'down');
+          if (!up) { const el = document.createElement('div'); el.className = 'pt spend'; el.textContent = `-${this._pLast - this.points}`; $('popups').appendChild(el); setTimeout(() => el.remove(), 1150); }
+          this._pLast = this.points;
+        }
+        const diff = this.points - this._pShow; this._pShow = Math.abs(diff) < 1 ? this.points : this._pShow + diff * Math.min(1, hdt * 9);
+        sc.textContent = Math.round(this._pShow);
+      }
+      $('kills').textContent = this.kills;
       $('hpFill').style.width = (100 * p.hp) / p.maxHp + '%'; $('hpText').textContent = Math.ceil(p.hp);
       $('stamFill').style.width = p.stamina + '%'; $('stamFill').classList.toggle('winded', !!p.winded);
       const wn = $('wName'); wn.textContent = (w.forged ? "✠ " : d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar, w.forged); wn.style.color = SS.css(SS.wcolor(w.type, w.rar, w.forged));

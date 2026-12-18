@@ -429,7 +429,7 @@
       sign.position.set(0, barn ? 3.05 : 2.15, barn ? 0.26 : 0); g.add(sign);
       gates[d.i] = { leaves, chain, lock, barn, t: -1 };
     }
-    T.openDoor = (d) => { const m = gates[d.i]; if (!m) return; m.t = 0; m.chain.visible = m.lock.visible = false; };
+    T.openDoor = (d) => { const m = gates[d.i]; if (!m) return; m.t = 0; if (SS.WorldFx) SS.WorldFx.drop(game, [m.chain, m.lock], { x: d.c * 2, z: d.r * 2 }); m.chain.visible = m.lock.visible = false; };
 
     SS.mergeStatic(root, sc);
 

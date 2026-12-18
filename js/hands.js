@@ -854,7 +854,7 @@ vec2 dHdxy_tri() { vec3 w = triW(); float h0 = triH(vLP, w); return ARM_K * bump
     return CACHE[key + '|m'] || (CACHE[key + '|m'] = xform(g.clone(), -1, 1, 0));
   }
   // build every first-person grip now (at the start of a match), not the first time a gun is drawn mid-fight
-  const warm = (o) => { for (const [s, p] of [[-1, 'grip'], [-1, 'fist'], [1, 'support'], [1, 'cup'], [1, 'fist']]) hand(s, p, o); };
+  const warm = (o) => { for (const [s, p] of [[-1, 'grip'], [-1, 'fist'], [1, 'support'], [1, 'cup'], [1, 'fist'], [1, 'relax']]) hand(s, p, o); };
 
   // ---------------- how each girl wears her hands ----------------
   // n: her polish (null: bare, clean nails), a: her ring finger in a second colour, w: what she wears round a bare wrist (s a

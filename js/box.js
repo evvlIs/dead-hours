@@ -474,6 +474,7 @@
       } else if (st === 'ready') {
         lid = 1; glow = 0.75 + Math.sin(this.clock * 6) * 0.15;
         this.disp.visible = true; this.disp.rotation.y = Math.sin(this.clock * 1.5) * 0.35;
+        { const pk = clamp01(this.t / 0.45); this.disp.rotation.y += (1 - ease(pk)) * Math.PI * 2; if (this.final) this.final.scale.setScalar(1.45 * (1 + Math.sin(pk * Math.PI) * 0.28)); } // the pick pops up spinning
         this.disp.position.y = 1.3 - 0.72 * clamp01(this.t / READY); // it sinks back into the box
         this.ringMat.opacity = 0.55 + Math.sin(this.clock * 8) * 0.2;
         if (this.t >= READY) this.close();
@@ -491,13 +492,32 @@
           this.goneFx = false; this.state = 'idle'; this.t = 0; this.uses = 0;
           this.disp.visible = false; this.doll.visible = false;
           this.place(this.res.mv);
-          SS.Audio.boxAppear(this.sound()); g.fx.dirtBurst(new V3(this.pos.x, 0.1, this.pos.z), 70);
-          this.light.intensity = 9; this.flashT = 0.6;
+          this.dropT = 0.55; this.landed = false; // it drops in at its new spot (below)
         }
       } else if (st === 'close') {
         lid = 1 - ease(this.t / CLOSE); glow = 0.2 + 0.6 * lid;
-        if (this.t >= CLOSE) { this.state = 'idle'; this.t = 0; this.ringMat.opacity = 0; }
+        if (this.t >= CLOSE) { this.state = 'idle'; this.t = 0; this.ringMat.opacity = 0; this.slamT = 0.18; g.fx.dirtBurst(new V3(this.pos.x, BH, this.pos.z), 8); if (SS.Audio.slam) SS.Audio.slam(0.08, this.sound()); } // the lid slams
       }
+      // a life of its own: a jolt as it opens, a rattle while it chooses, a peek at you when you come close, a slam, a drop from above
+      let hop = 0, rx = 0, rz = 0;
+      if (st === 'open') {
+        hop = this.t < 0.3 ? Math.sin((this.t / 0.3) * Math.PI) * 0.07 : 0;
+        const c = this.t - OPEN * 0.6, r = c > 0 ? 1 - clamp01(c / CYCLE) * 0.7 : 0;
+        if (r > 0) { rz = Math.sin(this.clock * 47) * 0.014 * r; rx = Math.sin(this.clock * 39 + 1) * 0.01 * r; lid -= Math.abs(Math.sin(this.clock * 23)) * 0.03 * r; }
+      } else if (st === 'idle') {
+        if (this.near && (this.peekT = (this.peekT === undefined ? 2 : this.peekT) - dt) <= 0) { this.peekT = rand(3, 6); this.peek = 0.4; if (SS.Audio.creak) try { SS.Audio.creak(0, 0.16, SS.Audio.bus(this.sound(), 0.3)); } catch (e) { /* (no sound is fine) */ } }
+        if (this.peek > 0) { this.peek -= dt; const k = Math.sin(clamp01(1 - this.peek / 0.4) * Math.PI); lid = 0.05 * k; rz = Math.sin(this.clock * 40) * 0.006 * k; }
+      }
+      if (this.slamT > 0) { this.slamT -= dt; hop = Math.sin(clamp01(this.slamT / 0.18) * Math.PI) * 0.035; }
+      if (this.dropT > 0) {
+        this.dropT = Math.max(0, this.dropT - dt); const k = 1 - this.dropT / 0.55;
+        hop = k < 0.75 ? 2.6 * Math.pow(1 - k / 0.75, 2) : Math.sin(((k - 0.75) / 0.25) * Math.PI) * 0.1;
+        if (k >= 0.75 && !this.landed) {
+          this.landed = true; SS.Audio.boxAppear(this.sound()); g.fx.dirtBurst(new V3(this.pos.x, 0.1, this.pos.z), 70); this.light.intensity = 9; this.flashT = 0.6;
+          const pd = Math.hypot(g.player.pos.x - this.pos.x, g.player.pos.z - this.pos.z); if (pd < 14) g.shake = Math.max(g.shake || 0, 0.45 * (1 - pd / 14));
+        }
+      }
+      if (st !== 'doll') { this.root.position.y = hop; this.root.rotation.x = rx; this.root.rotation.z = rz; }
       this.lid.rotation.x = -1.95 * lid;
       this.glowMat.opacity = Math.max(0, glow - 0.1) * (st === 'idle' ? 0 : 1);
       this.flashT = Math.max(0, (this.flashT || 0) - dt);

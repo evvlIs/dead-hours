@@ -63,7 +63,7 @@
             press(el, true);
             if (act === 'fire') { fireId = t.identifier; g.setTrigger(true); if (!look) look = { id: t.identifier, x: t.clientX, y: t.clientY }; }
             else if (act === 'aim') { g.adsHeld = !g.adsHeld; press(el, g.adsHeld); if (g.adsHeld && SS.settings().aimAssist) g.snapAssist(); }
-            else if (act === 'reload') g.reload();
+            else if (act === 'reload') { const w = g.weapon, d = w && SS.wdef(w); if (d && g.inspect && (d.melee || w.mag >= d.mag || w.reserve <= 0)) g.inspect(); else g.reload(); } // R with nothing to reload: look the weapon over
             else if (act === 'swap') g.switchWeapon();
             else if (act === 'knife') g.knife();
             else if (act === 'ability') g.ability();

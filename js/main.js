@@ -703,7 +703,7 @@
       body.innerHTML = `<div class="cols"><h2>How to survive</h2>
         <ul class="help">
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch · <kbd>Mouse</kbd> aim</li>
-          <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload</li>
+          <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
           <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
@@ -1231,6 +1231,7 @@
     game.keys[e.code] = true;
     if (e.repeat) return;
     if (e.code === 'KeyR') game.reload();
+    if (e.code === 'KeyI') game.inspect(); // turn your weapon over and look at it
     if (e.code === 'KeyE') game.interact();
     if (e.code === 'KeyV' || e.code === 'KeyF') game.knife();
     if (e.code === 'Digit1') game.switchWeapon(0);

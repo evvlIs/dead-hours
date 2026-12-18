@@ -478,7 +478,7 @@
       for (let i = 0; i < 8; i++) { const p = new V3(-0.95 + i * (1.9 / 7), 2.82, 0); g.localToWorld(p); addBulb(p.x, p.y, p.z, i); } // a row of bulbs on top of the board
       gates[d.i] = { g, leaves, chain, lock, t: -1 };
     }
-    T.openDoor = (d) => { const m = gates[d.i]; if (!m) return; m.t = 0; m.chain.visible = m.lock.visible = false; };
+    T.openDoor = (d) => { const m = gates[d.i]; if (!m) return; m.t = 0; if (SS.WorldFx) SS.WorldFx.drop(game, [m.chain, m.lock], { x: d.c * 2, z: d.r * 2 }); m.chain.visible = m.lock.visible = false; };
 
     // ---------- the carousel: still turning, nobody riding ----------
     const caro = scan('o');

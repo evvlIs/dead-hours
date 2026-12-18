@@ -15,6 +15,16 @@
   const bez = (a, c, b, t) => new V3().copy(a).multiplyScalar((1 - t) * (1 - t)).addScaledVector(c, 2 * t * (1 - t)).addScaledVector(b, t * t);
   const SOLID = '#hjkg', DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const TEAL = 0x3cf2e4, TC = '#3cf2e4', GOLD = 0xffc860;
+  // how each weapon changes in the fire (and a little of its own: which way it spins, how far its pieces fly)
+  const forgeStyle = (type) => {
+    const d = SS.WEAPONS[type] || {}, h = [...type].reduce((a, c) => a + c.charCodeAt(0), 0), sign = h % 2 ? 1 : -1;
+    if (d.wonder) return { kind: 'vortex', sign };
+    if (d.melee) return { kind: 'hammer', sign };
+    return Object.assign({ sign }, {
+      pistol: { kind: 'shatter', spread: 0.2 }, smg: { kind: 'shatter', spread: 0.3, dir: 'length' }, battle: { kind: 'shatter', spread: 0.26, dir: 'up' },
+      revolver: { kind: 'melt' }, lmg: { kind: 'melt' }, shotgun: { kind: 'burn' }, dbarrel: { kind: 'burn' }, rifle: { kind: 'stretch' }, sniper: { kind: 'stretch' },
+    }[type] || { kind: 'burn' });
+  };
   const COST = 5000, FORGE_T = 3.6, WIND_T = 70, SOUL_R = 9, RING_R = 4.5, CLOCK_Y = 2.0;
   const HOURS = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   const hourA = (h) => (h / 12) * PI * 2; // XII at the top, clockwise (a hand turns by -angle about z)
@@ -939,16 +949,60 @@
       if (!SS.WEAPONS[type]) return;
       if (this.anim) this.endAnim();
       const P = this.P, mk = (forged) => { const o = SS.buildGun(type, rar, null, 'world', forged); o.visible = false; P.body.add(o); return o; };
-      this.anim = { t: 0, gun: mk(false), out: mk(true), hits: 0 };
+      const S = forgeStyle(type), A = this.anim = { t: 0, gun: mk(false), out: mk(true), hits: 0, S, spin: 0, flashed: false };
+      // every piece of both weapons, and which way it flies when the weapon comes apart
+      for (const o of [A.gun, A.out]) {
+        const box = new THREE.Box3().setFromObject(o), c = box.getCenter(new V3());
+        o.userData.kids = o.children.map((k) => {
+          const away = k.position.clone().sub(c); away.y *= 0.6;
+          const d = S.dir === 'length' ? new V3(rand(-0.2, 0.2), rand(-0.1, 0.2), Math.sign(away.z || 1)) : S.dir === 'up' ? new V3(rand(-0.4, 0.4), rand(0.6, 1.2), rand(-0.4, 0.4)) : away.normalize().multiplyScalar(0.7).add(new V3(rand(-0.4, 0.4), rand(-0.2, 0.5), rand(-0.4, 0.4)));
+          return { c: k, p: k.position.clone(), r: k.rotation.clone(), s: k.scale.clone(), d: d.normalize(), w: new V3(rand(-2, 2), rand(-2, 2), rand(-2, 2)) };
+        });
+      }
       SS.Audio.fgForge(this.at(1));
+    }
+    restore(o) { for (const k of o.userData.kids || []) { k.c.position.copy(k.p); k.c.rotation.copy(k.r); k.c.scale.copy(k.s); } }
+    // the change, u from 0 to 1: the old weapon goes (its own way), the forged one comes out of the same thing
+    transform(A, u, dt, stage) {
+      const S = A.S, base = 0.91, rotY = PI / 2 + 2.2 + (A.t - 1) * 0.9, swap = u >= (S.kind === 'hammer' ? 0.47 : 0.5);
+      const o = swap ? A.out : A.gun; A.gun.visible = !swap; A.out.visible = swap;
+      o.position.copy(stage); o.rotation.set(0, rotY, 0); o.scale.setScalar(base);
+      const kids = (f) => { for (const k of o.userData.kids) f(k); };
+      if (swap && !A.flashed) { // the moment it turns: a burst of sparks out of the mouth
+        A.flashed = true; this.flare = Math.min(2.5, this.flare + 1); const w = this.P.body.localToWorld(stage.clone()), n = new V3(this.m.fx, 0.5, this.m.fz).normalize();
+        for (let i = 0; i < 8; i++) this.g.fx.spark(w.clone().add(new V3(rand(-0.15, 0.15), rand(-0.1, 0.15), rand(-0.15, 0.15))), n);
+      }
+      if (S.kind === 'shatter') { // it comes apart into its pieces, and the forged one flies back together out of them
+        const e = swap ? 1 - sm(0.5, 0.92, u) : sm(0.05, 0.42, u);
+        kids((k) => { k.c.position.copy(k.p).addScaledVector(k.d, e * S.spread); k.c.rotation.set(k.r.x + e * k.w.x, k.r.y + e * k.w.y, k.r.z + e * k.w.z); });
+      } else if (S.kind === 'melt') { // it sags and runs into a pool of witch-fire; the forged one rises out of the pool
+        const m = swap ? 1 - sm(0.5, 0.95, u) : sm(0.05, 0.5, u), b = swap ? Math.sin(sm(0.5, 0.95, u) * PI) * 0.12 : 0;
+        o.scale.set(base * (1 + 0.5 * m), base * Math.max(0.06, 1 - 0.94 * m + b), base * (1 + 0.25 * m)); o.position.y -= 0.12 * m;
+      } else if (S.kind === 'burn') { // it shakes and burns down to nothing; the forged one spins up out of the flames
+        if (!swap) { const m = sm(0.08, 0.5, u); o.scale.setScalar(base * Math.max(0.02, 1 - 0.95 * m)); o.rotation.set(rand(-0.15, 0.15) * m, rotY + rand(-0.2, 0.2) * m, rand(-0.15, 0.15) * m); if (Math.random() < 0.25) this.g.fx.spark(this.P.body.localToWorld(stage.clone()), new V3(0, 1, 0)); }
+        else { const m = sm(0.5, 0.9, u); o.scale.setScalar(base * (0.1 + 0.9 * m)); o.rotation.y = rotY + (1 - m) * 7 * S.sign; }
+      } else if (S.kind === 'stretch') { // drawn out into a thread of light, and the forged one snaps back out of it
+        const m = swap ? 1 - sm(0.55, 0.95, u) : sm(0.05, 0.45, u);
+        o.scale.set(base * (1 - 0.8 * m), base * (1 - 0.8 * m), base * (1 + 1.5 * m));
+      } else if (S.kind === 'vortex') { // a wonder weapon: spun faster and faster into a point, and unbound out of it the other way
+        A.spin += dt * (swap ? 30 * (1 - sm(0.5, 1, u)) + 1 : 3 + 40 * u) * S.sign;
+        const m = swap ? 1 - sm(0.5, 0.9, u) : sm(0.1, 0.5, u);
+        o.scale.setScalar(base * Math.max(0.02, 1 - 0.98 * m)); o.rotation.set(Math.sin(A.t * 9) * 0.3 * m, rotY + A.spin, Math.cos(A.t * 7) * 0.25 * m);
+      } else { // a melee weapon: hammered on each blow (flattened and springing back), and it turns on the third
+        let q = 0; for (const h of [1.15, 1.5, 1.85, 2.2, 2.55]) if (A.t >= h) q = Math.max(q, Math.exp(-(A.t - h) * 14));
+        o.rotation.set(0, PI / 2 + 2.2 + 0.4 * S.sign, 0); o.scale.set(base * (1 + 0.22 * q), base * (1 - 0.4 * q), base * (1 + 0.1 * q)); o.position.y -= 0.03 * q;
+      }
     }
     endAnim() { const A = this.anim; if (!A) return; this.P.body.remove(A.gun); this.P.body.remove(A.out); this.anim = null; }
     updateAnim(dt) {
       const A = this.anim; if (!A) return;
-      A.t += dt; const t = A.t, hover = new V3(0, 1.2, 0.85), mouth = new V3(0, 0.62, 0.32);
-      if (t < 1.0) { const k = sm(0.5, 1.0, t); A.gun.visible = true; A.gun.position.lerpVectors(hover, mouth, k); A.gun.scale.setScalar(Math.max(0.001, 1.3 * sm(0, 0.35, t) * (1 - 0.85 * k))); A.gun.rotation.set(0, PI / 2 + t * 2.2, 0); }
-      else A.gun.visible = false;
-      if (t >= 2.8) { const k = sm(2.8, 3.3, t), gone = sm(3.55, 3.95, t); A.out.visible = gone < 1; A.out.position.lerpVectors(mouth, hover, k); A.out.scale.setScalar(Math.max(0.001, (0.2 + 1.1 * k) * (1 - gone))); A.out.rotation.set(0, PI / 2 + t * 1.6, 0); }
+      A.t += dt; const t = A.t, hover = new V3(0, 1.2, 0.85), stage = new V3(0, 0.8, 0.52); // (stage: hanging in the furnace's open mouth)
+      if (t < 1.0) { const k = sm(0.3, 1.0, t); A.gun.visible = true; A.gun.position.lerpVectors(hover, stage, k); A.gun.scale.setScalar(Math.max(0.001, 1.3 * sm(0, 0.35, t) * (1 - 0.3 * k))); A.gun.rotation.set(0, PI / 2 + t * 2.2, 0); }
+      else if (t < 2.8) this.transform(A, (t - 1.0) / 1.8, dt, stage); // each weapon changes its own way, in the fire where you can see it
+      if (t >= 2.8) {
+        if (A.gun.visible) { A.gun.visible = false; this.restore(A.out); }
+        const k = sm(2.8, 3.3, t), gone = sm(3.55, 3.95, t); A.out.visible = gone < 1; A.out.position.lerpVectors(stage, hover, k); A.out.scale.setScalar(Math.max(0.001, (0.91 + 0.39 * k) * (1 - gone))); A.out.rotation.set(0, PI / 2 + 3.82 + (t - 2.8) * 1.6, 0);
+      }
       const hits = [1.15, 1.5, 1.85, 2.2, 2.55];
       while (A.hits < hits.length && t >= hits[A.hits]) {
         A.hits++; this.jolt = 0.03; this.flare = Math.min(2, this.flare + 0.4);

@@ -563,7 +563,7 @@
     const SURF = { apt: 'wood', upper: 'wood', house: 'wood', burnt: 'wood', hidden: 'wood', hosp: 'tile', school: 'tile', station: 'tile', morgue: 'tile', sewer: 'wet', court: 'gravel', backyard: 'dirt', yard: 'stone', lot: 'stone', ware: 'stone', garage: 'stone', track: 'gravel', maint: 'stone' };
     T.surface = (c, r) => (Y && Y.surface(c, r)) || SURF[zone(c, r)] || 'stone';
     if (Y) T.ceil = (x, z) => Y.ceilH(Math.round(x / S), Math.round(z / S)); // the nave is taller than a room
-    T.openDoor = (d) => { const m = doorMesh[d.i]; if (!m) return; m.t = 0; m.chain.visible = m.lock.visible = false; m.light.material.color.setHex(0x30ff60); };
+    T.openDoor = (d) => { const m = doorMesh[d.i]; if (!m) return; m.t = 0; if (SS.WorldFx) SS.WorldFx.drop(game, [m.chain, m.lock], { x: d.c * 2, z: d.r * 2 }); m.chain.visible = m.lock.visible = false; m.light.material.color.setHex(0x30ff60); };
 
     // ---------- cracked walls: shoot, stab or hit them until they give way ----------
     const secretMesh = {};

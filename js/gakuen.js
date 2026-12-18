@@ -526,7 +526,7 @@
       for (const part of [st, chain, ...leaves]) localMerge(part); // a door is a dozen draws, not forty
       doorMesh[d.i] = { leaves, kind, t: -1, chain };
     }
-    T.openDoor = (d) => { const m = doorMesh[d.i]; if (!m) return; m.t = 0; m.chain.visible = false; };
+    T.openDoor = (d) => { const m = doorMesh[d.i]; if (!m) return; m.t = 0; if (SS.WorldFx) SS.WorldFx.drop(game, [m.chain], { x: d.c * 2, z: d.r * 2 }); m.chain.visible = false; };
 
     // ---------- the sealed club room: a cracked wall with paper seals on it ----------
     const secretMesh = {};

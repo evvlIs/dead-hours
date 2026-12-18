@@ -539,13 +539,31 @@
       weapon.scale.setScalar(sc); weapon.rotation.y = PI / 2; if (type === 'chainsaw') { weapon.rotation.z = PI; hang.position.y = 1.6; hang.rotation.z = 0.3; } /* (the saw hangs right way up, above its name) */ weapon.position.set(-len * sc * 0.42, 0, 0); hang.add(weapon);
       for (const [px, py] of [[-0.35, 1.3], [0.3, 1.66]]) { const hook = new THREE.Mesh(SS.geo('wbHook', () => new THREE.TorusGeometry(0.025, 0.006, 4, 10, PI)), M.iron); hook.position.set(px, py, 0.04); hook.rotation.z = PI; root.add(hook); }
       const fx = new THREE.Vector3(c * S, 0, r * S); // where you stand to buy it
-      this.list.push({ type, c, r, root, frame, board, pos: fx });
+      this.list.push({ type, c, r, root, frame, board, pos: fx, hang, hy: hang.position.y, hz: hang.position.z, hr: hang.rotation.z, lean: 0, yT: -1, flash: 0 });
     }
     update(dt) {
       const g = this.g, p = g.player; this.clock += dt; this.near = null;
       for (const w of this.list) {
-        w.frame.emissiveIntensity = 0.45 + Math.sin(this.clock * 2.4 + w.c) * 0.2;
         if (!g.isOut() && Math.hypot(p.pos.x - w.pos.x, p.pos.z - w.pos.z) < 1.7) this.near = w;
+        // it sways on its hooks, leans out to you when you come close, flies into your hands when you buy it, and is back on the wall a few seconds later
+        w.lean += ((this.near === w && w.yT < 0 ? 1 : 0) - w.lean) * (1 - Math.exp(-6 * dt)); w.flash = Math.max(0, w.flash - dt);
+        w.frame.emissiveIntensity = 0.45 + Math.sin(this.clock * 2.4 + w.c) * 0.2 + w.lean * 0.45 + w.flash * 2.4;
+        const h = w.hang, L = (a, b, t) => a + (b - a) * t;
+        if (w.yT >= 0) {
+          w.yT += dt; const k = Math.min(1, w.yT / 0.38);
+          if (k < 1) {
+            const e = k * k, to = w.root.worldToLocal(new V3(p.pos.x, (p.pos.y || 0) + 1.3, p.pos.z));
+            h.visible = true; h.position.set(L(0, to.x, e), L(w.hy + Math.sin(k * PI) * 0.12, to.y, e), L(w.hz, to.z, e)); h.rotation.z = w.hr + k * 5; h.scale.setScalar(1 - 0.75 * k);
+          } else if (w.yT < 4) h.visible = false;
+          else {
+            const r = Math.min(1, (w.yT - 4) / 0.5); if (!h.visible) { h.visible = true; w.flash = 0.4; }
+            h.position.set(0, w.hy, w.hz); h.rotation.z = w.hr; h.scale.setScalar(Math.max(0.01, r < 0.7 ? (r / 0.7) * 1.15 : 1.15 - 0.15 * ((r - 0.7) / 0.3)));
+            if (r >= 1) w.yT = -1;
+          }
+        } else {
+          h.position.set(0, w.hy + w.lean * 0.035, w.hz + w.lean * 0.08);
+          h.rotation.z = w.hr + Math.sin(this.clock * 1.3 + w.c) * 0.03 * (1 - w.lean) + Math.sin(this.clock * 3.1) * 0.015 * w.lean;
+        }
       }
     }
     prompt() {
@@ -560,6 +578,7 @@
       if (g.player.weapons.some((x) => x && x.type === w.type)) { SS.Audio.deny(); g.toast('You already carry it'); return true; }
       if (g.points < d.price) { SS.Audio.deny(); g.toast(`You need ${d.price} points`); return true; }
       g.points -= d.price; g.giveWeapon({ type: w.type, rar: 0 }); g.toast(d.name); SS.Audio.coin(); SS.Audio.swing(true, 0.5, 0);
+      w.yT = 0; // off the wall and into your hands
       return true;
     }
   }

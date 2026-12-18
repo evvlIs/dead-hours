@@ -327,6 +327,7 @@
     vend(m) { // the machine sells one: it shudders, its lights race, it plays its tune and a bottle drops into the tray
       m.shake = 0.7; m.sold = 2.4; m.out.visible = true; m.outT = 0.9;
       SS.Audio.perkVend(this.sound(m)); SS.Audio.perkJingle(m.k.i, this.sound(m));
+      if (SS.WorldFx) SS.WorldFx.vend(this.g, m); // sparks and a ring of its colour
     }
     // a free drink (the fortune teller, a secret): straight to the drinking
     gift(id) { const k = PK[id]; if (!k || this.has(id) || this.owned.length >= SS.PERK_MAX || this.g.isOut()) return false; this.startDrink(k); return true; }
@@ -514,7 +515,7 @@
       this.updateDrink(dt);
       this.updateRemotes(dt);
       // the machines: lights chasing, the sign flickering now and then, a shudder when they sell
-      this.near = null; let nd = 1.75;
+      const wasNear = this.near; this.near = null; let nd = 1.75;
       const chase = Math.floor(this.clock * 4);
       for (const m of this.list) {
         m.ph += dt; m.sold = Math.max(0, m.sold - dt); m.shake = Math.max(0, m.shake - dt);
@@ -522,8 +523,9 @@
         m.bulbs.forEach((b, i) => { b.material = (i + on) % 2 ? m.bulbB : m.bulbA; });
         if (m.flick > 0) m.flick -= dt; else if (Math.random() < dt * 0.08) m.flick = rand(0.05, 0.35);
         const lit = m.flick > 0 ? 0.25 + Math.random() * 0.3 : 0.85 + Math.sin(m.ph * 2.3) * 0.12;
-        m.face.emissiveIntensity = lit * (fast ? 1.5 : 1); m.halo.material.opacity = 0.3 * lit * (fast ? 1.6 : 1); m.pool.material.opacity = 0.26 * lit * (fast ? 1.5 : 1);
-        m.medal.rotation.y += dt * (fast ? 6 : 0.8);
+        m.nk = (m.nk || 0) + ((m === wasNear ? 1 : 0) - (m.nk || 0)) * Math.min(1, dt * 5); // it brightens when you walk up to it
+        m.face.emissiveIntensity = lit * (fast ? 1.5 : 1) * (1 + 0.35 * m.nk); m.halo.material.opacity = 0.3 * lit * (fast ? 1.6 : 1); m.pool.material.opacity = 0.26 * lit * (fast ? 1.5 : 1);
+        m.medal.rotation.y += dt * (fast ? 6 : 0.8 + 2.2 * m.nk);
         m.body.position.set(m.shake > 0 ? rand(-1, 1) * 0.015 * m.shake : 0, 0, m.shake > 0 ? rand(-1, 1) * 0.01 * m.shake : 0);
         m.crank.rotation.x = fast ? m.sold * 12 : 0;
         if (m.outT > 0) { m.outT -= dt; if (m.outT <= 0) m.out.visible = false; }

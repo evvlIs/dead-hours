@@ -291,6 +291,42 @@
         default: break;
       }
     },
+    // your hands on a weapon (js/anims.js): every part that moves has its own sound, played the moment it moves
+    hand(name, v = 0.5) {
+      if (!this.ctx) return;
+      let o = this.ctx.createGain(); o.gain.value = 0.42; o.connect(this.bus(0, 0.14)); // close, but well under the shots
+      if (this.softGuns()) { const lp = this.filter('lowpass', 4500, 0.5); lp.connect(o); o = lp; }
+      switch (name) {
+        case 'slideBack': this.burst(0, 0.07, v * 0.3, o, { type: 'bandpass', f0: 3200, f1: 1900, q: 1.4 }); this.clack(0.065, v * 0.35, o, 2300); break; // eased back against the spring
+        case 'slide': this.burst(0, 0.03, v * 0.3, o, { type: 'bandpass', f0: 2000, f1: 3600, q: 1.3 }); this.clack(0.028, v * 0.9, o, rand(2600, 3000)); this.thump(0.028, v * 0.35, o, 190); break; // let go: it slams home
+        case 'clatter': this.clack(0, v * 0.6, o, 1700); this.thump(0, v * 0.4, o, 140); this.clack(0.09, v * 0.3, o, 1900); this.clack(0.16, v * 0.14, o, 2100); break; // a magazine on the floor
+        case 'casings': for (let i = 0; i < 6; i++) this.clink(0.035 * i + Math.random() * 0.05, v * 0.25 * (1 - i * 0.1), o, rand(4200, 6200), 0.09); break; // brass on the floor
+        case 'click': this.clack(0, v * 0.5, o, 3200); break;
+        case 'cylOut': this.clack(0, v * 0.5, o, 2600); this.burst(0.01, 0.1, v * 0.25, o, { type: 'bandpass', f0: 1800, f1: 1100, q: 1.6 }); this.clink(0.07, v * 0.2, o, 2600, 0.12); break;
+        case 'cylIn': this.burst(0, 0.05, v * 0.25, o, { type: 'bandpass', f0: 1200, f1: 2200, q: 1.4 }); this.clack(0.045, v * 0.95, o, 2300); this.thump(0.045, v * 0.4, o, 170); this.clink(0.05, v * 0.18, o, 3100, 0.1); break;
+        case 'eject': this.burst(0, 0.06, v * 0.3, o, { type: 'bandpass', f0: 2600, f1: 1600, q: 1.2 }); for (let i = 0; i < 4; i++) this.clink(0.03 + i * 0.012, v * 0.12, o, rand(3800, 5200), 0.05); break; // the ejector rod pushes the empties out
+        case 'cock': this.clack(0, v * 0.35, o, 2900); this.clack(0.05, v * 0.75, o, 3300); break; // a hammer drawn back: two clicks
+        case 'spin': for (let i = 0; i < 14; i++) this.clack(i * 0.035 + i * i * 0.0016, v * 0.3 * (1 - i / 16), o, 3600); break; // a cylinder spun: the pawl clicking, slowing
+        case 'slap': this.burst(0, 0.03, v * 0.5, o, { color: 'pink', type: 'bandpass', f0: 900, q: 0.8, atk: 0.001 }); this.thump(0, v * 0.6, o, 130); this.clack(0.005, v * 0.4, o, 2100); break; // a palm on steel
+        case 'pouch': this.burst(0, 0.18, v * 0.25, o, { color: 'pink', type: 'bandpass', f0: 700, f1: 500, q: 0.9, atk: 0.03 }); this.thump(0.15, v * 0.2, o, 120); break; // a magazine into a pouch
+        case 'tap': this.clack(0, v * 0.6, o, 2500); break;
+        case 'clink': this.clink(0, v * 0.45, o, 4200, 0.25); break; // a blade leaving its sheath
+        case 'draw': this.whoosh(0, 0.22, v * 0.3, o, 500, 1700, 1); this.burst(0.02, 0.16, v * 0.12, o, { color: 'pink', type: 'bandpass', f0: 2200, q: 0.8 }); break; // cloth and air
+        case 'grip': this.clack(0, v * 0.4, o, 1900); this.thump(0, v * 0.3, o, 180); break; // hands settling on it
+        case 'heavy': this.thump(0, v * 0.8, o, 110); this.clack(0.01, v * 0.4, o, 1500); this.clink(0.02, v * 0.12, o, 1800, 0.1); break;
+        case 'thud': this.thump(0, v * 0.9, o, 90); this.burst(0, 0.08, v * 0.3, o, { color: 'brown', type: 'lowpass', f0: 500, q: 0.7 }); break;
+        case 'coverOpen': this.clack(0, v * 0.6, o, 2200); this.burst(0.02, 0.14, v * 0.25, o, { type: 'bandpass', f0: 1500, f1: 900, q: 1.5 }); this.clink(0.1, v * 0.15, o, 2400, 0.1); break;
+        case 'coverClose': this.burst(0, 0.05, v * 0.3, o, { type: 'bandpass', f0: 1000, f1: 2000, q: 1.3 }); this.clack(0.045, v, o, 1800); this.thump(0.045, v * 0.6, o, 140); break; // slammed shut
+        case 'boxOut': this.clack(0, v * 0.5, o, 2000); this.burst(0.02, 0.12, v * 0.3, o, { color: 'pink', type: 'bandpass', f0: 1000, f1: 600, q: 1.2 }); this.clink(0.03, v * 0.15, o, 2800, 0.08); break;
+        case 'boxIn': this.burst(0, 0.06, v * 0.3, o, { color: 'pink', type: 'bandpass', f0: 700, f1: 1300, q: 1.3 }); this.clack(0.06, v * 0.8, o, 1900); this.thump(0.06, v * 0.5, o, 150); break;
+        case 'belt': for (let i = 0; i < 7; i++) this.clink(i * 0.028 + Math.random() * 0.01, v * 0.16, o, rand(3200, 4600), 0.05); break; // brass links laid over the tray
+        case 'lever': this.clack(0, v * 0.5, o, 2700); this.burst(0.01, 0.05, v * 0.2, o, { type: 'bandpass', f0: 2400, q: 1.5 }); break;
+        case 'whoosh': this.whoosh(0, 0.2, v * 0.4, o, 400, 1800, 1); break;
+        case 'hum': this.sub(0, 220, 180, 0.35, v * 0.25, o); this.burst(0, 0.3, v * 0.15, o, { type: 'bandpass', f0: 1800, f1: 2600, q: 3, atk: 0.08 }); break; // a wonder weapon waking
+        case 'zap': this.burst(0, 0.12, v * 0.35, o, { type: 'highpass', f0: 3000, q: 0.7 }); this.clink(0, v * 0.2, o, 5200, 0.05); break;
+        default: this.mech(name, 0, v, o); // magOut, magIn, charge, shell, boltOpen, boltClose, breakOpen, snapShut, pumpBack, pumpFwd
+      }
+    },
     reload(t, kind = 'pistol') {
       if (!this.ctx) return;
       let out = this.ctx.createGain(); out.gain.value = 0.42; out.connect(this.bus(0, 0.14)); // hands on the gun: close, but well under the shots
