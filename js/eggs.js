@@ -635,6 +635,7 @@
       const g = this.g, d = SS.Save.data; d.eggs = d.eggs || {};
       if (!d.eggs[e.id]) { d.eggs[e.id] = 1; SS.Save.save(); }
       const n = Object.keys(d.eggs).filter((k) => EGGS[k]).length, of = Object.keys(EGGS).length;
+      if (mine && SS.Prog) SS.Prog.ev(g, { k: 'secret' }); // XP
       if (mine || team) g.message(big, sub, true);
       g.toast(mine ? `✦ SECRET FOUND · ${n} / ${of}` : `✦ ${this.who(by)} FOUND A SECRET · ${n} / ${of}`); SS.Audio.secret();
     }

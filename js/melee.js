@@ -577,7 +577,7 @@
       const d = SS.WEAPONS[w.type];
       if (g.player.weapons.some((x) => x && x.type === w.type)) { SS.Audio.deny(); g.toast('You already carry it'); return true; }
       if (g.points < d.price) { SS.Audio.deny(); g.toast(`You need ${d.price} points`); return true; }
-      g.points -= d.price; g.giveWeapon({ type: w.type, rar: 0 }); g.toast(d.name); SS.Audio.coin(); SS.Audio.swing(true, 0.5, 0);
+      g.points -= d.price; if (SS.Prog) SS.Prog.ev(g, { k: 'wall' }); g.giveWeapon({ type: w.type, rar: 0 }); g.toast(d.name); SS.Audio.coin(); SS.Audio.swing(true, 0.5, 0);
       w.yT = 0; // off the wall and into your hands
       return true;
     }

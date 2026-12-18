@@ -571,17 +571,22 @@
   }
   function refreshTop() {
     countTo($('coins'), sv().coins); countTo($('bestWave'), sv().bestWave); countTo($('totalKills'), sv().kills);
+    if (SS.Prog) SS.Prog.top(); pgNews(); // your rank and chest keys (js/progress.js)
     const rp = $('roomPill');
     rp.classList.toggle('hidden', !N.active);
     if (N.active) rp.innerHTML = `Room <b>${N.code}</b> · ${N.count()}/4`;
     countTo($('vCoins'), sv().coins); // the vault's top bar
     const vr = $('vRoom'); vr.classList.toggle('hidden', !N.active); if (N.active) vr.innerHTML = rp.innerHTML;
   }
+  function pgNews() { // a red dot on Contracts while today's contracts have not been looked at
+    if (!SS.Prog) return; const on = SS.Prog.news();
+    document.querySelectorAll('.tab[data-tab="contracts"], .v-tab[data-go="contracts"]').forEach((b) => b.classList.toggle('news', on));
+  }
   // panel header: a roman numeral, a blackletter title and a typed subtitle; the panel wipes in when the section changes
   const TAB_INFO = {
-    play: ['I', 'Deploy', 'pick a map. survive the night.'], online: ['II', 'Online', 'bring friends into the dark'],
-    wardrobe: ['III', 'Wardrobe', 'dress for your funeral'], shop: ['IV', 'Shop', 'chests, skins and finery'], upgrades: ['V', 'Perks', 'scars that keep you alive'],
-    settings: ['VI', 'Settings', 'tune the nightmare'], account: ['VII', 'Account', 'your save, on every device'], help: ['VIII', 'Help', 'read this before you die'],
+    play: ['I', 'Deploy', 'pick a map. survive the night.'], contracts: ['II', 'Contracts', 'rank, medals and the day\'s work'], online: ['III', 'Online', 'bring friends into the dark'],
+    wardrobe: ['IV', 'Wardrobe', 'dress for your funeral'], shop: ['V', 'Shop', 'chests, skins and finery'], upgrades: ['VI', 'Perks', 'scars that keep you alive'],
+    settings: ['VII', 'Settings', 'tune the nightmare'], account: ['VIII', 'Account', 'your save, on every device'], help: ['IX', 'Help', 'read this before you die'],
   };
   let headTab = null, subTimer = 0;
   function setHead(t, force) {
@@ -604,7 +609,7 @@
       const md = SS.MODES.find((x) => x.id === s.mode) || SS.MODES[0];
       const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}${x.wide ? ' wide' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b>${x.coins > 1 ? `<small>×${x.coins} ¢</small>` : ''}${x.isNew ? '<em class="mode-new">NEW</em>' : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}</p>`;
       const art = (id) => { const u = SS.Sky && SS.Sky.card(id); return u ? `<i class="art" style="background-image:url(${u})"></i>` : ''; }; // the map's own sky
-      body.innerHTML = modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2><div class="maps">` + SS.MAPS.map((m) => {
+      body.innerHTML = (SS.Prog ? SS.Prog.strip() : '') + modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2><div class="maps">` + SS.MAPS.map((m) => {
         const locked = s.bestWave < m.unlock;
         const label = locked ? `Reach wave ${m.unlock}` : guest ? 'Host picks' : N.active ? 'Deploy squad' : 'Deploy';
         return `<div class="map-card ${locked ? 'locked' : ''}" data-map="${m.id}">
@@ -617,6 +622,7 @@
       }).join('') + '</div>';
       body.querySelectorAll('.map-card:not(.locked) .btn:not([disabled])').forEach((b) => b.addEventListener('click', (e) => startMatch(e.target.closest('.map-card').dataset.map)));
       body.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); s.mode = b.dataset.mode; SS.Save.save(); const st = body.scrollTop; renderTab(); body.scrollTop = st; }));
+      body.querySelectorAll('[data-pgo]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); tab = 'contracts'; renderTab(); body.scrollTop = 0; }));
     } else if (tab === 'online') {
       if (!N.active) {
         body.innerHTML = `<h2>Play online with friends — free</h2>
@@ -677,6 +683,12 @@
         });
         $('leaveRoom').addEventListener('click', () => { N.leave(); netMsg = ''; refreshTop(); renderTab(); });
       }
+    } else if (tab === 'contracts') { // rank, contracts and medals (js/progress.js)
+      if (SS.Prog) SS.Prog.render(body, {
+        rerender: () => { const st = body.scrollTop; renderTab(); body.scrollTop = st; }, refreshTop,
+        goShop: (v) => { SS.Audio.uiClick(); tab = 'shop'; menu.shopTab = v; renderTab(); body.scrollTop = 0; },
+      });
+      pgNews();
     } else if (tab === 'settings') {
       body.innerHTML = '<div class="cols"></div>'; renderSettings(body.firstElementChild); // (columns in the vault)
     } else if (tab === 'account') {
@@ -714,6 +726,7 @@
         <p><b>✦ Wonder weapons:</b> every map hides one in its Mystery Box, and you can only get it there: the Wraith Lantern (Hollow Manor), Detention Coil (Midnight School), Thornmother (Whispering Woods), Atomizer X-9 (Ashfall Acres), Kitsune Fan (Sakura Shrine), The Ripper (Slaughterhouse 9), Shock Therapy (Ward 13), the Hellfire Skull (Hellmouth and Gehenna), the Cryo Lance (Ravenmoor), Dead Air (Nattmark), Silent Night (Kaltenberg) and the Party Crasher (Midway of the Damned). Each one shoots something different. One more is not in any box: it is the prize for a secret.</p>
         <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Machete, Nail Bat, Crowbar, Lead Pipe, Butcher's Cleaver, Fire Axe, Katana, Sledgehammer, Reaper Scythe), and a <b>Chainsaw</b> (1500): it pull-starts when you take it out, and holding fire revs it and cuts through everything in front of you. Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
         <p><b>Melee specials:</b> kills you make with a melee weapon fill the meter above its name. When it glows, hold <kbd>RMB</kbd> (the aim button on a phone) to unleash it: the Machete's <i>Red Mile</i> blinks you through the horde, the Nail Bat's <i>Grand Slam</i> sends them flying into each other, the Crowbar's <i>Pry the Gate</i> opens the floor under them, the Lead Pipe's <i>Death Knell</i> rings out and dazes them, the Cleaver's <i>Return to Sender</i> flies out and back, the Fire Axe's <i>Backdraft</i> rolls a wall of fire, the Katana's <i>Quiet Moon</i> cuts everything in sight at once, the Sledgehammer's <i>Meteor</i> crashes down in a ring of rock spikes, and the Reaper Scythe's <i>Danse Macabre</i> circles you with ghost scythes that heal you as they reap.</p>
+        <p><b>✦ Rank and contracts:</b> everything you do in a match earns XP, and XP raises your rank (50 ranks, each with its own emblem; every rank pays coins, every fifth a chest key that opens any chest in the Shop for free). Medals pop up for multi-kills, headshot runs, long shots, close calls and waves without a scratch. Every day brings three new contracts (and every week one more): finish them for coins and XP, and finish one every day to build a streak that makes them pay more. Your first match of the day earns double XP.</p>
         <p><b>✦ Secrets:</b> every map hides one small secret somewhere off the beaten path. Some want to be used, some want to be shot, and one only wants you to stand still for a while. Find one and its map card gets a ✦.</p>
         <p><b>New zombies:</b> Spitters spit acid from range, Stalkers pounce on all fours, Bombers explode, and Riot zombies' armor shrugs off bullets: aim for the head. Bosses have far more health, new tricks, and below 40% they turn enraged and call for help.</p>
         <p><b>Hellmouth:</b> the cracked craters are fire vents. They rumble and steam, then throw up a column of fire: it burns you, and it sets zombies alight too, so lead them across.</p>
@@ -855,7 +868,8 @@
   // The chests: one per collection, 1000 ¢ each, one skin you do not have yet from that collection
   function renderChests(body, s, head) {
     const owned = s.owned.wskins, RAR = SS.SKIN_RARITY, r = (k) => `<b style="color:${RAR[k].css}">${RAR[k].name}</b>`;
-    let html = head + `<p class="tip">A chest costs <b>${SS.SKIN_PRICE} ¢</b> and holds one weapon skin from its collection that you do not have yet: ${r('rare')}, ${r('epic')}, ${r('legendary')} or, very rarely, ${r('mythic')}. A skin repaints the gun and gives it a charm, an aura, its own muzzle flash, tracers and sounds, and a kill effect. Wear them from the <a href="#" data-gowar="skins">Wardrobe</a>.</p><div class="chests">`;
+    const keys = SS.Prog ? SS.Prog.keys() : 0;
+    let html = head + (keys ? `<p class="pg-keys">🗝 You have <b>${keys} chest key${keys > 1 ? 's' : ''}</b> from your rank and contracts: the next chest you open is free.</p>` : '') + `<p class="tip">A chest costs <b>${SS.SKIN_PRICE} ¢</b> and holds one weapon skin from its collection that you do not have yet: ${r('rare')}, ${r('epic')}, ${r('legendary')} or, very rarely, ${r('mythic')}. A skin repaints the gun and gives it a charm, an aura, its own muzzle flash, tracers and sounds, and a kill effect. Wear them from the <a href="#" data-gowar="skins">Wardrobe</a>.</p><div class="chests">`;
     for (const C of SS.SKIN_CATS) {
       const all = SS.WSKINS.filter((k) => k.cat === C.id), got = all.filter((k) => owned.includes(k.id)).length, done = got === all.length, od = SS.Skins.odds(C.id, owned);
       html += `<div class="chest ${done ? 'done' : ''}" style="--c:${C.color}">${C.isNew && !done ? '<em class="ch-new">NEW</em>' : ''}
@@ -863,7 +877,7 @@
         <p>${C.desc}</p>
         <div class="ch-skins">${all.map((k) => `<span class="ch-sk r-${k.rar} ${owned.includes(k.id) ? 'got' : ''}" data-sk="${k.id}" style="--rc:${RAR[k.rar].css}">${owned.includes(k.id) ? '✓ ' : ''}${k.name}<i>${RAR[k.rar].name}</i></span>`).join('')}</div>
         ${done ? '' : `<div class="ch-odds">${Object.keys(RAR).filter((x) => od[x]).map((x) => `<span style="color:${RAR[x].css}">${RAR[x].name} ${od[x]}%</span>`).join('')}</div>`}
-        <button class="btn ${done ? '' : 'go'}" data-chest="${C.id}" ${done ? 'disabled' : ''}>${done ? 'All collected' : `Open · ${SS.SKIN_PRICE} ¢`}</button>
+        <button class="btn ${done ? '' : 'go'}" data-chest="${C.id}" ${done ? 'disabled' : ''}>${done ? 'All collected' : `Open · ${keys ? '🗝 a key' : SS.SKIN_PRICE + ' ¢'}`}</button>
       </div>`;
     }
     body.innerHTML = html + `</div><p class="tip sk-desc" id="skDesc">${SS.Touch.enabled ? '' : 'Hover a skin name to see it on your gun.'}</p>`;
@@ -881,9 +895,11 @@
     SS.Audio.init();
     if (chestOpen) return;
     const s = sv();
-    if (s.coins < SS.SKIN_PRICE) { SS.Audio.deny(); if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); } return; }
+    const key = SS.Prog && SS.Prog.keys() > 0; // a chest key opens it for free
+    if (!key && s.coins < SS.SKIN_PRICE) { SS.Audio.deny(); if (btn) { btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); } return; }
     const win = SS.Skins.roll(cat, s.owned.wskins); if (!win) return;
-    s.coins -= SS.SKIN_PRICE; s.owned.wskins.push(win.id); SS.Save.save(); refreshTop(); SS.Audio.coin(); // paid for and kept before the show starts
+    if (key) SS.Prog.useKey(); else s.coins -= SS.SKIN_PRICE;
+    s.owned.wskins.push(win.id); SS.Save.save(); refreshTop(); SS.Audio.coin(); // paid for and kept before the show starts
     SS.Skins.prebake([win.id]);
     spinReel(cat, win);
   }
@@ -920,7 +936,7 @@
       setPreviewGun(startType(), win.id); // and there it is, in your hand
       const more = SS.WSKINS.some((k) => k.cat === cat && !s.owned.wskins.includes(k.id));
       res.innerHTML = `<div class="cx-win" style="--rc:${R.css}"><img data-ic="${win.id}" alt=""><div><small>${R.name} · ${C.name}</small><h3>${win.name}</h3><p>${win.desc}</p></div></div>
-        <div class="cx-btns"><button class="btn go" data-x="equip">Wear it on every weapon</button>${more ? `<button class="btn" data-x="again" ${s.coins < SS.SKIN_PRICE ? 'disabled' : ''}>Open another · ${SS.SKIN_PRICE} ¢</button>` : ''}<button class="btn" data-x="done">Done</button></div>`;
+        <div class="cx-btns"><button class="btn go" data-x="equip">Wear it on every weapon</button>${more ? (() => { const k = SS.Prog && SS.Prog.keys() > 0; return `<button class="btn" data-x="again" ${!k && s.coins < SS.SKIN_PRICE ? 'disabled' : ''}>Open another · ${k ? '🗝 a key' : SS.SKIN_PRICE + ' ¢'}</button>`; })() : ''}<button class="btn" data-x="done">Done</button></div>`;
       SS.Skins.iconLater(win.id, (u) => { const im = res.querySelector('img'); if (im) im.src = u; });
       res.querySelector('[data-x="equip"]').addEventListener('click', (e) => { s.equip.wskins.all = win.id; SS.Save.save(); N.updateMe(); SS.Audio.uiClick(); e.currentTarget.textContent = 'Worn on every weapon'; e.currentTarget.disabled = true; });
       const again = res.querySelector('[data-x="again"]'); if (again) again.addEventListener('click', () => { closeChest(true); openChest(cat); });
@@ -1058,6 +1074,8 @@
     tab = b.dataset.tab; setPanel(true, b); renderTab(); $('tabBody').scrollTop = 0;
   }));
   $('pClose').addEventListener('click', () => { SS.Audio.init(); setPanel(false); });
+  { const stR = $('stRank'), go = () => { SS.Audio.init(); SS.Audio.uiClick(); tab = 'contracts'; setPanel(true, stR); renderTab(); $('tabBody').scrollTop = 0; };
+    if (stR) { stR.addEventListener('click', go); stR.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); } }
   addEventListener('keydown', (e) => {
     if (e.code !== 'Escape' || mode !== 'menu' || $('menu').classList.contains('hidden') || !$('result').classList.contains('hidden')) return;
     if (chestOpen) { if (!$('chestFx').querySelector('.cx-skip')) closeChest(); return; } // Esc closes a chest once it has stopped
@@ -1182,6 +1200,7 @@
   }
   function showResult(r) {
     const el = $('result'), card = el.querySelector('.card');
+    card.classList.toggle('pgw', !!(SS.Prog && r.prog));
     card.innerHTML = `
       <div class="rt">${r.coop ? 'Squad wiped' : 'You died'}</div>
       <div class="rs">${r.map}${r.coop ? ' · co-op' : ''}${r.newBest ? ' · <b>New best!</b>' : ''}</div>
@@ -1194,8 +1213,10 @@
       </div>
       ${r.pacts ? `<div class="pacts-res"><span>Pacts signed</span><b>${r.pacts.length ? r.pacts.join('') : '—'}</b><span>Best combo</span><b>${r.combo} kills</b></div>` : ''}
       ${r.unlocked.length ? `<div class="unlock">New map unlocked: <b>${r.unlocked.join(', ')}</b></div>` : ''}
+      ${SS.Prog && r.prog ? SS.Prog.resultHTML(r.prog) : ''}
       <button class="btn go" id="resOk">Back to the safe room</button>`;
     el.classList.remove('hidden');
+    if (SS.Prog && r.prog) SS.Prog.animateResult(card.querySelector('.pg-res'), r.prog);
     $('resOk').addEventListener('click', () => { el.classList.add('hidden'); });
     setTimeout(() => SS.Audio.coin(), 300);
   }

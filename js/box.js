@@ -371,7 +371,7 @@
       if (this.state === 'ready' && this.owner === g.myId) { this.take(); return; }
       if (this.state !== 'idle') return;
       if (g.points < cost) { SS.Audio.deny(); g.toast(`You need ${cost} points — kill more zombies`); return; }
-      g.points -= cost;
+      g.points -= cost; if (SS.Prog) SS.Prog.ev(g, { k: 'box' });
       const r = this.roll(), m = { t: 'box', a: 'o', by: g.myId, w: r.w, r: r.r, d: r.doll ? 1 : 0, mv: r.mv };
       if (g.net) g.net.send(m);
       this.start(m);

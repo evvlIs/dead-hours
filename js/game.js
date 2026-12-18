@@ -186,13 +186,13 @@
         const s = part.slice(-1), at = this.segAt(part, point);
         if (g.net) g.net.send({ t: 'zsv', id: this.id, s, d: arr(dir), at });
         this.sever(s, dir, at);
-        if (by === g.myId) g.addPoints(20, 'DISMEMBER');
+        if (by === g.myId) { g.addPoints(20, 'DISMEMBER'); if (SS.Prog) SS.Prog.ev(g, { k: 'gore' }); }
       }
       if ((part === 'legL' || part === 'legR') && !this.crawler && this.type !== 'brute' && this.partDmg[part] > this.maxHp * 0.42) {
         const s = part.slice(-1), at = this.segAt(part, point);
         if (g.net) g.net.send({ t: 'zcr', id: this.id, s, at, d: arr(dir) });
         this.cripple(s, at, dir);
-        if (by === g.myId) g.addPoints(30, 'CRIPPLED');
+        if (by === g.myId) { g.addPoints(30, 'CRIPPLED'); if (SS.Prog) SS.Prog.ev(g, { k: 'gore' }); }
       }
       if (dmg > this.maxHp * 0.22) this.stag = 0.35;
     }
@@ -770,6 +770,7 @@
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = '';
       this.message(map.name, (this.mode.id !== 'classic' ? this.mode.name.toUpperCase() + ' · ' : '') + (this.net ? `Co-op · ${Object.keys(this.net.players).length} players · stay together.` : 'Survive as long as you can.'));
       if (this.mode.id === 'gungame') this.gunGame(0);
+      if (SS.Prog) SS.Prog.start(this); // rank, contracts and medals (js/progress.js)
     }
     get players() { return this.net ? Math.max(1, Object.keys(this.net.players).length) : 1; }
 
@@ -865,7 +866,7 @@
     }
     buyDoor(d) {
       if (this.points < d.cost) { this.toast(`NEED ${d.cost} POINTS`); SS.Audio.dry(); return; }
-      this.points -= d.cost; this.openDoor(d.i);
+      this.points -= d.cost; this.openDoor(d.i); if (SS.Prog) SS.Prog.ev(this, { k: 'door' });
       if (this.net) this.net.send({ t: 'door', i: d.i });
     }
     openDoor(i) {
@@ -2424,7 +2425,7 @@
     // ---------------- events ----------------
     addPoints(n, label) {
       const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1));
-      this.points += v;
+      this.points += v; if (SS.Prog && v > 0) SS.Prog.earn(this, v);
       const el = document.createElement('div'), L = label || '';
       el.className = 'pt' + (L ? ' big' : '') + (L === 'HEADSHOT' ? ' head' : /GIBBED|DISMEMBER|CRIPPLED/.test(L) ? ' gore' : L && L !== 'REVIVE' ? ' huge' : ''); el.textContent = `+${v}${L ? ' ' + L : ''}`;
       const now = performance.now(); this._ptStack = now - (this._ptLast || 0) < 350 ? ((this._ptStack || 0) + 1) % 4 : 0; this._ptLast = now; // quick kills stack instead of landing on top of each other
@@ -2459,6 +2460,7 @@
       if (km !== 1) this.pact.bonus += Math.round(base * (km - 1));
       this.addPoints(base * km, z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
       if (z.dist < 2.6) this.screenBlood(head || overkill ? 3 : 1);
+      if (SS.Prog) SS.Prog.kill(this, z, head, overkill); // XP, medals, contracts
     }
 
     // ---------------- bosses ----------------
@@ -2553,6 +2555,7 @@
       if (p.armor > 0) { const soak = Math.min(p.armor, dmg * 0.7); p.armor -= soak; dmg -= soak; if (p.armor <= 0) { p.armor = 0; this.toast('ARMOR BROKEN'); } } // the vest takes most of it
       if (this.pact) dmg = this.pact.hurt(dmg); // Iron Hide, Fresh Meat, Second Wind
       p.hp -= dmg; p.regenT = 0;
+      if (SS.Prog) SS.Prog.hurt(this); // (no Untouched medal this wave)
       if (this.perks) this.perks.onHurt(); // Phantom Phosphate
       if (kx || kz) p.knock.set(kx, 0, kz);
       this.shake = Math.max(0.6, Math.min(1.4, dmg / 40)); this.hurtFx = 1;
@@ -2700,6 +2703,7 @@
     }
     applyLoot(l, by) {
       const p = this.player, mine = by === this.myId;
+      if (mine && SS.Prog && l.kind !== 'weapon') SS.Prog.ev(this, { k: 'loot' });
       if (l.kind === 'fury') { this.fury = 15; this.message('BLOOD FURY', 'Double damage for everyone — 15s', true); SS.Audio.power(); return; }
       if (l.kind === 'bounty') { this.bounty = 20; this.message('BLOOD MONEY', 'Double points for everyone — 20s', true); SS.Audio.power(); return; }
       if (l.kind === 'clock') { this.frozen = 10; this.message('STOPPED CLOCK', 'The dead crawl for everyone — 10s', true); SS.Audio.power(); SS.Audio.bell(); return; }
@@ -2808,6 +2812,7 @@
       this.scene.fog.far = this.mut === 'blackout' ? Math.min(9, this.map.theme.fogFar) : this.map.theme.fogFar - Math.min(6, n * 0.35);
       SS.Audio.bell();
       if (this.pact) this.pact.waveStart();
+      if (SS.Prog) SS.Prog.waveStart(this, n);
       const M = this.mut && SS.MUTATORS.find((x) => x.id === this.mut);
       if (M) this.message(`WAVE ${n} · ${M.name}`, M.sub, true);
       else this.message('WAVE ' + n, n === 1 ? 'They are coming.' : brute ? 'Something big is coming...' : `${count} of them.`, true);
@@ -2817,7 +2822,7 @@
       if (this.mut === 'blackout') this.scene.fog.far = this.map.theme.fogFar - Math.min(6, n * 0.35);
       if (this.mut === 'fury') this.fury = Math.min(this.fury, 0.5);
       this.mut = null;
-      this.addPoints(50 * n, 'WAVE CLEAR');
+      this.addPoints(50 * n, 'WAVE CLEAR'); if (SS.Prog) SS.Prog.waveClear(this, n);
       this.message(`WAVE ${n} SURVIVED`, this.pact ? 'Sign a pact. Then get ready.' : 'Grab what you can. More are coming.', true);
       SS.Audio.waveEnd();
       if (this.pact && !this.over) this.pact.offer(n);
@@ -3046,7 +3051,7 @@
       if (this.reviveTarget && k.KeyE) {
         this.reviveT += dt;
         if (this.reviveT >= this.reviveTime()) { // (Lazarus Fizz: twice as fast)
-          this.reviveT = 0; this.addPoints(100, 'REVIVE');
+          this.reviveT = 0; this.addPoints(100, 'REVIVE'); if (SS.Prog) SS.Prog.revive(this);
           if (this.isHost) this.net.sendTo(this.reviveTarget.id, { t: 'rev', id: this.reviveTarget.id });
           else this.net.send({ t: 'rev', id: this.reviveTarget.id });
         }
@@ -3066,7 +3071,7 @@
 
       if (this.isHost && !this.over) this.updateWaves(dt);
       else if (!this.isHost && this.phase === 'break') this.phaseT = Math.max(0, this.phaseT - dt);
-      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt);
+      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt); if (SS.Prog) SS.Prog.update(this, dt);
       if (this.box) this.box.update(dt);
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
@@ -3433,6 +3438,7 @@
         map: this.map.name + (this.mode.id !== 'classic' ? ' · ' + this.mode.name : ''), wave: this.wave, kills: this.kills, headshots: this.headshots, points: this.points, coins, total: sv.coins, newBest, coop: !!this.net,
         unlocked: SS.MAPS.filter((m) => m.unlock > prevBest && m.unlock <= sv.bestWave).map((m) => m.name),
         pacts: this.pact ? this.pact.names() : null, combo: this.pact ? this.pact.best : 0,
+        prog: SS.Prog ? SS.Prog.end(this) : null, // XP, ranks, medals and contracts of this match
       };
     }
 

@@ -317,7 +317,7 @@
       if (this.owned.length >= SS.PERK_MAX) { g.toast(`YOU CAN ONLY HOLD ${SS.PERK_MAX} DRINKS`); SS.Audio.deny(); return true; }
       if (k.id === 'lazarus' && !g.net && this.selfRevives >= 3) { g.toast('LAZARUS FIZZ IS SOLD OUT'); SS.Audio.deny(); return true; }
       if (g.points < c) { g.toast(`YOU NEED ${c} POINTS`); SS.Audio.deny(); return true; }
-      g.points -= c;
+      g.points -= c; if (SS.Prog) SS.Prog.ev(g, { k: 'perk' });
       this.vend(m);
       if (g.net) g.net.send({ t: 'perk', by: g.myId, i: m.i });
       this.startDrink(k);

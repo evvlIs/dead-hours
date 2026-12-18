@@ -753,6 +753,7 @@
       if (s <= this.step) return;
       const g = this.g, at = this.at(1.4);
       this.step = s; this.flashHud();
+      if (SS.Prog) SS.Prog.ev(g, { k: s >= 7 ? 'free' : 'quest', s }); // XP for everyone in the match, and contracts
       switch (s) {
         case 1: // it wakes
           this.jolt = 0.03; this.flare = 0.5;
@@ -917,7 +918,7 @@
       if (w.forged) { g.toast(`${SS.wname(w.type, w.rar, true).toUpperCase()} IS ALREADY FORGED`); SS.Audio.deny(); return true; }
       if (this.anim) { g.toast('THE MACHINE IS STILL WORKING'); SS.Audio.deny(); return true; }
       if (g.points < COST) { g.toast(`YOU NEED ${COST} POINTS`); SS.Audio.deny(); return true; }
-      g.points -= COST;
+      g.points -= COST; if (SS.Prog) SS.Prog.ev(g, { k: 'forge' });
       this.forging = { t: 0, w, done: false, paid: COST };
       p.forgeT = FORGE_T; p.reloadT = 0; g.adsHeld = false; g.firing = false;
       this.startAnim(w.type, w.rar);
