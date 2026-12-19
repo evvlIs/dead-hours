@@ -85,7 +85,7 @@
       this.scene = scene; this.game = game;
       SS.makeDecals();
       this.blood = new Particles(scene, 0x5a0000, 900, false, [0x5a0000, 0x4a0000, 0x6a0606, 0x7c0a08, 0x3c0000, 0x8a0c0a]); // dark and bright, venous and arterial
-      this.rc = new THREE.Raycaster(); this.wounds = []; this.mist = [];
+      this.rc = new THREE.Raycaster(); this.rc.layers.enable(1); this.wounds = []; this.mist = []; // (layer 1: the zombie parts drawn in batches)
       this.sparks = new Particles(scene, 0xffc870, 160, true);
       this.dirt = new Particles(scene, 0x2a2016, 220, false);
       this.gas = new Particles(scene, 0x7a8a30, 260, false);
@@ -192,6 +192,7 @@
       const wp = new V3(), wq = new THREE.Quaternion(), ws = new V3();
       part.getWorldPosition(wp); part.getWorldQuaternion(wq); part.getWorldScale(ws);
       const clone = part.clone(true);
+      clone.traverse((o) => { if (o.userData.zb) { o.layers.mask = o.userData.zbMask || 1; delete o.userData.zb; } }); // the flying piece draws itself (out of the batches)
       part.visible = false;
       clone.position.copy(wp); clone.quaternion.copy(wq); clone.scale.copy(ws); clone.visible = true;
       this.scene.add(clone);

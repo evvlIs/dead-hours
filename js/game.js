@@ -6,6 +6,7 @@
   const MELEE_POSE = SS.MELEE_POSE; // a melee weapon at rest in first person: held up and across the body, the edge facing away from you (js/guns.js)
   const UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
   const $ = (id) => document.getElementById(id);
+  const SLOT_IDS = ['slot0', 'slot1', 'slot2'];
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -75,6 +76,7 @@
   }
   const STAIR_OUT = 0.32, STAIR_IN = 0.5; // taking the stairs: fade to black, move, fade back in
   const JUMP_V = 4.3, GRAV = 13.5, JUMP_COST = 8; // a short hop: about 0.7 m up and 0.65 s in the air
+  const SLIDE_T = 0.85, SLIDE_V = 9.2, SLIDE_COST = 10, SLIDE_CD = 0.45; // a slide: how long, how fast at the start (a sprint is 6), its breath, the pause after
   const rarityCss = (r) => SS.css(SS.RARITY[r].color);
   const esc = (s) => String(s).replace(/[<>&"']/g, '');
 
@@ -136,6 +138,7 @@
       if (this.boss) g.bossIntro(this);
       else if (type === 'runner' && Math.random() < 0.7) SS.Audio.shriek(0.35 * clamp(1 - pos.distanceTo(g.player.pos) / 26, 0.1, 1), { x: pos.x, y: 1.5, z: pos.z });
       else if (Math.random() < 0.5) SS.Audio.groan(0.25 * clamp(1 - pos.distanceTo(g.player.pos) / 22, 0, 1), { x: pos.x, y: 1.5, z: pos.z }, 0.9);
+      if (g.zbatch) g.zbatch.add(this); // drawn with the rest of the horde from now on
     }
     set(s) { this.state = s; this.st = 0; }
     get runGait() { return this.type === 'runner' || this.type === 'screamer' || this.state === 'charge' || this.state === 'lunge'; }
@@ -735,6 +738,7 @@
       this.camera.rotation.order = 'YXZ';
       this.indoor = map.theme.style === 'indoor';
       this.fx = new SS.FX(this.scene, this);
+      this.zbatch = SS.ZBatch ? new SS.ZBatch(this) : null; // the dead are drawn in batches (js/zbatch.js)
       this.skinFx = SS.SkinFX ? new SS.SkinFX(this) : null; // weapon-skin kill effects (js/skins.js)
       this.wonder = SS.Wonder ? new SS.Wonder(this) : null; // wonder weapon shots and effects
       SS.Audio.setRoom(map.theme.style === 'indoor' ? 'indoor' : 'outdoor');
@@ -754,6 +758,7 @@
       this.pulseCd = 0; this.pulses = [];
       this.specials = SS.Specials ? new SS.Specials(this) : null; // melee specials (js/specials.js)
       this.parse(); const pre = new Set(this.scene.children); this.buildWorld(); this.buildPlayer(); this.buildDecor(); this.buildCollision(pre); this.buildViewmodel();
+      this.lod = SS.Lod ? new SS.Lod(this, pre) : null; // far-off small things: no shadow, and on lower settings not drawn (js/lod.js)
       this.amb = SS.Ambience ? new SS.Ambience(this) : null; // small touches on every map, in the air and on the floor (js/ambience.js)
       this.box = this.boxSpots.length && SS.MysteryBox ? new SS.MysteryBox(this) : null; // the Mystery Box
       this.wallbuys = SS.WallBuys ? new SS.WallBuys(this) : null; // melee weapons on the walls
@@ -1601,7 +1606,7 @@
       const second = [null, 'revolver', 'smg', 'rifle'][u.start];
       this.player = {
         pos, yaw, pitch: -0.05, hp: 100, maxHp: 100, stamina: 100, regenT: 0,
-        walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0, jy: 0, vy: 0, cr: 0,
+        walkT: 0, move: 0, dirSign: 1, sprint: false, kick: 0, bloom: 0, jy: 0, vy: 0, cr: 0, sl: 0, slideT: 0, slideCd: 0, slideX: 0, slideZ: 0, slideV: 0,
         weapons: [this.makeWeapon('pistol', 0), second ? this.makeWeapon(second, 0) : null], cur: second ? 1 : 0,
         reloadT: 0, reloadMax: 1, switchT: 0, fireCd: 0, knifeCd: 0, knifeT: 0, dead: false, down: false, bleed: 0, deadT: 0,
         knock: new V3(),
@@ -1801,6 +1806,7 @@
       const sp = C.sprint;
       pos.x += 0.04 * sp; pos.y -= 0.05 * sp; pos.z += 0.03 * sp;
       rot.x -= 0.45 * sp; rot.y += 0.55 * sp; rot.z += 0.25 * sp;
+      const sl = C.slide || 0; if (sl > 0.001) { pos.x -= 0.014 * sl * k; pos.y -= 0.02 * sl * k; rot.z += 0.3 * sl * k; } // sliding: the gun cants over, still pointed ahead
       // reload / weapon switch / knife (a weapon that moves its own way does its own: js/anims.js)
       const A = this.anim && this.anim.def ? this.anim : null;
       let handL = vm.foreGrip.clone();
@@ -1905,7 +1911,7 @@
     }
     applyRemoteState(id, s) {
       const r = this.addRemote(id); if (!r) return;
-      r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0;
+      r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0; r.tsl = s.sl || 0;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
       r.dk = s.dk || 0; r.gh = !!s.gh; // drinking a perk; faded with Phantom Phosphate
       r.wType = s.w; const wd = s.fg ? SS.wdef({ type: s.w, forged: true }) : SS.WEAPONS[s.w];
@@ -1932,6 +1938,7 @@
         rl: p.reloadT > 0 ? 1 : 0, kn: p.knifeT > 0 ? 1 : 0, sw: p.swingT > 0 ? 1 : 0, dn: p.down ? 1 : 0, dd: p.dead ? 1 : 0, h: Math.round((100 * p.hp) / p.maxHp) };
       if (p.jy > 0) s.j = r2(p.jy); // mid-jump
       if (p.cr > 0.02) s.cr = r2(p.cr); // crouching
+      if (p.sl > 0.02) s.sl = r2(p.sl); // sliding
       if (p.down) s.bl = r2(p.bleed); // seconds left before you bleed out (the team's revive marker shows it)
       if (p.drinkT > 0 && this.perks && this.perks.drink) s.dk = this.perks.drink.k.i + 1; // drinking a perk (which one)
       if (p.ghostT > 0) s.gh = 1; // faded: the host's zombies lose you
@@ -1943,7 +1950,7 @@
         const r = this.remotes[id], k = 1 - Math.exp(-14 * dt);
         if (Math.abs(r.tx - r.pos.x) + Math.abs(r.tz - r.pos.z) > 5) { r.pos.x = r.tx; r.pos.z = r.tz; } // they took the stairs: no sliding through walls
         const ox = r.pos.x, oz = r.pos.z;
-        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k; r.jy = lerp(r.jy || 0, r.tj || 0, k); r.cr = lerp(r.cr || 0, r.tcr || 0, k); r.tag.position.y = 2.05 - 0.55 * r.cr;
+        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k; r.jy = lerp(r.jy || 0, r.tj || 0, k); r.cr = lerp(r.cr || 0, r.tcr || 0, k); r.sl = lerp(r.sl || 0, r.tsl || 0, k); r.tag.position.y = 2.05 - 0.55 * r.cr;
         const mx = r.pos.x - ox, mz = r.pos.z - oz, moved = Math.hypot(mx, mz);
         r.walkT += moved * 2.3;
         r.dirSign = (mx * -Math.sin(r.yaw) + mz * -Math.cos(r.yaw)) < -0.001 ? -1 : 1;
@@ -2681,7 +2688,7 @@
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 24).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       ring.position.y = 0.02; g.add(ring);
-      this.scene.add(g);
+      this.scene.add(g); if (this.lod) this.lod.addTree(g); // far off: no shadow, and on lower settings its small parts are not drawn
       const rec = { id, kind, g, item, x, z, ph: rand(0, 6), life: o.life, type: o.type, rar: o.rar || 0, state: o.state, pending: 0, beam, ring, color };
       this.loot.push(rec); if (SS.WorldFx) SS.WorldFx.lootIn(this, rec); // it pops up out of the floor (js/worldfx.js)
     }
@@ -2989,13 +2996,23 @@
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
       const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
-      p.sprint = !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying); // (no running with the witch-flame)
+      if (this._noCrouch && !(k.KeyZ || k.KeyY)) this._noCrouch = false; // (after a jump out of a slide: crouch counts again once you let go)
+      const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && !this._noCrouch && (k.KeyZ || k.KeyY);
+      // sliding: crouch while you sprint and you drop into a slide along the way you were running, fast at first, then slowing
+      // (you can shoot and aim on the way; Space jumps out of it; keep holding crouch and you stay down when it ends)
+      const wantCrouch = !!(crouchHeld || this.crouchOn), crouchPress = wantCrouch && !this._crouchWas; this._crouchWas = wantCrouch;
+      p.slideCd = Math.max(0, (p.slideCd || 0) - dt);
+      if (crouchPress && p.sprint && ml > 0 && p.jy <= 0 && p.vy <= 0 && !(p.slideT > 0) && p.slideCd <= 0 && !this.isOut() && !this.stair && !this.paused) this.startSlide(mv.x / ml, mv.z / ml);
+      if (p.slideT > 0 && (this.isOut() || this.stair)) this.endSlide();
+      const sliding = p.slideT > 0;
+      p.sprint = !sliding && !crouchHeld && !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying); // (no running with the witch-flame)
       // crouching: hold Z (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
       if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
-      const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && (k.KeyZ || k.KeyY);
-      const crouchT = !p.sprint && !this.isOut() && !this.stair && (this.crouchOn || crouchHeld) ? 1 : 0;
-      p.cr += (crouchT - p.cr) * Math.min(1, dt * 11); if (Math.abs(crouchT - p.cr) < 0.002) p.cr = crouchT;
-      if (ml > 0) {
+      const crouchT = !this.isOut() && !this.stair && (sliding || (!p.sprint && (this.crouchOn || crouchHeld))) ? 1 : 0;
+      p.cr += (crouchT - p.cr) * Math.min(1, dt * (sliding ? 16 : 11)); if (Math.abs(crouchT - p.cr) < 0.002) p.cr = crouchT;
+      p.sl = lerp(p.sl || 0, sliding ? 1 : 0, Math.min(1, dt * (sliding ? 14 : 7))); if (p.sl < 0.002) p.sl = 0; // (the body's slide pose)
+      if (sliding) this.updateSlide(dt, ix);
+      else if (ml > 0) {
         mv.divideScalar(ml);
         const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * analog * (1 - 0.5 * p.cr) * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1);
         this.slideMove(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
@@ -3010,6 +3027,7 @@
       }
       // jumping: Space (or the phone's jump button) gives a short hop; a press just before landing still counts
       this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt);
+      if (this.jumpBuf > 0 && p.slideT > 0 && p.stamina >= JUMP_COST * (this.perk('jack') ? 0.5 : 1)) { this.endSlide(); this.crouchOn = false; this._noCrouch = true; } // jumping out of a slide: up on your feet, back to the sprint
       if (this.jumpBuf > 0 && this.crouchOn) { this.crouchOn = false; this.jumpBuf = 0; } // jump from a toggled crouch: stand up first
       const jumpCost = JUMP_COST * (this.perk('jack') ? 0.5 : 1); // Jackrabbit Juice: half the breath
       if (this.jumpBuf > 0 && p.jy <= 0 && p.vy <= 0 && !this.isOut() && !this.stair && !this.paused && p.stamina >= jumpCost) {
@@ -3062,17 +3080,20 @@
       if (this.isHost) { this.flowT -= dt; if (this.flowT <= 0) { this.flowT = 0.3; this.computeFlow(); } }
       for (const z of this.zombies) z.update(dt);
       if (this.isHost) this.separate();
-      this.zombies = this.zombies.filter((z) => {
-        const done = z.state === 'dead' && (z.gone ? z.st > 0.1 : z.deadT > 11);
-        if (done) { this.scene.remove(z.root); delete this.zmap[z.id]; }
-        return !done;
-      });
-      const corpses = this.zombies.filter((z) => z.state === 'dead' && !z.gone);
-      if (corpses.length > 14) corpses[0].deadT = Math.max(corpses[0].deadT, 9);
+      { // the finished dead leave (the list is compacted in place: no new arrays every frame), and at most 14 bodies lie about
+        const Z = this.zombies; let w = 0, bodies = 0, oldest = null;
+        for (let i = 0; i < Z.length; i++) {
+          const z = Z[i], done = z.state === 'dead' && (z.gone ? z.st > 0.1 : z.deadT > 11);
+          if (done) { this.scene.remove(z.root); delete this.zmap[z.id]; continue; }
+          Z[w++] = z; if (z.state === 'dead' && !z.gone) { bodies++; if (!oldest) oldest = z; }
+        }
+        Z.length = w;
+        if (bodies > 14) oldest.deadT = Math.max(oldest.deadT, 9);
+      }
 
       if (this.isHost && !this.over) this.updateWaves(dt);
       else if (!this.isHost && this.phase === 'break') this.phaseT = Math.max(0, this.phaseT - dt);
-      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt); if (SS.Prog) SS.Prog.update(this, dt);
+      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt); if (this.lod) this.lod.update(); if (SS.Prog) SS.Prog.update(this, dt);
       if (this.box) this.box.update(dt);
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
@@ -3123,6 +3144,39 @@
     }
 
     // crouched legs, blended in by cr: low on both feet when moving, down on the right knee when still
+    // ---------------- sliding ----------------
+    startSlide(dx, dz) {
+      const p = this.player, C = this.camFx;
+      p.slideT = SLIDE_T; p.slideX = dx; p.slideZ = dz; p.slideV = SLIDE_V * (this.perk('jack') ? 1.12 : 1) * (p.adren > 0 ? 1.1 : 1) * (this.screamFx > 0 ? 0.6 : 1);
+      p.sprint = false; p.stamina = Math.max(0, p.stamina - SLIDE_COST); p.regenT = Math.min(p.regenT, 4); this._slideStuck = 0; this._slideFx = 0;
+      C.fovPunch += 3; C.landV -= 0.45; // the drop: a dip, and the view widens with the speed
+      SS.Audio.slide && SS.Audio.slide(this.surfaceAt(p.pos.x, p.pos.z));
+    }
+    updateSlide(dt, ix) {
+      const p = this.player, t = 1 - p.slideT / SLIDE_T; // 0 → 1 through the slide
+      if (ix) { const a = -ix * 1.1 * dt, c = Math.cos(a), s = Math.sin(a), x = p.slideX * c - p.slideZ * s; p.slideZ = p.slideX * s + p.slideZ * c; p.slideX = x; } // A/D steer it a little
+      const v = p.slideV * (1 - 0.7 * t * t), bx = p.pos.x, bz = p.pos.z; // fast, then the friction wins
+      this.slideMove(p.pos, p.slideX * v * dt, p.slideZ * v * dt, 0.3);
+      const moved = Math.hypot(p.pos.x - bx, p.pos.z - bz);
+      this._slideStuck = moved < v * dt * 0.3 ? (this._slideStuck || 0) + dt : 0; // ran into a wall: it ends there
+      this._slideFx = (this._slideFx || 0) - dt;
+      if (this._slideFx <= 0 && t < 0.85) { // dust off the ground behind you (more on dirt and snow)
+        const surf = this.surfaceAt(p.pos.x, p.pos.z), soft = surf === 'dirt' || surf === 'gravel' || surf === 'snow';
+        this._slideFx = soft ? 0.06 : 0.1; const P = this.fx.dirt; // a spray of grit thrown back
+        for (let i = 0; i < (soft ? 5 : 2); i++) P.emit(new V3(p.pos.x - p.slideX * 0.3 + rand(-0.15, 0.15), 0.05, p.pos.z - p.slideZ * 0.3 + rand(-0.15, 0.15)), new V3(-p.slideX * rand(0.4, 1.8) + rand(-0.5, 0.5), rand(0.5, 1.6), -p.slideZ * rand(0.4, 1.8) + rand(-0.5, 0.5)), rand(0.35, 0.7), rand(0.015, 0.035));
+      }
+      p.slideT -= dt; p.move = 1;
+      if (p.slideT <= 0 || this._slideStuck > 0.08) this.endSlide();
+    }
+    endSlide() { const p = this.player; p.slideT = 0; p.slideCd = SLIDE_CD; }
+    // the body sliding: on one hip, the lead leg out straight, the other folded under (the lean back is in poseAvatar)
+    poseSlide(J, k) {
+      if (k <= 0.001) return;
+      J.thL.rotation.x = lerp(J.thL.rotation.x, -1.35, k); J.knL.rotation.x = lerp(J.knL.rotation.x, 0.18, k);
+      J.thR.rotation.x = lerp(J.thR.rotation.x, -0.15, k); J.knR.rotation.x = lerp(J.knR.rotation.x, 2.15, k);
+      if (J.ftL) { J.ftL.rotation.x = lerp(J.ftL.rotation.x, 0.55, k); J.ftR.rotation.x = lerp(J.ftR.rotation.x, 0.35, k); }
+      J.hips.position.y = lerp(J.hips.position.y, 0.34, k); J.hips.rotation.z = lerp(J.hips.rotation.z || 0, 0.12, k);
+    }
     poseCrouch(J, cr, s, c, m, dir) {
       if (!J.ftL) return;
       if (cr <= 0.001) { J.ftL.rotation.x = 0; J.ftR.rotation.x = 0; return; }
@@ -3156,8 +3210,9 @@
       J.hips.position.y = 0.95 - 0.02 * m + Math.abs(c) * 0.025 * m;
       J.hips.rotation.y = s * 0.08 * m;
       this.poseCrouch(J, (p.cr || 0) * (1 - air), s, c, m, p.dirSign);
+      if (J.hips.rotation.z) J.hips.rotation.z = 0; this.poseSlide(J, (p.sl || 0) * (1 - air)); // sliding
       const aim = p.pitch, breathe = Math.sin(this.clock * 1.6) * 0.015;
-      J.head.rotation.set(-aim * 0.5 - 0.2 * (p.cr || 0), 0, 0);
+      J.head.rotation.set(-aim * 0.5 - 0.2 * (p.cr || 0) * (1 - (p.sl || 0)) + 0.42 * (p.sl || 0), 0, 0); // (sliding: the head stays level while the body leans back)
       J.handR.rotation.set(0, 0, 0); J.handL.rotation.set(0, 0, 0);
       const held = this.tpGun(J), mel = !!(held && held.userData.melee), shortGun = held && !mel && !this.tpInfo(held).long;
       this.handPose(J, -1, mel ? 'fist' : 'grip');
@@ -3167,7 +3222,7 @@
         J.shR.rotation.set(-0.6, 0, 0.3); J.elR.rotation.x = -1.0; J.spine.rotation.set(0.1, lerp(0.4, -0.4, t), 0);
         return;
       }
-      J.spine.rotation.set(0.05 + breathe - p.kick * 0.4 + 0.2 * (p.cr || 0), 0, 0); // (crouched: leaning in)
+      J.spine.rotation.set(0.05 + breathe - p.kick * 0.4 + 0.2 * (p.cr || 0) * (1 - (p.sl || 0)) - 0.5 * (p.sl || 0), 0, 0); // (crouched: leaning in; sliding: leaning back)
       const dkT = p === this.player ? (this.perks && this.perks.drink ? this.perks.drink.t : -1) : (p.dk > 0 && p.drinkT !== undefined ? p.drinkT : -1);
       if (dkT >= 0 && SS.Perks) { SS.Perks.pose(J, dkT); return; } // drinking a perk: the bottle to the mouth, the head back
       const wType =p.weapons ? (p.weapons[p.cur] && p.weapons[p.cur].type) : p.wType, wDef = SS.WEAPONS[wType];
@@ -3258,6 +3313,7 @@
       const p = this.player, cam = this.camera, out = this.isOut(), set = SS.settings(), C = this.camFx, fp = this.fp;
       const ease = (r) => 1 - Math.exp(-r * dt);
       C.sprint = lerp(C.sprint, p.sprint ? 1 : 0, ease(p.sprint ? 6 : 3.5)); // smooth in and out of the sprint pose
+      C.slide = lerp(C.slide || 0, p.slideT > 0 ? 1 : 0, ease(p.slideT > 0 ? 9 : 5)); // sliding: the view tilts and widens
       const ampT = set.bob && !out ? p.move * (p.sprint ? 1.7 : this.ads > 0.5 ? 0.35 : 1) * (1 - 0.35 * p.cr) : 0;
       C.amp = lerp(C.amp, ampT, ease(6));
       const ph = p.walkT;
@@ -3271,7 +3327,7 @@
       const breathe = set.bob ? Math.sin(this.clock * 1.3) * 0.0022 + Math.sin(this.clock * 0.71) * 0.0014 : 0;
       const wobble = this.screamFx > 0 ? Math.sin(this.clock * 8) * 0.05 * Math.min(1, this.screamFx) : 0;
       C.landV += (-C.landY * 170 - C.landV * 17) * dt; C.landY = clamp(C.landY + C.landV * dt, -0.16, 0.05); // the landing dip springs back
-      let pitch = p.pitch, height = 1.62 - 0.55 * p.cr + (p.jy || 0) + (set.bob ? C.landY : C.landY * 0.4);
+      let pitch = p.pitch, height = 1.62 - 0.55 * p.cr - 0.18 * (p.sl || 0) + (p.jy || 0) + (set.bob ? C.landY : C.landY * 0.4);
       if (out) { pitch = lerp(-0.3, -1.0, Math.min(1, p.deadT / 2)); height = lerp(1.62, 0.6, Math.min(1, p.deadT / 1.5)); }
       if (this.stair) { const s = this.stair, d = s.up ? 1 : -1; height += s.t < STAIR_OUT ? d * (s.t / STAIR_OUT) * 0.8 : -d * Math.max(0, 1 - (s.t - STAIR_OUT) / STAIR_IN) * 0.5; } // climbing or going down
       const yaw = p.yaw;
@@ -3302,10 +3358,10 @@
       }
       const shake = set.shake ? this.shake : 0;
       if (shake > 0) { cam.position.x += rand(-1, 1) * shake * 0.06; cam.position.y += rand(-1, 1) * shake * 0.06; }
-      cam.rotation.set(pitch + C.kickP + breathe, yaw + C.kickY, C.roll + C.kickR + wobble + (shake > 0 ? rand(-1, 1) * shake * 0.015 : 0));
+      cam.rotation.set(pitch + C.kickP + breathe, yaw + C.kickY, C.roll + C.kickR + wobble + C.slide * (set.bob ? 0.065 : 0.03) + (shake > 0 ? rand(-1, 1) * shake * 0.015 : 0));
       const wd = SS.WEAPONS[this.weapon.type], scope = this.vm && this.vm.gun && this.vm.gun.userData.scope;
       const zoom = fp ? (scope ? wd.zoom || 0.42 : this.vm && this.vm.adsDist < 0.25 ? 0.55 : 0.72) : 0.68; // optics zoom more, scopes most (first person only: third person aims like any gun)
-      cam.fov = lerp(set.fov, set.fov * zoom, this.ads) + C.sprint * 6 + C.fovPunch;
+      cam.fov = lerp(set.fov, set.fov * zoom, this.ads) + C.sprint * 6 + C.slide * 7 * (1 - this.ads) + C.fovPunch;
       cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const vf = set.vmFov || 54; this.vmCam.fov = lerp(vf, vf * (fp ? 0.85 : 1), this.ads); this.vmCam.updateProjectionMatrix(); // the weapon's own lens (Settings: weapon field of view)
       // flashlight: from the chest in third person, from the gun in first person
@@ -3449,13 +3505,17 @@
       m.classList.toggle('strong', !!strong); m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     }
     toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+    aliveCount() { let n = 0; for (const z of this.zombies) if (z.state !== 'dead') n++; return n; }
+    // The HUD touches the page only when a value really changes: every write makes the browser restyle and lay it out again
+    hT(id, v) { const c = this._hc || (this._hc = {}); if (c[id] === v) return; c[id] = v; const el = $(id); if (el) el.textContent = v; }
+    hS(id, k, v) { const c = this._hs || (this._hs = {}), o = c[id] || (c[id] = {}); if (o[k] === v) return; o[k] = v; const el = $(id); if (el) el.style[k] = v; }
     updateHud() {
       const p = this.player, w = this.weapon, d = SS.wdef(w);
-      $('waveNum').textContent = this.wave || '—';
+      this.hT('waveNum', this.wave || '—');
       const tag = (this.mode.id !== 'classic' ? this.mode.icon + ' ' + this.mode.name.toUpperCase() : '') + (this.mut ? ' · ' + SS.MUTATORS.find((x) => x.id === this.mut).name : '');
       if (tag !== this._modeTag) { this._modeTag = tag; $('modeTag').textContent = tag; }
-      const left = this.isHost ? this.zombies.filter((z) => z.state !== 'dead').length + this.toSpawn : this.leftCount;
-      $('zLeft').textContent = this.phase === 'break' ? (this.wave ? `next wave in ${Math.ceil(this.phaseT)}` : `get ready ${Math.ceil(this.phaseT)}`) : `${left} left`;
+      const left = this.isHost ? this.aliveCount() + this.toSpawn : this.leftCount;
+      this.hT('zLeft', this.phase === 'break' ? (this.wave ? `next wave in ${Math.ceil(this.phaseT)}` : `get ready ${Math.ceil(this.phaseT)}`) : `${left} left`);
       { // the score counts up (and down, in red, when you spend) with a bump
         const now = performance.now(), hdt = Math.min(0.1, (now - (this._hudT || now)) / 1000), sc = $('score'); this._hudT = now;
         if (this._pLast === undefined) this._pLast = this._pShow = this.points;
@@ -3465,21 +3525,21 @@
           this._pLast = this.points;
         }
         const diff = this.points - this._pShow; this._pShow = Math.abs(diff) < 1 ? this.points : this._pShow + diff * Math.min(1, hdt * 9);
-        sc.textContent = Math.round(this._pShow);
+        this.hT('score', Math.round(this._pShow));
       }
-      $('kills').textContent = this.kills;
-      $('hpFill').style.width = (100 * p.hp) / p.maxHp + '%'; $('hpText').textContent = Math.ceil(p.hp);
-      $('stamFill').style.width = p.stamina + '%'; $('stamFill').classList.toggle('winded', !!p.winded);
-      const wn = $('wName'); wn.textContent = (w.forged ? "✠ " : d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar, w.forged); wn.style.color = SS.css(SS.wcolor(w.type, w.rar, w.forged));
-      $('wAmmo').textContent = d.melee ? '∞' : w.mag; $('wAmmo').classList.toggle('low', !d.melee && w.mag <= Math.ceil(d.mag * 0.25));
-      $('wReserve').textContent = d.melee ? 'melee' : w.reserve;
-      $('reloadBar').style.width = p.reloadT > 0 ? (100 * (1 - p.reloadT / p.reloadMax)) + '%' : '0%';
+      this.hT('kills', this.kills);
+      this.hS('hpFill', 'width', ((1000 * p.hp) / p.maxHp | 0) / 10 + '%'); this.hT('hpText', Math.ceil(p.hp));
+      this.hS('stamFill', 'width', (p.stamina * 10 | 0) / 10 + '%'); $('stamFill').classList.toggle('winded', !!p.winded);
+      this.hT('wName', (w.forged ? "✠ " : d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar, w.forged)); this.hS('wName', 'color', SS.css(SS.wcolor(w.type, w.rar, w.forged)));
+      this.hT('wAmmo', d.melee ? '∞' : w.mag); $('wAmmo').classList.toggle('low', !d.melee && w.mag <= Math.ceil(d.mag * 0.25));
+      this.hT('wReserve', d.melee ? 'melee' : w.reserve);
+      this.hS('reloadBar', 'width', p.reloadT > 0 ? ((1000 * (1 - p.reloadT / p.reloadMax)) | 0) / 10 + '%' : '0%');
       for (let i = 0; i < 3; i++) {
-        const sw = p.weapons[i], el = $('slot' + i); if (!el) continue;
-        el.style.display = i < p.weapons.length ? '' : 'none'; // the third slot only with Third Hand Tonic
+        const sw = p.weapons[i], id = SLOT_IDS[i], el = $(id); if (!el) continue;
+        this.hS(id, 'display', i < p.weapons.length ? '' : 'none'); // the third slot only with Third Hand Tonic
         if (i >= p.weapons.length) continue;
-        el.textContent = sw ? `${i + 1}  ${sw.forged ? SS.forgedName(sw.type) : SS.WEAPONS[sw.type].name}` : `${i + 1}  —`;
-        el.style.borderColor = sw ? SS.css(SS.wcolor(sw.type, sw.rar, sw.forged)) : '#444'; el.classList.toggle('on', i === p.cur);
+        this.hT(id, sw ? `${i + 1}  ${sw.forged ? SS.forgedName(sw.type) : SS.WEAPONS[sw.type].name}` : `${i + 1}  —`);
+        this.hS(id, 'borderColor', sw ? SS.css(SS.wcolor(sw.type, sw.rar, sw.forged)) : '#444'); el.classList.toggle('on', i === p.cur);
       }
       let prompt = '';
       if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / this.reviveTime()) * 100) + '%' : ''}</span>`;
@@ -3515,8 +3575,8 @@
         }
       }
       const boss = this.zombies.find((z) => z.boss && z.state !== 'dead' && z.state !== 'rise');
-      $('bossBar').style.display = boss ? 'block' : 'none';
-      if (boss) { $('bossName').textContent = boss.t.name + (boss.enraged ? '  ·  ENRAGED' : ''); $('bossFill').style.width = 100 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct) + '%'; }
+      this.hS('bossBar', 'display', boss ? 'block' : 'none');
+      if (boss) { this.hT('bossName', boss.t.name + (boss.enraged ? '  ·  ENRAGED' : '')); this.hS('bossFill', 'width', ((1000 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct)) | 0) / 10 + '%'); }
       let team = '';
       for (const id in this.remotes) {
         const r = this.remotes[id];
@@ -3532,15 +3592,16 @@
         }
       }
       const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (1 - 0.3 * p.cr) * 260;
-      $('cross').style.setProperty('--gap', gap + 'px');
-      $('cross').style.opacity = p.sprint || this.isOut() || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? 0 : 1; // scoped guns keep the crosshair as their reticle
-      $('hurt').style.opacity = this.spec ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0);
+      const gp = Math.round(gap * 2) / 2 + 'px'; if (this._gap !== gp) { this._gap = gp; $('cross').style.setProperty('--gap', gp); }
+      this.hS('cross', 'opacity', p.sprint || this.isOut() || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? '0' : '1'); // scoped guns keep the crosshair as their reticle
+      this.hS('hurt', 'opacity', '' + Math.round(1000 * (this.spec ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0))) / 1000);
       document.body.classList.toggle('fury', this.fury > 0); document.body.classList.toggle('frozen', this.frozen > 0);
       document.body.classList.toggle('scream', this.screamFx > 0);
     }
 
     dispose() {
       if (SS.Chainsaw) SS.Chainsaw.stop(); // (the engine with it)
+      if (this.zbatch) this.zbatch.dispose(); // (first: its batches share the zombies' geometry, which must not be freed below)
       if (this.skinFx) this.skinFx.dispose();
       if (this.pact) this.pact.dispose();
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.

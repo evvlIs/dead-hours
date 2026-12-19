@@ -432,15 +432,22 @@
   // ================= Settings =================
   // Auto resolution: when a weaker computer cannot hold the frame rate in a match, the picture renders a little smaller
   // (down to 60%) until it can, and sharpens again when there is room. Back to full sharpness in the menu.
-  let dynRes = 1, dynT = 0, dynN = 0;
+  // Very slow: it steps down sooner and further. Still too slow at 60% with shadows on: the shadows go, once, between waves.
+  let dynRes = 1, dynT = 0, dynN = 0, slowT = 0;
   function autoRes(raw) {
     const s = SS.settings();
-    if (s.autoRes === false || game.paused || s.fpsCap === '30') { dynT = dynN = 0; if (s.autoRes === false && dynRes < 1) { dynRes = 1; applySettings(); } return; }
+    if (s.autoRes === false || game.paused || s.fpsCap === '30') { dynT = dynN = 0; slowT = 0; if (s.autoRes === false && dynRes < 1) { dynRes = 1; applySettings(); } return; }
+    if (raw > 0.25) return; // (a hitch, or the tab was in the background: not a measure of anything)
     dynT += raw; dynN++;
-    if (dynT < 2.5) return;
-    const fps = dynN / dynT; dynT = dynN = 0;
-    const next = fps < 42 ? Math.max(0.6, dynRes - 0.1) : fps > 57 ? Math.min(1, dynRes + 0.05) : dynRes;
+    if (dynT < 2.5 && !(dynT >= 1.2 && dynN / dynT < 30 && dynRes > 0.61)) return;
+    const fps = dynN / dynT, span = dynT; dynT = dynN = 0;
+    const next = fps < 30 ? Math.max(0.6, dynRes - 0.15) : fps < 42 ? Math.max(0.6, dynRes - 0.1) : fps > 57 ? Math.min(1, dynRes + 0.05) : dynRes;
     if (Math.abs(next - dynRes) > 0.001) { dynRes = next; applySettings(); }
+    slowT = dynRes <= 0.61 && fps < 40 ? slowT + span : 0;
+    if (slowT >= 10 && s.shadows && !s.shadowsAuto && game.phase === 'break' && !game.over) { // (the switch rebuilds shaders: never mid-fight)
+      s.shadows = false; s.shadowsAuto = true; SS.Save.save(); applySettings(); slowT = 0;
+      if (game.toast) game.toast('SHADOWS OFF FOR A SMOOTHER GAME · SETTINGS TO CHANGE');
+    }
   }
   function applySettings() {
     const s = SS.settings(), q = SS.qual();
@@ -714,7 +721,7 @@
     } else {
       body.innerHTML = `<div class="cols"><h2>How to survive</h2>
         <ul class="help">
-          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch · <kbd>Mouse</kbd> aim</li>
+          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
           <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
@@ -1098,6 +1105,7 @@
       const sw = ids.length ? [SS.Skins.warm(ids), g.vmScene ? SS.Skins.warm(ids) : null] : null;
       if (sw) { sw[0].position.copy(g.camera.position); g.scene.add(sw[0]); if (sw[1]) g.vmScene.add(sw[1]); }
       renderer.compile(g.scene, g.camera); if (g.vmScene) renderer.compile(g.vmScene, g.vmCam);
+      if (g.zbatch) g.zbatch.warm(); // the batched dead, and every shadow, drawn once now
       if (extra) g.scene.remove(extra);
       if (sw) { g.scene.remove(sw[0]); if (sw[1]) g.vmScene.remove(sw[1]); }
       if (ids.length) SS.Skins.prebake(ids);
@@ -1339,18 +1347,23 @@
   // ================= Loop =================
   let last = performance.now(), fpsN = 0, fpsT = 0;
   let booted = false;
+  let capT = 0;
   function loop(now) {
     if (!booted) { booted = true; document.body.classList.add('ready'); menu.startTitle(); } // the title intro starts once the scene is on screen
-    const capS = SS.settings().fpsCap, minDt = capS === '30' ? 1 / 31 : capS === '60' ? 1 / 61 : 0; // frame rate limit
-    if (minDt && (now - last) / 1000 < minDt) { requestAnimationFrame(loop); return; }
+    const capS = SS.settings().fpsCap, iv = capS === '30' ? 1000 / 30 : capS === '60' ? 1000 / 60 : 0; // frame rate limit
+    if (iv) { // frames are due on a steady beat (a little early is fine), so a 60 cap gives 60 on a 144 Hz screen too, not 48
+      if (now < capT - 3) { requestAnimationFrame(loop); return; }
+      capT = Math.max(capT + iv, now);
+    } else capT = now;
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
     if (mode === 'game' && game) {
       game.update(dt); SS.Touch.update(game); renderGame(game, raw); autoRes(raw);
       // the score follows the fight: waves, crowd size, bosses, low health, death
-      const alive = game.isHost ? game.zombies.filter((z) => z.state !== 'dead').length : game.leftCount;
-      SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss: game.zombies.some((z) => z.boss && z.state !== 'dead'), low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over, quit: !!game.quit });
+      let alive = 0, boss = false; for (const z of game.zombies) if (z.state !== 'dead') { alive++; if (z.boss) boss = true; } // (counted without new arrays every frame)
+      if (!game.isHost) alive = game.leftCount;
+      SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss, low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over, quit: !!game.quit });
     }
     else if (mode === 'loading') { /* the loading screen covers everything */ }
     else { updateMenu(dt); if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)

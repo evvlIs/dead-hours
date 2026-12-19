@@ -548,6 +548,16 @@
       this.burst(0.015, 0.15, 0.03, out, { color: 'pink', type: 'bandpass', f0: 1300, f1: 650, q: 0.8, atk: 0.02 });
       this.whoosh(0.02, 0.2, 0.018, out, 500, 1500, 1);
     },
+    slide(surf) { // dropping into a slide: the knee and hip hit, then cloth and grit scraping along the ground, fading as you slow
+      if (!this.ctx) return; surf = surf || this.surface || 'stone'; const out = this.bus(0, 0.07);
+      const soft = surf === 'snow' || surf === 'dirt' || surf === 'gravel' || surf === 'wet' || surf === 'wood';
+      this.thump(0, 0.12, out, 90); this.step(0.06, surf);
+      this.burst(0.02, 0.8, soft ? 0.05 : 0.04, out, { color: 'pink', type: 'bandpass', f0: soft ? 1300 : 2300, f1: soft ? 500 : 800, q: 0.7, atk: 0.04 });
+      this.burst(0.03, 0.6, soft ? 0.016 : 0.024, out, { type: 'highpass', f0: soft ? 2600 : 4000, q: 0.5, atk: 0.03 }); // the grit
+      if (surf === 'gravel' || surf === 'dirt' || surf === 'snow') for (let i = 0; i < 12; i++) this.burst(0.04 + i * rand(0.03, 0.06), rand(0.004, 0.01), 0.022 * (1 - i / 14), out, { type: 'bandpass', f0: rand(1600, 4200), q: 2, atk: 0.0005 });
+      if (surf === 'wet') for (let i = 0; i < 3; i++) this.bubble(rand(500, 900), 0.06 + i * 0.12, 0.03, out);
+      this.whoosh(0, 0.35, 0.02, out, 300, 1300, 1);
+    },
     land(v = 0.5, surf) { // touching down: both feet at once, the knees giving, the gear settling a beat later
       if (!this.ctx) return; const out = this.bus(0, 0.08);
       this.step(0.09 + v * 0.13, surf); this.thump(0, 0.06 + v * 0.16, out, 85);

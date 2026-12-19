@@ -51,7 +51,8 @@
       this.live = []; this.pool = []; this.cut = null;
       this.el = document.getElementById('relic'); this._h = '';
       // a fixed set of lights, always in the scene: adding or removing a light makes every material recompile (a freeze)
-      this.lights = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 9, 2); l.userData.busy = false; g.scene.add(l); this.lights.push(l); }
+      // (every light costs every pixel on screen, lit or not: fewer on the lower settings)
+      this.lights = []; const nL = ({ low: 2, medium: 3 })[SS.settings().quality] || 4; for (let i = 0; i < nL; i++) { const l = new THREE.PointLight(0xffffff, 0, 9, 2); l.userData.busy = false; g.scene.add(l); this.lights.push(l); }
     }
     warm() { // a hidden sample of every look the specials use, handed to the renderer's compile once at load
       const g = this.g, grp = new THREE.Group(), add = (o) => { grp.add(o); return o; };
