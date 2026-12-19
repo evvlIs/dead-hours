@@ -400,15 +400,20 @@
           const rad = this.rad || 0.25;
           if (this.stuckT > 0) this.stuckT -= dt;
           if (this.sideT > 0) this.sideT -= dt;
-          if (this.stuckT > 0 || !(dist < 9 && g.clearPath(this.pos.x, this.pos.z, p.x, p.z, rad * 0.8))) { // no straight way: follow the flow field
+          const direct = dist < 9 && (g.clearPath(this.pos.x, this.pos.z, p.x, p.z, rad * 0.8) || (dist < 3.5 && g.clearPath(this.pos.x, this.pos.z, p.x, p.z, 0.12))); // right next to you a thin gap is enough: no wandering off round the tiles
+          if (this.stuckT > 0 || !direct) { // no straight way: follow the flow field
             this.navT = (this.navT || 0) - dt;
             if (this.navT <= 0 || !this.navP) { this.navT = 0.2; this.navP = g.pathPoint(this.pos.x, this.pos.z, rad * 0.8); }
             if (this.navP) { tx = this.navP.x; tz = this.navP.z; }
           } else this.navP = null;
           let ang = Math.atan2(tx - this.pos.x, tz - this.pos.z);
           ang = g.steer(this, ang, rad, Math.hypot(tx - this.pos.x, tz - this.pos.z));
-          this.face = lerpAngle(this.face, ang, 1 - Math.exp(-7 * dt));
-          const spd = this.speed * (this.state === 'lunge' ? 1.85 : 1) * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
+          { // turn like a body, not a turret: a capped turn rate, and slowing to turn round instead of walking sideways
+            const dA = Math.atan2(Math.sin(ang - this.face), Math.cos(ang - this.face)), mx = (this.runGait ? 6 : 3.5) * dt;
+            this.face += clamp(dA * (1 - Math.exp(-7 * dt)), -mx, mx);
+            this.turnK = clamp(1 - (Math.abs(dA) - 0.6) / 1.4, 0.25, 1);
+          }
+          const spd = this.turnK * this.speed * (this.state === 'lunge' ? 1.85 : 1) * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
           if (hold) this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-7 * dt));
           else if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, rad);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
@@ -516,7 +521,7 @@
         if (!this.quad && this.state !== 'rise') { // the head turns to keep staring at you, further than a neck should go
           const lp = this.g.player.pos; let rel = Math.atan2(lp.x - this.pos.x, lp.z - this.pos.z) - this.face;
           rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-          const lim = this.gait === 'broken' || this.gait === 'jerk' ? 2.3 : this.gait === 'hunch' ? 0.6 : 1.1;
+          const lim = this.gait === 'broken' || this.gait === 'jerk' ? 1.5 : this.gait === 'hunch' ? 0.6 : 1.1;
           const want = this.dist < 16 ? clamp(rel, -lim, lim) : 0;
           this.lookY += (want - this.lookY) * (1 - Math.exp(-(this.gait === 'jerk' ? 40 : 5) * dt));
           J.neck.rotation.y = this.lookY;
@@ -701,7 +706,7 @@
         if (!want) this.snapped = false;
         this.snapK += (want - this.snapK) * (1 - Math.exp(-(want ? 14 : 1.5) * dt));
         const hang = 1 - this.snapK;
-        J.neck.rotation.z = this.neckSide * 0.4 * hang; J.head.rotation.z = this.neckSide * (1.2 * hang + 0.25) + s * 0.05 * hang; J.head.rotation.x = 0.35 * hang + Math.abs(c) * 0.15 * hang;
+        J.neck.rotation.z = this.neckSide * 0.25 * hang; J.head.rotation.z = this.neckSide * (0.7 * hang + 0.15) + s * 0.05 * hang; J.head.rotation.x = 0.35 * hang + Math.abs(c) * 0.15 * hang;
         const lim = this.neckSide > 0 ? 'L' : 'R', sh = J['sh' + lim]; // the arm on that side hangs out of its socket, swinging like a pendulum
         sh.rotation.set(Math.sin(a + 0.8) * 0.12, 0, (lim === 'L' ? 1 : -1) * 0.04); J['el' + lim].rotation.x = -0.05;
         J.ftR.rotation.y = 0.5; J.thR.rotation.z = 0.1; // walking on a turned-in foot
