@@ -724,7 +724,7 @@
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
-          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
+          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
         <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom, tap <b>⤒</b> to jump. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
@@ -1146,7 +1146,7 @@
   // ================= Loading screen =================
   const TIPS = ['Headshots deal 2.5× damage and pop heads clean off.', 'Shoot their legs off and they have to crawl.', 'The Mystery Box costs 950 points. Every hit earns 10.',
     'Every map hides its own wonder weapon in the Mystery Box.', 'When your stamina runs out you can only walk until the bar is full again.', 'Bosses come every 3 waves. Listen for them.',
-    'Shockwave (perk) throws back everything around you. Press G.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
+    'Shockwave (perk) throws back everything around you. Press G.', 'Press B to throw 300 points of money on the floor: the dead go down on their knees for it, and kills on them pay double.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
     'Blood Money doubles your points for 20 seconds.', 'Do not stand still in the dark.', 'A Stopped Clock slows every zombie for 10 seconds.',
     'Last Rites burns everything near the cross. Bosses only lose a quarter of their health.', 'Drops are rare. A Kevlar Vest takes most of the damage until it breaks.'];
   const STATUS = ['Digging up the graves', 'Sharpening the cleavers', 'Lighting the candles', 'Counting the bodies', 'Waking the dead', 'They can smell you'];
@@ -1269,6 +1269,7 @@
     if (e.code === 'KeyQ') game.switchWeapon();
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
+    if (e.code === 'KeyB') game.makeItRain(); // throw money: the dead go for it
     if (e.code === 'KeyL') game.toggleFlash(); // flashlight on / off
     if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
     if ((e.code === 'KeyZ' || e.code === 'KeyY') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle; Y for German keyboards)

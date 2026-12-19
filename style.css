@@ -538,6 +538,7 @@ body.touch #chat.ingame:not(.typing) .hint { display: none; }
 #ability.ready i { opacity: 1; }
 .tb.ability { right: calc(44vmin + env(safe-area-inset-right)); bottom: 31vmin; width: 12vmin; height: 12vmin; font-size: 5vmin; display: none; border-color: rgba(255, 140, 60, .7); }
 .tb.ability.show { display: grid; }
+.tb.rain { left: calc(50% + 80px); top: calc(6px + env(safe-area-inset-top)); width: 44px; height: 44px; border-radius: 10px; font-size: 20px; bottom: auto; color: #ffd76a; border-color: rgba(255, 200, 80, .7); }
 .tb.jump { right: calc(34vmin + env(safe-area-inset-right)); bottom: 38vmin; width: 10vmin; height: 10vmin; font-size: 5vmin; }
 .tb.crouch { right: calc(34vmin + env(safe-area-inset-right)); bottom: 50vmin; width: 10vmin; height: 10vmin; font-size: 5vmin; }
 body.touch #ability { right: calc(44vmin + env(safe-area-inset-right)); bottom: calc(31vmin + 12vmin + 10px); width: 40px; height: 40px; } body.touch #ability b { display: none; }

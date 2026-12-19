@@ -67,6 +67,7 @@
             else if (act === 'swap') g.switchWeapon();
             else if (act === 'knife') g.knife();
             else if (act === 'ability') g.ability();
+            else if (act === 'rain') g.makeItRain();
             else if (act === 'jump') g.jumpBuf = 0.15;
             else if (act === 'crouch') { g.crouchOn = !g.crouchOn; press(el, g.crouchOn); }
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }

@@ -11,6 +11,7 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
   const r2 = (v) => Math.round(v * 100) / 100;
+  const RAIN_COST = 300; // Make It Rain
   // ---- third person: arms that reach for the weapon (two bones, in the chest's space) ----
   const XAX = new V3(1, 0, 0), IKT = { u: new V3(), n: new V3(), dU: new V3(), E: new V3(), W: new V3(), f: new V3(), z: new V3(), y: new V3(), x: new V3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
   function armIK(sh, el, hd, W, pole, Qh) { // the wrist to W, the elbow out toward pole, the hand turned to Qh (all in the shoulder's parent's space)
@@ -368,6 +369,7 @@
         case 'chase': {
           const los = () => g.clearLine(this.pos.x, this.pos.z, p.x, p.z);
           if (this.state === 'lunge' && this.st > 1.4) this.state = 'chase';
+          if (g.cash ? this.greed(dt, dist) : (this.greedy = this.atCash = false)) break; // Make It Rain: it forgets you and goes for the money
           if (this.starer && this.state === 'chase' && (this.stareCd -= dt) <= 0 && dist > 4.5 && dist < 16) { // you are looking right at it
             const ly = tg.yaw || 0; this.stareCd = rand(1, 2);
             if ((dx * Math.sin(ly) + dz * Math.cos(ly)) / dist > 0.92 && los()) { this.set('stare'); this.stareT = rand(0.9, 1.7); this.stareCd = rand(9, 15); SS.Audio.clicks(0.35 * clamp(1 - dist / 16, 0.2, 1), g.sp(this)); return; }
@@ -499,6 +501,22 @@
       }
     }
 
+    // Make It Rain (host): a zombie that sees money on the floor goes for it, drops to its knees and scrabbles for the coins
+    greed(dt, dist) {
+      const g = this.g, C = g.cash;
+      this.atCash = false;
+      if (C.t <= 0.4 || this.boss || this.crawler || this.quad || this.type === 'bride' || dist < 1.3) { this.greedy = false; return false; } // right next to you it bites instead
+      const a = this.id * 2.4, ring = 0.55 + (this.id % 3) * 0.35, sx = C.x + Math.sin(a) * ring, sz = C.z + Math.cos(a) * ring, d = Math.hypot(sx - this.pos.x, sz - this.pos.z);
+      if (!this.greedy) { if (d > 15 || !g.clearLine(this.pos.x, this.pos.z, C.x, C.z)) return false; this.greedy = true; }
+      if (d < 0.3) { this.atCash = true; this.face = lerpAngle(this.face, Math.atan2(C.x - this.pos.x, C.z - this.pos.z), 1 - Math.exp(-5 * dt)); this.anim += dt; return true; }
+      const rad = this.rad || 0.25, ang = g.steer(this, Math.atan2(sx - this.pos.x, sz - this.pos.z), rad, d);
+      const dA = Math.atan2(Math.sin(ang - this.face), Math.cos(ang - this.face)), mx = (this.runGait ? 6 : 3.5) * dt;
+      this.face += clamp(dA * (1 - Math.exp(-7 * dt)), -mx, mx);
+      const spd = Math.min(d / Math.max(dt, 1e-3), this.speed * (this.runGait ? 1.1 : 1.5) * clamp(1 - (Math.abs(dA) - 0.6) / 1.4, 0.25, 1) * (this.stag > 0 ? 0.15 : 1) * (this.slowT > 0 ? 0.25 : 1));
+      g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, rad);
+      this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
+      return true;
+    }
     // Body pose, then the creepy extras on top: jaw, twitches, limp
     pose(dt = 0) {
       if (this.gait === 'jerk' && this.state !== 'dead' && this.state !== 'rise' && !this.crawler) { // stop-motion: the body glides, the limbs snap from pose to pose
@@ -510,6 +528,17 @@
       this.poseBody(dt);
       const J = this.J, alive = this.state !== 'dead';
       if (alive) {
+        const C = this.g.cash, on = !!(C && C.t > 0.4 && this.state === 'chase' && !this.boss && !this.crawler && !this.quad && (this.puppet ? Math.hypot(C.x - this.pos.x, C.z - this.pos.z) < 1.5 : this.atCash)); // (a co-op client goes by where it is)
+        this.scrK = (this.scrK || 0) + ((on ? 1 : 0) - (this.scrK || 0)) * (1 - Math.exp(-9 * dt));
+        if (this.scrK > 0.01) { // down on its knees, both hands clawing coins off the floor
+          const k = this.scrK, t = this.jawT;
+          J.hips.position.y = lerp(J.hips.position.y, 0.5, k); J.thL.rotation.x = lerp(J.thL.rotation.x, -0.15, k); J.thR.rotation.x = lerp(J.thR.rotation.x, -0.05, k);
+          J.knL.rotation.x = lerp(J.knL.rotation.x, 1.75, k); J.knR.rotation.x = lerp(J.knR.rotation.x, 1.6, k);
+          J.spine.rotation.x = lerp(J.spine.rotation.x, 0.75 + Math.sin(t * 6) * 0.05, k); J.head.rotation.x = lerp(J.head.rotation.x, 0.25, k);
+          J.shL.rotation.x = lerp(J.shL.rotation.x, -0.55 + Math.sin(t * 13) * 0.45, k); J.shR.rotation.x = lerp(J.shR.rotation.x, -0.55 + Math.sin(t * 13 + 2.2) * 0.45, k);
+          J.shL.rotation.z = lerp(J.shL.rotation.z, 0.15, k); J.shR.rotation.z = lerp(J.shR.rotation.z, -0.15, k);
+          J.elL.rotation.x = lerp(J.elL.rotation.x, -0.5 - Math.max(0, Math.sin(t * 13)) * 0.4, k); J.elR.rotation.x = lerp(J.elR.rotation.x, -0.5 - Math.max(0, Math.sin(t * 13 + 2.2)) * 0.4, k);
+        }
         this.fl = Math.max(0, this.fl - dt * 6); const f = this.fl * this.fl, P = this.flPart || 'body';
         if (f > 0.001) { // a hit knocks the part it struck
           if (P === 'head') { J.head.rotation.x -= 0.7 * f; J.head.rotation.z += 0.35 * f * this.flSide; }
@@ -2264,6 +2293,52 @@
       if (this.isHost) { this.applyPulse(m); if (this.net) this.net.send(m); }
       else this.net.send(m);
     }
+    // Make It Rain (B, or ¥ on phones): throw a fistful of coins. The dead can't resist: they go down on their knees
+    // for it, and a kill on one that is grabbing at your money pays double.
+    makeItRain() {
+      if (this.isOut() || this.over) return;
+      if (this.rainCd > 0) { SS.Audio.deny(); this.toast('Your pockets are empty for ' + Math.ceil(this.rainCd) + 's'); return; }
+      if (this.points < RAIN_COST) { SS.Audio.deny(); this.toast('Make It Rain costs ' + RAIN_COST); return; }
+      this.points -= RAIN_COST; this.rainCd = 18;
+      const p = this.player, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+      let d = 5.5; while (d > 1 && !this.clearPath(p.pos.x, p.pos.z, p.pos.x + fx * d, p.pos.z + fz * d, 0.25)) d -= 0.5;
+      const m = { t: 'cash', x: r2(p.pos.x + fx * d), z: r2(p.pos.z + fz * d), ox: r2(p.pos.x + fx * 0.4), oz: r2(p.pos.z + fz * 0.4), by: this.myId };
+      this.startCash(m); if (this.net) this.net.send(m);
+      this.toast('MAKE IT RAIN  −' + RAIN_COST); if (SS.Prog) SS.Prog.ev(this, { k: 'rain' });
+    }
+    startCash(m) {
+      if (this.cash) this.endCash();
+      if (!this._coinMat) { this._coinMat = SS.std(0xe0b040, null, 0.3, { plain: true }); this._coinMat.metalness = 0.85; this._billMat = SS.std(0x9fb58a, null, 0.8, { plain: true }); this._billMat.side = THREE.DoubleSide; }
+      const geo = SS.geo('rainCoin', () => new THREE.CylinderGeometry(0.03, 0.03, 0.006, 12)), bgeo = SS.geo('rainBill', () => new THREE.PlaneGeometry(0.15, 0.07));
+      const grp = new THREE.Group(); this.scene.add(grp); const bits = [];
+      for (let i = 0; i < 34; i++) {
+        const bill = i % 5 === 4, mesh = new THREE.Mesh(bill ? bgeo : geo, bill ? this._billMat : this._coinMat); mesh.castShadow = false; grp.add(mesh);
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 1.1, tx = m.x + Math.sin(a) * r, tz = m.z + Math.cos(a) * r, T = rand(0.45, 0.7) * (bill ? 1.6 : 1);
+        mesh.position.set(m.ox + rand(-0.1, 0.1), 1.35 + rand(-0.1, 0.1), m.oz + rand(-0.1, 0.1));
+        const vy = (-mesh.position.y + 0.5 * 9.8 * (bill ? 0.25 : 1) * T * T) / T;
+        bits.push({ mesh, bill, vx: (tx - mesh.position.x) / T, vz: (tz - mesh.position.z) / T, vy, sx: rand(-14, 14), sz: rand(-14, 14), down: false, y0: 0.004 + Math.random() * 0.004 });
+      }
+      this.cash = { x: m.x, z: m.z, t: 10, grp, bits, clink: 0.35, near: Math.hypot(m.x - this.player.pos.x, m.z - this.player.pos.z) < 30 };
+      if (this.cash.near) SS.Audio.coin();
+    }
+    updateCash(dt) {
+      const C = this.cash; C.t -= dt;
+      if (C.t <= 0) { this.endCash(); return; }
+      let landing = false;
+      for (const b of C.bits) {
+        const o = b.mesh;
+        if (!b.down) {
+          b.vy -= 9.8 * (b.bill ? 0.25 : 1) * dt; if (b.bill) { b.vx *= 1 - dt * 1.5; b.vz *= 1 - dt * 1.5; }
+          o.position.x += b.vx * dt; o.position.y += b.vy * dt; o.position.z += b.vz * dt; o.rotation.x += b.sx * dt * (b.bill ? 0.4 : 1); o.rotation.z += b.sz * dt * (b.bill ? 0.4 : 1);
+          if (o.position.y <= b.y0) { b.down = true; landing = true; o.position.y = b.y0; o.rotation.set(b.bill ? -Math.PI / 2 : 0, Math.random() * Math.PI * 2, 0); }
+        } else if (C.t < 0.8) o.scale.setScalar(Math.max(0.01, C.t / 0.8)); // grabbed up / gone
+      }
+      C.clink -= dt; if (landing && C.near && C.clink <= 0) { C.clink = 0.12; SS.Audio.coin(); }
+    }
+    endCash() {
+      const C = this.cash; if (!C) return; this.scene.remove(C.grp); this.cash = null;
+      for (const z of this.zombies) z.greedy = z.atCash = false;
+    }
     applyPulse(m) { // host: damage falls off with distance; zombies are thrown back and stagger
       const c = new V3();
       for (const z of this.zombies) {
@@ -2471,9 +2546,10 @@
       if (this.upg.thirst && this.mode.id !== 'hardcore') { const p = this.player; if (!p.down && !p.dead) p.hp = Math.min(p.maxHp, p.hp + this.upg.thirst * (head ? 3 : 2)); } // Blood Thirst (menu perk): every kill heals you
       if (this.perks) this.perks.onKill(head); // Bloodwine
       if (this.mode.id === 'gungame') { this.ggKills++; if (this.ggKills >= 4 + this.ggLevel) this.gunGame(this.ggLevel + 1); else if (this.weapon) this.weapon.reserve = this.weapon.max; }
-      const base = z.t.points * (head ? 1.5 : 1), km = this.pact ? this.pact.onKill(z, head) : 1; // Blood Pact: the combo and the pacts multiply it
+      const C = this.cash, greedy = !z.boss && C && C.t > 0 && Math.hypot(z.pos.x - C.x, z.pos.z - C.z) < 2.2; // shot while it grabs for your money: it pays double
+      const base = z.t.points * (head ? 1.5 : 1) * (greedy ? 2 : 1), km = this.pact ? this.pact.onKill(z, head) : 1; // Blood Pact: the combo and the pacts multiply it
       if (km !== 1) this.pact.bonus += Math.round(base * (km - 1));
-      this.addPoints(base * km, z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : '');
+      this.addPoints(base * km, z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : greedy ? 'GREED' : '');
       if (z.dist < 2.6) this.screenBlood(head || overkill ? 3 : 1);
       if (SS.Prog) SS.Prog.kill(this, z, head, overkill); // XP, medals, contracts
     }
@@ -2901,6 +2977,7 @@
         case 'box': if (host) this.net.sendExcept(from, m); if (this.box) this.box.onNet(m); break;
         case 'msp': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.specials) this.specials.play(m, false); break; // a melee special
         case 'mkb': if (host) { const z = this.zmap[m.id]; if (z && z.state !== 'dead') z.kb.add(new V3(m.x, 0, m.z)); } break;
+        case 'cash': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId) this.startCash(m); break;
         case 'pulse': if (host) { this.net.sendExcept(from, m); this.applyPulse(m); } if (m.by !== this.myId) this.pulseFx(m.x, m.z, m.r, false); break;
         case 'drop': if (host) this.spawnLoot('weapon', m.x, m.z, { type: m.ty, rar: m.r, state: m.st }); break;
         case 'left': this.removeRemote(from); break;
@@ -2970,7 +3047,7 @@
       const p = this.player, k = this.paused ? {} : this.keys;
       this.clock += dt;
       this.shake = Math.max(0, this.shake - dt * 1.6); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.2);
-      this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.frozen = Math.max(0, (this.frozen || 0) - dt); this.bottomless = Math.max(0, (this.bottomless || 0) - dt); p.adren = Math.max(0, (p.adren || 0) - dt); this.pulseCd = Math.max(0, this.pulseCd - dt);
+      this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.frozen = Math.max(0, (this.frozen || 0) - dt); this.bottomless = Math.max(0, (this.bottomless || 0) - dt); p.adren = Math.max(0, (p.adren || 0) - dt); this.pulseCd = Math.max(0, this.pulseCd - dt); this.rainCd = Math.max(0, (this.rainCd || 0) - dt); if (this.cash) this.updateCash(dt);
       if (this.mut === 'fury' && this.phase === 'wave') this.fury = Math.max(this.fury, 1); // Berserk: Blood Fury all wave
       if (this.mut === 'roulette' && this.phase === 'wave' && !this.isOut() && (this.rouletteT -= dt) <= 0) this.roulette();
       p.fireCd = Math.max(0, p.fireCd - dt); p.switchT = Math.max(0, p.switchT - dt * (this.perk('quick') ? 1.8 : 1)); // Quicksilver: quicker swaps
