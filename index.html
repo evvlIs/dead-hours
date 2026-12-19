@@ -13,14 +13,15 @@
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&family=Nosifer&family=Oswald:wght@300;400;500;600;700&family=Pirata+One&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261219f">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&family=Oswald:wght@300;400;500;600;700&family=Pirata+One&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261219g">
+  <link rel="stylesheet" href="ui.css?v=20261219g">
 </head>
 <body class="at-title">
   <canvas id="c"></canvas>
 
   <!-- ===== Atmosphere over the lobby scene: drifting fog and dust (title + menu only) ===== -->
-  <div id="menuFx" aria-hidden="true"><div class="fog f1"></div><div class="fog f2"></div><canvas id="motes"></canvas><div class="pulse"></div></div>
+  <div id="menuFx" aria-hidden="true"><div class="fog f1"></div><div class="fog f2"></div><canvas id="motes"></canvas></div>
 
   <!-- ===== Title screen: logo, background, press any key ===== -->
   <div id="title" class="screen">
@@ -70,15 +71,15 @@
     <div class="m-logo"><svg class="clock mini" viewBox="-100 -100 200 200" aria-hidden="true"><circle class="rim" r="94"/><circle class="face" r="86" fill="#0a0202"/><g class="ticks"></g><line class="hand hr" x1="0" y1="10" x2="0" y2="-44"/><line class="hand mn" x1="0" y1="14" x2="0" y2="-72"/><circle class="pin" r="6"/></svg>
       <div><h1 class="logo small" data-text="DEAD HOURS">DEAD HOURS</h1><div class="m-tag">how long can you last?</div></div></div>
     <nav class="tabs">
-      <button class="tab" data-tab="play" style="--i:0"><em>I</em><span>Play</span><small>choose where to die</small></button>
-      <button class="tab" data-tab="contracts" style="--i:1"><em>II</em><span>Contracts</span><small>rank, medals and the day's work</small></button>
-      <button class="tab" data-tab="online" style="--i:2"><em>III</em><span>Online</span><small>bring friends into the dark</small></button>
-      <button class="tab" data-tab="wardrobe" style="--i:3"><em>IV</em><span>Wardrobe</span><small>dress for your funeral</small></button>
-      <button class="tab" data-tab="shop" style="--i:4"><em>V</em><span>Shop</span><small>chests, skins and finery</small></button>
-      <button class="tab" data-tab="upgrades" style="--i:5"><em>VI</em><span>Perks</span><small>scars that keep you alive</small></button>
-      <button class="tab" data-tab="settings" style="--i:6"><em>VII</em><span>Settings</span><small>tune the nightmare</small></button>
-      <button class="tab" data-tab="account" style="--i:7"><em>VIII</em><span>Account</span><small>your save, on every device</small></button>
-      <button class="tab" data-tab="help" style="--i:8"><em>IX</em><span>Help</span><small>read this before you die</small></button>
+      <button class="tab" data-tab="play" style="--i:0"><span>Play</span><small>Pick a mode and a map</small></button>
+      <button class="tab" data-tab="contracts" style="--i:1"><span>Contracts</span><small>Rank, daily contracts and medals</small></button>
+      <button class="tab" data-tab="online" style="--i:2"><span>Online</span><small>Play with up to 3 friends</small></button>
+      <button class="tab" data-tab="wardrobe" style="--i:3"><span>Wardrobe</span><small>Outfits, headgear and weapon skins</small></button>
+      <button class="tab" data-tab="shop" style="--i:4"><span>Shop</span><small>Chests, skins, charms and sprays</small></button>
+      <button class="tab" data-tab="upgrades" style="--i:5"><span>Perks</span><small>Upgrades that last between runs</small></button>
+      <button class="tab" data-tab="settings" style="--i:6"><span>Settings</span><small>Graphics, sound and controls</small></button>
+      <button class="tab" data-tab="account" style="--i:7"><span>Account</span><small>Your save on every device</small></button>
+      <button class="tab" data-tab="help" style="--i:8"><span>Help</span><small>How to play</small></button>
     </nav>
     <div class="stats">
       <span class="st rk" id="stRank" role="button" tabindex="0"><i></i><b>1</b><small>rank</small><u><s></s></u></span>
@@ -88,33 +89,23 @@
       <span class="st"><i>✖</i><b id="totalKills">0</b><small>kills</small></span>
       <span class="room hidden" id="roomPill"></span>
     </div>
-    <!-- every section opens full-screen: the vault, a ritual chamber behind the veil (built out further in js/main.js) -->
+    <!-- every section opens full-screen (built out further in js/main.js) -->
     <div class="vault" id="vault" data-sec="play">
-      <div class="v-bg" aria-hidden="true">
-        <div class="v-smoke s1"></div><div class="v-smoke s2"></div><div class="v-smoke s3"></div>
-        <svg class="v-seal" id="vSeal" viewBox="-100 -100 200 200"></svg>
-        <div class="v-claw"></div>
-        <div class="v-eyes" id="vEyes"><i></i><i></i></div>
-        <div class="v-whisper" id="vWhisper"></div>
-        <div class="v-candle"></div><div class="v-grain"></div><div class="v-vig"></div>
-      </div>
-      <i class="vc tl" aria-hidden="true"></i><i class="vc tr" aria-hidden="true"></i><i class="vc bl" aria-hidden="true"></i><i class="vc br" aria-hidden="true"></i>
+      <div class="v-bg" aria-hidden="true"></div>
       <header class="v-bar">
         <div class="v-brand" aria-hidden="true"><b>✠</b><span>DEAD HOURS</span></div>
         <nav class="v-nav" id="vNav"></nav>
         <div class="v-purse"><span class="v-room hidden" id="vRoom"></span><span class="v-coins" title="Coins"><i>¢</i><b id="vCoins">0</b></span></div>
         <button class="v-close" id="pClose" title="Back to the chapel (Esc)" aria-label="Close the menu"><span>✕</span><small>Esc</small></button>
       </header>
-      <div class="v-drips" id="vDrips" aria-hidden="true"></div>
       <div class="v-main">
-        <div class="v-mirror" id="vMirror" aria-hidden="true"><div class="m-mist"></div><svg class="m-crack" id="mCrack" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="m-glass"></div><i class="m-crest">☠</i><i class="m-foot">✠</i><small class="m-cap">what the mirror sees</small></div>
+        <div class="v-mirror" id="vMirror" aria-hidden="true"><div class="m-glass"></div></div>
         <section class="v-sheet">
-          <div class="p-head"><em id="pNum">I</em><div><h2 id="pTitle">Deploy</h2><div class="p-sub" id="pSub"></div></div></div>
-          <div class="p-line"><b class="p-orn">✠</b></div>
+          <div class="p-head"><div><h2 id="pTitle">Play</h2><div class="p-sub" id="pSub"></div></div></div>
+          <div class="p-line"></div>
           <div id="tabBody"></div>
         </section>
       </div>
-      <div class="v-smear" aria-hidden="true"></div>
     </div>
     <div class="warn">Contains graphic violence and gore</div>
   </div>
@@ -155,7 +146,7 @@
     <div id="cross" class="xh cx-classic"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i><i class="o"></i></div>
     <div id="hitmark"><i></i><i></i><i></i><i></i></div>
     <div id="prompt"></div>
-    <div class="hint">LMB shoot · RMB aim · R reload · I inspect · E use / Mystery Box / perk machines · V knife · G Shockwave · B Make It Rain · T spray · Q swap · C view · Shift sprint · Space jump · Z crouch (while sprinting: slide) · Esc pause</div>
+    <div class="hint">LMB shoot · RMB aim · R reload · E use · Esc all controls</div>
     <div id="spec"><small>SPECTATING</small><b id="specName"></b><div class="sp-hp"><i id="specHp"></i></div><span id="specHint"></span></div>
     <div id="msg"><div class="big"></div><div class="sub"></div></div>
     <div id="toast"></div>
@@ -188,6 +179,17 @@
       <button class="btn go" id="resume">Resume</button>
       <button class="btn" id="openSettings">Settings</button>
       <button class="btn" id="quit">End run</button>
+      <div class="pkeys">
+        <span><kbd>WASD</kbd>Move</span><span><kbd>LMB</kbd>Shoot</span>
+        <span><kbd>RMB</kbd>Aim down sights</span><span><kbd>R</kbd>Reload</span>
+        <span><kbd>E</kbd>Use, buy, open</span><span><kbd>Q</kbd><kbd>1</kbd><kbd>2</kbd>Switch weapon</span>
+        <span><kbd>Shift</kbd>Sprint</span><span><kbd>Space</kbd>Jump</span>
+        <span><kbd>Z</kbd>Crouch, slide while sprinting</span><span><kbd>V</kbd>Knife</span>
+        <span><kbd>G</kbd>Shockwave (perk)</span><span><kbd>B</kbd>Make It Rain</span>
+        <span><kbd>T</kbd>Spray tag</span><span><kbd>L</kbd>Flashlight</span>
+        <span><kbd>C</kbd>First / third person</span><span><kbd>I</kbd>Inspect weapon</span>
+        <span><kbd>Enter</kbd>Chat (online)</span><span><kbd>Esc</kbd>Pause</span>
+      </div>
     </div>
   </div>
 
@@ -207,58 +209,58 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="js/data.js?v=20261219f"></script>
-  <script src="js/gfx.js?v=20261219f"></script>
-  <script src="js/surface.js?v=20261219f"></script>
-  <script src="js/hands.js?v=20261219f"></script>
-  <script src="js/audio.js?v=20261219f"></script>
-  <script src="js/guns.js?v=20261219f"></script>
-  <script src="js/anims.js?v=20261219f"></script>
-  <script src="js/anims2.js?v=20261219f"></script>
-  <script src="js/zanims.js?v=20261219f"></script>
-  <script src="js/worldfx.js?v=20261219f"></script>
-  <script src="js/progress.js?v=20261219f"></script>
-  <script src="js/fx.js?v=20261219f"></script>
-  <script src="js/post.js?v=20261219f"></script>
-  <script src="js/net.js?v=20261219f"></script>
-  <script src="js/chat.js?v=20261219f"></script>
-  <script src="js/touch.js?v=20261219f"></script>
-  <script src="js/music.js?v=20261219f"></script>
-  <script src="js/town.js?v=20261219f"></script>
-  <script src="js/sakura.js?v=20261219f"></script>
-  <script src="js/harvest.js?v=20261219f"></script>
-  <script src="js/gakuen.js?v=20261219f"></script>
-  <script src="js/tasogare.js?v=20261219f"></script>
-  <script src="js/carnival.js?v=20261219f"></script>
-  <script src="js/horror.js?v=20261219f"></script>
-  <script src="js/hadal.js?v=20261219f"></script>
-  <script src="js/bayou.js?v=20261219f"></script>
-  <script src="js/box.js?v=20261219f"></script>
-  <script src="js/wonder.js?v=20261219f"></script>
-  <script src="js/melee.js?v=20261219f"></script>
-  <script src="js/chainsaw.js?v=20261219f"></script>
-  <script src="js/skins.js?v=20261219f"></script>
-  <script src="js/mythic.js?v=20261219f"></script>
-  <script src="js/skins2.js?v=20261219f"></script>
-  <script src="js/skins3.js?v=20261219f"></script>
-  <script src="js/specials.js?v=20261219f"></script>
-  <script src="js/horde.js?v=20261219f"></script>
-  <script src="js/hell.js?v=20261219f"></script>
-  <script src="js/abyss.js?v=20261219f"></script>
-  <script src="js/city.js?v=20261219f"></script>
-  <script src="js/nattmark.js?v=20261219f"></script>
-  <script src="js/yule.js?v=20261219f"></script>
-  <script src="js/eggs.js?v=20261219f"></script>
-  <script src="js/market.js?v=20261219f"></script>
-  <script src="js/perks.js?v=20261219f"></script>
-  <script src="js/forge.js?v=20261219f"></script>
-  <script src="js/pacts.js?v=20261219f"></script>
-  <script src="js/ambience.js?v=20261219f"></script>
-  <script src="js/skies.js?v=20261219f"></script>
-  <script src="js/zbatch.js?v=20261219f"></script>
-  <script src="js/lod.js?v=20261219f"></script>
-  <script src="js/game.js?v=20261219f"></script>
-  <script src="js/cloud.js?v=20261219f"></script>
-  <script src="js/main.js?v=20261219f"></script>
+  <script src="js/data.js?v=20261219g"></script>
+  <script src="js/gfx.js?v=20261219g"></script>
+  <script src="js/surface.js?v=20261219g"></script>
+  <script src="js/hands.js?v=20261219g"></script>
+  <script src="js/audio.js?v=20261219g"></script>
+  <script src="js/guns.js?v=20261219g"></script>
+  <script src="js/anims.js?v=20261219g"></script>
+  <script src="js/anims2.js?v=20261219g"></script>
+  <script src="js/zanims.js?v=20261219g"></script>
+  <script src="js/worldfx.js?v=20261219g"></script>
+  <script src="js/progress.js?v=20261219g"></script>
+  <script src="js/fx.js?v=20261219g"></script>
+  <script src="js/post.js?v=20261219g"></script>
+  <script src="js/net.js?v=20261219g"></script>
+  <script src="js/chat.js?v=20261219g"></script>
+  <script src="js/touch.js?v=20261219g"></script>
+  <script src="js/music.js?v=20261219g"></script>
+  <script src="js/town.js?v=20261219g"></script>
+  <script src="js/sakura.js?v=20261219g"></script>
+  <script src="js/harvest.js?v=20261219g"></script>
+  <script src="js/gakuen.js?v=20261219g"></script>
+  <script src="js/tasogare.js?v=20261219g"></script>
+  <script src="js/carnival.js?v=20261219g"></script>
+  <script src="js/horror.js?v=20261219g"></script>
+  <script src="js/hadal.js?v=20261219g"></script>
+  <script src="js/bayou.js?v=20261219g"></script>
+  <script src="js/box.js?v=20261219g"></script>
+  <script src="js/wonder.js?v=20261219g"></script>
+  <script src="js/melee.js?v=20261219g"></script>
+  <script src="js/chainsaw.js?v=20261219g"></script>
+  <script src="js/skins.js?v=20261219g"></script>
+  <script src="js/mythic.js?v=20261219g"></script>
+  <script src="js/skins2.js?v=20261219g"></script>
+  <script src="js/skins3.js?v=20261219g"></script>
+  <script src="js/specials.js?v=20261219g"></script>
+  <script src="js/horde.js?v=20261219g"></script>
+  <script src="js/hell.js?v=20261219g"></script>
+  <script src="js/abyss.js?v=20261219g"></script>
+  <script src="js/city.js?v=20261219g"></script>
+  <script src="js/nattmark.js?v=20261219g"></script>
+  <script src="js/yule.js?v=20261219g"></script>
+  <script src="js/eggs.js?v=20261219g"></script>
+  <script src="js/market.js?v=20261219g"></script>
+  <script src="js/perks.js?v=20261219g"></script>
+  <script src="js/forge.js?v=20261219g"></script>
+  <script src="js/pacts.js?v=20261219g"></script>
+  <script src="js/ambience.js?v=20261219g"></script>
+  <script src="js/skies.js?v=20261219g"></script>
+  <script src="js/zbatch.js?v=20261219g"></script>
+  <script src="js/lod.js?v=20261219g"></script>
+  <script src="js/game.js?v=20261219g"></script>
+  <script src="js/cloud.js?v=20261219g"></script>
+  <script src="js/main.js?v=20261219g"></script>
 </body>
 </html>

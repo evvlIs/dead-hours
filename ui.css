@@ -1,0 +1,300 @@
+/* =====================================================================
+   DEAD HOURS: the quiet layer.
+   Loaded after style.css. One accent (old blood), two typefaces
+   (IM Fell English for names and numbers that matter, Oswald for
+   labels), flat black, hairlines, no gold, no glow. Things don't
+   bounce or shine: they fade in, settle, and wait.
+   ===================================================================== */
+:root {
+  --q-ink: #070606;
+  --q-ink-2: #0d0b0b;
+  --q-ink-3: #141111;
+  --q-bone: #dcd5c8;
+  --q-dim: #9b9389;
+  --q-faint: #6a645c;
+  --q-hair: rgba(220, 213, 200, .09);
+  --q-hair-2: rgba(220, 213, 200, .18);
+  --q-red: #a3141b;
+  --q-red-l: #d01e26;
+  --q-serif: 'IM Fell English', Georgia, serif;
+  --q-label: 'Oswald', 'Arial Narrow', sans-serif;
+  --q-num: 'Oswald', 'Arial Narrow', sans-serif; /* (the serif draws old-style figures: 12 reads as I2) */
+  --q-ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---------- Atmosphere: keep the dark, lose the noise ---------- */
+#grain { opacity: .38; }
+#menuFx .pulse, .v-vig::after, .p-drips, .panel .scan, .p-glare, .p-rim, .v-claw, .logo .drip, .v-tab.active::before { display: none !important; }
+#menuFx .f1, #menuFx .f2 { opacity: .55; }
+.v-smoke { opacity: .45; }
+.v-seal { opacity: .07; }
+.vault.mirror .v-seal { opacity: .05; }
+.v-candle { opacity: .6; }
+.v-grain { opacity: .35; }
+
+/* Plain cursors: the red reticle cursor read as decoration */
+body:not(.ingame), body:not(.ingame) button:not([disabled]), body:not(.ingame) .item, body:not(.ingame) .set.tog, body:not(.ingame) .code, #title { cursor: default; }
+body:not(.ingame) button:not([disabled]), body:not(.ingame) .item, body:not(.ingame) .code, body:not(.ingame) .set.tog { cursor: pointer; }
+
+/* ---------- Title ---------- */
+.logo { font-family: var(--q-serif) !important; font-weight: 400; letter-spacing: .14em; text-shadow: none !important; color: var(--q-bone); }
+.logo::before, .logo::after { display: none; }
+#title .logo { color: var(--q-bone); }
+.t-tag { font-family: var(--q-serif); font-style: italic; letter-spacing: .08em; color: var(--q-dim); }
+.caret { background: var(--q-red); }
+.press { font-family: var(--q-label); font-weight: 300; letter-spacing: .5em; color: var(--q-dim); animation: breathe 3.6s ease-in-out infinite; }
+.press::before, .press::after { background: var(--q-hair-2) !important; box-shadow: none !important; }
+.t-foot { font-family: var(--q-label); letter-spacing: .2em; text-transform: uppercase; font-size: 10px; color: var(--q-faint); }
+.clock .rim { stroke: #3a0a0d; }
+@keyframes breathe { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+
+/* ---------- Chapel menu (the side list) ---------- */
+.m-logo .logo.small { font-size: 22px; color: var(--q-bone); }
+.m-tag, #menu .m-tag { font-family: var(--q-serif); font-style: italic; color: var(--q-faint); letter-spacing: .04em; }
+.clock.mini { opacity: .7; }
+.tabs .tab, .tab { background: none !important; box-shadow: none !important; border: 0 !important; }
+.tabs .tab span, .tab span { font-family: var(--q-serif) !important; font-weight: 400; font-size: 21px; letter-spacing: .12em; text-transform: uppercase; color: rgba(220, 213, 200, .52); text-shadow: none !important; transition: color .25s var(--q-ease), letter-spacing .35s var(--q-ease); }
+.tabs .tab em, .tab em { display: none; }
+.tab::after, .tab::before { display: none !important; }
+.tab small, .tabs .tab small { font-family: var(--q-label); font-weight: 300; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--q-faint); opacity: 0; transform: translateX(-4px); transition: opacity .25s var(--q-ease), transform .25s var(--q-ease); }
+.tab:hover span, .tab.active span { color: var(--q-bone); letter-spacing: .16em; }
+.tab:hover small, .tab.active small { opacity: 1; transform: none; }
+.tab.active span::before { content: ''; display: inline-block; width: 14px; height: 1px; margin: 0 10px 6px -24px; background: var(--q-red-l); vertical-align: middle; }
+body.ui3d .tab, body.ui3d .tab:hover, body.ui3d .tab.active { transform: none !important; background: none !important; }
+
+.stats .st, body.ui3d .stats .st { background: rgba(7, 6, 6, .55) !important; border: 1px solid var(--q-hair) !important; box-shadow: none !important; border-radius: 0 !important; transform: none !important; }
+.stats .st i { color: var(--q-red-l) !important; filter: grayscale(1) brightness(1.6); text-shadow: none !important; }
+.stats .st b, .st b { font-family: var(--q-num) !important ; font-weight: 300 !important; font-weight: 400; color: var(--q-bone) !important; text-shadow: none !important; }
+.stats .st small { font-family: var(--q-label); letter-spacing: .2em; color: var(--q-faint) !important; }
+.warn { font-family: var(--q-label); letter-spacing: .2em; text-transform: uppercase; font-size: 10px; color: var(--q-faint); }
+
+/* ---------- The full-screen sections (vault) ---------- */
+.vault { color: var(--q-bone); background: var(--q-ink); }
+.v-bar { background: linear-gradient(var(--q-ink), rgba(7, 6, 6, .85)) !important; border-bottom: 1px solid var(--q-hair) !important; box-shadow: none !important; }
+.v-brand { font: 400 18px/1 var(--q-serif) !important; letter-spacing: .22em !important; text-shadow: none !important; color: var(--q-bone) !important; }
+.v-brand b { font-size: 14px; color: var(--q-red) !important; animation: none !important; }
+.v-tab { font-family: var(--q-label) !important; font-weight: 400 !important; font-size: 12.5px !important; letter-spacing: .2em !important; text-transform: uppercase; color: var(--q-dim) !important; text-shadow: none !important; transition: color .2s var(--q-ease); }
+.v-tab em { display: none; }
+.v-tab::after { left: 13px !important; right: 13px !important; height: 1px !important; background: var(--q-red-l) !important; box-shadow: none !important; }
+.v-tab:hover { color: var(--q-bone) !important; }
+.v-tab.active { color: var(--q-bone) !important; text-shadow: none !important; }
+.v-ind { display: none !important; }
+.v-coins { font: 300 18px/1 var(--q-num) !important; color: var(--q-bone) !important; background: none !important; border: 1px solid var(--q-hair-2) !important; box-shadow: none !important; border-radius: 0 !important; }
+.v-coins i { color: var(--q-red-l) !important; text-shadow: none !important; }
+.v-close { background: none !important; border: 1px solid var(--q-hair) !important; box-shadow: none !important; color: var(--q-dim) !important; border-radius: 0 !important; transition: color .2s, border-color .2s; }
+.v-close:hover { color: var(--q-bone) !important; border-color: var(--q-hair-2) !important; }
+.v-close small { font-family: var(--q-label); letter-spacing: .2em; }
+
+.p-head h2, .panel .p-head h2, .panel #pTitle, #pTitle { font-family: var(--q-serif) !important; font-weight: 400 !important; letter-spacing: .06em !important; text-transform: none !important; color: var(--q-bone) !important; text-shadow: none !important; }
+.p-head em, .panel .p-head em, .p-orn, .panel .corner { display: none !important; }
+.p-sub, .panel .p-sub { font-family: var(--q-serif) !important; font-style: italic; color: var(--q-dim) !important; }
+.p-sub::after { display: none; }
+.p-line, .panel .p-line { height: 1px !important; background: var(--q-hair) !important; box-shadow: none !important; border: 0 !important; }
+.panel, #menu .panel, body.ui3d .panel { background: var(--q-ink-2) !important; border: 1px solid var(--q-hair) !important; box-shadow: 0 30px 80px rgba(0, 0, 0, .6) !important; border-radius: 0 !important; }
+.panel::after { display: none !important; }
+
+/* Section headings inside a page: small caps label with a short blood rule */
+#tabBody h2 { font-family: var(--q-label) !important; font-weight: 400 !important; font-size: 12px !important; letter-spacing: .32em !important; text-transform: uppercase; color: var(--q-dim) !important; text-shadow: none !important; border: 0 !important; background: none !important; margin: 34px 0 14px !important; }
+#tabBody h2::before { content: ''; display: inline-block; width: 18px; height: 1px; margin-right: 12px; vertical-align: middle; background: var(--q-red-l) !important; box-shadow: none !important; }
+#tabBody h2:first-child { margin-top: 8px !important; }
+#tabBody h2 span { background: none !important; color: inherit !important; text-shadow: none !important; -webkit-text-fill-color: currentColor !important; }
+#tabBody, #tabBody > p, #tabBody label, #tabBody p, #tabBody .tip { font-family: var(--q-serif) !important; font-size: 15.5px; line-height: 1.55; color: rgba(220, 213, 200, .78) !important; }
+#tabBody .tip { color: var(--q-dim) !important; font-style: italic; }
+#tabBody::-webkit-scrollbar { width: 3px; }
+#tabBody::-webkit-scrollbar-thumb { background: var(--q-hair-2); }
+kbd { font-family: var(--q-label); background: none !important; border: 1px solid var(--q-hair-2) !important; box-shadow: none !important; border-radius: 0 !important; color: var(--q-bone); }
+
+/* Page content settles in rather than snapping */
+.panel.swap .p-head, .panel.swap #tabBody, body.ui3d .panel.swap .p-head, body.ui3d .panel.swap #tabBody { animation: settle .38s var(--q-ease) both !important; }
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Buttons, cards, tiles: one family ---------- */
+.btn, .card .btn, .chest .btn { font-family: var(--q-label) !important; font-weight: 400 !important; letter-spacing: .22em !important; text-transform: uppercase; background: transparent !important; color: var(--q-bone) !important; border: 1px solid var(--q-hair-2) !important; border-radius: 0 !important; box-shadow: none !important; text-shadow: none !important; transition: border-color .2s var(--q-ease), color .2s var(--q-ease), background .2s var(--q-ease); }
+.btn:hover:not([disabled]) { border-color: var(--q-bone) !important; background: rgba(220, 213, 200, .04) !important; transform: none !important; }
+.btn.go, .btn.go:hover { background: var(--q-red) !important; border-color: var(--q-red) !important; color: #f4ede2 !important; }
+.btn.go:hover:not([disabled]) { background: var(--q-red-l) !important; border-color: var(--q-red-l) !important; }
+.btn[disabled] { opacity: .35; }
+
+.mode, body.ui3d .mode, .upg, body.ui3d .upg, .item, body.ui3d .item, .map-card, body.ui3d .map-card, .chest, .room-row, .obox { background: var(--q-ink-3) !important; border: 1px solid var(--q-hair) !important; border-radius: 0 !important; box-shadow: none !important; transform: none !important; transition: border-color .22s var(--q-ease), background .22s var(--q-ease) !important; }
+.mode:hover, .upg:hover, .item:hover, .map-card:hover:not(.locked), .chest:hover { border-color: var(--q-hair-2) !important; background: #181414 !important; }
+.mode.on, .item.eq, body.ui3d .item.eq { border-color: var(--q-red) !important; background: #160c0d !important; box-shadow: inset 0 -1px 0 var(--q-red-l) !important; }
+body.ui3d .item::after, body.ui3d .map-card::after, body.ui3d .mode::after, body.ui3d .upg::after, .chest::before { display: none !important; }
+.mode i, .upg .ic, .item .emoji, .ch-ic { filter: grayscale(1) contrast(1.15) brightness(1.15); opacity: .75; text-shadow: none !important; }
+.mode.on i, .item.eq .emoji { filter: grayscale(1) sepia(1) hue-rotate(-50deg) saturate(4) brightness(.9); opacity: 1; }
+.mode b, .item .nm, .upg b, .chest h3, .map-card h3 { font-family: var(--q-label) !important; font-weight: 400 !important; letter-spacing: .18em !important; text-transform: uppercase; color: var(--q-bone) !important; text-shadow: none !important; }
+.mode small, .item .pr, .chest small { font-family: var(--q-label) !important; letter-spacing: .12em; color: var(--q-dim) !important; }
+.mode-new, .chest .ch-new { background: none !important; color: var(--q-red-l) !important; border: 1px solid var(--q-red) !important; box-shadow: none !important; font-family: var(--q-label); letter-spacing: .2em; }
+.item .pr[data-st="eq"], .item.eq .pr { color: var(--q-red-l) !important; }
+
+/* Map cards: the picture does the talking */
+.map-card .thumb { filter: saturate(.7) brightness(.85); transition: filter .5s var(--q-ease), transform .8s var(--q-ease) !important; }
+.map-card:hover:not(.locked) .thumb { filter: saturate(.9) brightness(1); transform: scale(1.03); }
+.map-card h3 { font-size: 15px !important; }
+.map-card p { font-family: var(--q-serif); font-style: italic; color: var(--q-dim) !important; }
+.map-card.locked { opacity: .5; }
+.map-card.locked .thumb { filter: grayscale(1) brightness(.5); }
+.stars { color: var(--q-red-l) !important; text-shadow: none !important; }
+
+/* Chips, segmented controls, toggles, sliders */
+.chip { font-family: var(--q-label) !important; letter-spacing: .16em; text-transform: uppercase; background: none !important; border: 1px solid var(--q-hair) !important; border-radius: 0 !important; color: var(--q-dim) !important; box-shadow: none !important; }
+.chip:hover { color: var(--q-bone) !important; border-color: var(--q-hair-2) !important; }
+.chip.on { color: var(--q-bone) !important; border-color: var(--q-red) !important; background: #160c0d !important; }
+.seg button { border-radius: 0 !important; background: none !important; font-family: var(--q-label); letter-spacing: .14em; color: var(--q-dim) !important; border-color: var(--q-hair) !important; box-shadow: none !important; }
+.seg button.on { color: var(--q-bone) !important; background: #160c0d !important; border-color: var(--q-red) !important; }
+.set.tog i { border-radius: 0 !important; background: var(--q-ink-3) !important; border: 1px solid var(--q-hair-2) !important; box-shadow: none !important; }
+.set.tog i::after { border-radius: 0 !important; background: var(--q-dim) !important; box-shadow: none !important; }
+.set.tog input:checked + i { background: #200b0d !important; border-color: var(--q-red) !important; }
+.set.tog input:checked + i::after { background: var(--q-red-l) !important; }
+.set input[type=range] { accent-color: var(--q-red-l); }
+.set label { font-family: var(--q-label) !important; letter-spacing: .12em; text-transform: uppercase; font-size: 12px !important; color: var(--q-dim) !important; }
+.set label b { color: var(--q-bone) !important; font-family: var(--q-num) ; font-weight: 300 !important; font-weight: 400; }
+.fld input, .join input, #chat input { background: var(--q-ink) !important; border: 0 !important; border-bottom: 1px solid var(--q-hair-2) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--q-bone); font-family: var(--q-serif); }
+.fld input:focus, .join input:focus { border-bottom-color: var(--q-red-l) !important; }
+
+/* ---------- Result card, toasts, loading ---------- */
+.modal { background: rgba(4, 3, 3, .72); backdrop-filter: blur(3px); }
+.modal .card { background: var(--q-ink-2) !important; border: 1px solid var(--q-hair) !important; border-radius: 0 !important; box-shadow: 0 40px 120px rgba(0, 0, 0, .8) !important; animation: settle .5s var(--q-ease) both; }
+.card .rt { font-family: var(--q-serif) !important; font-weight: 400 !important; letter-spacing: .14em !important; color: var(--q-red-l) !important; text-shadow: none !important; }
+.card .rs { font-family: var(--q-serif); font-style: italic; color: var(--q-dim) !important; }
+.card .rows > div { border-color: var(--q-hair) !important; }
+.card .rows span { font-family: var(--q-label); letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--q-dim) !important; }
+.card .rows b { font-family: var(--q-num) ; font-weight: 300 !important; font-weight: 400; color: var(--q-bone) !important; }
+#mToast { font-family: var(--q-label) !important; letter-spacing: .14em; background: var(--q-ink-2) !important; border: 1px solid var(--q-hair-2) !important; border-left: 2px solid var(--q-red-l) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--q-bone) !important; }
+.ld-kicker, .ld-status { font-family: var(--q-label) !important; letter-spacing: .4em !important; color: var(--q-dim) !important; text-shadow: none !important; }
+.ld-map { font-family: var(--q-serif) !important; font-weight: 400 !important; letter-spacing: .1em !important; text-shadow: none !important; }
+.ld-map::before, .ld-map::after { display: none !important; }
+.ld-desc, .ld-tip { font-family: var(--q-serif) !important; font-style: italic; color: var(--q-dim) !important; }
+.ld-bar { height: 1px !important; background: var(--q-hair) !important; border: 0 !important; box-shadow: none !important; }
+.ld-bar i { background: var(--q-red-l) !important; box-shadow: none !important; }
+.ld-sigil { opacity: .35; }
+
+/* ==================== In a match: the HUD ==================== */
+#hud { font-family: var(--q-label); }
+#hud * { text-shadow: none; }
+#hud b, #hud span, #hud div { text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+
+/* Wave: a single blood numeral, its label above, quiet info below */
+body:not(.touch) .wave { top: 22px !important; left: 28px !important; }
+.wave .wl, .wl { font-family: var(--q-label) !important; font-weight: 400 !important; font-size: 10px !important; letter-spacing: .5em !important; color: var(--q-dim) !important; }
+#waveNum { font-family: var(--q-num) !important ; font-weight: 500 !important; font-size: 58px !important; line-height: .95 !important; color: var(--q-red-l) !important; letter-spacing: 0 !important; text-shadow: 0 2px 18px rgba(0, 0, 0, .8) !important; }
+#zLeft, #modeTag { font-family: var(--q-label) !important; font-size: 11px !important; letter-spacing: .26em !important; text-transform: uppercase; color: var(--q-dim) !important; background: none !important; border: 0 !important; padding: 0 !important; }
+
+/* Score: right-aligned numbers, tiny labels */
+body:not(.touch) .scorebox { top: 22px !important; right: 28px !important; }
+.scorebox span { font-family: var(--q-label) !important; font-weight: 400 !important; font-size: 10px !important; letter-spacing: .4em !important; color: var(--q-dim) !important; }
+.scorebox b, #score, #kills { font-family: var(--q-num) !important ; font-weight: 300 !important; color: var(--q-bone) !important; letter-spacing: .02em !important; }
+#score { font-size: 32px !important; }
+.pt { font-family: var(--q-num) !important ; font-weight: 300 !important; color: var(--q-bone) !important; }
+.pt.head, .pt.gore, .pt.big, .pt.huge { color: var(--q-red-l) !important; }
+.pt.spend { color: var(--q-dim) !important; }
+
+/* Health: a hairline that bleeds, the number beside it */
+body:not(.touch) .vitals { left: 28px !important; bottom: 26px !important; }
+.hpbar { height: 3px !important; background: rgba(220, 213, 200, .1) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; transform: none !important; }
+#hpFill { background: var(--q-red-l) !important; box-shadow: none !important; border-radius: 0 !important; transition: width .35s var(--q-ease) !important; }
+body:not(.touch) #hpText { top: -24px !important; bottom: auto !important; left: 0 !important; right: auto !important; font-family: var(--q-num) !important ; font-weight: 300 !important; font-size: 20px !important; color: var(--q-bone) !important; }
+.stbar { height: 1px !important; margin-top: 5px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+#stamFill { background: rgba(220, 213, 200, .45) !important; box-shadow: none !important; }
+#stamFill.winded { background: var(--q-red) !important; }
+
+/* Weapon: name small, ammo in the serif */
+body:not(.touch) .wbox { right: 28px !important; bottom: 26px !important; }
+#wName { font-family: var(--q-label) !important; font-weight: 400 !important; font-size: 11px !important; letter-spacing: .3em !important; text-transform: uppercase; color: var(--q-dim) !important; }
+.ammo b, #wAmmo { font-family: var(--q-num) !important ; font-weight: 300 !important; color: var(--q-bone) !important; }
+.ammo .sep, #wReserve { font-family: var(--q-num) !important ; font-weight: 300 !important; color: var(--q-dim) !important; }
+.rbar { height: 1px !important; background: var(--q-hair) !important; border: 0 !important; }
+#reloadBar { background: var(--q-bone) !important; box-shadow: none !important; }
+.slots div { font-family: var(--q-label) !important; letter-spacing: .14em !important; background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-hair) !important; border-radius: 0 !important; color: var(--q-faint) !important; box-shadow: none !important; }
+.slots div.on { color: var(--q-bone) !important; border-bottom-color: var(--q-red-l) !important; }
+
+/* Power-ups and peddler timers: a plain list, colour only in a thin bar */
+.pu { font-family: var(--q-label) !important; letter-spacing: .16em !important; background: rgba(7, 6, 6, .55) !important; border: 0 !important; border-left: 1px solid var(--q-red-l) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--q-bone) !important; }
+
+/* The quest card: no more cyan terminal */
+#quest { background: linear-gradient(90deg, rgba(7, 6, 6, .7), rgba(7, 6, 6, 0)) !important; border-left: 1px solid var(--q-red-l) !important; padding: 10px 14px 12px !important; }
+#quest > b { font-family: var(--q-label) !important; font-weight: 400 !important; font-size: 11px !important; letter-spacing: .36em !important; color: var(--q-red-l) !important; text-shadow: none !important; }
+#quest p { font-family: var(--q-serif) !important; font-size: 14px !important; color: rgba(220, 213, 200, .85) !important; }
+#quest p i.ok, #quest p u { color: var(--q-bone) !important; }
+#quest p em { color: var(--q-red-l) !important; }
+#quest .qb { height: 1px !important; border: 0 !important; background: var(--q-hair) !important; transform: none !important; }
+#quest .qb i { background: var(--q-red-l) !important; box-shadow: none !important; }
+
+/* Prompts, messages, toasts */
+#prompt { font-family: var(--q-label) !important; font-weight: 400 !important; letter-spacing: .2em !important; font-size: 13px !important; color: var(--q-bone) !important; background: none !important; border: 0 !important; }
+#prompt span, #prompt b, #prompt kbd { color: var(--q-red-l) !important; background: none !important; border: 1px solid var(--q-red) !important; padding: 1px 6px; font-family: var(--q-label); }
+#msg .big { font-family: var(--q-serif) !important; font-weight: 400 !important; letter-spacing: .14em !important; color: var(--q-red-l) !important; text-shadow: 0 4px 30px rgba(0, 0, 0, .9) !important; }
+#msg .sub { font-family: var(--q-serif) !important; font-style: italic; letter-spacing: .04em !important; color: var(--q-bone) !important; }
+#msg { transition: opacity .6s var(--q-ease) !important; }
+#toast { font-family: var(--q-label) !important; font-weight: 400 !important; letter-spacing: .14em !important; font-size: 13px !important; background: rgba(7, 6, 6, .78) !important; border: 0 !important; border-left: 1px solid var(--q-red-l) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--q-bone) !important; transition: opacity .35s var(--q-ease), transform .35s var(--q-ease) !important; }
+.hint { font-family: var(--q-label) !important; letter-spacing: .2em !important; font-size: 10px !important; color: var(--q-faint) !important; opacity: .8; }
+
+/* Boss bar: a thin wound across the top */
+#bossName { font-family: var(--q-serif) !important; font-weight: 400 !important; letter-spacing: .2em !important; color: var(--q-bone) !important; text-shadow: none !important; }
+.bbar { height: 2px !important; background: var(--q-hair) !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+#bossFill { background: var(--q-red-l) !important; box-shadow: none !important; }
+
+/* Waypoints (the revive and quest markers) */
+.rv b, .rv .lb, .rv .nm { font-family: var(--q-label) !important; letter-spacing: .14em; }
+#ability, #relic { border-radius: 0 !important; box-shadow: none !important; }
+#ability { background: rgba(7, 6, 6, .55) !important; border: 1px solid var(--q-hair-2) !important; }
+#ability i { filter: grayscale(1) brightness(1.3); }
+#ability.ready { border-color: var(--q-red-l) !important; }
+#ability.ready i { filter: none; }
+
+/* Touch buttons: outlined, quiet until pressed */
+.tb { background: rgba(7, 6, 6, .38) !important; border: 1px solid var(--q-hair-2) !important; box-shadow: none !important; color: var(--q-bone) !important; font-family: var(--q-label) !important; letter-spacing: .14em; }
+.tb.on { background: rgba(160, 20, 27, .45) !important; border-color: var(--q-red-l) !important; }
+.tb.fire { border-color: rgba(208, 30, 38, .6) !important; }
+#stickBase { background: rgba(7, 6, 6, .25) !important; border: 1px solid var(--q-hair-2) !important; box-shadow: none !important; }
+#stickKnob { background: rgba(220, 213, 200, .25) !important; border: 1px solid var(--q-hair-2) !important; box-shadow: none !important; }
+
+/* Pause / settings in a match share the menu look */
+#pause .card, #settingsModal .card { background: var(--q-ink-2) !important; border: 1px solid var(--q-hair) !important; border-radius: 0 !important; box-shadow: 0 40px 120px rgba(0, 0, 0, .8) !important; }
+
+/* Calm motion if the player asks for it */
+@media (prefers-reduced-motion: reduce) { .press { animation: none; } .panel.swap .p-head, .panel.swap #tabBody { animation: none !important; } }
+
+/* Pause: title, a line of buttons, then the controls as a tidy two-column list */
+#pause .card { width: min(560px, 92vw) !important; padding: 34px 36px 30px !important; text-align: center; }
+#pause .card p, .modal .card p { font-family: var(--q-serif) !important; font-style: italic; color: var(--q-dim) !important; }
+.modal .card .btn { clip-path: none !important; transform: none !important; margin: 4px 3px !important; padding: 10px 20px !important; }
+.pkeys { display: grid !important; grid-template-columns: 1fr 1fr; gap: 7px 26px; margin-top: 26px !important; padding-top: 20px; border-top: 1px solid var(--q-hair); text-align: left; font-family: var(--q-label) !important; font-weight: 300; font-size: 12.5px !important; letter-spacing: .06em; color: var(--q-dim) !important; }
+.pkeys span { display: flex !important; align-items: center; gap: 10px; white-space: nowrap; }
+.pkeys kbd { min-width: 44px; text-align: center; font-size: 10px; letter-spacing: .1em; padding: 2px 5px; color: var(--q-bone) !important; }
+.pkeys kbd + kbd { min-width: 22px; margin-left: -6px; }
+
+/* Selected tiles must read at a glance (also over the 3D-tilt rules) */
+.mode.on, body.ui3d .mode.on, #tabBody .mode.on, .item.eq, body.ui3d .item.eq { border-color: var(--q-red-l) !important; background: #1a0b0d !important; box-shadow: inset 0 -2px 0 var(--q-red-l) !important; }
+.mode.on b, body.ui3d .mode.on b { color: #f4ede2 !important; }
+/* The chapel list needs to stand off the 3D room behind it */
+.tabs .tab span, .tab span { color: rgba(220, 213, 200, .72) !important; text-shadow: 0 1px 12px rgba(0, 0, 0, .9), 0 0 2px #000 !important; }
+.tab:hover span, .tab.active span { color: #f4ede2 !important; }
+.pg-strip { background: #0f0c0c !important; border: 1px solid var(--q-hair) !important; border-left: 1px solid var(--q-red-l) !important; box-shadow: none !important; border-radius: 0 !important; transition: border-color .2s var(--q-ease) !important; }
+.pg-strip:hover { border-color: var(--q-hair-2) !important; border-left-color: var(--q-red-l) !important; }
+.pg-strip b, .pg-strip strong { font-family: var(--q-label) !important; font-weight: 400 !important; letter-spacing: .16em !important; text-transform: uppercase; color: var(--q-bone) !important; text-shadow: none !important; }
+.pg-strip i, .pg-strip em { font-family: var(--q-serif) !important; color: var(--q-dim) !important; }
+
+/* Rarity keeps its meaning, loses the rainbow: ash, bruise, tarnish, blood */
+.r-rare { --rc: #8e949b !important; }
+.r-epic { --rc: #8a6c9a !important; }
+.r-legendary { --rc: #a88a55 !important; }
+.r-mythic { --rc: #d01e26 !important; }
+.ch-sk, .item.skin { border-radius: 0 !important; }
+.ch-odds b, .ch-odds span { filter: saturate(.45); }
+
+/* The mirror: a plain black oval with a single hairline, not a gilt frame */
+.vault.mirror .v-mirror { box-shadow: 0 0 0 1px rgba(220, 213, 200, .16), 0 0 0 8px rgba(7, 6, 6, .9), 0 0 0 9px rgba(160, 20, 27, .35), 0 0 80px 30px rgba(0, 0, 0, .9), inset 0 0 70px 24px rgba(0, 0, 0, .88) !important; }
+.m-crest, .m-foot { color: var(--q-dim) !important; text-shadow: none !important; }
+
+/* No slanted or pill shapes anywhere */
+.btn, .chip, .chest .btn, .btn.go, .mode, .v-coins, .tb:not(#stickBase):not(.fire) { clip-path: none !important; }
+.chip, .chips .chip { transform: none !important; border-radius: 0 !important; }
+
+body.touch #waveNum { font-size: 34px !important; }
+body.touch #score { font-size: 22px !important; }
+body.touch #quest { width: 200px !important; }
+body.touch #wName { letter-spacing: .1em !important; font-size: 10px !important; }
+body.touch .scorebox span, body.touch .wave .wl, body.touch #zLeft, body.touch #modeTag { letter-spacing: .18em !important; }
+body.touch #quest > b { letter-spacing: .2em !important; }
+/* Bright maps (Sakura by day): every HUD word sits on a soft shadow so grey still reads */
+#hud b, #hud span, #hud div, #hud small { text-shadow: 0 0 6px rgba(0, 0, 0, .95), 0 1px 2px #000; }
