@@ -38,6 +38,7 @@
     ravenmoor: phrase([[0, 64, 8], [8, 63, 8], [16, 60, 12], [32, 64, 6], [38, 67, 2], [40, 66, 8], [48, 63, 16]]),
     nattmark: phrase([[0, 69, 8], [20, 68, 8], [40, 64, 14]]),                                                                                                             // three notes in an empty flat, far apart                                                                      // a lonely piano in the rain
     gakuen: phrase([[0, 76, 4], [4, 79, 4], [8, 81, 2], [10, 79, 2], [12, 76, 4], [16, 74, 6], [22, 72, 2], [24, 74, 4], [28, 76, 4], [32, 77, 4], [36, 76, 2], [38, 74, 2], [40, 72, 6], [48, 69, 4], [52, 72, 4], [56, 74, 8]]), // a gentle piano tune after school
+    tasogare: phrase([[0, 76, 4], [4, 77, 2], [6, 76, 2], [8, 72, 4], [12, 71, 4], [16, 69, 6], [22, 71, 2], [24, 72, 4], [28, 69, 4], [32, 76, 4], [36, 81, 4], [40, 77, 2], [42, 76, 2], [44, 72, 4], [48, 71, 4], [52, 72, 2], [54, 71, 2], [56, 69, 8]]), // a festival flute on a summer evening, A minor
     harvest: phrase([[0, 69, 4], [4, 72, 4], [8, 71, 2], [10, 69, 2], [12, 67, 4], [16, 64, 8], [24, 67, 4], [28, 69, 4], [32, 72, 6], [38, 74, 2], [40, 72, 4], [44, 71, 4], [48, 69, 12]]), // a lone fiddle on the porch
     bayou: phrase([[0, 69, 4], [4, 72, 2], [6, 74, 6], [16, 76, 3], [20, 74, 2], [22, 72, 6], [32, 69, 4], [36, 67, 2], [38, 64, 10], [48, 69, 8]]), // a slide guitar on a porch somewhere across the water
     hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
@@ -357,6 +358,15 @@
           if (s % 2 === 0 && chance(0.9)) this.piano(ch[(s / 2) % 4] - (s % 8 === 0 ? 12 : 0), t, 0.026, dst);
           if (s === 0) this.bass([41, 43, 40, 45][bar % 4], t, sd * 2, 0.026, dst, false);
           if (bar % 16 === 15 && s % 4 === 0) { const c2 = [76, 72, 74, 67][s / 4]; this.piano(c2, t, 0.06, dst); this.musicBox(c2 + 12, t + 0.01, 0.02, dst); } // キンコンカンコン
+          break;
+        }
+        case 'tasogare': { // a festival flute over koto (Am F G E), taiko from the riverbank, her music box taking the tune, and now and then the crossing bell far off
+          if (notes && bar % 8 < 6) for (const [n, l] of notes) this.flute(n, t, l * sd * 1.1, 0.03, dst, 0.8);
+          if (notes && bar % 8 >= 6) for (const [n] of notes) this.musicBox(n + 12, t, 0.045, dst);
+          const ch = [[57, 64, 69, 72], [53, 60, 65, 69], [55, 62, 67, 71], [52, 59, 64, 68]][bar % 4];
+          if (s % 2 === 0 && chance(0.8)) this.koto(ch[(s / 2) % 4] + (s % 8 === 6 ? 12 : 0), t, 0.045, dst);
+          if (s === 0 || (s === 10 && bar % 2 === 1)) this.tom(t, 0.07, dst, 1.1);
+          if (bar % 8 === 7 && s % 4 === 0) this.toll(88, t, 0.012, dst); // カンカン
           break;
         }
         case 'harvest': // a fiddle over a banjo picking in A minor, a jug thumping the downbeat

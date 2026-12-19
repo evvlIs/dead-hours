@@ -610,7 +610,7 @@ window.SS = window.SS || {};
     return (FDEF[w.type] = f);
   };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { gakuen: ['katana', 'bat', 'chainsaw'], carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
+  SS.WALLBUYS = { gakuen: ['katana', 'bat', 'chainsaw'], tasogare: ['cleaver', 'katana', 'chainsaw'], carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
@@ -896,6 +896,66 @@ window.SS = window.SS || {};
         '#kkk..........g...T.=====.T....g.................TF..................T.#',
         '#kkk...G.....GgGF...=====....HGg.........G............................G#',
         '########################################################################',
+      ],
+    },
+    {
+      // Original map: a little river town at sunset on Tanabata evening, the star festival; the waves bring the night on
+      id: 'tasogare', name: 'Tasogare Crossing', stars: 3, unlock: 0, hpMul: 1,
+      desc: 'A little river town at sunset on Tanabata evening, the star festival. Start in the station square and buy your way out: the shopping arcade hung with festival streamers, the back streets, the riverbank stalls, the bridges over the canal. Mind the level crossing: a train comes through every minute or so and it stops for nobody. The sun goes down as the waves go by, through the blue hour to a sky full of stars and the Milky Way. At the end of the lane is the house with the pink door. The girl who lives there loves somebody very much.',
+      theme: { style: 'tasogare', wall: 'siding', floor: 'grass', fog: 0xe8b494, fogNear: 40, fogFar: 220, sky: 0xffd8c0, ambient: 0.6, lamp: 0xffd8a8, nearSpawns: true },
+      // h house and shop walls  j walls inside  k block walls  g hedges  # the edge of town  w the river and the canal  R the railway (the trains, js/tasogare.js)
+      // - roads  = paving, gravel and paths  , inside  O a paid door  Q a sealed wall  P start  G zombies  ? the Mystery Box  F a weapon  H ammo or a medkit  L lamp
+      // T trees  Y festival stalls  B Tanabata bamboo  U the phone box  v cars  p machines  r post boxes, bins  e recycling  b benches  d tables  t counters
+      // s shelves, washing machines  c bicycles  x planters, stone lanterns  i the roadside shrine  a the playground  D the station clock  y her bed
+      doors: [[25, 13, 750, 'Shotengai'], [27, 24, 1000, 'Back Streets'], [11, 22, 1000, 'Ticket Gates'], [17, 15, 1000, 'Riverbank'], [17, 7, 1000, 'Riverside Alley'], [33, 7, 1000, 'Hanazono'], [46, 17, 1000, 'Footpath Crossing'], [46, 36, 1250, 'Pink Door']],
+      low: { R: [0.3, null], Y: [2.3, null], B: [1.2, 0.32], U: [2.2, 0.62] },
+      perkSpots: [[8, 27], [17, 27], [20, 14], [24, 6], [44, 1], [5, 21], [16, 14], [32, 28], [44, 37]], // the station square, the arcade, the riverbank, Hanazono, the back streets and her house
+      stash: [[51, 41]], // the weapon in the room behind her bedroom wall is better than the rest
+      grid: [
+        '########################################################',
+        '#wwwG...H.==..F.Ghhh,,t,G,G,,,thhhG..hhhhhhh.G-Ghhhhhhh#',
+        '#www......==Y....hhhsF,,,,,,ss,hhh...hhhhhhhT.--hsssssh#',
+        '#www.B...Y==.....hhh,,t,,,,,H,,hhh.T.hhhhhhh..--h,,,F,h#',
+        '#www......==Y....hhhhhhhB,,hhhhhhh...hhhhhhh..--h,,,,sh#',
+        '#www.....Y==.....hhhhhhh,,?hhhhhhh..c.........--hb,,,sh#',
+        '#wwwL.....==Y.B..hhhhhhh,,,hhhhhhh......r.....--hh,,hhh#',
+        '#www.....G==.....OG,,,,,,,,,,,,,GO------------------LH-#',
+        '#www..T...==..?..hhhhhhh,,,hhhhhhh----L----------------#',
+        '#wwwb.b...=L.hhhhhhhhhhh,,Bhhhhhhh--------H-pp--xixkkkG#',
+        '#www......==.hhhhhhhs,,t,,,,,,thhh--v--v--------===hhhh#',
+        '#www......==.hhhhhhhs,,H,,,,dF,hhh--v--v--------===hhhh#',
+        '#www.B..b.==.hhhhhhhs,,,,,,,d,,hhhU-------v-----hhhhhhh#',
+        '#www......==....HhhhhhhhhOhhhhhhhh-F------v-----hhhhhhh#',
+        '#www-------------kpp--rB---B---hhk------e-------hhhhhhh#',
+        '#www---L-----L---O------------bhhk--------------------H#',
+        '#www-F-----------k---------------kG-L-------L---------G#',
+        '#wwwG-----------GkG--L-------L--GkkkkkkkkkkkkkOkkkkkkkk#',
+        '#RRRRRRRRRRRRRRRRRRRRRRR---RRRRRRRRRRRRRRRRRRR-RRRRRRRR#',
+        '#RRRRRRRRRRRRRRRRRRRRRRR---RRRRRRRRRRRRRRRRRRR-RRRRRRRR#',
+        '#wwwG==L=========L===GgG--GkG-----------L-----------LGk#',
+        '#www==e=Fb====b===p===g----khhhhG=ww-Ghhhhhhhh--hhhhhhk#',
+        '#wwwghhhhhhOhhhhhhhgggg----khhhh=xww--hhhhhhhh-Lhhhhhhk#',
+        '#wwwGh,,pp,,,,,,t,h=cc=----khhhhT=ww-Hhhhhhhhh--hhhhhhk#',
+        '#www=hs,,,,,,H,,,,h====L---O----==ww--hhhhhhhh--hhhhhhk#',
+        '#www=hs,,,,,,,,bb,h=cc=----khhhh=F-------------------Lk#',
+        '#www=hhhhh,,,hhhhhh===G----khhhh==---------F---------Gk#',
+        '#www===================----khhhhL=ww--G......hhhh,,hhhk#',
+        '#www=p=B===P====B======----khhhh==ww--.a.a...hhhp,,t,hk#',
+        '#www=p=============L===----khhhh=Tww-L.........h,,,,,hk#',
+        '#www==L=============F==----khhhh==ww--.?.......hs,,,shk#',
+        '#www=======x=D=x=======--v-kG---==ww--..T..a..Bhs,,Fshk#',
+        '#www=================e=--v-khhhh==ww--.........h,,,,,hk#',
+        '#wwwH========x======b==----khhhh=Lww--b...b.e..hhhhhhhk#',
+        '#www=====r==========b==----khhhh==ww------------------k#',
+        '#wwwG=L============L==G---GkhhhhT=ww--------L--------Gk#',
+        '#wwwhhhh,,hhhhh,hhhhhhhhhhhkhhhh==ww--.GhhhhhhOhhhhhhkk#',
+        '#wwwhh,,,,thhh,,,thhhhhhhhhkGH--==----..hb,,,,,,,,,yhkk#',
+        '#wwwhh,s,s,hhhd,d,hhhhhhhhhkhhhh==ww--T.hb,,,,,,jd,yhkk#',
+        '#wwwhh,s,F,hhh,,,,hhhhhhhhhkhhhhL=ww--..h,,d,,,,jjQjhkk#',
+        '#wwwhh,,,,,hhh,,H,hhhhhhhhhkhhhh==ww-Lx.hH,,,,,,j,,,hkk#',
+        '#wwwhhhhhhhhhhhhhhhhhhhhhhhkhhhh=Tww--.chs,,,tttj,,Fhkk#',
+        '#wwwhhhhhhhhhhhhhhhhhhhhhhhkhhhh=GwwG-..hhhhhhhhhhhhhkk#',
+        '########################################################',
       ],
     },
     {

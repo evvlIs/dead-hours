@@ -1353,8 +1353,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen') { // outdoor maps with their own builders
-        this.town = th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare') { // outdoor maps with their own builders
+        this.town = th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -2897,6 +2897,7 @@
           break;
         case 'door': if (host && this.net) this.net.sendExcept(from, m); this.openDoor(m.i); break; // someone paid: the door opens for everyone
         case 'sec': if (host && this.net) this.net.sendExcept(from, m); this.breakSecret(m.i); break; // a cracked wall came down
+        case 'trn': if (this.town && this.town.onNet) this.town.onNet(m); break; // a train is coming (Tasogare Crossing: the host keeps the timetable)
         case 'egg': if (host && this.net) this.net.sendExcept(from, m); if (this.eggs) this.eggs.onNet(m); break; // a teammate set off the map's secret
         case 'perk': if (host && this.net) this.net.sendExcept(from, m); if (this.perks) this.perks.onNet(m); break; // a teammate bought a drink: the machine plays its tune
         case 'q': if (this.forge) this.forge.onNet(m, from); break; // The Witching Hour: a teammate asks the host for a quest step, or the host says what happened

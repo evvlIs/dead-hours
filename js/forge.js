@@ -38,6 +38,7 @@
     sakura: [['charm', 'Paper Talisman'], ['bell', 'Shrine Bell'], ['lantern', 'Spirit Lantern']],
     harvest: [['doll', 'Straw Effigy'], ['lantern', 'Harvest Lantern'], ['heart', 'Pickled Heart']],
     gakuen: [['charm', 'Omamori Charm'], ['bell', 'Class Bell'], ['book', "Student's Diary"]],
+    tasogare: [['charm', 'Tanabata Wish'], ['key', 'His Spare Key'], ['locket', 'Heart Locket']],
     carnival: [['skull', "Clown's Skull"], ['key', "Fortune Teller's Key"], ['bell', "Ringmaster's Bell"]],
     abattoir: [['heart', "Butcher's Heart"], ['key', 'Cold Room Key'], ['skull', 'Pig Skull']],
     asylum: [['book', 'Patient File'], ['key', 'Ward Key'], ['doll', 'Rag Doll']],

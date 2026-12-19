@@ -3655,6 +3655,32 @@
         petal: std(0xffc0d4, null, 0.7, { side: THREE.DoubleSide, emissive: 0x6a2a3a, emissiveIntensity: 0.4 }),
         band: std(0xf4f0e8, null, 0.85), dot: std(0xd01a2a, null, 0.7), knife: std(0xd8dce4, null, 0.22, { metalness: 0.85 }), grip: std(0x2a1a14, null, 0.8), gore: std(0x6a0a10, null, 0.35),
       }; break;
+      case 'tasogare': K = { // Tanabata evening in Tasogare: yukata for the festival, summer uniforms, office shirts; paper fans, festival masks, goldfish in a bag; eyes glowing red
+        skins: [0xdccbc4, 0xcdbcb6, 0xe2d2c8].map((c) => zskin(c, 0.5)),
+        tops: [fab(0x1e2c5a, 'kimono', 0.6), fab(0xf2eee6, 'kimono', 0.5), fab(0xf4b8cc, 'blossom', 0.5), fab(0x2a5a8a, 'blossom', 0.6), fab(0x3a2a5a, 'kimono', 0.6), fab(0xf4f2ee, 'sailor', 0.45), fab(0x26345e, 'blazer', 0.6), fab(0x2a2a30, 'suit', 0.6)],
+        legs: [fab(0x1a2038, 'plain', 0.35), fab(0x24262e, 'plain', 0.35), fab(0x2b3a58, 'jeans', 0.4)],
+        skirts: [fab(0x1e2c5a, 'plain', 0.5, true), fab(0xf4b8cc, 'blossom', 0.5, true), fab(0x2a5a8a, 'blossom', 0.5, true), fab(0x1a2048, 'stars', 0.5, true), fab(0x1e2a50, 'pleats', 0.5, true)], skirtP: 0.55, skirtLen: [0.32, 0.88],
+        hair: hairCol([0x1a1418, 0x2a1a14, 0x3a2418, 0xf0d080, 0xff9ac0, 0x8ac8f0, 0xc83a3a, 0x1a1a24]),
+        styles: ['twintails', 'ponytail', 'bob', 'hime', 'sidetail', 'bangbob', 'short', 'longstraight', 'bun', 'braid'], eye: glowEye(0xff3050),
+        fans: ['#d8283a', '#1e2c6a', '#f4f0e8'].map((bg, k) => std(0xffffff, decalTex(64, 64, (x, s2) => { // round paper fans: waves, a firework, a goldfish
+          x.fillStyle = bg; x.fillRect(0, 0, s2, s2);
+          if (k === 0) { x.strokeStyle = '#ffffff'; x.lineWidth = 3; for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(s2 / 2, s2 + 6 - i * 4, 14 + i * 9, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); } }
+          else if (k === 1) { x.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; x.strokeStyle = i % 2 ? '#ffd040' : '#ff7aa8'; x.beginPath(); x.moveTo(s2 / 2, s2 / 2); x.lineTo(s2 / 2 + Math.cos(a) * 26, s2 / 2 + Math.sin(a) * 26); x.stroke(); } }
+          else { x.fillStyle = '#e8401a'; x.beginPath(); x.ellipse(s2 * 0.45, s2 / 2, 13, 8, 0.3, 0, Math.PI * 2); x.fill(); x.beginPath(); x.moveTo(s2 * 0.6, s2 * 0.54); x.lineTo(s2 * 0.8, s2 * 0.36); x.lineTo(s2 * 0.82, s2 * 0.72); x.fill(); x.fillStyle = '#111'; x.beginPath(); x.arc(s2 * 0.35, s2 * 0.45, 1.8, 0, Math.PI * 2); x.fill(); }
+        }), 0.8, { side: THREE.DoubleSide })),
+        fanStick: std(0xd8c49a, null, 0.7),
+        mask: std(0xffffff, decalTex(64, 64, (x, s2) => { // a white festival mask, a fox's face in red and black
+          x.fillStyle = '#f6f2ea'; x.fillRect(0, 0, s2, s2);
+          for (const sx of [-1, 1]) { x.fillStyle = '#c81e2a'; x.beginPath(); x.ellipse(s2 / 2 + sx * 13, s2 * 0.42, 10, 4, sx * -0.4, 0, Math.PI * 2); x.fill(); x.fillStyle = '#1a1a1a'; x.beginPath(); x.ellipse(s2 / 2 + sx * 12, s2 * 0.44, 5, 1.6, sx * -0.4, 0, Math.PI * 2); x.fill(); }
+          x.fillStyle = '#c81e2a'; x.beginPath(); x.arc(s2 / 2, s2 * 0.2, 3, 0, Math.PI * 2); x.fill();
+          x.strokeStyle = '#c81e2a'; x.lineWidth = 1.5; for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(s2 / 2 + sx * 8, s2 * 0.66 + i * 3); x.lineTo(s2 / 2 + sx * 22, s2 * 0.62 + i * 4); x.stroke(); }
+          x.fillStyle = '#1a1a1a'; x.beginPath(); x.arc(s2 / 2, s2 * 0.74, 2.5, 0, Math.PI * 2); x.fill();
+        }), 0.55), maskEar: std(0xf6f2ea, null, 0.55),
+        water: new THREE.MeshStandardMaterial({ color: 0xd8ecff, roughness: 0.1, transparent: true, opacity: 0.32, depthWrite: false }),
+        fish: std(0xff5a1a, null, 0.4, { emissive: 0x401000, emissiveIntensity: 0.5 }), string: std(0xe8e0d0, null, 0.9),
+        flowers: [0xff8ab4, 0xffffff, 0xd8203c, 0xc8a0ff].map((c) => std(c, null, 0.6, { side: THREE.DoubleSide })), bead: std(0xf0d060, null, 0.3, { metalness: 0.6 }),
+        thread: std(0xd0101a, null, 0.6), knife: std(0xd8dce4, null, 0.22, { metalness: 0.85 }), grip: std(0x2a1a14, null, 0.8), gore: std(0x6a0a10, null, 0.35),
+      }; break;
       case 'forest': K = { // the woods grew into them: bark-brown skin, moss, mushrooms and branches out of their backs
         skins: [0x5a6040, 0x4e563a, 0x6a6448].map((c) => zskin(c, 0.75)), tops: [fab(0x3a4a2a, 'ranger', 1.2), fab(0x5a2a1a, 'plaid', 1.2), fab(0x4a3e2c, 'patched', 1.4), fab(0x2a3a2a, 'camo')],
         legs: [fab(0x3a3024, 'plain'), fab(0x2a3220, 'camo')], skirtP: 0,
@@ -3796,6 +3822,39 @@
           add(p, geo('zGkPetal', () => new THREE.CircleGeometry(0.014, 5).scale(1, 0.7, 1)), K.petal, Math.cos(a) * r, onHead ? Math.sqrt(Math.max(0, 0.0196 - r * r)) + 0.004 : 0.05, Math.sin(a) * r, -Math.PI / 2 + rand(-0.4, 0.4), 0, rand(0, 6));
         }
         if (!special && chance(0.1)) { // a kitchen knife, held low
+          const kn = new THREE.Group(); kn.position.set(0, -0.07, 0.02); J.handR.add(kn);
+          add(kn, geo('zKnH', () => new THREE.CylinderGeometry(0.012, 0.013, 0.1, 6)), K.grip, 0, 0, 0);
+          const bl = add(kn, geo('zKnB', () => new THREE.BoxGeometry(0.006, 0.18, 0.04)), K.knife, 0, -0.14, 0.012);
+          add(bl, geo('zGkGore', () => new THREE.BoxGeometry(0.0065, 0.07, 0.03)), K.gore, 0, -0.04, 0.004);
+        }
+        break;
+      }
+      case 'tasogare': {
+        if (!special && chance(0.35)) { // a round paper fan in one hand
+          const fg = new THREE.Group(); fg.position.set(0, -0.08, 0.03); fg.rotation.set(rand(-0.4, 0.2), rand(-0.5, 0.5), 0); J.handL.add(fg);
+          add(fg, geo('zTgFanH', () => new THREE.CylinderGeometry(0.007, 0.008, 0.12, 5)), K.fanStick, 0, -0.06, 0);
+          add(fg, geo('zTgFan', () => new THREE.CircleGeometry(0.1, 16).scale(1, 0.92, 1)), pick(K.fans), 0, -0.2, 0);
+        }
+        if (chance(0.22)) { // a festival mask pushed round to the side of the head
+          const s = chance(0.5) ? 1 : -1, mg = new THREE.Group(); mg.position.set(s * 0.115, 0.07, 0.0); mg.rotation.set(0, s * Math.PI / 2, s * 0.15); J.head.add(mg);
+          add(mg, geo('zTgMask', () => new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI, 0, Math.PI).scale(0.95, 1.15, 0.5)), K.mask, 0, 0, 0);
+          for (const k of [-1, 1]) add(mg, geo('zTgEar', () => new THREE.ConeGeometry(0.022, 0.06, 4)), K.maskEar, k * 0.04, 0.085, 0, 0, 0, -k * 0.25);
+        }
+        if (!special && chance(0.22)) { // a goldfish in a bag of water, won at the stalls
+          const bg = new THREE.Group(); bg.position.set(0, -0.06, 0.02); J.handR.add(bg);
+          add(bg, geo('zTgStr', () => new THREE.CylinderGeometry(0.003, 0.003, 0.08, 3)), K.string, 0, -0.04, 0);
+          add(bg, geo('zTgBag', () => new THREE.SphereGeometry(0.06, 10, 8).scale(1, 1.15, 1)), K.water, 0, -0.14, 0);
+          const f = add(bg, geo('zTgFish', () => new THREE.SphereGeometry(0.022, 8, 6).scale(1.4, 0.8, 0.6)), K.fish, 0.008, -0.15, 0, 0, rand(0, 6), 0);
+          add(f, geo('zTgTail', () => new THREE.ConeGeometry(0.014, 0.022, 4).rotateZ(Math.PI / 2)), K.fish, -0.036, 0, 0);
+        }
+        if (chance(0.3)) { // a flower ornament in the hair
+          const s = chance(0.5) ? 1 : -1, fl = new THREE.Group(), fm = pick(K.flowers); fl.position.set(s * 0.1, 0.09, -0.05); fl.rotation.set(0, s * Math.PI / 2, 0); J.head.add(fl);
+          for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(fl, geo('zTgPetal', () => new THREE.CircleGeometry(0.016, 6)), fm, Math.cos(a) * 0.017, Math.sin(a) * 0.017, 0.004); }
+          add(fl, geo('zTgBead', () => new THREE.SphereGeometry(0.008, 6, 5)), K.bead, 0, 0, 0.008);
+          for (const k of [-1, 1]) { add(fl, geo('zTgDang', () => new THREE.CylinderGeometry(0.002, 0.002, 0.07, 3).translate(0, -0.035, 0)), K.bead, k * 0.012, -0.015, 0.006); add(fl, geo('zTgBead', () => new THREE.SphereGeometry(0.008, 6, 5)), K.bead, k * 0.012, -0.085, 0.006); }
+        }
+        if (chance(0.2)) add(J.handL, geo('zTgThread', () => new THREE.TorusGeometry(0.036, 0.004, 4, 14)), K.thread, 0, 0.03, 0, Math.PI / 2); // a red thread tied round the wrist
+        if (!special && chance(0.08)) { // a kitchen knife, held low
           const kn = new THREE.Group(); kn.position.set(0, -0.07, 0.02); J.handR.add(kn);
           add(kn, geo('zKnH', () => new THREE.CylinderGeometry(0.012, 0.013, 0.1, 6)), K.grip, 0, 0, 0);
           const bl = add(kn, geo('zKnB', () => new THREE.BoxGeometry(0.006, 0.18, 0.04)), K.knife, 0, -0.14, 0.012);

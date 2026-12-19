@@ -195,6 +195,7 @@
     uniform float uTime, uFlash, uStars, uStarThr, uCover, uCloudAmt, uCloudScale, uBodyRad, uBodyVis, uGlass, uHorizon;
     uniform vec2 uWind, uBodySize;
     uniform vec3 uTint; uniform float uDusk;
+    uniform float uMilky; uniform vec3 uMilkyA, uMilkyB;
     uniform vec3 uBodyDir, uBodyGlow, uCloudDark, uCloudLit, uFlashCol, uStarCol, uAccA, uAccB, uAccC, uGlassTint, uFogCol;
     uniform vec4 uEye, uExtra;
     varying vec3 vWorld;
@@ -320,7 +321,30 @@
       }
       #endif
       #endif
+      #ifdef MILKY
+      { // the river of heaven (Tasogare Crossing on Tanabata night), and Orihime and Hikoboshi either side of it
+        float mv = uMilky * smoothstep(0.0, 0.25, d.y);
+        if (mv > 0.0) {
+          vec3 n = vec3(0.9207, 0.1501, 0.3603), u = normalize(cross(n, vec3(0.0, 1.0, 0.0))), v = cross(n, u);
+          float b = dot(d, n), a = atan(dot(d, v), dot(d, u));
+          vec2 q = vec2(a * 1.6, b * 7.0);
+          float cl = nz(q * 0.35 + 0.1).r * 0.6 + nz(q * 1.1 + 0.37).g * 0.4;
+          float w = 0.12 + 0.05 * sin(a * 2.0 + 1.0), band = exp(-b * b / (w * w));
+          float rq = (b - 0.02 * sin(a * 3.0)) / 0.026, rift = 1.0 - 0.75 * exp(-rq * rq) * smoothstep(-0.2, 0.6, sin(a + 0.6)); // (the dark lane down the middle)
+          col += uMilkyA * band * (0.2 + 0.8 * cl * cl) * rift * mv * 0.5;
+          vec3 p = d * 300.0, id = floor(p); float h = h3(id + 77.0);
+          if (h > mix(0.996, 0.94, band * cl)) { vec3 o = vec3(h3(id + 1.9), h3(id + 4.4), h3(id + 8.8)) - 0.5; col += uMilkyB * fall(0.0, 0.2, length(p - id - 0.5 - o * 0.5)) * band * mv * (0.55 + 0.45 * sin(uTime * 2.0 + h * 50.0)); }
+          float kv = max(dot(d, normalize(vec3(-0.469, 0.879, 0.084))), 0.0), ka = max(dot(d, normalize(vec3(-0.107, 0.653, 0.75))), 0.0);
+          col += (vec3(0.85, 0.92, 1.0) * (pow(kv, 400000.0) * 3.0 + pow(kv, 8000.0) * 0.16) + vec3(1.0, 0.95, 0.86) * (pow(ka, 400000.0) * 2.6 + pow(ka, 8000.0) * 0.14) * (0.85 + 0.15 * sin(uTime * 3.1))) * mv;
+        }
+      }
+      #endif
       #ifdef METEORS
+      #ifdef MILKY
+      float mVis = clamp(uStars * 1.5, 0.0, 1.0); // (no falling stars in a sunset)
+      #else
+      float mVis = 1.0;
+      #endif
       for (int i = 0; i < 3; i++) { // now and then a star falls
         float fi = float(i), per = 5.0 + fi * 3.3, k = uTime / per + fi * 0.37, cyc = floor(k), ph = fract(k);
         if (ph < 0.11) {
@@ -329,7 +353,7 @@
           float t = ph / 0.11;
           vec3 head = normalize(s0 + fall3 * t * 0.45), tail = normalize(s0 + fall3 * max(t * 0.45 - 0.16, 0.0));
           vec3 ab = head - tail; float u = clamp(dot(d - tail, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
-          col += uAccA * fall(0.0, 0.003, length(d - tail - ab * u)) * u * u * sin(t * 3.14159) * 1.8;
+          col += uAccA * fall(0.0, 0.003, length(d - tail - ab * u)) * u * u * sin(t * 3.14159) * 1.8 * mVis;
         }
       }
       #endif
@@ -410,6 +434,7 @@
   const MOON_CARN = [azOf(-0.55, -0.75), elOf(-0.55, 0.32, -0.75)], MOON_HELL = [azOf(-0.55, -0.72), elOf(-0.55, 0.42, -0.72)];
   const SUN_GAKUEN = azOf(-0.42, 0.72), SUN_GAKUEN_EL = elOf(-0.42, 0.55, 0.72); // (js/gakuen.js lights the school from the same sun)
   const MOON_HARV = azOf(-0.55, -0.76); // (js/harvest.js lights the farm from the same moon)
+  const SUN_TASO = azOf(-0.86, -0.4), MOON_TASO = azOf(0.45, 0.55); // (js/tasogare.js lights the town from the same sun, then the same moon)
   const MOON_BAY = azOf(0.85, -0.5); // (js/bayou.js lights the river from the same moon, ahead of the boat and a little to port)
   const CFG = {
     mansion: {
@@ -580,6 +605,20 @@
       stars: [0.962, 0, 0xf0f4ff], // (none by day: the school's day goes by, and they come out at night, js/gakuen.js)
       clouds: { dark: 0xc4d0e4, lit: 0xffffff, cover: 0.36, scale: 1.25, wind: [0.0012, 0.0005] }, sil: 'gakuen',
     },
+    tasogare: { // a summer evening on Tanabata: the sun low over the river, long clouds lit from underneath, the pink belt opposite; later the Milky Way
+      name: 'tanabata sunset', cardAz: SUN_TASO + 0.35, horizon: 0.03,
+      paint(V) {
+        V.grad([[1.57, '#3a5a9a'], [0.9, '#5a78b6'], [0.5, '#8a9ece'], [0.28, '#c4b4d0'], [0.15, '#eec4ae'], [0.07, '#ffc894'], [0.025, '#ffb070'], [0.0, '#f2a070'], [-0.04, '#c88a70'], [-1.57, '#6a4a48']]);
+        V.glow(SUN_TASO, 0.24, 0.9, 0.5, '255,222,160', 0.5); V.glow(SUN_TASO, 0.05, 2.2, 0.16, '255,168,96', 0.5); // the sun, and its glow all along the horizon
+        V.glow(SUN_TASO + PI, 0.09, 2.2, 0.13, '226,156,196', 0.32); // the pink belt in the east
+        V.streaks(20, 0.06, 0.38, '255,186,140', 0.42, [0.25, 0.8], [0.006, 0.018]);
+        const far = wave(41, 5, 3); V.ridge((a) => 0.02 + far(a) * 0.02, 'rgba(122,100,150,0.72)');
+        const near = wave(73, 7, 4); V.ridge((a) => 0.008 + near(a) * 0.008, 'rgba(92,70,110,0.8)');
+      },
+      body: { kind: 'glow', az: SUN_TASO, el: 0.24, cardEl: 0.3, rad: 0.045, glow: 0xffc070 },
+      acc: [0xfff4e8], stars: [0.958, 0, 0xfff4e8], meteors: true, milky: [0xb4c0ff, 0xfff4e8], // (no stars yet: they come out with the waves)
+      clouds: { dark: 0xb08a8a, lit: 0xffd0a0, cover: 0.42, scale: 1.2, wind: [0.001, 0.0004] }, sil: 'tasogare',
+    },
     harvest: {
       name: 'harvest moon', cardAz: MOON_HARV + 0.4, horizon: 0.04,
       paint(V) {
@@ -633,7 +672,7 @@
   function material(c, tex, o) {
     const b = c.body, col = (h) => new THREE.Color(h || 0), defines = {}, acc = c.acc || [];
     if (o.lite) defines.LITE = '';
-    for (const k of ['stars', 'clouds', 'aurora', 'vortex', 'beams', 'meteors', 'shafts', 'snow', 'jelly']) if (c[k] != null && c[k] !== false) defines[k.toUpperCase()] = '';
+    for (const k of ['stars', 'clouds', 'aurora', 'vortex', 'beams', 'meteors', 'shafts', 'snow', 'jelly', 'milky']) if (c[k] != null && c[k] !== false) defines[k.toUpperCase()] = '';
     if (b) { defines.BODY = ''; defines.GLOW = ''; if (b.kind === 'tex') defines.TEXBODY = ''; if (b.kind === 'blacksun') defines.BLACKSUN = ''; if (b.kind === 'eye') defines.EYE = ''; if (b.halo) defines.HALO = ''; }
     if (o.window) { defines.GLASS = ''; if (c.rain) defines.RAIN = ''; }
     const rad = b ? b.rad : 0.1, size = b && b.size ? b.size : [rad / 0.92, rad / 0.92], cl = c.clouds || {};
@@ -651,6 +690,7 @@
       uEye: { value: new THREE.Vector4(0, 0, 1, 0) }, uExtra: { value: new THREE.Vector4(c.beams || 0, 0, 0, 0) },
       uGlassTint: { value: col(c.glass ? c.glass[0] : 0) }, uGlass: { value: c.glass ? c.glass[1] : 0 },
       uTint: { value: new THREE.Color(1, 1, 1) }, uDusk: { value: 0 },
+      uMilky: { value: 0 }, uMilkyA: { value: col(c.milky ? c.milky[0] : 0) }, uMilkyB: { value: col(c.milky ? c.milky[1] : 0) },
       uFogCol: { value: o.fogCol }, uHorizon: { value: o.window ? 0 : c.horizon != null ? c.horizon : 0.03 },
     });
     return new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, defines, fog: !!o.window, side: o.window ? THREE.FrontSide : THREE.BackSide, depthWrite: !!o.window });
@@ -909,6 +949,37 @@
       x.fillStyle = '#5a3a3a'; x.fillRect(58, 176, 6, gy - 176); x.fillRect(408, 178, 6, gy - 178);
       for (const [cx, cy, rr, c] of [[60, 150, 40, '#f6b4cc'], [96, 168, 30, '#f2a4c0'], [30, 176, 26, '#f8bed4'], [410, 150, 42, '#f6b4cc'], [446, 172, 30, '#f2a4c0'], [376, 174, 26, '#f8bed4'], [52, 138, 22, '#ffd6e4'], [404, 136, 22, '#ffd6e4']]) { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, rr, 0, TAU); x.fill(); }
       x.fillStyle = 'rgba(255,196,214,0.95)'; for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse((i * 97) % w, 60 + ((i * 53) % 150), 2.2, 1.3, i, 0, TAU); x.fill(); }
+    },
+    tasogare(x, w, h) { // the level crossing at sunset: one lamp lit, the barrier down, wires against the sky, a girl waiting, Tanabata bamboo hung with wishes
+      const k = '#2a1626', gy = h * 0.86;
+      x.fillStyle = '#3a2232';
+      for (const [rx, ry, rw, kind] of [[0, 150, 60, 'g'], [52, 160, 50, 'h'], [96, 146, 64, 'g'], [150, 158, 44, 'h'], [190, 128, 30, 'f'], [214, 164, 56, 'g'], [262, 152, 40, 'h'], [420, 148, 60, 'g'], [446, 162, 40, 'h']]) {
+        x.fillRect(rx, ry + 10, rw, gy - ry); x.beginPath();
+        if (kind === 'g') { x.moveTo(rx - 4, ry + 12); x.lineTo(rx + rw / 2, ry); x.lineTo(rx + rw + 4, ry + 12); } else if (kind === 'h') { x.moveTo(rx - 4, ry + 12); x.lineTo(rx + rw * 0.25, ry + 2); x.lineTo(rx + rw * 0.75, ry + 2); x.lineTo(rx + rw + 4, ry + 12); } else x.rect(rx, ry, rw, 12);
+        x.fill();
+      }
+      x.fillStyle = 'rgba(255,200,120,0.85)'; for (const [px, py] of [[20, 176], [120, 170], [236, 182], [436, 172], [460, 180], [198, 144]]) x.fillRect(px, py, 6, 5);
+      x.fillStyle = k; x.fillRect(0, gy, w, h - gy);
+      x.fillStyle = '#4a3040'; x.fillRect(0, gy + 6, w, 3); x.fillRect(0, gy + 16, w, 3); x.fillStyle = 'rgba(255,170,110,0.6)'; x.fillRect(0, gy + 6, w, 1); x.fillRect(0, gy + 16, w, 1); // the rails catch the light
+      x.fillStyle = k; for (const px of [150, 330]) { x.fillRect(px - 2, 40, 4, gy - 40); x.fillRect(px - 16, 50, 32, 3); x.fillRect(px - 12, 62, 24, 2); }
+      x.strokeStyle = 'rgba(42,22,38,0.85)'; x.lineWidth = 1;
+      for (const [y0, sag] of [[51, 10], [55, 12], [63, 9]]) { x.beginPath(); x.moveTo(-10, y0 + 6); x.quadraticCurveTo(70, y0 + sag + 12, 150, y0); x.quadraticCurveTo(240, y0 + sag + 6, 330, y0); x.quadraticCurveTo(420, y0 + sag + 8, w + 10, y0 + 4); x.stroke(); }
+      x.strokeStyle = '#2e4a26'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, gy); x.quadraticCurveTo(56, 120, 84, 52); x.stroke();
+      x.fillStyle = '#2e4a26'; for (let i = 0; i < 18; i++) { const t = 0.3 + (i / 18) * 0.7, bx = 60 + 24 * t * t, by = gy - (gy - 52) * t; x.save(); x.translate(bx + (i % 2 ? 8 : -8), by); x.rotate((i % 2 ? 0.6 : -0.6) + ((i * 0.37) % 0.4)); x.beginPath(); x.ellipse(0, 0, 11, 2.6, 0, 0, TAU); x.fill(); x.restore(); }
+      const tz = ['#ff6a8a', '#ffd040', '#6ac8ff', '#8ae070', '#c08aff', '#ffffff', '#ff9a40']; for (let i = 0; i < 12; i++) { const t = 0.35 + (i / 12) * 0.6; x.fillStyle = tz[i % tz.length]; x.fillRect(60 + 24 * t * t + ((i * 13) % 22) - 11, gy - (gy - 52) * t + 6, 4, 11); }
+      const sx = 380; x.fillStyle = k; x.fillRect(sx - 2, 96, 4, gy - 96);
+      x.save(); x.translate(sx, 104); for (const a of [PI / 4, -PI / 4]) { x.save(); x.rotate(a); x.fillRect(-20, -3, 40, 6); x.restore(); } x.restore();
+      x.beginPath(); x.arc(sx, 92, 5, PI, 0); x.fill(); x.fillRect(sx - 18, 120, 36, 11);
+      blot(x, sx - 10, 125, 20, '255,40,20', 0.75); x.fillStyle = '#ff3a20'; x.beginPath(); x.arc(sx - 10, 125, 4, 0, TAU); x.fill(); x.fillStyle = '#3a0a08'; x.beginPath(); x.arc(sx + 10, 125, 4, 0, TAU); x.fill();
+      for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? '#e8c818' : '#1a0e14'; x.fillRect(sx - 2 - i * 14, 178, 14, 4); } x.fillStyle = k; x.fillRect(sx + 2, 172, 9, gy - 172); // the barrier, down
+      const gx = 300, fy = gy; x.fillStyle = '#1e0e1a';
+      x.fillRect(gx - 4, fy - 16, 3, 16); x.fillRect(gx + 1, fy - 16, 3, 16);
+      x.beginPath(); x.moveTo(gx - 8, fy - 14); x.lineTo(gx + 8, fy - 14); x.lineTo(gx + 5, fy - 24); x.lineTo(gx - 5, fy - 24); x.fill();
+      x.fillRect(gx - 5, fy - 38, 10, 15); x.beginPath(); x.arc(gx, fy - 43, 5.5, 0, TAU); x.fill();
+      x.beginPath(); x.moveTo(gx - 6, fy - 46); x.quadraticCurveTo(gx - 9, fy - 30, gx - 6, fy - 22); x.lineTo(gx + 6, fy - 22); x.quadraticCurveTo(gx + 9, fy - 30, gx + 6, fy - 46); x.fill();
+      x.fillRect(gx + 5, fy - 26, 7, 8); // her school bag
+      x.fillStyle = '#c8203a'; x.beginPath(); x.moveTo(gx + 2, fy - 49); x.lineTo(gx + 8, fy - 54); x.lineTo(gx + 8, fy - 46); x.closePath(); x.moveTo(gx + 2, fy - 49); x.lineTo(gx - 4, fy - 54); x.lineTo(gx - 3, fy - 46); x.closePath(); x.fill(); // a red ribbon in her hair
+      x.strokeStyle = k; x.lineWidth = 1.3; for (const [bx, by, s] of [[210, 70, 4], [228, 62, 3], [246, 74, 3.5], [262, 66, 2.6]]) { x.beginPath(); x.moveTo(bx - s, by - s * 0.5); x.quadraticCurveTo(bx - s * 0.4, by - s * 0.8, bx, by); x.quadraticCurveTo(bx + s * 0.4, by - s * 0.8, bx + s, by - s * 0.5); x.stroke(); } // crows going home
     },
     harvest(x, w, h) {
       const k = '#08060a', gy = h * 0.86; x.fillStyle = k; x.fillRect(0, gy, w, h);
