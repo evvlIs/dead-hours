@@ -1723,13 +1723,16 @@
         vm.lAt = new V3(0.006, -0.058, gz + 0.004);
         vm.wristL = place(vm.handL, Rgrip, new V3(-0.036, -0.08, 0), vm.lAt);
         vm.elbowLd = new V3(0.17, -0.16, -0.24);
-      } else { // under the handguard: the palm pressed up against its underside, the fingers up the far side and over the top, the thumb along the near side
-        const Rfore = B(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1)), f = vm.foreGrip, hg = this.probeHandguard(g, f);
-        vm.handL.quaternion.setFromRotationMatrix(Rfore);
+      } else { // under the handguard: the palm cupped up against it, the fingers up the far side and over the top, the thumb forward along the near side.
+        // The hand is turned a little toward the gun (its palm up and in) and a little forward, and the forearm comes up from the lower left
+        // and back toward you: the wrist bends about as far as a real one does. (Straight up from below, it bent 90°: a lump at the heel of the hand.)
+        const Rfore = B(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1)), f = vm.foreGrip, hg = this.probeHandguard(g, f), Q = THREE.Quaternion;
+        const qL = new Q().setFromAxisAngle(new V3(0, 1, 0), 0.15).multiply(new Q().setFromAxisAngle(new V3(0, 0, 1), 0.25)).multiply(new Q().setFromRotationMatrix(Rfore));
+        vm.handL.quaternion.copy(qL);
         vm.lAt = f.clone();
-        vm.wristL = new V3(hg.far + 0.09, hg.bottom - 0.0165, f.z); // the knuckles at the far edge, the palm (1.65 cm thick) on the underside
+        vm.wristL = new V3(hg.far + 0.006, hg.bottom - 0.012, f.z).sub(new V3(-0.0165, -0.09, 0).applyQuaternion(qL)); // the base of the fingers (on the palm side) at the far bottom edge
         vm.handL.position.copy(vm.wristL);
-        vm.elbowLd = new V3(0.07, -0.29, -0.1); // the forearm comes up from below, not across the screen
+        vm.elbowLd = new V3(0.2, -0.24, -0.2).setLength(0.37); // (its end stays below the screen, even at a wide weapon field of view)
       }
     }
     // Cast a ray at the gun model itself (gun space in and out), ignoring the arms and hands on it
