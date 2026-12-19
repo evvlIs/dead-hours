@@ -14,8 +14,8 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&family=Oswald:wght@300;400;500;600;700&family=Pirata+One&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261219g">
-  <link rel="stylesheet" href="ui.css?v=20261219g">
+  <link rel="stylesheet" href="style.css?v=20261219h">
+  <link rel="stylesheet" href="ui.css?v=20261219h">
 </head>
 <body class="at-title">
   <canvas id="c"></canvas>
@@ -111,6 +111,9 @@
   </div>
 
   <div id="result" class="screen modal hidden"><div class="card"></div></div>
+  <!-- when something breaks: a line saying what (main.js oops), and the screen for a graphics card that let go -->
+  <div id="oops" aria-live="polite"></div>
+  <div id="gpuLost"><div><b>The lights went out</b><p>Your graphics card let go of the game for a moment. Bringing it back…</p><button class="btn go" id="gpuReload">Reload the game</button><small>Your progress is saved.</small></div></div>
 
   <!-- ===== Shop chest opening ===== -->
   <div id="chestFx" class="hidden"></div>
@@ -121,7 +124,7 @@
     <div id="screenBlood"></div>
     <div id="hurt"></div>
     <div id="marks"></div>
-    <div class="wave"><div class="wl">WAVE</div><div id="waveNum">—</div><div id="zLeft"></div><div id="modeTag"></div><div id="team"></div></div>
+    <div class="wave"><div class="wl">WAVE</div><div id="waveDial" aria-hidden="true"><i></i></div><div id="waveNum">—</div><div id="zLeft"></div><div id="modeTag"></div><div id="team"></div></div>
     <div class="scorebox">
       <div><span>POINTS</span><b id="score">0</b></div>
       <div><span>KILLS</span><b id="kills">0</b></div>
@@ -207,60 +210,64 @@
   <div id="vignette"></div>
   <div id="fade"></div>
 
+  <script>/* a script that fails while the game starts (or later, outside a frame) says so on screen: a screenshot then shows what broke */
+  addEventListener('error', function (e) { var m = String(e.message || '').replace(/^Uncaught /, '').slice(0, 160), w = window.__oops = window.__oops || {}; if (!m || m === 'Script error.' || w[m]) return; w[m] = 1;
+    var el = document.getElementById('oops'); if (!el) return; var f = String(e.filename || '').split('/').pop().split('?')[0];
+    el.textContent = 'Something broke: ' + m + (f ? '  (' + f + ':' + e.lineno + ')' : ''); el.classList.add('on'); clearTimeout(w.t); w.t = setTimeout(function () { el.classList.remove('on'); }, 15000); });</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="js/data.js?v=20261219g"></script>
-  <script src="js/gfx.js?v=20261219g"></script>
-  <script src="js/surface.js?v=20261219g"></script>
-  <script src="js/hands.js?v=20261219g"></script>
-  <script src="js/audio.js?v=20261219g"></script>
-  <script src="js/guns.js?v=20261219g"></script>
-  <script src="js/anims.js?v=20261219g"></script>
-  <script src="js/anims2.js?v=20261219g"></script>
-  <script src="js/zanims.js?v=20261219g"></script>
-  <script src="js/worldfx.js?v=20261219g"></script>
-  <script src="js/progress.js?v=20261219g"></script>
-  <script src="js/fx.js?v=20261219g"></script>
-  <script src="js/post.js?v=20261219g"></script>
-  <script src="js/net.js?v=20261219g"></script>
-  <script src="js/chat.js?v=20261219g"></script>
-  <script src="js/touch.js?v=20261219g"></script>
-  <script src="js/music.js?v=20261219g"></script>
-  <script src="js/town.js?v=20261219g"></script>
-  <script src="js/sakura.js?v=20261219g"></script>
-  <script src="js/harvest.js?v=20261219g"></script>
-  <script src="js/gakuen.js?v=20261219g"></script>
-  <script src="js/tasogare.js?v=20261219g"></script>
-  <script src="js/carnival.js?v=20261219g"></script>
-  <script src="js/horror.js?v=20261219g"></script>
-  <script src="js/hadal.js?v=20261219g"></script>
-  <script src="js/bayou.js?v=20261219g"></script>
-  <script src="js/box.js?v=20261219g"></script>
-  <script src="js/wonder.js?v=20261219g"></script>
-  <script src="js/melee.js?v=20261219g"></script>
-  <script src="js/chainsaw.js?v=20261219g"></script>
-  <script src="js/skins.js?v=20261219g"></script>
-  <script src="js/mythic.js?v=20261219g"></script>
-  <script src="js/skins2.js?v=20261219g"></script>
-  <script src="js/skins3.js?v=20261219g"></script>
-  <script src="js/specials.js?v=20261219g"></script>
-  <script src="js/horde.js?v=20261219g"></script>
-  <script src="js/hell.js?v=20261219g"></script>
-  <script src="js/abyss.js?v=20261219g"></script>
-  <script src="js/city.js?v=20261219g"></script>
-  <script src="js/nattmark.js?v=20261219g"></script>
-  <script src="js/yule.js?v=20261219g"></script>
-  <script src="js/eggs.js?v=20261219g"></script>
-  <script src="js/market.js?v=20261219g"></script>
-  <script src="js/perks.js?v=20261219g"></script>
-  <script src="js/forge.js?v=20261219g"></script>
-  <script src="js/pacts.js?v=20261219g"></script>
-  <script src="js/ambience.js?v=20261219g"></script>
-  <script src="js/skies.js?v=20261219g"></script>
-  <script src="js/zbatch.js?v=20261219g"></script>
-  <script src="js/lod.js?v=20261219g"></script>
-  <script src="js/game.js?v=20261219g"></script>
-  <script src="js/cloud.js?v=20261219g"></script>
-  <script src="js/main.js?v=20261219g"></script>
+  <script src="js/data.js?v=20261219h"></script>
+  <script src="js/gfx.js?v=20261219h"></script>
+  <script src="js/surface.js?v=20261219h"></script>
+  <script src="js/hands.js?v=20261219h"></script>
+  <script src="js/audio.js?v=20261219h"></script>
+  <script src="js/guns.js?v=20261219h"></script>
+  <script src="js/anims.js?v=20261219h"></script>
+  <script src="js/anims2.js?v=20261219h"></script>
+  <script src="js/zanims.js?v=20261219h"></script>
+  <script src="js/worldfx.js?v=20261219h"></script>
+  <script src="js/progress.js?v=20261219h"></script>
+  <script src="js/fx.js?v=20261219h"></script>
+  <script src="js/post.js?v=20261219h"></script>
+  <script src="js/net.js?v=20261219h"></script>
+  <script src="js/chat.js?v=20261219h"></script>
+  <script src="js/touch.js?v=20261219h"></script>
+  <script src="js/music.js?v=20261219h"></script>
+  <script src="js/town.js?v=20261219h"></script>
+  <script src="js/sakura.js?v=20261219h"></script>
+  <script src="js/harvest.js?v=20261219h"></script>
+  <script src="js/gakuen.js?v=20261219h"></script>
+  <script src="js/tasogare.js?v=20261219h"></script>
+  <script src="js/carnival.js?v=20261219h"></script>
+  <script src="js/horror.js?v=20261219h"></script>
+  <script src="js/hadal.js?v=20261219h"></script>
+  <script src="js/bayou.js?v=20261219h"></script>
+  <script src="js/box.js?v=20261219h"></script>
+  <script src="js/wonder.js?v=20261219h"></script>
+  <script src="js/melee.js?v=20261219h"></script>
+  <script src="js/chainsaw.js?v=20261219h"></script>
+  <script src="js/skins.js?v=20261219h"></script>
+  <script src="js/mythic.js?v=20261219h"></script>
+  <script src="js/skins2.js?v=20261219h"></script>
+  <script src="js/skins3.js?v=20261219h"></script>
+  <script src="js/specials.js?v=20261219h"></script>
+  <script src="js/horde.js?v=20261219h"></script>
+  <script src="js/hell.js?v=20261219h"></script>
+  <script src="js/abyss.js?v=20261219h"></script>
+  <script src="js/city.js?v=20261219h"></script>
+  <script src="js/nattmark.js?v=20261219h"></script>
+  <script src="js/yule.js?v=20261219h"></script>
+  <script src="js/eggs.js?v=20261219h"></script>
+  <script src="js/market.js?v=20261219h"></script>
+  <script src="js/perks.js?v=20261219h"></script>
+  <script src="js/forge.js?v=20261219h"></script>
+  <script src="js/pacts.js?v=20261219h"></script>
+  <script src="js/ambience.js?v=20261219h"></script>
+  <script src="js/skies.js?v=20261219h"></script>
+  <script src="js/zbatch.js?v=20261219h"></script>
+  <script src="js/lod.js?v=20261219h"></script>
+  <script src="js/game.js?v=20261219h"></script>
+  <script src="js/cloud.js?v=20261219h"></script>
+  <script src="js/main.js?v=20261219h"></script>
 </body>
 </html>

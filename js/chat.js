@@ -1,5 +1,5 @@
 // DEAD HOURS — text chat for online rooms. Guests send to the host, the host relays to everyone.
-// Enter or T opens the input in a match (Enter sends, Esc cancels); in the lobby the box is always open.
+// Enter opens the input in a match (Enter sends, Esc cancels); in the lobby the box is always open. (T is the spray tag)
 (function (SS) {
   const MAX = 120, KEEP = 40;
   const clean = (s) => String(s || '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX);
@@ -7,7 +7,7 @@
     typing: false, lines: [],
     init() {
       const box = this.box = document.createElement('div'); box.id = 'chat'; box.className = 'hidden';
-      box.innerHTML = '<div class="head">💬 ROOM CHAT</div><div class="hint">Press Enter or T to chat</div><div class="log"></div><div class="row"><input maxlength="' + MAX + '" placeholder="Say something… (Enter)" autocomplete="off" enterkeyhint="send"><button title="Send">➤</button></div><button class="open" title="Chat">💬</button>';
+      box.innerHTML = '<div class="head">💬 ROOM CHAT</div><div class="hint">Press Enter to chat</div><div class="log"></div><div class="row"><input maxlength="' + MAX + '" placeholder="Say something… (Enter)" autocomplete="off" enterkeyhint="send"><button title="Send">➤</button></div><button class="open" title="Chat">💬</button>';
       document.body.appendChild(box);
       this.log = box.querySelector('.log'); this.input = box.querySelector('input');
       const send = () => { const t = clean(this.input.value); this.input.value = ''; if (t) this.send(t); if (this.inGame()) this.close(); };
@@ -22,7 +22,7 @@
           else if (e.key === 'Escape' && this.inGame()) { e.preventDefault(); this.close(); }
           return;
         }
-        if (this.inGame() && (e.key === 'Enter' || e.code === 'KeyT') && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); this.open(); }
+        if (this.inGame() && e.key === 'Enter' && !e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); this.open(); }
       }, true);
       this.input.addEventListener('focus', () => { this.typing = true; box.classList.add('typing'); const g = SS.debug && SS.debug.game; if (g) { g.keys = {}; g.firing = false; } });
       this.input.addEventListener('blur', () => { this.typing = false; box.classList.remove('typing'); });

@@ -12,6 +12,24 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const post = new SS.Post(renderer); // camera motion blur
+  // ---- When something breaks ----
+  // A frame that throws is reported once on screen (a screenshot of that line says exactly what broke) and the next frame runs anyway
+  const oopsSeen = new Set();
+  function oops(e) {
+    const msg = String((e && e.message) || e).slice(0, 160); if (oopsSeen.has(msg) || oopsSeen.size > 20) return; oopsSeen.add(msg);
+    console.error('[Dead Hours] a frame went wrong:', e);
+    const at = (String((e && e.stack) || '').match(/\/(js\/[\w-]+\.js)[^:\s]*:(\d+)/) || []).slice(1).join(':'), el = $('oops'); if (!el) return;
+    el.textContent = 'Something broke: ' + msg + (at ? '  (' + at + ')' : ''); el.classList.add('on');
+    clearTimeout(oops.t); oops.t = setTimeout(() => el.classList.remove('on'), 15000);
+  }
+  // The graphics card can drop the game (a driver reset, the PC waking from sleep, too much else on the GPU) and the picture
+  // goes black. Chrome usually hands it back and three.js rebuilds everything; if it stays gone the page reloads: in the menu
+  // by itself after a few seconds, in a match when you click (your progress is saved either way)
+  let lostAt = 0;
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lostAt = performance.now() || 1; $('gpuLost').classList.add('on'); if (document.pointerLockElement) document.exitPointerLock(); });
+  canvas.addEventListener('webglcontextrestored', () => { lostAt = 0; $('gpuLost').classList.remove('on'); applySettings(); post.reset(); });
+  function gpuWatch(now) { if (mode !== 'game' && now - lostAt > 6000) { lostAt = 0; SS.Save.save(); location.reload(); } }
+  $('gpuReload').addEventListener('click', () => { SS.Save.save(); location.reload(); });
   const BLUR = { off: 0, low: 0.5, high: 1 };
   // Draw one game frame: world (through motion blur), then the first-person arms + gun on top
   function renderGame(g, dt) {
@@ -202,7 +220,7 @@
   }
   const syncGun = () => setPreviewGun(...wantGun());
   // the camera moves in close on the gun while you look at weapon skins
-  const gunFocus = () => chestOpen || skinView() || (tab === 'shop' && (menu.shopTab || 'chests') === 'chests');
+  const gunFocus = () => chestOpen || (!$('menu').classList.contains('closed') && (skinView() || (tab === 'shop' && (menu.shopTab || 'chests') === 'chests'))); // (back in the chapel you hold it again)
   const GP = new THREE.Vector3();
 
   // ================= The people in your room stand next to you in the safe room =================
@@ -263,7 +281,7 @@
   }
 
   function updateMenu(dt) {
-    menu.t += dt;
+    menu.t = Number.isFinite(menu.t + dt) ? menu.t + dt : 0;
     const t = menu.t, mir = mirrorOn(), gf = !titleUp && (mir || !(innerWidth < 820 && innerHeight > 500)) && gunFocus() && !!menu.gun;
     if (menu.char) {
       const J = menu.char.J, r = menu.char.root;
@@ -287,8 +305,6 @@
     menu.scare -= dt; menu.dark = Math.max(0, menu.dark - dt);
     if (menu.scare <= 0) {
       menu.scare = rand(16, 30); menu.dark = 0.7;
-      for (const el of [$('menu'), $('title')]) { el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick'); }
-      { const v = $('vault'); v.classList.remove('flash'); void v.offsetWidth; v.classList.add('flash'); } // (the mirror flushes red)
       if (SS.Audio.ctx && Math.random() < 0.6) SS.Audio.scream();
     }
     const flick = menu.dark > 0 ? (Math.random() < 0.15 ? 0.6 : 0.02) : Math.random() < 0.02 ? 0.05 : 0.85 + Math.sin(t * 23) * Math.sin(t * 7) * 0.15;
@@ -298,7 +314,7 @@
     // the camera glides between shots (title, lobby, close on your character in the wardrobe) and leans with the mouse
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
     const squad = Object.keys(crew).length > 0; // people in your room: pull back so the whole group fits
-    let shot = titleUp ? SHOTS.title : mir ? SHOTS.mirror : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : tab === 'wardrobe' || tab === 'shop' ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
+    let shot = titleUp ? SHOTS.title : mir ? SHOTS.mirror : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : (tab === 'wardrobe' || tab === 'shop') && !$('menu').classList.contains('closed') ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
     holdGun(gf);
     let gunW = 0;
     if (gf) { // close on the stand: far enough back for the whole gun (in the mirror it sits in the middle of the glass)
@@ -312,10 +328,12 @@
     const px = shot.p[0] + menu.mx * 0.35 * lean + (titleUp ? Math.sin(t * 0.17) * 0.25 : 0), py = shot.p[1] - menu.my * 0.16 * lean, pz = shot.p[2] + (titleUp ? Math.sin(t * 0.11) * 0.2 : 0);
     menu.camP.x += (px - menu.camP.x) * k; menu.camP.y += (py - menu.camP.y) * k; menu.camP.z += (pz - menu.camP.z) * k;
     menu.camL.x += (shot.l[0] + menu.mx * 0.12 - menu.camL.x) * k; menu.camL.y += (shot.l[1] - menu.my * 0.06 - menu.camL.y) * k; menu.camL.z += (shot.l[2] - menu.camL.z) * k;
+    if (!Number.isFinite(menu.camP.x + menu.camP.y + menu.camP.z)) menu.camP.set(...SHOTS.lobby.p); // (one bad number must never leave the camera lost for good)
+    if (!Number.isFinite(menu.camL.x + menu.camL.y + menu.camL.z)) menu.camL.set(...SHOTS.lobby.l);
     menu.cam.position.copy(menu.camP); menu.cam.lookAt(menu.camL);
     mirrorView(dt, mir, gunW);
     vaultTick(dt);
-    ui3d(dt);
+    ui3d();
   }
   // In the vault the room is only seen through the mirror (the Wardrobe and the Shop): the whole picture is shrunk and
   // moved into the glass with a view offset, so the camera shots themselves stay as they are
@@ -326,26 +344,14 @@
     menu.mirK = (menu.mirK || 0) + ((mir && mirRect.h > 0 ? 1 : 0) - (menu.mirK || 0)) * (1 - Math.exp(-dt * 7));
     if (menu.mirK < 0.002 || !mirRect.h) { menu.mirK = 0; if (cam.view && cam.view.enabled) cam.clearViewOffset(); return; }
     const fit = (mirRect.h / H) * 0.9, sT = gunW ? Math.min(fit, (mirRect.w * 0.8) / (gunW * W)) : fit; // you fill the glass top to bottom; a gun fits across it
-    menu.mirS = menu.mirS === undefined ? sT : menu.mirS + (sT - menu.mirS) * (1 - Math.exp(-dt * 5));
+    if (!(sT > 0 && sT < 50)) { menu.mirK = 0; if (cam.view && cam.view.enabled) cam.clearViewOffset(); return; } // (a window with no size yet)
+    menu.mirS = menu.mirS === undefined || !Number.isFinite(menu.mirS) ? sT : menu.mirS + (sT - menu.mirS) * (1 - Math.exp(-dt * 5));
     const k = menu.mirK, s = 1 + (menu.mirS - 1) * k, cx = W / 2 + (mirRect.cx - W / 2) * k, cy = H / 2 + (mirRect.cy - H / 2) * k;
     cam.setViewOffset(W * s, H * s, W * s / 2 - cx, H * s / 2 - cy, W, H);
   }
-  // ---- the menu UI in 3D: the nav, the stats and the logo lean like slabs in the room and follow the mouse ----
+  // ---- desktop with a mouse: the cards lift a little toward the cursor (body.ui3d); the menu itself stays flat and sharp ----
   const fine3d = matchMedia('(hover: hover) and (pointer: fine)'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const tilt = { nx: 0, ny: 0 };
-  let tabsEl = null, statsEl = null, logoEl = null;
-  function ui3d(dt) {
-    tabsEl = tabsEl || document.querySelector('.tabs'); statsEl = statsEl || document.querySelector('.stats'); logoEl = logoEl || document.querySelector('.m-logo');
-    const on = fine3d.matches && !calm.matches && innerWidth >= 821 && innerHeight > 500;
-    document.body.classList.toggle('ui3d', on);
-    if (!on) { for (const el of [tabsEl, statsEl, logoEl]) if (el && el.style.rotate) el.style.rotate = ''; return; }
-    const k = 1 - Math.exp(-dt * 5);
-    tilt.nx += (menu.my * -5 - tilt.nx) * k; tilt.ny += (13 + menu.mx * 7 - tilt.ny) * k;
-    const rot = (x, y) => { const a = Math.hypot(x, y); return a < 0.01 ? 'none' : `${(x / a).toFixed(3)} ${(y / a).toFixed(3)} 0 ${a.toFixed(2)}deg`; };
-    tabsEl.style.rotate = rot(tilt.nx, tilt.ny);
-    statsEl.style.rotate = rot(tilt.nx * 0.8, tilt.ny * 0.9);
-    logoEl.style.rotate = rot(tilt.nx * 0.6 + Math.sin(menu.t * 0.7) * 2, tilt.ny * 0.6 + Math.sin(menu.t * 0.45) * 3);
-  }
+  function ui3d() { document.body.classList.toggle('ui3d', fine3d.matches && !calm.matches && innerWidth >= 821 && innerHeight > 500); }
   // cards tip toward the cursor and catch the light where it is
   (function cardTilt() {
     const SEL = '.item, .map-card:not(.locked), .mode, .upg';
@@ -357,9 +363,9 @@
       if (el !== cur) { reset(); cur = el; if (cur) cur.classList.add('tilting'); }
       if (!cur) return;
       const r = cur.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      const wide = cur.classList.contains('upg'), card = cur.classList.contains('map-card'), big = wide ? 6 : card ? 7 : 16, a = Math.hypot(x, y) * big;
+      const wide = cur.classList.contains('upg'), card = cur.classList.contains('map-card'), big = wide ? 2 : card ? 3 : 7, a = Math.hypot(x, y) * big;
       // its own perspective(): a perspective on the scrolling list would shift the card by however far you have scrolled
-      cur.style.transform = `perspective(${wide || card ? 900 : 600}px) translate3d(${wide ? 6 : 0}px, ${wide ? 0 : card ? -5 : -3}px, ${wide || card ? 18 : 28}px)` + (a < 0.05 ? '' : ` rotate3d(${(-y).toFixed(3)}, ${x.toFixed(3)}, 0, ${a.toFixed(2)}deg)`);
+      cur.style.transform = `perspective(${wide || card ? 900 : 600}px) translate3d(0, ${wide ? -2 : card ? -4 : -3}px, ${wide || card ? 8 : 14}px)` + (a < 0.05 ? '' : ` rotate3d(${(-y).toFixed(3)}, ${x.toFixed(3)}, 0, ${a.toFixed(2)}deg)`);
       cur.style.setProperty('--gx', ((x + 0.5) * 100).toFixed(1) + '%'); cur.style.setProperty('--gy', ((y + 0.5) * 100).toFixed(1) + '%');
     }, { passive: true });
     addEventListener('pointerdown', () => { if (cur) { cur.classList.remove('card-press'); void cur.offsetWidth; cur.classList.add('card-press'); } });
@@ -375,7 +381,7 @@
     shortSquad: { p: [1.45, 1.75, 5.2], l: [1.45, 1.05, -0.7] }, // landscape phones: the group stands left of the big panel
   };
   Object.assign(menu, { camP: new THREE.Vector3(...SHOTS.title.p), camL: new THREE.Vector3(...SHOTS.title.l), mx: 0, my: 0, swoop: 0, scare: rand(12, 20), dark: 0 });
-  addEventListener('mousemove', (e) => { if (mode === 'menu') { menu.mx = e.clientX / innerWidth - 0.5; menu.my = e.clientY / innerHeight - 0.5; } });
+  addEventListener('mousemove', (e) => { if (mode === 'menu' && innerWidth > 0 && innerHeight > 0) { menu.mx = e.clientX / innerWidth - 0.5; menu.my = e.clientY / innerHeight - 0.5; } });
 
   // ================= Title screen: the logo, the clock, "press any key" =================
   let titleUp = document.body.classList.contains('at-title');
@@ -385,13 +391,6 @@
       for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, big = i % 5 === 0, r1 = big ? 68 : 77; s += `<line class="${big ? 'big' : ''}" x1="${(Math.sin(a) * r1).toFixed(1)}" y1="${(-Math.cos(a) * r1).toFixed(1)}" x2="${(Math.sin(a) * 84).toFixed(1)}" y2="${(-Math.cos(a) * 84).toFixed(1)}"/>`; }
       g.innerHTML = s;
     });
-    const logo = document.querySelector('#title .logo'); // blood oozing off the letters, dripping down the screen
-    for (let i = 0; i < 9; i++) {
-      const d = document.createElement('i'); d.className = 'drip';
-      d.style.left = (5 + i * 10.6 + rand(-3, 3)).toFixed(1) + '%';
-      d.style.setProperty('--h', rand(16, 64).toFixed(0) + 'px'); d.style.setProperty('--d', rand(4.5, 9).toFixed(1) + 's'); d.style.setProperty('--delay', rand(0.5, 7).toFixed(1) + 's');
-      logo.appendChild(d);
-    }
     $('press').textContent = SS.Touch.enabled ? 'TAP TO BEGIN' : 'PRESS ANY KEY';
     const tag = 'how long can you last?'; let n = 0;
     menu.startTitle = () => setTimeout(function type() { document.getElementById('tTag').textContent = tag.slice(0, n); if (n++ < tag.length) setTimeout(type, rand(55, 170)); }, 1700); // starts with the first frame
@@ -572,9 +571,9 @@
   // numbers tick up to their new value instead of jumping
   function countTo(el, v) {
     const from = +el.dataset.v || 0; el.dataset.v = v;
-    if (from === v) { el.textContent = v; return; }
+    if (from === v) { el.textContent = (+v).toLocaleString('en-US'); return; } // (31,499 reads at a glance; 31499 does not)
     const t0 = performance.now(), dur = Math.min(1400, 500 + Math.abs(v - from) * 2);
-    (function step(now) { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (v - from) * e); if (k < 1) requestAnimationFrame(step); })(t0);
+    (function step(now) { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (v - from) * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); })(t0);
   }
   function refreshTop() {
     countTo($('coins'), sv().coins); countTo($('bestWave'), sv().bestWave); countTo($('totalKills'), sv().kills);
@@ -589,25 +588,24 @@
     if (!SS.Prog) return; const on = SS.Prog.news();
     document.querySelectorAll('.tab[data-tab="contracts"], .v-tab[data-go="contracts"]').forEach((b) => b.classList.toggle('news', on));
   }
-  // panel header: a roman numeral, a blackletter title and a typed subtitle; the panel wipes in when the section changes
+  // the section header: the tab's name and one plain line about what is in it; the page rises in when the section changes
   const TAB_INFO = {
-    play: ['I', 'Deploy', 'pick a map. survive the night.'], contracts: ['II', 'Contracts', 'rank, medals and the day\'s work'], online: ['III', 'Online', 'bring friends into the dark'],
-    wardrobe: ['IV', 'Wardrobe', 'dress for your funeral'], shop: ['V', 'Shop', 'chests, skins and finery'], upgrades: ['VI', 'Perks', 'scars that keep you alive'],
-    settings: ['VII', 'Settings', 'tune the nightmare'], account: ['VIII', 'Account', 'your save, on every device'], help: ['IX', 'Help', 'read this before you die'],
+    play: ['Play', 'Pick a game mode, then a map.'], contracts: ['Contracts', 'Your rank, today\'s contracts and the medals you have earned.'], online: ['Online', 'Play with up to 3 friends, free.'],
+    wardrobe: ['Wardrobe', 'Wear what you own: outfits, headgear, back pieces and weapon skins.'], shop: ['Shop', 'Spend your coins on chests, outfits, charms and spray tags.'], upgrades: ['Perks', 'Upgrades that stay with you from run to run.'],
+    settings: ['Settings', 'Graphics, sound, crosshair and controls.'], account: ['Account', 'Keep your save on every device.'], help: ['Help', 'How to play, and how to stay alive.'],
   };
-  let headTab = null, subTimer = 0;
+  let headTab = null;
   function setHead(t, force) {
     if (t === headTab && !force) return;
     headTab = t;
-    const [num, title, sub] = TAB_INFO[t] || TAB_INFO.play, el = $('pSub');
-    $('pNum').textContent = num; $('pTitle').textContent = title;
-    clearTimeout(subTimer); let k = 0;
-    (function type() { el.textContent = sub.slice(0, k); if (k++ < sub.length) subTimer = setTimeout(type, 26); })();
-    const p = $('vault'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap'); // a red smear wipes across and the page comes in
+    const [title, sub] = TAB_INFO[t] || TAB_INFO.play;
+    $('pTitle').textContent = title; $('pSub').textContent = sub;
+    const p = $('vault'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
   }
   function renderTab() {
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab && !$('menu').classList.contains('closed')));
     document.querySelectorAll('.v-tab').forEach((b) => b.classList.toggle('active', b.dataset.go === tab));
+    moveInd();
     const vlt = $('vault'); vlt.dataset.sec = tab; vlt.classList.toggle('mirror', tab === 'wardrobe' || tab === 'shop'); // the Wardrobe and the Shop show you in the mirror
     setHead(tab);
     const s = sv(), body = $('tabBody');
@@ -987,44 +985,26 @@
     refreshTop(); renderTab(); if (id === 'start') resetPreview();
   }
   // ================= The vault: every section opens full-screen =================
-  // Click a section in the chapel and a ritual chamber tears open from it: a bar with every section on top, a huge title,
-  // red smoke, a seal turning in the dark, a candle that follows the mouse and, now and then, eyes or a whisper in the
-  // dark. ✕ or Esc lead back out to the chapel. The Wardrobe and the Shop show you in a cracked mirror (mirrorView above
-  // shrinks the 3D room into it).
+  // Click a section in the lobby and it opens from that spot: a bar with every section on top (a red line glides to the
+  // one you are in), the section's name and what it holds, then the section itself. ✕ or Esc lead back out. The Wardrobe
+  // and the Shop show you standing in a lit window on the left (mirrorView above shrinks the 3D room into it).
   const vault = $('vault');
+  function moveInd() { // the red line under the open section's tab
+    const ind = $('vInd'), b = document.querySelector('.v-tab.active');
+    if (!ind) return;
+    if (!b || !b.offsetWidth) { ind.classList.remove('on'); return; }
+    const w = b.offsetWidth - 24;
+    ind.style.transform = `translateX(${(b.offsetLeft + 12).toFixed(1)}px) scaleX(${w.toFixed(1)})`; ind.classList.add('on');
+  }
   (function buildVault() {
-    $('vNav').innerHTML = [...document.querySelectorAll('.tabs .tab')].map((b) => `<button class="v-tab" data-go="${b.dataset.tab}"><em>${b.querySelector('em').textContent}</em><span>${b.querySelector('span').textContent}</span></button>`).join('');
+    $('vNav').innerHTML = [...document.querySelectorAll('.tabs .tab')].map((b) => `<button class="v-tab" data-go="${b.dataset.tab}"><span>${b.querySelector('span').textContent}</span></button>`).join('') + '<i class="v-ind" id="vInd" aria-hidden="true"></i>';
     $('vNav').querySelectorAll('.v-tab').forEach((b) => b.addEventListener('click', () => {
       SS.Audio.init(); if (b.dataset.go === tab) return;
       SS.Audio.uiClick(); tab = b.dataset.go; renderTab(); $('tabBody').scrollTop = 0;
       if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); // (phones: the bar scrolls sideways)
     }));
-    let d = ''; // blood running down from the top bar
-    for (let i = 0; i < 15; i++) d += `<i style="left:${(2 + i * 6.6 + rand(-2, 2)).toFixed(1)}%;width:${rand(2.5, 5).toFixed(1)}px;--h:${rand(16, 74).toFixed(0)}px;--d:${rand(7, 15).toFixed(1)}s;--w:${rand(0, 10).toFixed(1)}s"></i>`;
-    $('vDrips').innerHTML = d;
-    // the seal: rings of runes, a nine-pointed star with a ring on every point, an inner ring turning the other way
-    const R = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ', P = (a, r) => [(Math.sin(a) * r).toFixed(1), (-Math.cos(a) * r).toFixed(1)];
-    const ring = (n, r, k, o) => { let t = ''; for (let i = 0; i < n; i++) { const [x, y] = P((i / n) * Math.PI * 2, r); t += `<text x="${x}" y="${y}" transform="rotate(${((i / n) * 360).toFixed(1)} ${x} ${y})">${R[(i * k + o) % R.length]}</text>`; } return t; };
-    let s = '<circle r="97" class="s1"/><circle r="90" class="s2"/><circle r="80" class="s1"/><circle r="66" class="s3"/><circle r="61" class="s1"/><circle r="18" class="s1"/><circle r="12" class="s2"/>' + ring(40, 85, 7, 0);
-    let star = ''; for (let i = 0; i <= 9; i++) star += (i ? 'L' : 'M') + P((i * 4 / 9) * Math.PI * 2, 61).join(',');
-    s += `<path class="star" d="${star}Z"/>`;
-    for (let i = 0; i < 9; i++) { const [x, y] = P((i / 9) * Math.PI * 2, 61); s += `<circle class="s1" r="3.4" cx="${x}" cy="${y}"/>`; }
-    let tri = ''; for (let i = 0; i <= 3; i++) tri += (i ? 'L' : 'M') + P((i / 3) * Math.PI * 2 + Math.PI, 40).join(',');
-    $('vSeal').innerHTML = s + `<g class="in">${ring(18, 72, 5, 3)}<path class="star" d="${tri}Z"/><circle class="s2" r="40"/></g>`;
-    // the mirror's cracks: spokes from a blow near the top and two broken rings round it
-    const cx = 64, cy = 27, inside = (x, y) => ((x - 50) / 49) ** 2 + ((y - 50) / 49) ** 2 < 0.92;
-    let c = '';
-    for (let i = 0; i < 9; i++) {
-      let a = (i / 9) * Math.PI * 2 + rand(-0.3, 0.3), x = cx, y = cy, p = `M${cx},${cy}`; const L = rand(12, 42);
-      for (let k = 0; k < 7; k++) { a += rand(-0.4, 0.4); x += (Math.cos(a) * L) / 7; y += (Math.sin(a) * L) / 7; if (!inside(x, y)) break; p += `L${x.toFixed(1)},${y.toFixed(1)}`; }
-      c += `<path d="${p}"/>`;
-    }
-    for (const r of [3.5, 8]) { let p = ''; for (let k = 0; k <= 14; k++) { const a = (k / 14) * Math.PI * 2, rr = r * rand(0.75, 1.25); p += (k ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ',' + (cy + Math.sin(a) * rr * 0.72).toFixed(1); } c += `<path class="ring" d="${p}"/>`; }
-    $('mCrack').innerHTML = c;
-    // film grain of its own
-    const n = document.createElement('canvas'); n.width = n.height = 128; const x = n.getContext('2d'), im = x.createImageData(128, 128);
-    for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = Math.random() < 0.55 ? 22 : 0; }
-    x.putImageData(im, 0, 0); vault.style.setProperty('--noise', `url(${n.toDataURL()})`);
+    addEventListener('resize', moveInd);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveInd); // (the tabs change width once Inter has loaded)
     // keep track of the mirror: the 3D picture goes into it and the dark gets a hole there (layout boxes, so the
     // vault's own entrance animation does not move them)
     const bg = vault.querySelector('.v-bg'), mirEl = $('vMirror');
@@ -1039,43 +1019,26 @@
     addEventListener('resize', measure); vault.measure = measure;
     // while the list scrolls, nothing under the cursor reacts (hover zooms and filters on the map cards were what stuttered)
     { const tb = $('tabBody'); let st = 0; tb.addEventListener('scroll', () => { tb.classList.add('scrolling'); clearTimeout(st); st = setTimeout(() => tb.classList.remove('scrolling'), 160); }, { passive: true }); }
-    // the candle follows the mouse
-    const candle = vault.querySelector('.v-candle');
-    addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !$('menu').classList.contains('closed')) { candle.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`; } }, { passive: true });
   })();
-  const WHISPERS = ['it is already inside', 'don’t turn around', 'the hours are dead', 'we can hear you breathing', 'nobody leaves', 'it knows your name', 'your reflection blinked', 'stay a little longer', 'count the doors', 'something is wearing your face', 'the candles are counting', 'one of you is already dead'];
   function vaultTick(dt) {
     const open = mode === 'menu' && !titleUp && !$('menu').classList.contains('closed');
     menu.vaultT = open ? (menu.vaultT || 0) + dt : 0;
     vault.classList.toggle('hush', open && chestOpen); // a chest opens on the room itself
     menu.veiled = open && menu.vaultT > 0.95 && !mirrorOn() && !chestOpen && menu.dark <= 0; // nothing of the room shows: do not draw it
-    if (!open || document.body.classList.contains('nofx')) return;
-    menu.eyeT = (menu.eyeT === undefined ? rand(5, 9) : menu.eyeT) - dt;
-    if (menu.eyeT <= 0) { // eyes open somewhere in the dark, blink twice and are gone
-      menu.eyeT = rand(10, 20); const e = $('vEyes');
-      e.style.setProperty('--ex', (rand(0.03, 0.9) * innerWidth).toFixed(0) + 'px'); e.style.setProperty('--ey', (rand(0.25, 0.92) * innerHeight).toFixed(0) + 'px');
-      e.style.setProperty('--es', rand(0.6, 1.5).toFixed(2)); e.style.setProperty('--eg', rand(14, 30).toFixed(0) + 'px');
-      e.classList.remove('on'); void e.offsetWidth; e.classList.add('on');
-    }
-    menu.whT = (menu.whT === undefined ? rand(9, 15) : menu.whT) - dt;
-    if (menu.whT <= 0) { // and something whispers
-      menu.whT = rand(16, 30); const w = $('vWhisper'); w.textContent = WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
-      w.style.setProperty('--wx', (rand(0.05, 0.6) * innerWidth).toFixed(0) + 'px'); w.style.setProperty('--wy', (rand(0.3, 0.9) * innerHeight).toFixed(0) + 'px'); w.style.setProperty('--wr', rand(-6, 6).toFixed(1) + 'deg');
-      w.classList.remove('on'); void w.offsetWidth; w.classList.add('on');
-    }
   }
   function setPanel(open, from) {
     const m = $('menu'), was = !m.classList.contains('closed');
     if (open && !was) { // tear the vault open from the section that was clicked (or from the middle)
       const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
       vault.style.setProperty('--ox', r ? (r.left + r.width / 2).toFixed(0) + 'px' : '50%'); vault.style.setProperty('--oy', r ? (r.top + r.height / 2).toFixed(0) + 'px' : '50%');
-      vault.classList.remove('opening'); void vault.offsetWidth; vault.classList.add('opening');
+      vault.classList.remove('opening', 'closing'); void vault.offsetWidth; vault.classList.add('opening');
       clearTimeout(vault.openT); vault.openT = setTimeout(() => vault.classList.remove('opening'), 1300);
     }
+    if (!open && was) { vault.classList.remove('opening', 'closing'); void vault.offsetWidth; vault.classList.add('closing'); clearTimeout(vault.closeT); vault.closeT = setTimeout(() => vault.classList.remove('closing'), 700); }
     m.classList.toggle('closed', !open);
     document.body.classList.toggle('in-vault', open);
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', open && b.dataset.tab === tab));
-    if (open) vault.measure();
+    if (open) { vault.measure(); requestAnimationFrame(moveInd); }
     if (was !== open && SS.Audio.uiOpen) SS.Audio.uiOpen();
   }
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
@@ -1329,7 +1292,7 @@
   }, { once: true });
   addEventListener('touchend', () => SS.Audio.init(), { passive: true }); // iOS only unlocks sound on a finished tap
   SS.Touch.init(() => (mode === 'game' ? game : null), () => setPaused(true));
-  addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); menu.cam.aspect = innerWidth / innerHeight; menu.cam.updateProjectionMatrix(); });
+  addEventListener('resize', () => { if (!innerWidth || !innerHeight) return; /* (a minimised window has no size) */ renderer.setSize(innerWidth, innerHeight); menu.cam.aspect = innerWidth / innerHeight; menu.cam.updateProjectionMatrix(); });
 
   // ================= Menu sounds =================
   // Soft tick when the pointer moves onto a button, a deep click when pressed; menu sections open with a low whoosh.
@@ -1353,26 +1316,32 @@
   let last = performance.now(), fpsN = 0, fpsT = 0;
   let booted = false;
   let capT = 0;
+  // Every frame first asks for the next one, so nothing that goes wrong inside a frame can stop the picture for good
   function loop(now) {
+    requestAnimationFrame(loop);
+    if (lostAt) { gpuWatch(now); return; } // the graphics card has dropped the game: wait for it to come back
+    try { frame(now); } catch (e) { oops(e); }
+  }
+  function frame(now) {
     if (!booted) { booted = true; document.body.classList.add('ready'); menu.startTitle(); } // the title intro starts once the scene is on screen
     const capS = SS.settings().fpsCap, iv = capS === '30' ? 1000 / 30 : capS === '60' ? 1000 / 60 : 0; // frame rate limit
     if (iv) { // frames are due on a steady beat (a little early is fine), so a 60 cap gives 60 on a 144 Hz screen too, not 48
-      if (now < capT - 3) { requestAnimationFrame(loop); return; }
+      if (now < capT - 3) return;
       capT = Math.max(capT + iv, now);
     } else capT = now;
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
     if (mode === 'game' && game) {
-      game.update(dt); SS.Touch.update(game); renderGame(game, raw); autoRes(raw);
+      try { game.update(dt); } catch (e) { oops(e); } // (a frame that went wrong is still drawn)
+      SS.Touch.update(game); renderGame(game, raw); autoRes(raw);
       // the score follows the fight: waves, crowd size, bosses, low health, death
       let alive = 0, boss = false; for (const z of game.zombies) if (z.state !== 'dead') { alive++; if (z.boss) boss = true; } // (counted without new arrays every frame)
       if (!game.isHost) alive = game.leftCount;
       SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss, low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over, quit: !!game.quit });
     }
     else if (mode === 'loading') { /* the loading screen covers everything */ }
-    else { updateMenu(dt); if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
-    requestAnimationFrame(loop);
+    else { try { updateMenu(dt); } catch (e) { oops(e); menu.veiled = false; } if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
   }
   applySettings(); resetPreview(); refreshTop(); renderTab();
   SS.Music.loadTracks().then(() => { SS.Music.refresh(); if (tab === 'settings') renderTab(); }); // your own music, saved on this device

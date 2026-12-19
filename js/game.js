@@ -3614,6 +3614,12 @@
       if (tag !== this._modeTag) { this._modeTag = tag; $('modeTag').textContent = tag; }
       const left = this.isHost ? this.aliveCount() + this.toSpawn : this.leftCount;
       this.hT('zLeft', this.phase === 'break' ? (this.wave ? `next wave in ${Math.ceil(this.phaseT)}` : `get ready ${Math.ceil(this.phaseT)}`) : `${left} left`);
+      { // the clock dial round the wave number: its hand goes round as the wave dies (in the break, as the next one comes)
+        let k; if (this.phase === 'break') { this._dialB = Math.max(this._dialB || 0, this.phaseT); k = 1 - this.phaseT / (this._dialB || 1); this._dialW = 0; }
+        else { this._dialW = Math.max(this._dialW || 0, left); k = this._dialW ? 1 - left / this._dialW : 0; this._dialB = 0; }
+        k = Math.round(Math.max(0, Math.min(1, k)) * 240) / 240;
+        if (k !== this._dialK) { this._dialK = k; const el = $('waveDial'); if (el) { el.style.setProperty('--k', k); el.classList.toggle('brk', this.phase === 'break'); } }
+      }
       { // the score counts up (and down, in red, when you spend) with a bump
         const now = performance.now(), hdt = Math.min(0.1, (now - (this._hudT || now)) / 1000), sc = $('score'); this._hudT = now;
         if (this._pLast === undefined) this._pLast = this._pShow = this.points;
