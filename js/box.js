@@ -356,7 +356,8 @@
 
     // ---------- local player ----------
     prompt() {
-      const g = this.g, cost = SS.BOX.cost;
+      const g = this.g, cost = g.charm === 'hissho' && !g.freeSpun ? 0 : SS.BOX.cost; // (the Certain Victory omamori: the first spin is free)
+      if (this.state === 'idle' && !cost) return `<kbd>E</kbd> Mystery Box <b style="color:#ffd76a">FREE</b> <span>必勝 · your omamori pays for this spin</span>`;
       if (this.state === 'idle') return g.points >= cost ? `<kbd>E</kbd> Mystery Box <b>${cost}</b> <span>points — random weapon</span>` : `Mystery Box <b style="color:#ff5a5a">${cost}</b> <span>points needed · you have ${g.points}</span>`;
       if (this.state === 'ready' && this.owner === g.myId) {
         const r = this.res, d = SS.WEAPONS[r.w], rar = SS.RARITY[r.r];
@@ -367,12 +368,13 @@
       return '';
     }
     interact() {
-      const g = this.g, cost = SS.BOX.cost;
+      const g = this.g, free = g.charm === 'hissho' && !g.freeSpun, cost = free ? 0 : SS.BOX.cost;
       if (this.state === 'ready' && this.owner === g.myId) { this.take(); return; }
       if (this.state !== 'idle') return;
       if (g.points < cost) { SS.Audio.deny(); g.toast(`You need ${cost} points — kill more zombies`); return; }
       g.points -= cost; if (SS.Prog) SS.Prog.ev(g, { k: 'box' });
-      const r = this.roll(), m = { t: 'box', a: 'o', by: g.myId, w: r.w, r: r.r, d: r.doll ? 1 : 0, mv: r.mv };
+      if (free) { g.freeSpun = true; g.toast('必勝 · this spin is on the house'); }
+      const r = this.roll(), m = { t: 'box', a: 'o', by: g.myId, w: r.w, r: r.r, d: r.doll ? 1 : 0, mv: r.mv, pd: cost };
       if (g.net) g.net.send(m);
       this.start(m);
     }
@@ -423,7 +425,7 @@
       if (m.d) { // the doll: refund, laugh, and the box leaves
         this.state = 'doll'; this.t = 0; this.doll.visible = true;
         SS.Audio.dollLaugh(this.sound());
-        if (m.by === g.myId) { g.points += SS.BOX.cost; g.message('BYE BYE', 'The box moved. Your points came back.', true); }
+        if (m.by === g.myId) { if (m.pd === 0) g.freeSpun = false; else g.points += m.pd === undefined ? SS.BOX.cost : m.pd; g.message('BYE BYE', m.pd === 0 ? 'The box moved. Your free spin is still yours.' : 'The box moved. Your points came back.', true); }
         else g.message('', 'The box is moving...');
         return;
       }

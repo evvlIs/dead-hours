@@ -308,7 +308,7 @@
     // XP: raw = not doubled by the day's first match (contracts)
     addXP(g, n, why, raw) {
       const P = data(), M = g && g.pg;
-      n = Math.round(n * (!raw && M && M.dbl ? 2 : 1) * bonus(P.circle)); if (n <= 0) return 0;
+      n = Math.round(n * (!raw && M && M.dbl ? 2 : 1) * (!raw && g && g.charm === 'gaku' ? 1.5 : 1) * bonus(P.circle)); if (n <= 0) return 0; // (the Study omamori)
       P.xp += n; P.total = (P.total || 0) + n;
       if (M) { M.xp += n; M.by[why] = (M.by[why] || 0) + n; M.dirty = true; }
       while (P.rank < MAX_RANK && P.xp >= need(P.rank)) {

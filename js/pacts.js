@@ -161,7 +161,7 @@
       if (p.id === 'vital' || p.id === 'glass') { // new health limits (Iron perk included)
         const pl = g.player;
         if (g.perks) g.perks.apply(); // (it works the pacts in, and heals you by whatever the limit went up)
-        else { const max = this.maxHp(100); if (max > pl.maxHp) pl.hp += max - pl.maxHp; pl.maxHp = max; pl.hp = Math.min(pl.hp, max); }
+        else { const max = this.maxHp(100 + (g.charm === 'choju' ? 50 : 0)); if (max > pl.maxHp) pl.hp += max - pl.maxHp; pl.maxHp = max; pl.hp = Math.min(pl.hp, max); }
       }
       g.message(p.name.toUpperCase(), p.desc, true);
       SS.Audio.power(); if (p.cursed) SS.Audio.tone(55, 1.4, 'sawtooth', 0.09, 41);

@@ -702,9 +702,10 @@
       if (SS.Cloud) SS.Cloud.render(body);
     } else if (tab === 'wardrobe' || tab === 'shop') {
       const shop = tab === 'shop', view = shop ? (menu.shopTab = menu.shopTab || 'chests') : (menu.wslot = menu.wslot || 'outfits');
-      const chips = shop ? [['chests', '✦ Chests'], ['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back']] : [['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back'], ['skins', '✦ Weapon skins']];
+      const chips = shop ? [['chests', '✦ Chests'], ['charms', '⛩ Charms'], ['sprays', '🎨 Sprays'], ['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back']] : [['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back'], ['skins', '✦ Weapon skins']];
       const head = `<div class="chips">${chips.map(([v, l]) => `<button class="chip ${view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('')}</div>`;
       if (view === 'chests') renderChests(body, s, head);
+      else if ((view === 'charms' || view === 'sprays') && SS.Market) SS.Market.renderShop(body, s, head, view, () => { const st = body.scrollTop; refreshTop(); renderTab(); body.scrollTop = st; }, menuToast); // omamori and spray tags (js/market.js)
       else if (view === 'skins') renderSkins(body, s, head);
       else renderCosmetics(body, s, view, shop, head);
       body.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); if (shop) menu.shopTab = b.dataset.view; else menu.wslot = b.dataset.view; renderTab(); body.scrollTop = 0; }));
@@ -724,11 +725,13 @@
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
-          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
+          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>T</kbd> spray tag · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
-        <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom, tap <b>⤒</b> to jump. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
+        <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom, tap <b>⤒</b> to jump, tap <b>🎨</b> to spray your tag. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
         <p><b>Headshots</b> deal 2.5× damage and blow heads off. Shoot limbs to tear them off. Wreck both legs and they crawl.</p>
+        <p><b>🏮 The Night Peddler:</b> after every wave a tall masked merchant rolls his lantern cart to a new spot on the map (look for the column of light) and lays three of his wares on the counter. Stand at the counter, look at one and press <kbd>E</kbd>. <b>Hired Gun</b> (2000): for 25 s someone in the dark behind you shoots them in the head. <b>Bribe the Dead</b> (1500): the next one to come close takes your coin and fights on your side for 40 s. <b>Blood Bond</b> (1000): he pays you 1800 two waves later, unless you go down first. <b>Bounty</b> (750): he hangs a red lantern on one of them; kill it within 60 s for 2500. <b>Will-o'-Wisp</b> (250): a ghost light leads you to the Mystery Box and waits at any door you still have to buy. <b>Love Letter</b> (1200): for 60 s whatever hits you is cut down by someone who loves you very much, and you take half the damage. One of each per visit.</p>
+        <p><b>⛩ Omamori and 🎨 spray tags</b> (Shop, for coins): carry a charm into a match and it blesses that one match: Fortune (+25% points), Warding (the first hit of every wave does nothing), Long Life (+50 max health), Study (+50% XP), Safe Travels (faster, and sprinting tires you less) or Certain Victory (your first box spin is free). Spray tags are yours to keep: press <kbd>T</kbd> to paint the one you wear on the wall or floor in front of you, where your team sees it too.</p>
         <p><b>Mystery Box:</b> every map has a glowing box, dressed for its map (a circus trunk on the pier, a gift box in Kaltenberg, a horned box in Hellmouth...). Walk up and press <kbd>E</kbd> to spend <b>950 points</b> on a random weapon (you earn points for every hit and kill). Take it before it sinks back. If a grinning doll pops out, you get your points back and the box moves somewhere else.</p>
         <p><b>✦ Wonder weapons:</b> every map hides one in its Mystery Box, and you can only get it there: the Wraith Lantern (Hollow Manor), Detention Coil (Midnight School), Thornmother (Whispering Woods), Atomizer X-9 (Ashfall Acres), Kitsune Fan (Sakura Shrine), The Ripper (Slaughterhouse 9), Shock Therapy (Ward 13), the Hellfire Skull (Hellmouth and Gehenna), the Cryo Lance (Ravenmoor), Dead Air (Nattmark), Silent Night (Kaltenberg) and the Party Crasher (Midway of the Damned). Each one shoots something different. One more is not in any box: it is the prize for a secret.</p>
         <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Machete, Nail Bat, Crowbar, Lead Pipe, Butcher's Cleaver, Fire Axe, Katana, Sledgehammer, Reaper Scythe), and a <b>Chainsaw</b> (1500): it pull-starts when you take it out, and holding fire revs it and cuts through everything in front of you. Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
@@ -1146,7 +1149,7 @@
   // ================= Loading screen =================
   const TIPS = ['Headshots deal 2.5× damage and pop heads clean off.', 'Shoot their legs off and they have to crawl.', 'The Mystery Box costs 950 points. Every hit earns 10.',
     'Every map hides its own wonder weapon in the Mystery Box.', 'When your stamina runs out you can only walk until the bar is full again.', 'Bosses come every 3 waves. Listen for them.',
-    'Shockwave (perk) throws back everything around you. Press G.', 'Press B to throw 300 points of money on the floor: the dead go down on their knees for it, and kills on them pay double.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
+    'Shockwave (perk) throws back everything around you. Press G.', 'Press B to throw 300 points of money on the floor: the dead go down on their knees for it, and kills on them pay double.', 'After every wave the Night Peddler sets up his lantern cart somewhere new. Follow the light.', 'Carry an omamori from the Shop into a match: each one blesses one match.', 'Buy a spray tag in the Shop and press T to paint it on the wall.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
     'Blood Money doubles your points for 20 seconds.', 'Do not stand still in the dark.', 'A Stopped Clock slows every zombie for 10 seconds.',
     'Last Rites burns everything near the cross. Bosses only lose a quarter of their health.', 'Drops are rare. A Kevlar Vest takes most of the damage until it breaks.'];
   const STATUS = ['Digging up the graves', 'Sharpening the cleavers', 'Lighting the candles', 'Counting the bodies', 'Waking the dead', 'They can smell you'];
@@ -1270,6 +1273,7 @@
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
     if (e.code === 'KeyB') game.makeItRain(); // throw money: the dead go for it
+    if (e.code === 'KeyT') game.spray(); // your spray tag on the wall
     if (e.code === 'KeyL') game.toggleFlash(); // flashlight on / off
     if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
     if ((e.code === 'KeyZ' || e.code === 'KeyY') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle; Y for German keyboards)

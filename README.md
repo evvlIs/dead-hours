@@ -24,6 +24,7 @@ Open the link in Safari or Chrome and hold the phone sideways.
 | ⤒ | Jump |
 | ⤓ | Crouch (tap again to stand). While running (stick pushed to the edge): slide |
 | ¥ | Make It Rain: throw money on the floor (300 points) |
+| 🎨 | Spray your tag (shows when you wear one) |
 | USE | Pick up a weapon, revive a teammate or use something (appears when needed) |
 | ☰ | Menu |
 
@@ -53,6 +54,7 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 | Space | Jump (costs a little stamina) |
 | Z | Crouch: hold it, or tap it in Settings → Crouch: Toggle (the Y key on German keyboards works too). Press it while sprinting to **slide** |
 | B | **Make It Rain**: throw 300 points of money on the floor in front of you |
+| T | **Spray** your tag on the wall or floor in front of you (buy tags in the Shop) |
 | Mouse | Aim (click the game to lock the mouse) |
 | Left mouse | Shoot |
 | Right mouse | Aim down sights (with a melee weapon: hold it to unleash its special once it is charged) |
@@ -65,6 +67,15 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 | Esc | Pause |
 
 ## Gameplay
+- **The Night Peddler (new):** after every wave a tall, masked merchant rolls his lantern cart to a new spot on the map. A column of lantern light shows where for a while, and when you get close he chuckles at you. Three of his six wares lie on the counter with paper price tags. Look at one and press **E** to buy it with points, one of each per visit:
+  - **Hired Gun** (2000): for 25 s a sniper behind your shoulder headshots the nearest zombie you can see, every 1.4 s. The kills are yours.
+  - **Bribe the Dead** (1500): the next zombie to come close takes the coin (it spins over its head) and fights on your side for 40 s, tearing into the others. Your bullets pass through it. When the coin is spent it drops dead.
+  - **Blood Bond** (1000): sign in blood and he pays 1800 when the wave after next begins. Go down before then and the bond is void.
+  - **Bounty** (750): he hangs a red paper lantern over one of the dead (the farthest one near you, with 2.5× health). Kill it within 60 s for 2500.
+  - **Will-o'-Wisp** (250): a blue ghost light leads you to the Mystery Box. It waits for you to keep up, waits at every door you still have to buy, circles the box and goes out.
+  - **Love Letter** (1200): "Nobody touches you, senpai." For 60 s anything that hits you is stabbed by a girl who appears behind it for a moment, and you take half the damage.
+- **Omamori (new, Shop → ⛩ Charms):** good-luck charms from the shrine, for coins. Carry one into a match and it blesses that match, then it is used up. Buy as many as you like and pick which one to carry: **Fortune** 金運 (+25% points, 150), **Warding** 厄除 (the first hit in every wave does nothing, 200), **Long Life** 長寿 (+50 max health, 200), **Study** 学業 (+50% XP, 120), **Safe Travels** 交通安全 (10% faster, sprinting tires you a fifth less, 120), **Certain Victory** 必勝 (your first Mystery Box spin is free, 150).
+- **Spray tags (new, Shop → 🎨 Sprays):** eight tags drawn like real spray paint, with overspray and drips: Still Alive, 死, Senpai ♥, Neko, Bitten, Oni, Skull & Sakura and Dead Hours (150–350 coins, yours to keep). Press **T** (🎨 on a phone) to paint the one you wear on the wall or floor in front of you, with the rattle and hiss of the can. Your team sees it too. Up to 8 of yours stay on the map at once.
 - **Make It Rain (new):** press **B** (¥ on phones) to throw a fistful of coins and banknotes about five metres ahead of you, for 300 points. Coins clink as they land and the notes flutter down. The dead can't resist it: every zombie within 15 m that can see the money forgets about you and hurries over, drops to its knees and claws at the coins for 10 seconds. One that gets right next to you still bites, and bosses, crawlers and the Bride ignore it. A kill on a zombie grabbing at your money pays **double** (GREED). Use it to buy breathing room, pull a crowd off a teammate, or line them up for a headshot spree. Then your pockets are empty for 18 seconds. Works in co-op.
 - **Sliding (new):** sprint and press crouch (**Z**, or ⤓ on a phone) and you drop into a slide: low to the ground, faster than a sprint at first and slowing down over a second, with dust thrown up behind you and a scrape that matches the ground. You can shoot and aim on the way, steer it a little with A and D, and jump out of it with Space. Keep holding crouch and you stay down when it ends; let go and you are back on your feet. It costs a little stamina. In third person and to your team you go down on one hip with the lead leg out.
 - **Smoother on every device (new):** the dead are drawn in batches (a horde of 30 used to cost the graphics card 1,800 draw calls a frame; now it is about 150), small things far away stop casting shadows, the tiniest ones stop being drawn past a distance on Low, Medium and High (Ultra draws everything), a flashlight that is switched off no longer redraws its shadows every frame, the HUD only touches the page when a number changes, and the 60 FPS limit now really gives 60 on 120 and 144 Hz screens.

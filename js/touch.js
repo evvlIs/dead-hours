@@ -68,6 +68,7 @@
             else if (act === 'knife') g.knife();
             else if (act === 'ability') g.ability();
             else if (act === 'rain') g.makeItRain();
+            else if (act === 'spray') g.spray();
             else if (act === 'jump') g.jumpBuf = 0.15;
             else if (act === 'crouch') { g.crouchOn = !g.crouchOn; press(el, g.crouchOn); }
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }
@@ -117,7 +118,7 @@
     update(g) {
       if (!this.enabled || !g) return;
       const use = document.querySelector('#touchLayer [data-act="use"]');
-      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near) || (g.eggs && g.eggs.near) || (g.perks && g.perks.near) || (g.wallbuys && g.wallbuys.near) || (g.forge && g.forge.near && g.forge.near.act) || g.doorNear) && !g.isOut(); // perk machines, wall buys, doors and The Witching Hour too
+      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near) || (g.eggs && g.eggs.near) || (g.perks && g.perks.near) || (g.market && g.market.near) || (g.wallbuys && g.wallbuys.near) || (g.forge && g.forge.near && g.forge.near.act) || g.doorNear) && !g.isOut(); // perk machines, wall buys, doors and The Witching Hour too
       if (use && use.classList.contains('show') !== show) use.classList.toggle('show', show);
       const aim = document.querySelector('#touchLayer [data-act="aim"]');
       if (aim && aim.classList.contains('on') !== g.adsHeld) aim.classList.toggle('on', g.adsHeld);
@@ -125,6 +126,8 @@
       if (cro && cro.classList.contains('on') !== crOn) cro.classList.toggle('on', crOn);
       const ab = document.querySelector('#touchLayer [data-act="ability"]'), has = !!(g.upg && g.upg.pulse);
       if (ab && ab.classList.contains('show') !== has) ab.classList.toggle('show', has);
+      const sp = document.querySelector('#touchLayer [data-act="spray"]'), sv = SS.Save.data, hasSp = !!(sv.equip && sv.equip.spray && sv.equip.spray !== 'none'); // a spray tag on: its button
+      if (sp && sp.classList.contains('show') !== hasSp) sp.classList.toggle('show', hasSp);
     },
     // Fullscreen + landscape lock where the browser allows it (Android; iPhone uses "Add to Home Screen")
     fullscreen() {

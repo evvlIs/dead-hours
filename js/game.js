@@ -158,6 +158,7 @@
     // Authoritative damage (solo or host). `by` = id of the shooter.
     damage(dmg, part, point, dir, dist, by, quiet) { // quiet: burn ticks (no blood spray, no hit sound)
       if (this.state === 'dead') return;
+      if (this.ally && by !== 'expire') return; // a bribed one is on your side: nothing touches it until the coin runs out
       const g = this.g;
       if (this.state === 'stun') dmg *= 1.5; // bosses are vulnerable after slamming into something
       const armored = this.type === 'riot' && part !== 'head'; // riot armor: bullets and blades mostly glance off the body
@@ -356,6 +357,7 @@
 
     // Zombie AI (solo / host only)
     think(dt) {
+      if (this.ally && this.g.market) { this.g.market.allyThink(this, dt); return; } // bribed by the Night Peddler's coin: it fights on your side (js/market.js)
       const g = this.g, tg = g.targetFor(this.pos);
       if (!tg) { this.anim += dt; if (this.state !== 'chase' && this.st > 1.2) this.set('chase'); return; }
       const p = tg.pos, dx = p.x - this.pos.x, dz = p.z - this.pos.z, dist = Math.hypot(dx, dz);
@@ -800,6 +802,9 @@
       this.perks = SS.Perks ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
       this.forge = SS.Forge ? new SS.Forge(this) : null; // The Witching Hour: every map's quest, and the machine that forges weapons once it is done (js/forge.js)
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
+      this.charm = SS.Market ? SS.Market.takeCharm() : null; // the omamori you carry is used up now (js/market.js)
+      if (this.charm === 'choju') { this.player.maxHp += 50; this.player.hp += 50; }
+      this.market = SS.MatchMarket ? new SS.MatchMarket(this) : null; // the Night Peddler, his wares, spray tags (js/market.js)
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
       this.pact = this.mode.id === 'pact' && SS.Pacts ? new SS.Pacts(this) : null; // Blood Pact mode: pacts and the kill combo (js/pacts.js)
       this.sky = SS.Sky ? SS.Sky.build(this) : null; // every map's own sky, and windows onto it indoors (js/skies.js; after the wall weapons and perks, so windows keep clear of them)
@@ -810,6 +815,7 @@
       this.message(map.name, (this.mode.id !== 'classic' ? this.mode.name.toUpperCase() + ' · ' : '') + (this.net ? `Co-op · ${Object.keys(this.net.players).length} players · stay together.` : 'Survive as long as you can.'));
       if (this.mode.id === 'gungame') this.gunGame(0);
       if (SS.Prog) SS.Prog.start(this); // rank, contracts and medals (js/progress.js)
+      if (this.charm) { const k = SS.Market.charm(this.charm); setTimeout(() => { if (!this.over && k) this.toast(k.kanji + ' Omamori · ' + k.name + ': ' + k.desc); }, 4200); }
     }
     get players() { return this.net ? Math.max(1, Object.keys(this.net.players).length) : 1; }
 
@@ -2306,6 +2312,7 @@
       this.startCash(m); if (this.net) this.net.send(m);
       this.toast('MAKE IT RAIN  −' + RAIN_COST); if (SS.Prog) SS.Prog.ev(this, { k: 'rain' });
     }
+    spray() { if (this.market) this.market.spray(); } // T: your spray tag on the wall in front of you (js/market.js)
     startCash(m) {
       if (this.cash) this.endCash();
       if (!this._coinMat) { this._coinMat = SS.std(0xe0b040, null, 0.3, { plain: true }); this._coinMat.metalness = 0.85; this._billMat = SS.std(0x9fb58a, null, 0.8, { plain: true }); this._billMat.side = THREE.DoubleSide; }
@@ -2406,6 +2413,7 @@
       if (this.eggs && this.eggs.near && this.eggs.interact()) return; // a secret
       if (this.forge && this.forge.near && this.forge.interact()) return; // The Witching Hour: its quest, or forging a weapon
       if (this.perks && this.perks.near && this.perks.interact()) return; // a perk machine
+      if (this.market && this.market.near && this.market.interact()) return; // the Night Peddler's cart
       if (this.box && this.mode.id !== 'gungame' && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
       if (this.nearLoot) this.requestTake(this.nearLoot);
     }
@@ -2449,7 +2457,7 @@
       const base = d.hip && this.ads < 0.5 ? d.hip : d.spread; // the marksman rifle is only precise when aiming
       const spread = base * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (p.jy > 0.05 ? 1.8 : 1) * (1 - 0.3 * p.cr); // crouched: steadier
       const mult = SS.RARITY[w.rar].mult * (this.fury > 0 ? 2 : 1) * (lucky ? 3 : 1) * (this.pact ? this.pact.dmg() : 1);
-      const hitboxes = []; for (const z of this.zombies) if (z.state !== 'dead' && z.state !== 'blink') hitboxes.push(...z.hit);
+      const hitboxes = []; for (const z of this.zombies) if (z.state !== 'dead' && z.state !== 'blink' && !z.ally) hitboxes.push(...z.hit); // (shots pass through a bribed one)
       const hits = new Map(), ends = [];
       for (let i = 0; i < d.pellets; i++) {
         const dir = fwd.clone().add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(spread)).normalize();
@@ -2514,7 +2522,7 @@
 
     // ---------------- events ----------------
     addPoints(n, label) {
-      const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1));
+      const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1) * (this.charm === 'kinun' && n > 0 ? 1.25 : 1)); // (the Fortune omamori)
       this.points += v; if (SS.Prog && v > 0) SS.Prog.earn(this, v);
       const el = document.createElement('div'), L = label || '';
       el.className = 'pt' + (L ? ' big' : '') + (L === 'HEADSHOT' ? ' head' : /GIBBED|DISMEMBER|CRIPPLED/.test(L) ? ' gore' : L && L !== 'REVIVE' ? ' huge' : ''); el.textContent = `+${v}${L ? ' ' + L : ''}`;
@@ -2642,6 +2650,7 @@
       const p = this.player;
       if (this.isOut() || this.over) return;
       if (this.specials && this.specials.inv > 0) return; // untouchable during some melee specials
+      if (this.market) { dmg = this.market.hurt(dmg); if (dmg <= 0) return; } // the Warding omamori, the Love Letter
       if (this.mode.id === 'hardcore') dmg *= 1.5;
       if (p.armor > 0) { const soak = Math.min(p.armor, dmg * 0.7); p.armor -= soak; dmg -= soak; if (p.armor <= 0) { p.armor = 0; this.toast('ARMOR BROKEN'); } } // the vest takes most of it
       if (this.pact) dmg = this.pact.hurt(dmg); // Iron Hide, Fresh Meat, Second Wind
@@ -2653,7 +2662,7 @@
       this.camFx.kickP += 0.05 + dmg * 0.0015; this.camFx.kickR += rand(-0.09, 0.09);
       SS.Audio.hurt(this.isGirl()); this.screenBlood(dmg > 30 ? 3 : 2);
       this.fx.bleed(new V3(p.pos.x, 1.3, p.pos.z), new V3(rand(-1, 1), 0.5, rand(-1, 1)), 10, 2);
-      if (p.hp <= 0) { p.hp = 0; if (this.net) this.goDown(); else if (!(this.perks && this.perks.selfRevive())) this.die(); } // solo: Lazarus Fizz gets you back up
+      if (p.hp <= 0) { p.hp = 0; if (this.market) this.market.fell(); if (this.net) this.goDown(); else if (!(this.perks && this.perks.selfRevive())) this.die(); } // solo: Lazarus Fizz gets you back up
     }
     goDown() {
       const p = this.player;
@@ -2903,6 +2912,7 @@
       this.scene.fog.far = this.mut === 'blackout' ? Math.min(9, this.map.theme.fogFar) : this.map.theme.fogFar - Math.min(6, n * 0.35);
       SS.Audio.bell();
       if (this.pact) this.pact.waveStart();
+      if (this.market) this.market.waveStarted(n); // Blood Bonds pay out
       if (SS.Prog) SS.Prog.waveStart(this, n);
       const M = this.mut && SS.MUTATORS.find((x) => x.id === this.mut);
       if (M) this.message(`WAVE ${n} · ${M.name}`, M.sub, true);
@@ -2919,6 +2929,7 @@
       if (this.pact && !this.over) this.pact.offer(n);
       const p = this.player; // downed or dead players get back up between waves
       if (this.net && (p.down || p.dead) && !this.over) { p.dead = false; p.down = true; this.revived(); }
+      if (this.market) this.market.waveCleared(n); // the Night Peddler moves his cart
     }
     // Spawn the next zombie of the wave (or an extra one of a given type at a given spot)
     spawnZombie(forceType, at) {
@@ -2952,7 +2963,7 @@
         if (this.phaseT <= 0) this.startWave();
         return;
       }
-      const alive = this.zombies.filter((z) => z.state !== 'dead').length;
+      const alive = this.zombies.filter((z) => z.state !== 'dead' && !z.ally).length; // (a bribed one does not hold the wave open)
       this.spawnT -= dt;
       const cc = SS.settings().crowdCap, cap = cc && cc !== 'auto' ? +cc : Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * SS.qual().crowd); // lower quality: fewer bodies on screen
       if (this.toSpawn > 0 && alive < cap && this.spawnT <= 0) {
@@ -2977,6 +2988,7 @@
         case 'box': if (host) this.net.sendExcept(from, m); if (this.box) this.box.onNet(m); break;
         case 'msp': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.specials) this.specials.play(m, false); break; // a melee special
         case 'mkb': if (host) { const z = this.zmap[m.id]; if (z && z.state !== 'dead') z.kb.add(new V3(m.x, 0, m.z)); } break;
+        case 'ped': case 'pbuy': case 'zally': case 'zmark': case 'snp': case 'spr': if (this.market) this.market.onNet(m, from); break; // the Night Peddler, spray tags (js/market.js)
         case 'cash': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId) this.startCash(m); break;
         case 'pulse': if (host) { this.net.sendExcept(from, m); this.applyPulse(m); } if (m.by !== this.myId) this.pulseFx(m.x, m.z, m.r, false); break;
         case 'drop': if (host) this.spawnLoot('weapon', m.x, m.z, { type: m.ty, rar: m.r, state: m.st }); break;
@@ -3099,7 +3111,7 @@
       if (sliding) this.updateSlide(dt, ix);
       else if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * analog * (1 - 0.5 * p.cr) * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * (this.charm === 'kotsu' ? 1.1 : 1) * analog * (1 - 0.5 * p.cr) * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1);
         this.slideMove(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
@@ -3133,7 +3145,7 @@
         if (this.stair) this.updateStairs(dt);
         else if (!this.isOut() && !this.over) { const i = Math.round(p.pos.z / S) * this.cols + Math.round(p.pos.x / S); if (this.links[i] !== undefined) this.useStairs(i); }
       }
-      p.stamina = clamp(p.stamina + (p.sprint && !(p.adren > 0) ? -24 * (this.perk('jack') ? 0.5 : 1) : 34) * dt, 0, 100); // Jackrabbit: twice the run // refills fast while you are not sprinting
+      p.stamina = clamp(p.stamina + (p.sprint && !(p.adren > 0) ? -24 * (this.perk('jack') ? 0.5 : 1) * (this.charm === 'kotsu' ? 0.8 : 1) : 34) * dt, 0, 100); // Jackrabbit: twice the run // refills fast while you are not sprinting
       if (p.stamina <= 1 && !p.winded) { // ran dry: drop straight to walking, no sprinting until the bar is full again
         p.winded = true; p.sprint = false; // the arms and camera ease back into the walking pose
         this.toast('OUT OF BREATH'); SS.Audio.breathe(0.5, 0);
@@ -3183,6 +3195,7 @@
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
       if (this.perks) this.perks.update(dt);
+      if (this.market) this.market.update(dt);
       if (this.forge) this.forge.update(dt);
       if (this.pact) this.pact.update(dt);
       if (this.horde) this.horde.update(dt);
@@ -3590,7 +3603,7 @@
       m.classList.toggle('strong', !!strong); m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     }
     toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
-    aliveCount() { let n = 0; for (const z of this.zombies) if (z.state !== 'dead') n++; return n; }
+    aliveCount() { let n = 0; for (const z of this.zombies) if (z.state !== 'dead' && !z.ally) n++; return n; }
     // The HUD touches the page only when a value really changes: every write makes the browser restyle and lay it out again
     hT(id, v) { const c = this._hc || (this._hc = {}); if (c[id] === v) return; c[id] = v; const el = $(id); if (el) el.textContent = v; }
     hS(id, k, v) { const c = this._hs || (this._hs = {}), o = c[id] || (c[id] = {}); if (o[k] === v) return; o[k] = v; const el = $(id); if (el) el.style[k] = v; }
@@ -3636,6 +3649,7 @@
       else if (this.eggs && this.eggs.near && !this.isOut()) prompt = this.eggs.prompt();
       else if (this.forge && this.forge.near && !this.isOut() && this.forge.prompt()) prompt = this.forge.prompt();
       else if (this.perks && this.perks.near && !this.isOut() && this.perks.prompt()) prompt = this.perks.prompt();
+      else if (this.market && this.market.near && !this.isOut()) prompt = this.market.prompt();
       else if (this.box && this.mode.id !== 'gungame' && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
         const l = this.nearLoot, lf = !!(l.state && l.state.forged), ld = SS.wdef({ type: l.type, forged: lf });
@@ -3649,6 +3663,7 @@
       if (this.bottomless > 0) pu += `<div class="pu mag">∞ BOTTOMLESS MAG ${Math.ceil(this.bottomless)}</div>`;
       if (p.adren > 0) pu += `<div class="pu adren">✚ ADRENALINE ${Math.ceil(p.adren)}</div>`;
       if (p.armor > 0) pu += `<div class="pu armor">⛨ ARMOR ${Math.ceil(p.armor)}</div>`;
+      if (this.market) pu += this.market.hud(); // Night Peddler wares at work
       if (pu !== this._pu) { this._pu = pu; $('powerups').innerHTML = pu; }
       const ab = $('ability'), lv = this.upg.pulse || 0; // Shockwave cooldown
       if (ab) {
