@@ -494,9 +494,9 @@ window.SS = window.SS || {};
     { id: 'hachimaki', name: 'Rising Headband', price: 200, icon: '🎌', anime: true },
     { id: 'foxmask',  name: 'Fox Mask',      price: 450, icon: '🦊', anime: true, zone: 'full' },
     { id: 'onimask',  name: 'Oni Mask',      price: 650, icon: '👹', anime: true, zone: 'full' },
-    { id: 'horns',    name: 'Demon Horns',   price: 400, icon: '😈', anime: true },
+    { id: 'demonhorns', name: 'Demon Horns',   price: 400, icon: '😈', anime: true },
     { id: 'ribbon',   name: 'Big Ribbon',    price: 220, icon: '🎀', anime: true },
-    { id: 'bunnyears', name: 'Bunny Ears',   price: 300, icon: '🐰', anime: true },
+    { id: 'tallbunny', name: 'Tall Bunny Ears', price: 300, icon: '🐰', anime: true },
     { id: 'goggles',  name: 'Sky Goggles',   price: 420, icon: '🥽', anime: true },
     { id: 'halo',     name: 'Fallen Halo',   price: 750, icon: '😇', anime: true },
     { id: 'sakura',   name: 'Sakura Pin',    price: 160, icon: '🌸', anime: true },
@@ -521,6 +521,15 @@ window.SS = window.SS || {};
     { id: 'nursecap',   name: "Ward Sister's Cap", price: 360, icon: '⚕️', ward: true, isNew: true },
     { id: 'wardencap',  name: "Warden's Cap",     price: 480, icon: '🔑', ward: true, isNew: true },
     { id: 'gauze',      name: 'Bandaged Eyes',    price: 520, icon: '🩸', ward: true, isNew: true, zone: 'face' },
+    // ---- One more for every collection (built in js/trinkets.js) ----
+    { id: 'halobrace', name: 'Halo Brace',          price: 620, icon: '⭕', ward: true, isNew: true },
+    { id: 'paperbag',  name: 'Paper Bag',           price: 480, icon: '🛍️', menacing: true, isNew: true, zone: 'full' },
+    { id: 'fez',       name: "Organ Grinder's Fez", price: 300, icon: '🎪', carnival: true, isNew: true },
+    { id: 'pillbox',   name: "Widow's Pillbox",     price: 460, icon: '🕸️', gothic: true, isNew: true },
+    { id: 'headcage',  name: 'Iron Head Cage',      price: 820, icon: '⛓️', sinister: true, isNew: true, zone: 'full' },
+    { id: 'sleepmask', name: 'Painted Sleep Mask',  price: 380, icon: '😴', nightmare: true, isNew: true, zone: 'face' },
+    { id: 'curlers',   name: 'Curlers & Headscarf', price: 220, icon: '🧣', isNew: true },
+    { id: 'wisps',     name: "Will-o'-Wisps",       price: 640, icon: '🔥', anime: true, isNew: true },
   ];
 
   // ---------- Worn on the back (and one on the shoulder) ----------
@@ -551,6 +560,15 @@ window.SS = window.SS || {};
     // ---- Ward 13 ----
     { id: 'ivbag',    name: 'Blood Drip',       price: 640,  icon: '💉', ward: true, isNew: true },
     { id: 'shockbox', name: 'Shock Box',        price: 820,  icon: '🔋', ward: true, isNew: true },
+    // ---- One more for every collection (built in js/trinkets.js) ----
+    { id: 'oxygen',   name: 'Oxygen Tank',      price: 600,  icon: '🫁', ward: true, isNew: true },
+    { id: 'shovel',   name: 'Grave Shovel',     price: 520,  icon: '⛏️', menacing: true, isNew: true },
+    { id: 'monkey',   name: 'Cymbal Monkey',    price: 680,  icon: '🐒', carnival: true, isNew: true },
+    { id: 'cello',    name: 'Cello Case',       price: 720,  icon: '🎻', gothic: true, isNew: true },
+    { id: 'bell',     name: 'Penance Bell',     price: 860,  icon: '🔔', sinister: true, isNew: true },
+    { id: 'mobile',   name: 'Crib Mobile',      price: 640,  icon: '🌙', nightmare: true, isNew: true },
+    { id: 'guitar',   name: 'Gig Bag Guitar',   price: 320,  icon: '🎸', isNew: true },
+    { id: 'boosters', name: 'Booster Pack',     price: 760,  icon: '🚀', anime: true, isNew: true },
   ];
   // Which part of the head a look's mask covers. 'top': a hat or hood, glasses and face masks still fit;
   // 'face': over the face, hats still fit; 'none': nothing (the doll's face is her skin); anything else covers it all.
@@ -1504,6 +1522,8 @@ window.SS = window.SS || {};
           delete u.health; delete u.reload;
           // five skins once shared an id with another (only the first could be worn): whoever owns the old id owns both
           const ow = this.data.owned.outfits;
+          const og = this.data.owned.gear; // and two headgear: whoever owns the old id owns both
+          for (const [a, b] of [['horns', 'demonhorns'], ['bunnyears', 'tallbunny']]) if (og.includes(a) && !og.includes(b)) og.push(b);
           for (const [a, b] of [['skater', 'skaterboy'], ['stag', 'staglord'], ['saint', 'weepingsaint'], ['sleepwalker', 'dreamwalker'], ['dollface', 'dollface2']]) if (ow.includes(a) && !ow.includes(b)) ow.push(b);
         } else {
           const old = JSON.parse(localStorage.getItem(OLD)); // carry coins over from the cartoon version

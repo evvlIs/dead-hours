@@ -1596,6 +1596,8 @@
     return { map, glow };
   })());
 
+  // headgear and back items that live in their own files (js/trinkets.js): GEAR_X[id](g, add, tint), BACK_X[id]({ root, add, B, bz, fz, sx, fem, opts })
+  const GEAR_X = {}, BACK_X = {};
   SS.buildGear = function (id, tint) {
     const g = new THREE.Group();
     const add = (geom, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geom, mat); m.position.set(x, y, z); m.rotation.x = rx; m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
@@ -1726,7 +1728,7 @@
         for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.008, 0.01, 0.008), ivory, i * 0.012, -0.05, 0.132);
         break;
       }
-      case 'horns': {
+      case 'demonhorns': {
         const horn = std(0x2a1c1c, null, 0.35, { metalness: 0.2 }), tip = std(0x120a0a, null, 0.3);
         for (const s of [-1, 1]) {
           add(new THREE.CylinderGeometry(0.012, 0.022, 0.07, 10), horn, s * 0.06, 0.13, 0.03, -0.25, s * -0.55);
@@ -1855,7 +1857,7 @@
         break;
       }
       // ---- more anime accessories (original designs) ----
-      case 'bunnyears': { // tall bunny ears on a band, one bent over
+      case 'tallbunny': { // tall bunny ears on a band, one bent over
         const fur = std(0xf2eef0, null, 0.85), pink = std(0xf0a0b8, null, 0.7), band = std(0x111114, null, 0.4);
         add(new THREE.TorusGeometry(0.126, 0.006, 6, 20, Math.PI), band, 0, 0.03, 0);
         for (const s of [-1, 1]) {
@@ -2256,7 +2258,7 @@
         }
         break;
       }
-      default: break;
+      default: if (GEAR_X[id]) GEAR_X[id](g, add, tint); break;
     }
     return g;
   };
@@ -2552,6 +2554,7 @@
   //   HAIR_ACC[style] = { parts: () => [...], col, rough } or { parts, mat: 'skin' }; an outfit's hairAcc colour wins over col
   const HAIR_ACC = {};
   // what js/hairdos.js builds its hairstyles from (forget: drop cached shapes whose key starts with a prefix)
+  SS.trinketKit = { GEAR_X, BACK_X, geo, mergeParts, E, P, BOX }; // what js/trinkets.js builds with
   SS.hairKit = { HAIR, HAIR_ACC, cap, bangs, fringe, spike, E, P, both, BOX, geo, tube: taperTube, forget: (pre) => { for (const k in GC) if (k.startsWith(pre)) delete GC[k]; } };
 
   // ---- body parts ----
@@ -3360,7 +3363,7 @@
         break;
       }
 
-      default: break;
+      default: if (BACK_X[id]) BACK_X[id]({ root, add, B, bz, fz, sx, fem, opts }); break;
     }
     return root;
   };
