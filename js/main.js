@@ -372,7 +372,7 @@
   })();
   const SHOTS = {
     title: { p: [1.6, 1.55, 2.9], l: [1.4, 1.35, -2.2] },   // low and close on the zombie rattling the fence
-    lobby: { p: [0.3, 1.5, 3.9], l: [0.42, 1.05, 0] },
+    lobby: { p: [0.1, 1.5, 3.9], l: [0.22, 1.05, 0] },  // your character a little right of the list of rooms
     wardrobe: { p: [0.22, 1.32, 2.8], l: [0.34, 0.98, 0] }, // closer on your character
     mirror: { p: [0.04, 1.22, 3.05], l: [0, 0.94, 0] },     // the vault's mirror: you, head to toe, in the middle of the glass
     narrow: { p: [0, 2.0, 6.2], l: [0.2, 0.7, 0] },
@@ -472,65 +472,67 @@
     const pct = (v) => Math.round(v * 100) + '%', mul = (v) => (+v).toFixed(2) + '×', deg = (v) => Math.round(v) + '°';
     const fmts = { res: pct, brightness: pct, mouseSens: mul, adsSens: mul, touchSens: mul, fov: deg, vmFov: deg, crossSize: mul, volume: pct, ambience: pct, music: pct };
     const tracks = SS.Music.tracks.length;
-    const slider = (k, label, min, max, step) => `<div class="set"><label>${label}<b data-of="${k}">${fmts[k](s[k])}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"></div>`;
-    const toggle = (k, label) => `<label class="set tog"><span>${label}</span><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
+    const lab = (label, hint) => `<span class="st">${label}</span>${hint ? `<small>${hint}</small>` : ''}`; // a short name, and a quiet line under it
+    const fill = (v, min, max) => Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100)) + '%'; // how far a slider's blood runs
+    const slider = (k, label, min, max, step, hint) => `<div class="set sl"><label>${lab(label, hint)}<b data-of="${k}">${fmts[k](s[k])}</b></label><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}" style="--p:${fill(s[k], min, max)}"></div>`;
+    const toggle = (k, label, hint) => `<label class="set tog"><span class="tx">${lab(label, hint)}</span><input type="checkbox" data-k="${k}" ${s[k] ? 'checked' : ''}><i></i></label>`;
     const ccol = SS.CROSS_COLORS[s.crossColor] || SS.CROSS_COLORS.white;
     const xh = (st) => `<span class="pv"><span class="xh cx-${st}" style="--gap:5px;--cc:${ccol}"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="dot"></i><i class="o"></i></span></span>`;
-    const seg = (k, label, opts) => `<div class="set"><label>${label}</label><div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${s[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+    const seg = (k, label, opts, hint) => `<div class="set sgm"><label>${lab(label, hint)}</label><div class="seg">${opts.map(([v, t]) => `<button data-k="${k}" data-v="${v}" class="${s[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
+    const card = (title, body) => `<section class="sg"><h2>${title}</h2>${body}</section>`;
     box.innerHTML = `
-      <h2>Graphics</h2>
-      ${seg('quality', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']])}
-      ${slider('res', 'Resolution', 0.5, 1, 0.05)}
-      ${toggle('flashlight', 'Flashlight (L turns it on and off in a match)')}
-      ${toggle('shadows', 'Flashlight shadows')}
-      ${slider('brightness', 'Brightness', 0.6, 1.6, 0.05)}
-      ${toggle('grain', 'Film grain')}
-      ${toggle('fps', 'Show FPS')}
-      <h2>Performance</h2>
-      ${toggle('autoRes', 'Auto resolution (sharpness drops a little when the game stutters)')}
-      ${seg('fpsCap', 'Frame rate limit', [['off', 'Unlimited'], ['60', '60 FPS'], ['30', '30 FPS (battery saver)']])}
-      ${seg('crowdCap', 'Max zombies on screen', [['auto', 'Auto'], ['12', '12'], ['18', '18'], ['24', '24']])}
-      ${seg('lampsMax', 'Real-time lamp lights', [['auto', 'Auto'], ['0', 'None'], ['2', '2'], ['4', '4']])}
-      ${seg('decals', 'Blood stains kept', [['low', 'Few'], ['normal', 'Normal'], ['high', 'Many']])}
-      ${toggle('menuFx', 'Menu fog & dust effects')}
-      <p class="tip">Lower these if the game stutters. Zombie count and lamp lights apply from the next match.</p>
-      <p class="tip">Quality also changes how many lamps are lit and how many zombies can be on screen at once (applies from the next match).</p>
-      <h2>Camera</h2>
-      ${seg('view', 'View', [['first', 'First person'], ['third', 'Third person']])}
-      ${seg('blur', 'Motion blur', [['off', 'Off'], ['low', 'Low'], ['high', 'High']])}
-      ${toggle('bob', 'Head bob & weapon sway')}
-      ${slider('vmFov', 'Weapon field of view (first person)', 40, 80, 1)}
-      <h2>Crosshair</h2>
-      <div class="set"><label>Style</label><div class="seg cxg">${SS.CROSSHAIRS.map(([v, t]) => `<button data-k="crosshair" data-v="${v}" class="${s.crosshair === v ? 'on' : ''}">${xh(v)}${t}</button>`).join('')}</div></div>
-      <div class="set"><label>Colour</label><div class="seg cxc">${Object.keys(SS.CROSS_COLORS).map((v) => `<button data-k="crossColor" data-v="${v}" class="${s.crossColor === v ? 'on' : ''}" style="--sw:${SS.CROSS_COLORS[v]}" title="${v}"></button>`).join('')}</div></div>
-      ${slider('crossSize', 'Crosshair size', 0.6, 2, 0.05)}
-      <h2>Controls</h2>
-      ${!SS.mobile || SS.finePointer ? slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05) : ''}
-      ${SS.hasTouch ? slider('touchSens', SS.mobile ? 'Look sensitivity' : 'Touch look sensitivity', 0.2, 3, 0.05) : ''}
-      ${slider('adsSens', 'Aiming sensitivity (AIM)', 0.2, 1.5, 0.05)}
-      ${slider('fov', 'Field of view', 55, 120, 1)}
-      ${toggle('invertY', 'Invert look up / down')}
-      ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch (Z)', [['hold', 'Hold'], ['toggle', 'Toggle']]) : ''}
-      ${SS.hasTouch ? toggle('aimAssist', SS.mobile ? 'Aim assist' : 'Aim assist (touch controls)') : ''}
-      <h2>Gore &amp; sound</h2>
-      ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme (super gore)']])}
-      ${toggle('shake', 'Screen shake')}
-      ${seg('gunSound', 'Gun sounds', [['soft', 'Suppressed'], ['punchy', 'Loud &amp; real']])}
-      ${toggle('zombieSounds', 'Zombie sounds (groans, screams, whispers)')}
-      ${slider('volume', 'Volume', 0, 1, 0.05)}
-      ${slider('ambience', 'Ambience', 0, 1, 0.05)}
-      <h2>Music</h2>
-      ${seg('soundtrack', 'Soundtrack', [['original', 'Dead Hours score'], ['custom', 'My music'], ['off', 'Off']])}
-      ${slider('music', 'Music volume', 0, 1, 0.05)}
-      ${s.soundtrack === 'custom' ? `
-        <div class="set mymusic">
-          <p class="tip">Play music you own from this device. Files stay in this browser and are never uploaded or shared.</p>
-          <div class="mm-row"><b>${tracks ? `${tracks} track${tracks > 1 ? 's' : ''}` : 'No tracks yet'}</b>${SS.Music.nowPlaying && tracks ? `<span>▶ ${esc(SS.Music.nowPlaying)}</span>` : ''}</div>
-          <input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.opus" multiple data-files hidden>
-          <button class="btn small go" data-add>Add music files</button>
-          ${tracks ? '<button class="btn small" data-next>Next track</button><button class="btn small" data-clear>Remove all</button>' : ''}
-        </div>` : ''}
-      <button class="btn small" data-reset>Reset settings</button>`;
+      ${card('Graphics', `
+        ${seg('quality', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']])}
+        ${slider('res', 'Resolution', 0.5, 1, 0.05)}
+        ${slider('brightness', 'Brightness', 0.6, 1.6, 0.05)}
+        ${toggle('flashlight', 'Flashlight', 'L turns it on and off in a match')}
+        ${toggle('shadows', 'Flashlight shadows')}
+        ${toggle('grain', 'Film grain')}
+        ${toggle('fps', 'Show FPS')}`)}
+      ${card('Performance', `
+        ${toggle('autoRes', 'Auto resolution', 'Sharpness drops a little when the game stutters')}
+        ${seg('fpsCap', 'Frame rate limit', [['off', 'Unlimited'], ['60', '60 FPS'], ['30', '30 FPS']], '30 FPS saves battery')}
+        ${seg('crowdCap', 'Max zombies on screen', [['auto', 'Auto'], ['12', '12'], ['18', '18'], ['24', '24']], 'From the next match')}
+        ${seg('lampsMax', 'Real-time lamp lights', [['auto', 'Auto'], ['0', 'None'], ['2', '2'], ['4', '4']], 'From the next match')}
+        ${seg('decals', 'Blood stains kept', [['low', 'Few'], ['normal', 'Normal'], ['high', 'Many']])}
+        ${toggle('menuFx', 'Menu fog & dust')}
+        <p class="tip">Lower these if the game stutters. The quality preset also sets how many lamps are lit and how many zombies can be on screen at once.</p>`)}
+      ${card('Camera', `
+        ${seg('view', 'View', [['first', 'First person'], ['third', 'Third person']])}
+        ${seg('blur', 'Motion blur', [['off', 'Off'], ['low', 'Low'], ['high', 'High']])}
+        ${slider('vmFov', 'Weapon field of view', 40, 80, 1, 'First person')}
+        ${toggle('bob', 'Head bob & weapon sway')}`)}
+      ${card('Crosshair', `
+        <div class="set sgm"><label>${lab('Style')}</label><div class="seg cxg">${SS.CROSSHAIRS.map(([v, t]) => `<button data-k="crosshair" data-v="${v}" class="${s.crosshair === v ? 'on' : ''}">${xh(v)}${t}</button>`).join('')}</div></div>
+        <div class="set sgm"><label>${lab('Colour')}</label><div class="seg cxc">${Object.keys(SS.CROSS_COLORS).map((v) => `<button data-k="crossColor" data-v="${v}" class="${s.crossColor === v ? 'on' : ''}" style="--sw:${SS.CROSS_COLORS[v]}" title="${v}" aria-label="${v}"></button>`).join('')}</div></div>
+        ${slider('crossSize', 'Size', 0.6, 2, 0.05)}`)}
+      ${card('Controls', `
+        ${!SS.mobile || SS.finePointer ? slider('mouseSens', 'Mouse sensitivity', 0.2, 3, 0.05) : ''}
+        ${SS.hasTouch ? slider('touchSens', SS.mobile ? 'Look sensitivity' : 'Touch look sensitivity', 0.2, 3, 0.05) : ''}
+        ${slider('adsSens', 'Aiming sensitivity', 0.2, 1.5, 0.05, 'While you aim down the sights')}
+        ${slider('fov', 'Field of view', 55, 120, 1)}
+        ${toggle('invertY', 'Invert look', 'Up and down')}
+        ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch', [['hold', 'Hold'], ['toggle', 'Toggle']], 'The Z key') : ''}
+        ${SS.hasTouch ? toggle('aimAssist', 'Aim assist', SS.mobile ? '' : 'Touch controls') : ''}`)}
+      ${card('Gore &amp; sound', `
+        ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']], 'Extreme is the super gore')}
+        ${seg('gunSound', 'Gun sounds', [['soft', 'Suppressed'], ['punchy', 'Loud &amp; real']])}
+        ${slider('volume', 'Volume', 0, 1, 0.05)}
+        ${slider('ambience', 'Ambience', 0, 1, 0.05)}
+        ${toggle('zombieSounds', 'Zombie sounds', 'Groans, screams and whispers')}
+        ${toggle('shake', 'Screen shake')}`)}
+      ${card('Music', `
+        ${seg('soundtrack', 'Soundtrack', [['original', 'Dead Hours'], ['custom', 'My music'], ['off', 'Off']])}
+        ${slider('music', 'Music volume', 0, 1, 0.05)}
+        ${s.soundtrack === 'custom' ? `
+          <div class="set mymusic">
+            <p class="tip">Play music you own from this device. Files stay in this browser and are never uploaded or shared.</p>
+            <div class="mm-row"><b>${tracks ? `${tracks} track${tracks > 1 ? 's' : ''}` : 'No tracks yet'}</b>${SS.Music.nowPlaying && tracks ? `<span>▶ ${esc(SS.Music.nowPlaying)}</span>` : ''}</div>
+            <input type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a,.flac,.opus" multiple data-files hidden>
+            <button class="btn small go" data-add>Add music files</button>
+            ${tracks ? '<button class="btn small" data-next>Next track</button><button class="btn small" data-clear>Remove all</button>' : ''}
+          </div>` : ''}`)}
+      <div class="sg-foot"><button class="btn small" data-reset>Reset settings</button></div>`;
     const fileIn = box.querySelector('[data-files]');
     if (fileIn) {
       box.querySelector('[data-add]').addEventListener('click', () => fileIn.click());
@@ -544,7 +546,7 @@
       const cl = box.querySelector('[data-clear]'); if (cl) cl.addEventListener('click', async () => { await SS.Music.clearTracks(); renderSettings(box); });
     }
     box.querySelectorAll('input[type=range]').forEach((el) => {
-      el.addEventListener('input', () => { const k = el.dataset.k; s[k] = parseFloat(el.value); box.querySelector(`[data-of="${k}"]`).textContent = fmts[k](s[k]); applySettings(); });
+      el.addEventListener('input', () => { const k = el.dataset.k; s[k] = parseFloat(el.value); el.style.setProperty('--p', fill(s[k], +el.min, +el.max)); box.querySelector(`[data-of="${k}"]`).textContent = fmts[k](s[k]); applySettings(); });
       el.addEventListener('change', () => SS.Save.save());
     });
     box.querySelectorAll('input[type=checkbox]').forEach((el) => el.addEventListener('change', () => {

@@ -345,9 +345,9 @@ body.touch #quest > b { letter-spacing: .2em !important; }
 #menu .tabs { gap: 0; }
 #menu .tabs .tab { grid-template-columns: auto !important; padding: 4px 42px 4px 12px !important; isolation: isolate; translate: none !important; filter: none !important; }
 #menu .tabs .tab::before { content: none !important; display: none !important; }
-#menu .tabs .tab span { font: 400 clamp(22px, 1.9vw, 34px)/1.12 var(--b-head) !important; letter-spacing: .045em !important; text-transform: uppercase; color: rgba(230, 220, 203, .8) !important; animation: none !important; translate: none !important;
+#menu .tabs .tab span { font: 400 clamp(26px, 2.35vw, 44px)/1.12 var(--b-head) !important; letter-spacing: .045em !important; text-transform: uppercase; color: rgba(230, 220, 203, .8) !important; animation: none !important; translate: none !important;
   text-shadow: 0 2px 0 rgba(0, 0, 0, .9), 0 0 16px rgba(0, 0, 0, .9) !important; transition: color .2s, letter-spacing .3s cubic-bezier(.2, .7, .2, 1) !important; }
-#menu .tabs .tab:first-child span { font-size: clamp(34px, 3vw, 56px) !important; color: #d3191f !important; }
+#menu .tabs .tab:first-child span { font-size: clamp(40px, 3.7vw, 70px) !important; color: #d3191f !important; }
 #menu .tabs .tab:hover span, #menu .tabs .tab:focus-visible span, #menu .tabs .tab:first-child:hover span { color: #fff6ea !important; letter-spacing: .07em !important; }
 #menu .tabs .tab span { position: relative; display: inline-block; justify-self: start; }
 #menu .tabs .tab span::before { content: ''; position: absolute; left: -16px; right: -52px; top: -8%; bottom: -16%; z-index: -1;
@@ -450,6 +450,58 @@ body.touch #waveNum { font-size: 46px !important; -webkit-text-stroke-width: 1.5
 body.touch #score { font-size: 26px !important; } body.touch #kills { font-size: 18px !important; }
 body.touch #wAmmo { font-size: 30px !important; } body.touch #wReserve { font-size: 18px !important; }
 body.touch #hpText { font-size: 15px !important; }
+
+/* ---------- Settings: each group on its own soaked card; a short name, a quiet line under it, the control at the right ---------- */
+#menu .vault[data-sec=settings] .cols { column-width: 330px; column-gap: 18px; column-rule: none; }
+.sg { position: relative; break-inside: avoid; margin: 0 0 18px; padding: 0 0 2px; background: linear-gradient(180deg, rgba(30, 9, 9, .88), rgba(11, 5, 5, .94)); border: 1px solid rgba(142, 10, 11, .34); box-shadow: 0 18px 44px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .03); }
+.sg::before { content: ''; position: absolute; left: -1px; right: 45%; top: -1px; height: 2px; background: linear-gradient(90deg, #d3191f, rgba(142, 10, 11, 0)); pointer-events: none; }
+:is(#menu #tabBody, #settingsModal) .sg h2 { display: flex; align-items: center; margin: 0 !important; padding: 16px 16px 11px !important; }
+#settingsModal .sg h2 { font: 500 13px/1 var(--q-label) !important; letter-spacing: .3em !important; text-transform: uppercase; color: #d2c4b2 !important; }
+#settingsModal .sg h2::before { content: ''; flex: none; width: 30px; height: 11px; margin-right: 12px; background: var(--b-smear) center / 100% 100% no-repeat; }
+.sg .set { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 18px; margin: 0; padding: 12px 16px; border: 0; border-top: 1px solid rgba(255, 255, 255, .05); }
+.sg h2 + .set { border-top-color: rgba(142, 10, 11, .3); }
+.sg .set > label { grid-column: 1 / -1; display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 14px; margin: 0; }
+.sg .st { font: 500 13px/1.25 var(--q-label) !important; letter-spacing: .12em !important; text-transform: uppercase !important; color: #e2d7c7 !important; }
+.sg .set small { grid-column: 1 / -1; display: block; margin-top: 2px; font: italic 400 15px/1.3 var(--q-serif) !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(206, 190, 178, .72) !important; }
+.sg .set > label b { grid-row: 1; grid-column: 2; font: 400 18px/1 var(--b-head) !important; letter-spacing: .05em; color: #efe5d6 !important; text-shadow: 0 2px 0 #000; }
+/* switches: a square breaker, red when it is on */
+.sg .set.tog { cursor: pointer; }
+.sg .set.tog .tx { grid-column: 1; min-width: 0; }
+.sg .set.tog i { grid-column: 2; position: relative; width: 42px; height: 20px; border-radius: 0 !important; background: rgba(0, 0, 0, .55) !important; border: 1px solid rgba(255, 255, 255, .14) !important; box-shadow: inset 0 1px 4px rgba(0, 0, 0, .7) !important; transition: background .18s, border-color .18s, box-shadow .18s; }
+.sg .set.tog i::after { left: 3px !important; top: 3px !important; width: 12px !important; height: 12px !important; border-radius: 0 !important; background: rgba(220, 205, 190, .4) !important; box-shadow: none !important; transition: left .2s cubic-bezier(.3, .7, .2, 1), background .18s; }
+.sg .set.tog:hover i { border-color: rgba(211, 25, 31, .6) !important; }
+.sg .set.tog input:checked + i { background: linear-gradient(180deg, #b5141b, #66070b) !important; border-color: #d3191f !important; box-shadow: 0 0 14px rgba(211, 25, 31, .45), inset 0 1px 0 rgba(255, 255, 255, .16) !important; }
+.sg .set.tog input:checked + i::after { left: 25px !important; background: #f4eadc !important; }
+/* sliders: a hairline that fills with blood up to the value, a bone-white handle */
+.sg .set input[type=range] { grid-column: 1 / -1; width: 100%; height: 20px; margin: 0; padding: 0; background: transparent !important; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.sg .set input[type=range]:focus { outline: none; }
+.sg .set input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, #66070b, #d3191f) 0 0 / var(--p, 50%) 100% no-repeat, rgba(255, 255, 255, .1); }
+.sg .set input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 20px; margin-top: -8px; border: 0; border-radius: 1px; background: #f0e6d8; box-shadow: 0 0 0 1px #000, 0 0 12px rgba(211, 25, 31, .75); }
+.sg .set input[type=range]:hover::-webkit-slider-thumb, .sg .set input[type=range]:focus-visible::-webkit-slider-thumb { background: #fff; box-shadow: 0 0 0 1px #000, 0 0 0 4px rgba(211, 25, 31, .35), 0 0 16px rgba(211, 25, 31, .9); }
+.sg .set input[type=range]::-moz-range-track { height: 4px; background: rgba(255, 255, 255, .1); }
+.sg .set input[type=range]::-moz-range-progress { height: 4px; background: linear-gradient(90deg, #66070b, #d3191f); }
+.sg .set input[type=range]::-moz-range-thumb { width: 8px; height: 20px; border: 0; border-radius: 1px; background: #f0e6d8; box-shadow: 0 0 0 1px #000, 0 0 12px rgba(211, 25, 31, .75); }
+/* choices: a row of plain boxes; the one in use is soaked */
+.sg .seg { grid-column: 1 / -1; display: flex; gap: 4px; margin: 0; border: 0 !important; }
+:is(#menu, #settingsModal) .sg .seg button { flex: 1 1 0; min-width: 0; padding: 9px 4px 8px; border: 1px solid rgba(255, 255, 255, .09) !important; background: rgba(0, 0, 0, .38) !important; color: rgba(222, 210, 195, .58) !important; font: 500 11.5px/1.2 var(--q-label) !important; letter-spacing: .12em !important; text-transform: uppercase; box-shadow: none !important; transition: color .15s, border-color .15s, background .15s; }
+:is(#menu, #settingsModal) .sg .seg button:hover { color: #f0e6d8 !important; border-color: rgba(211, 25, 31, .5) !important; }
+:is(#menu, #settingsModal) .sg .seg button.on { color: #fff !important; background: linear-gradient(180deg, #a8141a, #5a070b) !important; border-color: #d3191f !important; box-shadow: 0 0 14px rgba(211, 25, 31, .35), inset 0 1px 0 rgba(255, 255, 255, .14) !important; }
+/* the crosshair tiles, and the colour swatches (which showed empty under the quiet layer) */
+.sg .seg.cxg { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 5px; }
+:is(#menu, #settingsModal) .sg .seg.cxg button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 2px 6px; font-size: 9.5px !important; letter-spacing: .1em !important; }
+.sg .cxg .pv { width: 36px; height: 36px; border-radius: 0; background: radial-gradient(#2a2024, #0c0809); }
+.sg .seg.cxc { flex-wrap: wrap; gap: 9px; padding: 2px 0 1px; }
+:is(#menu, #settingsModal) .sg .seg.cxc button { flex: 0 0 24px; height: 24px; padding: 0; background: var(--sw) !important; border: 2px solid #0c0606 !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16) !important; }
+:is(#menu, #settingsModal) .sg .seg.cxc button:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, .55) !important; }
+:is(#menu, #settingsModal) .sg .seg.cxc button.on { background: var(--sw) !important; box-shadow: 0 0 0 2px #f0e6d8, 0 0 14px var(--sw) !important; }
+/* the notes, your own music, and the reset at the end */
+:is(#menu, #settingsModal) .sg .tip { margin: 0 !important; padding: 11px 16px 13px; border-top: 1px solid rgba(255, 255, 255, .05); font: italic 400 15px/1.45 var(--q-serif) !important; color: rgba(206, 190, 178, .66) !important; text-align: left; }
+.sg .set.mymusic { display: flex !important; flex-direction: column; align-items: flex-start; gap: 10px; }
+:is(#menu, #settingsModal) .sg .mymusic .tip { padding: 0; border: 0; }
+.sg-foot { break-inside: avoid; display: flex; justify-content: flex-end; padding: 2px 0 10px; }
+.sg-foot .btn { margin: 0 !important; }
+#setBody .sg { margin-bottom: 14px; }
+#setBody { scrollbar-width: thin; scrollbar-color: #6a141a transparent; padding-right: 8px; }
 
 /* ---------- When something breaks ---------- */
 #oops { position: fixed; left: 50%; top: 12px; z-index: 100000; max-width: min(880px, 92vw); padding: 9px 16px 10px; translate: -50% -6px; opacity: 0; pointer-events: none; user-select: text;

@@ -1094,6 +1094,109 @@
           }
           break;
         }
+        // ---- Ward 13 ----
+        case 'strait': case 'straitsleeve': { // a straitjacket of heavy canvas: stitched seams, a strap round the collar, three leather straps across the chest with iron buckles (cut, the ends ragged), two crossing over the back, '13' stencilled between the shoulders (the sleeve: a strap and buckle round the cuff)
+          for (let i = 0; i < 80; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${rand(0.03, 0.07)})`; x.fillRect(rand(0, s), rand(0, s), rand(2, 9), 1); } // the weave
+          const strap = (x0, x1, y, h) => { x.fillStyle = '#3a2a1c'; x.fillRect(x0, y, x1 - x0, h); x.fillStyle = 'rgba(255,255,255,0.09)'; x.fillRect(x0, y + 1, x1 - x0, 1); x.fillStyle = 'rgba(0,0,0,0.4)'; x.fillRect(x0, y + h - 1, x1 - x0, 1); };
+          const buckle = (cx, cy, h) => { x.strokeStyle = '#a8a8a2'; x.lineWidth = 1.6; x.strokeRect(cx - 4, cy - 1.5, 8, h + 3); x.beginPath(); x.moveTo(cx, cy - 1.5); x.lineTo(cx, cy + h + 1.5); x.stroke(); };
+          if (pat === 'strait') {
+            x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 1; x.setLineDash([2, 2]); for (const sx of [s * 0.25, s * 0.75]) { x.beginPath(); x.moveTo(sx, 0); x.lineTo(sx, s); x.stroke(); } x.setLineDash([]);
+            for (const cx of [s * 0.25, s * 0.75]) blob(x, cx, s * 0.3, 14, '120,96,40', 0.18); // sweat under the arms
+            strap(0, s, 1, 6); buckle(s * 0.12, 1, 6);
+            for (const y of [s * 0.36, s * 0.53, s * 0.7]) {
+              strap(0, s * 0.2, y, 8); strap(s * 0.84, s, y, 8); buckle(s * 0.16, y, 8);
+              x.fillStyle = '#3a2a1c'; x.beginPath(); x.moveTo(s * 0.84, y); for (let k = 0; k <= 4; k++) x.lineTo(s * 0.84 - (k % 2 ? 4 : 1), y + k * 2); x.lineTo(s * 0.84, y + 8); x.fill(); // the cut end
+            }
+            x.strokeStyle = '#3a2a1c'; x.lineWidth = 7; x.beginPath(); x.moveTo(s * 0.32, s * 0.3); x.lineTo(s * 0.68, s * 0.9); x.moveTo(s * 0.68, s * 0.3); x.lineTo(s * 0.32, s * 0.9); x.stroke();
+            buckle(s * 0.5, s * 0.6 - 4, 8);
+            x.save(); x.font = 'bold 21px monospace'; x.textAlign = 'center'; x.fillStyle = 'rgba(22,18,14,0.72)'; x.fillText('13', s * 0.5, s * 0.22); x.restore();
+            gore = Math.max(gore, 0.35);
+          } else {
+            strap(0, s, s * 0.8, 8); buckle(s * 0.5, s * 0.8, 8);
+          }
+          break;
+        }
+        case 'wardgown': case 'wardskirt': { // a patient's gown, washed thin: a faded diamond print, tapes tied at the open back, 'WARD 13' stamped on the breast in laundry ink, old stains (the skirt: the same print, the hem torn)
+          x.fillStyle = css(color, 0.84); for (let y = 0; y < s; y += 8) for (let i = (y / 8) % 2 ? 4 : 0; i < s; i += 8) { x.beginPath(); x.moveTo(i, y - 1.6); x.lineTo(i + 1.6, y); x.lineTo(i, y + 1.6); x.lineTo(i - 1.6, y); x.fill(); }
+          for (let i = 0; i < 5; i++) blob(x, rand(0, s), rand(0, s), rand(6, 16), '120,100,40', 0.13);
+          if (pat === 'wardgown') {
+            x.fillStyle = 'rgba(12,8,8,0.8)'; x.fillRect(s * 0.5 - 2, s * 0.06, 4, s * 0.94); // the open back
+            x.strokeStyle = css(color, 1.1); x.lineWidth = 2; for (const y of [s * 0.12, s * 0.42, s * 0.72]) { x.beginPath(); x.moveTo(s * 0.5 - 7, y); x.lineTo(s * 0.5 + 7, y + 1); x.moveTo(s * 0.5, y); x.lineTo(s * 0.5 - 3, y + 8); x.moveTo(s * 0.5, y); x.lineTo(s * 0.5 + 4, y + 7); x.stroke(); }
+            x.fillStyle = css(color, 0.7); x.fillRect(0, 0, s, 3); // the binding at the neck
+            x.save(); x.translate(s * 0.15, s * 0.3); x.rotate(-0.06); x.fillStyle = 'rgba(30,40,70,0.55)'; x.font = 'bold 7px monospace'; x.textAlign = 'center'; x.fillText('WARD 13', 0, 0); x.strokeStyle = 'rgba(30,40,70,0.45)'; x.lineWidth = 1; x.strokeRect(-17, -8, 34, 11); x.restore();
+            gore = Math.max(gore, 0.25);
+          } else {
+            x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < s; i += 6) { x.beginPath(); x.moveTo(i, s); x.lineTo(i + 3, s - rand(3, 11)); x.lineTo(i + 6, s); x.fill(); } x.globalCompositeOperation = 'source-over';
+            gore = Math.max(gore, 0.3);
+          }
+          break;
+        }
+        case 'wardpants': { // a patient's pyjama trousers: thin stripes down the leg, a laundry stamp on the thigh, the knees worn and stained
+          x.fillStyle = acc || css(color, 0.6); for (let i = 3; i < s; i += 11) x.fillRect(i, 0, 2, s);
+          for (let i = 0; i < 4; i++) blob(x, rand(0, s), rand(s * 0.4, s), rand(5, 12), '60,50,30', 0.14);
+          x.save(); x.translate(s * 0.25, s * 0.2); x.fillStyle = 'rgba(30,40,70,0.5)'; x.font = 'bold 7px monospace'; x.textAlign = 'center'; x.fillText('W13', 0, 0); x.restore();
+          break;
+        }
+        case 'orderly': { // an orderly's white tunic: a high collar buttoned down one shoulder, a name tag, a breast pocket, a bloody handprint where someone grabbed at him and a smear wiped down the front
+          const print = (cx, cy, k, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, 6 * k, 7 * k, 0, 0, 7); x.fill(); for (let f = 0; f < 4; f++) { x.beginPath(); x.ellipse(cx - 4.5 * k + f * 3 * k, cy - 10 * k - (f === 1 || f === 2 ? 1.5 * k : 0), 1.3 * k, 4 * k, (f - 1.5) * 0.12, 0, 7); x.fill(); } x.beginPath(); x.ellipse(cx + 7 * k, cy - 2 * k, 1.5 * k, 3.6 * k, -0.7, 0, 7); x.fill(); x.fillRect(cx - 2 * k, cy + 5 * k, 1.2, rand(5, 12) * k); x.fillRect(cx + 2.5 * k, cy + 5 * k, 1.2, rand(3, 8) * k); };
+          x.fillStyle = css(color, 0.88); x.fillRect(0, 0, s, 5);
+          x.strokeStyle = css(color, 0.72); x.lineWidth = 1.2; x.beginPath(); x.moveTo(s * 0.12, 5); x.lineTo(s * 0.18, s * 0.38); x.stroke();
+          for (let i = 0; i < 5; i++) { const t = i / 4, bx = s * 0.12 + t * s * 0.06 + 3, by = 8 + t * (s * 0.38 - 8); x.fillStyle = '#d4d2cc'; x.beginPath(); x.arc(bx, by, 1.8, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,0.3)'; x.lineWidth = 0.6; x.stroke(); }
+          x.fillStyle = '#1a1c20'; x.fillRect(s * 0.8, s * 0.24, 17, 6); x.fillStyle = '#e8e6e0'; x.font = '5px monospace'; x.fillText('ORDERLY', s * 0.8 + 0.5, s * 0.24 + 4.6);
+          x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 1; x.strokeRect(s * 0.78, s * 0.35, 16, 12);
+          print(s * 0.9, s * 0.6, 1, 'rgba(112,8,8,0.85)');
+          x.fillStyle = 'rgba(105,6,6,0.5)'; x.beginPath(); x.moveTo(s * 0.02, s * 0.5); x.bezierCurveTo(s * 0.1, s * 0.6, s * 0.04, s * 0.8, s * 0.09, s); x.lineTo(s * 0.03, s); x.bezierCurveTo(-s * 0.01, s * 0.8, s * 0.04, s * 0.62, -s * 0.01, s * 0.52); x.fill();
+          gore = Math.max(gore, 0.2);
+          break;
+        }
+        case 'wardsister': case 'sisterskirt': { // the ward sister's dress: dark serge under a starched bib apron, a white collar, a watch pinned at the breast, and the apron not quite clean (the skirt: the apron's front panel, blood soaked up into the hem)
+          const W = '#ece8de';
+          if (pat === 'wardsister') {
+            x.fillStyle = W; x.fillRect(0, s * 0.18, s * 0.16, s * 0.82); x.fillRect(s * 0.84, s * 0.18, s * 0.16, s * 0.82);
+            x.fillRect(s * 0.13, 0, 7, s * 0.2); x.fillRect(s * 0.87 - 7, 0, 7, s * 0.2);
+            x.strokeStyle = W; x.lineWidth = 6; x.beginPath(); x.moveTo(s * 0.33, 0); x.lineTo(s * 0.67, s * 0.62); x.moveTo(s * 0.67, 0); x.lineTo(s * 0.33, s * 0.62); x.stroke();
+            x.fillRect(0, s * 0.8, s, 5);
+            for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 13, 0); x.quadraticCurveTo(cx + d * 14, 9, cx + d * 4, 10); x.lineTo(cx, 9); x.fill(); }
+            const wx = s * 0.11, wy = s * 0.31; x.fillStyle = '#8a8e92'; x.fillRect(wx - 0.6, wy - 9, 1.2, 5); x.fillStyle = '#b8bcc0'; x.beginPath(); x.arc(wx, wy, 4.2, 0, 7); x.fill(); x.fillStyle = '#f4f0e6'; x.beginPath(); x.arc(wx, wy, 3.1, 0, 7); x.fill();
+            x.strokeStyle = '#1a1a1a'; x.lineWidth = 0.6; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx + 1.6, wy + 1); x.moveTo(wx, wy); x.lineTo(wx, wy - 2.4); x.stroke();
+            splat(x, s * 0.93, s * 0.62, 4, 2); splat(x, s * 0.06, s * 0.74, 3, 1);
+          } else {
+            x.fillStyle = 'rgba(0,0,0,0.14)'; for (let i = 0; i < s; i += 10) x.fillRect(i, 0, 2, s);
+            x.fillStyle = W; x.fillRect(0, 0, s * 0.2, s); x.fillRect(s * 0.8, 0, s * 0.2, s);
+            const g = x.createLinearGradient(0, s * 0.68, 0, s); g.addColorStop(0, 'rgba(90,4,6,0)'); g.addColorStop(1, 'rgba(90,4,6,0.8)'); x.fillStyle = g; x.fillRect(0, s * 0.68, s * 0.2, s * 0.32); x.fillRect(s * 0.8, s * 0.68, s * 0.2, s * 0.32);
+          }
+          break;
+        }
+        case 'lobotomist': { // a dark waistcoat over a white shirt and a wine tie, a watch chain, and over it all a heavy leather apron from the chest down, spattered and wiped
+          x.fillStyle = '#ece8de'; for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 12, 0); x.lineTo(cx, s * 0.28); x.fill(); }
+          x.fillStyle = '#5a0e16'; for (const cx of [0, s]) { x.beginPath(); x.moveTo(cx - 3, 0); x.lineTo(cx + 3, 0); x.lineTo(cx + 4, s * 0.26); x.lineTo(cx, s * 0.3); x.lineTo(cx - 4, s * 0.26); x.fill(); }
+          x.fillStyle = '#14100c'; for (let y = s * 0.31; y < s * 0.4; y += 6) for (const cx of [3, s - 3]) { x.beginPath(); x.arc(cx, y, 1.5, 0, 7); x.fill(); }
+          x.fillStyle = '#4a2e1c'; x.fillRect(0, s * 0.36, s * 0.2, s * 0.64); x.fillRect(s * 0.8, s * 0.36, s * 0.2, s * 0.64); x.fillRect(s * 0.17, 0, 4, s * 0.38); x.fillRect(s * 0.83 - 4, 0, 4, s * 0.38);
+          for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,220,180' : '0,0,0'},${rand(0.04, 0.1)})`; const px = Math.random() < 0.5 ? rand(0, s * 0.2) : rand(s * 0.8, s); x.fillRect(px, rand(s * 0.36, s), rand(3, 9), 1); } // creases in the leather
+          x.fillStyle = '#2e1c10'; x.fillRect(0, s * 0.62, s, 3); // its tie round the waist
+          x.strokeStyle = '#c8a860'; x.lineWidth = 1; x.beginPath(); x.moveTo(s * 0.2, s * 0.4); x.quadraticCurveTo(s * 0.26, s * 0.47, s * 0.3, s * 0.4); x.stroke(); // the watch chain, slipping out at the side
+          for (let i = 0; i < 46; i++) { x.fillStyle = `rgba(${rand(80, 125) | 0},6,6,${rand(0.5, 0.9)})`; const px = Math.random() < 0.5 ? rand(0, s * 0.2) : rand(s * 0.8, s); x.beginPath(); x.arc(px, rand(s * 0.38, s), rand(0.6, 2.2), 0, 7); x.fill(); }
+          splat(x, s * 0.93, s * 0.66, 5, 3); splat(x, s * 0.07, s * 0.82, 4, 2);
+          break;
+        }
+        case 'warden': { // a night warden's tunic: brass buttons down the front, two flapped breast pockets, a pewter badge, shoulder straps, a heavy black belt
+          x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(0, 0, 3, s); x.fillRect(s - 3, 0, 3, s);
+          for (let y = 12; y < s * 0.85; y += 14) for (const cx of [4, s - 4]) { x.fillStyle = '#b8964a'; x.beginPath(); x.arc(cx, y, 2.1, 0, 7); x.fill(); x.fillStyle = 'rgba(255,240,190,0.6)'; x.fillRect(cx - 1, y - 1.4, 1, 1); }
+          for (const px of [s * 0.08, s * 0.79]) { x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 1.2; x.strokeRect(px, s * 0.3, 16, 15); x.fillStyle = css(color, 0.78); x.fillRect(px - 1, s * 0.28, 18, 6); x.fillStyle = '#b8964a'; x.beginPath(); x.arc(px + 8, s * 0.31, 1.4, 0, 7); x.fill(); }
+          const bx = s * 0.87, by = s * 0.19; x.fillStyle = '#a8a8a0'; x.beginPath(); x.moveTo(bx - 5, by - 5); x.lineTo(bx + 5, by - 5); x.lineTo(bx + 5, by + 1); x.quadraticCurveTo(bx + 4, by + 6, bx, by + 7); x.quadraticCurveTo(bx - 4, by + 6, bx - 5, by + 1); x.fill(); x.fillStyle = '#4a4a46'; x.font = 'bold 5px monospace'; x.textAlign = 'center'; x.fillText('13', bx, by + 2); x.textAlign = 'left';
+          x.fillStyle = css(color, 0.75); for (const cx of [s * 0.25, s * 0.75]) x.fillRect(cx - 5, 0, 10, 7);
+          x.fillStyle = '#0c0c0c'; x.fillRect(0, s * 0.86, s, 8); x.strokeStyle = '#a8a8a0'; x.lineWidth = 1.5; for (const cx of [0, s]) x.strokeRect(cx - 5, s * 0.86 - 1, 10, 10);
+          break;
+        }
+        case 'matron': { // the matron's black dress: a starched white collar, a row of jet buttons, a silver chatelaine at the waist hung with keys and scissors
+          x.fillStyle = '#ece8de'; for (const [cx, d] of [[0, 1], [s, -1]]) { x.beginPath(); x.moveTo(cx, 0); x.lineTo(cx + d * 16, 0); x.quadraticCurveTo(cx + d * 18, 12, cx + d * 5, 13); x.lineTo(cx, 11); x.fill(); }
+          for (let y = 16; y < s * 0.9; y += 8) for (const cx of [2.5, s - 2.5]) { x.fillStyle = '#060608'; x.beginPath(); x.arc(cx, y, 1.5, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(cx - 0.5, y - 1, 1, 1); }
+          x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, s * 0.7, s, 3);
+          const cx = s * 0.12, cy = s * 0.72; x.fillStyle = '#b8bcc4'; x.fillRect(cx - 4, cy - 3, 8, 6); x.strokeStyle = '#a8acb4'; x.lineWidth = 0.8;
+          for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(cx - 3 + i * 2, cy + 3); x.lineTo(cx - 5 + i * 3.4, cy + 16 + i * 2); x.stroke(); x.fillStyle = '#a8acb4'; x.fillRect(cx - 6 + i * 3.4, cy + 16 + i * 2, 2, 4); }
+          for (let i = 0; i < 8; i++) { const xx = rand(0, s), g = x.createLinearGradient(xx - 6, 0, xx + 6, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.04)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(xx - 6, 0, 12, s); }
+          break;
+        }
         default: break;
       }
       if (wear > 0) { // lived in for days: creases, sweat and dirt toward the hem, smudges, pilling and scuffs, a few dried spots
@@ -1493,7 +1596,7 @@
     return { map, glow };
   })());
 
-  SS.buildGear = function (id) {
+  SS.buildGear = function (id, tint) {
     const g = new THREE.Group();
     const add = (geom, mat, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(geom, mat); m.position.set(x, y, z); m.rotation.x = rx; m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
     switch (id) {
@@ -2094,6 +2197,65 @@
         }
         break;
       }
+      // ---- Ward 13 (also worn as a look's own piece, see SS.buildMask) ----
+      case 'electrodes': { // electroshock therapy: a black rubber strap round the head and another over the crown, a brass-rimmed electrode at each temple, red and black leads hanging down behind the ears
+        const rub = std(0x141414, null, 0.55), brass = std(0xa88a4a, null, 0.3, { metalness: 0.85 }), pad = std(0x2a2a2a, null, 0.4);
+        add(new THREE.TorusGeometry(0.119, 0.008, 6, 32).rotateX(Math.PI / 2).scale(0.98, 1, 1.07), rub, 0, 0.045, 0);
+        add(new THREE.TorusGeometry(0.118, 0.007, 6, 20, Math.PI).scale(1, 0.86, 1), rub, 0, 0.045, -0.006);
+        for (const s of [-1, 1]) {
+          const e = new THREE.Group(); e.position.set(s * 0.117, 0.036, 0.036); e.rotation.y = s * 1.25; g.add(e);
+          const put = (geom, mat, z) => { const m = new THREE.Mesh(geom, mat); m.position.z = z; m.castShadow = true; e.add(m); };
+          put(new THREE.CylinderGeometry(0.022, 0.024, 0.01, 18).rotateX(Math.PI / 2), pad, 0.004);
+          put(new THREE.TorusGeometry(0.022, 0.0032, 6, 18), brass, 0.009);
+          put(new THREE.SphereGeometry(0.006, 8, 6), brass, 0.011);
+          const lead = new THREE.CatmullRomCurve3([[0.122, 0.034, 0.03], [0.135, -0.02, 0.0], [0.125, -0.1, -0.05], [0.1, -0.2, -0.085]].map(([px, py, pz]) => new THREE.Vector3(s * px, py, pz)));
+          add(new THREE.TubeGeometry(lead, 14, 0.0034, 5, false), std(s < 0 ? 0x8a1010 : 0x121212, null, 0.45), 0, 0, 0);
+        }
+        break;
+      }
+      case 'headmirror': { // a doctor's head mirror: a leather band round the brow, a round concave mirror with a hole in the middle, swung up on its joint
+        const band = std(0x2a1e16, null, 0.55), steel = std(0xb8bcc0, null, 0.25, { metalness: 0.9 }), glass = std(0xdfe6ea, null, 0.06, { metalness: 1 }), dark = std(0x0a0a0a, null, 0.6);
+        add(new THREE.TorusGeometry(0.119, 0.009, 6, 32).rotateX(Math.PI / 2).scale(0.98, 1, 1.07), band, 0, 0.07, 0);
+        add(new THREE.SphereGeometry(0.008, 8, 6), steel, 0, 0.075, 0.128);
+        const mg = new THREE.Group(); mg.position.set(0.02, 0.1, 0.14); mg.rotation.set(-0.7, 0.25, 0); g.add(mg);
+        const put = (geom, mat, x, y, z) => { const m = new THREE.Mesh(geom, mat); m.position.set(x, y, z); m.castShadow = true; mg.add(m); return m; };
+        put(new THREE.CylinderGeometry(0.037, 0.037, 0.006, 26).rotateX(Math.PI / 2), steel, 0, 0, 0);
+        put(new THREE.CircleGeometry(0.034, 26), glass, 0, 0, 0.0032);
+        put(new THREE.CircleGeometry(0.006, 12), dark, 0, 0, 0.0036);
+        put(new THREE.TorusGeometry(0.037, 0.0026, 6, 26), steel, 0, 0, 0.002);
+        add(new THREE.BoxGeometry(0.004, 0.034, 0.004), steel, 0.01, 0.088, 0.134, -0.5);
+        break;
+      }
+      case 'nursecap': { // a ward sister's starched cap perched on the crown: a folded white band at the front, a black stripe, a rust-brown spot on it
+        const white = std(0xf0ece2, SS.fabricTex(0xf0ece2, 'plain', 0, 0.4), 0.7), black = std(0x0e0e10, null, 0.6), spot = std(0x5a0a0a, null, 0.4);
+        add(new THREE.CylinderGeometry(0.078, 0.094, 0.046, 22).scale(1, 1, 0.9), white, 0, 0.118, -0.032, -0.42);
+        add(new THREE.CylinderGeometry(0.0955, 0.0975, 0.012, 22, 1, true).scale(1, 1, 0.9), black, 0, 0.104, -0.026, -0.42);
+        add(new THREE.BoxGeometry(0.17, 0.036, 0.008), white, 0, 0.132, 0.042, -0.32);
+        add(new THREE.SphereGeometry(1, 10, 8), spot, 0.05, 0.138, 0.047).scale.set(0.009, 0.007, 0.003);
+        break;
+      }
+      case 'wardencap': { // a night warden's peaked cap: a stiff crown, a black band, a lacquered peak, a tarnished badge
+        const cloth = std(tint != null ? tint : 0x2e333a, null, 0.82), lac = std(0x0a0a0a, null, 0.18), bandM = std(0x0c0c0c, null, 0.6), badge = std(0xb8a060, null, 0.3, { metalness: 0.85 });
+        add(new THREE.CylinderGeometry(0.128, 0.116, 0.052, 24).scale(1, 1, 1.07), cloth, 0, 0.098, -0.004);
+        add(new THREE.CylinderGeometry(0.138, 0.13, 0.022, 24).scale(1, 1, 1.07), cloth, 0, 0.132, -0.012, -0.06);
+        add(new THREE.CylinderGeometry(0.1185, 0.1185, 0.02, 24, 1, true).scale(1, 1, 1.07), bandM, 0, 0.082, -0.004);
+        add(new THREE.CylinderGeometry(0.105, 0.105, 0.007, 20, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 0.62), lac, 0, 0.076, 0.07, 0.28);
+        add(new THREE.CylinderGeometry(0.012, 0.012, 0.004, 12).rotateX(Math.PI / 2), badge, 0, 0.104, 0.134, -0.12);
+        break;
+      }
+      case 'gauze': { // the eyes bandaged shut: gauze wound twice round the head, a pad over the eyes soaked through, two red lines running down from under it
+        const gz = std(0xffffff, SS.fabricTex(0xe6e0d2, 'plain', 0, 1), 0.95, { side: THREE.DoubleSide }), old = std(0x5a0808, null, 0.4), fresh = std(0x8a0a0c, null, 0.22);
+        add(new THREE.CylinderGeometry(0.121, 0.121, 0.05, 28, 1, true).scale(0.98, 1, 1.07), gz, 0, 0.026, 0);
+        add(new THREE.CylinderGeometry(0.124, 0.124, 0.026, 28, 1, true).scale(0.98, 1, 1.07), gz, 0, 0.052, 0, 0, 0.12);
+        add(new THREE.SphereGeometry(1, 14, 10), gz, 0, 0.026, 0.124).scale.set(0.068, 0.03, 0.012);
+        for (const s of [-1, 1]) {
+          add(new THREE.SphereGeometry(1, 12, 8), old, s * 0.034, 0.025, 0.134).scale.set(0.02, 0.014, 0.004);
+          add(new THREE.SphereGeometry(1, 10, 6), fresh, s * 0.036, 0.022, 0.1365).scale.set(0.009, 0.007, 0.003);
+          add(new THREE.BoxGeometry(0.0038, 0.042, 0.003), fresh, s * 0.04, -0.016, 0.112, -0.2, s * 0.06);
+          add(new THREE.SphereGeometry(0.0034, 8, 6), fresh, s * 0.041, -0.038, 0.108);
+        }
+        break;
+      }
       default: break;
     }
     return g;
@@ -2601,7 +2763,7 @@
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
       anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
-      skirt: o.skirt ? std(0xffffff, SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt'].includes(sp) ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
+      skirt: o.skirt ? std(0xffffff, SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt', 'wardskirt'].includes(sp) ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
       belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' || o.top[1] === 'gravedigger' ? null : std(0x2a1e16, null, 0.5),
     });
     if (o.adorn) for (const a of o.adorn) SS.buildAdorn(a, body.J, o, grit);
@@ -2737,6 +2899,31 @@
       const wg = geo('adWeed', () => { const g = new THREE.PlaneGeometry(0.022, 0.32, 1, 10).translate(0, -0.16, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, Math.sin(y * 28) * 0.014); p.setX(i, p.getX(i) * (1 + y * 1.6)); } g.computeVertexNormals(); return g; });
       for (const [x, y, z, ry, k] of [[0.15, 0.04, 0.04, 0.3, 1], [0.12, 0.05, -0.08, 2.6, 0.8], [-0.16, 0.03, 0.02, -0.4, 1.1], [-0.1, 0.06, -0.1, 3.4, 0.7], [0.04, 0.07, -0.11, 3.1, 0.9]]) add(J.chest, wg, weed, x, y, z, 0.15, ry, 0).scale.setScalar(k);
       for (const [x, y, z, ry, k] of [[0.08, 0.06, 0.04, 0.4, 0.55], [-0.09, 0.08, -0.02, -0.6, 0.5], [0.02, 0.12, -0.08, 3, 0.6]]) add(J.head, wg, weed, x, y, z, 0.1, ry, 0).scale.setScalar(k);
+    }
+    if (kind === 'straps') { // a straitjacket's straps, cut and hanging loose: two down the front, two crossing over the back, iron buckles on the ends
+      const lea = std(0x3a2a1c, null, 0.6), iron = std(0x8a8a86, null, 0.35, { metalness: 0.8 }), fem = o.body === 'f', fz = fem ? 0.122 : 0.13;
+      const sg = geo('adStrap', () => new THREE.BoxGeometry(0.026, 0.17, 0.005)), bk = geo('adStrapBk', () => new THREE.BoxGeometry(0.032, 0.022, 0.006)), xs = geo('adStrapX', () => new THREE.BoxGeometry(0.03, 0.36, 0.005));
+      for (const [sx, rz] of [[-1, 0.1], [1, -0.16]]) { add(J.spine, sg, lea, sx * 0.07, 0.2, fz, -0.12, 0, rz); add(J.spine, bk, iron, sx * 0.07 - rz * 0.08, 0.12, fz + 0.012, -0.12, 0, rz); }
+      for (const r of [0.52, -0.52]) add(J.spine, xs, lea, 0, 0.22, -(fem ? 0.118 : 0.128), 0.06, 0, r);
+      add(J.spine, bk, iron, 0, 0.22, -(fem ? 0.124 : 0.134));
+    }
+    if (kind === 'wristband') { // a hospital wristband: white plastic, a card with the ward number and a red allergy stripe
+      const fem = o.body === 'f', band = std(0xeceae4, null, 0.4);
+      const card = std(0xffffff, SS.tex(32, 16, (x, w, h) => { x.fillStyle = '#f4f2ec'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1a1a'; x.font = 'bold 8px monospace'; x.fillText('W13', 2, 11); x.fillStyle = '#b01a1a'; x.fillRect(w - 6, 2, 4, h - 4); }), 0.5);
+      add(J.elL, geo('adWrist' + (fem ? 'F' : 'M'), () => new THREE.TorusGeometry(fem ? 0.031 : 0.036, 0.0045, 6, 18).rotateX(Math.PI / 2)), band, 0, -0.215, 0);
+      add(J.elL, geo('adWristCard', () => new THREE.BoxGeometry(0.02, 0.011, 0.004)), card, 0, -0.215, fem ? 0.034 : 0.039);
+    }
+    if (kind === 'keyring') { // a warden's iron key ring at the hip: a big ring on a clip, long old keys hanging off it
+      const iron = std(0x3a3a3c, null, 0.4, { metalness: 0.8 }), hx = o.skirt ? 0.205 : 0.168;
+      add(J.hips, geo('adKClip', () => new THREE.BoxGeometry(0.012, 0.04, 0.006)), iron, -hx, 0.02, 0.05, 0, -1.2, 0);
+      const kr = new THREE.Group(); kr.position.set(-hx - 0.004, -0.03, 0.052); kr.rotation.set(0, -1.2, 0.08); J.hips.add(kr);
+      add(kr, geo('adKRing', () => new THREE.TorusGeometry(0.028, 0.0032, 6, 20)), iron, 0, 0, 0);
+      for (let i = 0; i < 5; i++) {
+        const k = new THREE.Group(), a = -0.9 + i * 0.45; k.position.set(Math.sin(a) * 0.028, -Math.cos(a) * 0.028, 0); k.rotation.z = a * 0.35 + rand(-0.12, 0.12); kr.add(k);
+        add(k, geo('adKeyShaft', () => new THREE.BoxGeometry(0.0045, 0.06, 0.0025)), iron, 0, -0.035, 0);
+        add(k, geo('adKeyBow', () => new THREE.TorusGeometry(0.008, 0.0022, 5, 10)), iron, 0, -0.002, 0);
+        add(k, geo('adKeyBit', () => new THREE.BoxGeometry(0.012, 0.01, 0.0025)), iron, 0.006, -0.058, 0);
+      }
     }
   };
 
@@ -3123,6 +3310,49 @@
         break;
       }
 
+      case 'ivbag': { // a transfusion stand strapped up the spine: a steel pole rising to the head, a bag of blood on its hook beside the ear, the line looping over the shoulder
+        const steel = std(0xb8bcc0, null, 0.3, { metalness: 0.85 });
+        const bagM = std(0x7a0a10, null, 0.16, { transparent: true, opacity: 0.9, emissive: 0x2a0004, emissiveIntensity: 0.6 }), lineM = std(0x9a1018, null, 0.2, { transparent: true, opacity: 0.85 });
+        const label = std(0xffffff, SS.tex(64, 64, (x, w, h) => { x.fillStyle = '#f2efe6'; x.fillRect(0, 0, w, h); x.fillStyle = '#8a0a10'; x.fillRect(0, 0, w, 13); x.fillStyle = '#f2efe6'; x.font = 'bold 9px sans-serif'; x.fillText('WARD 13', 9, 10); x.fillStyle = '#222'; x.font = '8px monospace'; x.fillText('TYPE O NEG', 4, 27); x.fillText('450 ml', 4, 38); for (let i = 0; i < 5; i++) x.fillRect(4, 45 + i * 3, rand(20, 52), 1); }), 0.6);
+        const pole = new THREE.Group(); pole.position.set(0.07, 0.03, bz - 0.045); pole.rotation.z = -0.04; root.add(pole);
+        add(pole, geo('bkIvPole', () => new THREE.CylinderGeometry(0.006, 0.006, 0.78, 8)), steel);
+        add(pole, geo('bkIvHook', () => new THREE.TorusGeometry(0.018, 0.003, 5, 12, Math.PI * 1.3)), steel, 0, 0.385, -0.016, 0, Math.PI / 2, 0);
+        add(pole, geo('bkIvBag', () => new THREE.BoxGeometry(0.1, 0.15, 0.03)), bagM, 0, 0.3, -0.03);
+        add(pole, geo('bkIvLabel', () => new THREE.PlaneGeometry(0.072, 0.072)), label, 0, 0.29, -0.0458, 0, Math.PI, 0);
+        add(pole, geo('bkIvNeck', () => new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8)), steel, 0, 0.21, -0.03);
+        add(pole, geo('bkIvDrip', () => new THREE.CylinderGeometry(0.008, 0.008, 0.035, 10)), std(0xd8e0e4, null, 0.1, { transparent: true, opacity: 0.55 }), 0, 0.172, -0.03);
+        for (const y of [-0.3, -0.05]) add(pole, geo('bkIvClamp', () => new THREE.CylinderGeometry(0.012, 0.012, 0.02, 10)), steel, 0, y, 0);
+        const line = new THREE.CatmullRomCurve3([[0.07, 0.185, bz - 0.075], [0.0, 0.15, bz - 0.09], [-0.1, 0.12, bz - 0.04], [-0.16, 0.06, -0.01], [-0.2, -0.02, 0.05], [-0.21, -0.12, 0.07]].map((p) => new THREE.Vector3(...p)));
+        add(root, new THREE.TubeGeometry(line, 24, 0.0032, 5, false), lineM);
+        for (const s of [-1, 1]) {
+          add(root, geo('bkStrap', () => new THREE.TorusGeometry(0.124, 0.006, 4, 18, Math.PI).rotateY(Math.PI / 2).scale(3, 1, 1)), B.leather, s * 0.1, -0.01, 0, 0, 0, 0, 1, 1, fem ? 0.88 : 1);
+          add(root, geo('bkStrapF', () => new THREE.BoxGeometry(0.034, 0.22, 0.008)), B.leather, s * 0.1, -0.12, fz, 0.06);
+        }
+        break;
+      }
+      case 'shockbox': { // an electroshock machine strapped to the back: black bakelite, two dials, a row of switches, a red lamp that blinks, two coiled leads over the shoulders ending in clamps
+        const panel = std(0xffffff, SS.tex(128, 128, (x, w, h) => {
+          x.fillStyle = '#121212'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a88a4a'; x.lineWidth = 3; x.strokeRect(4, 4, w - 8, h - 8);
+          for (const cx of [38, 90]) { x.fillStyle = '#e8e0cc'; x.beginPath(); x.arc(cx, 40, 20, Math.PI, 0); x.fill(); x.fillRect(cx - 20, 40, 40, 4); x.strokeStyle = '#1a1a1a'; x.lineWidth = 1; for (let i = 0; i <= 10; i++) { const a = Math.PI + (i / 10) * Math.PI; x.beginPath(); x.moveTo(cx + Math.cos(a) * 17, 40 + Math.sin(a) * 17); x.lineTo(cx + Math.cos(a) * (i % 5 ? 14 : 11), 40 + Math.sin(a) * (i % 5 ? 14 : 11)); x.stroke(); } x.fillStyle = '#b01a1a'; x.fillRect(cx + 8, 26, 10, 3); x.strokeStyle = '#b01a1a'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx, 42); x.lineTo(cx + 12, 26); x.stroke(); }
+          x.fillStyle = '#e8e0cc'; x.font = 'bold 9px monospace'; x.textAlign = 'center'; x.fillText('VOLTS', 38, 56); x.fillText('SECONDS', 90, 56);
+          for (let i = 0; i < 4; i++) { x.fillStyle = '#2a2a2a'; x.fillRect(22 + i * 24, 72, 12, 18); x.fillStyle = '#c8c8c0'; x.fillRect(26 + i * 24, i % 2 ? 72 : 80, 4, 10); }
+          x.fillStyle = '#e8c020'; x.beginPath(); x.moveTo(64, 96); x.lineTo(80, 122); x.lineTo(48, 122); x.fill(); x.fillStyle = '#121212'; x.beginPath(); x.moveTo(66, 101); x.lineTo(59, 113); x.lineTo(64, 113); x.lineTo(61, 120); x.lineTo(69, 109); x.lineTo(64, 109); x.fill();
+          for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(rand(0, w), rand(0, h), rand(1, 6), 1); }
+        }), 0.45);
+        const bake = std(0x161616, null, 0.4);
+        add(root, geo('bkShockBox', () => new THREE.BoxGeometry(0.25, 0.27, 0.12)), [bake, bake, bake, bake, bake, panel], 0, -0.16, bz - 0.07);
+        const lampM = new THREE.MeshBasicMaterial({ color: 0xff2a1a }), lamp = add(root, geo('bkShockLamp', () => new THREE.SphereGeometry(0.014, 10, 8)), lampM, 0.09, -0.04, bz - 0.13);
+        lamp.onBeforeRender = () => { lampM.color.setHex(Math.sin(performance.now() * 0.006) > 0.2 ? 0xff2a1a : 0x3a0806); };
+        for (const kx of [-0.07, 0.07]) add(root, geo('bkShockKnob', () => new THREE.CylinderGeometry(0.016, 0.018, 0.02, 12).rotateX(Math.PI / 2)), bake, kx, -0.27, bz - 0.14);
+        for (const s of [-1, 1]) {
+          const lead = new THREE.CatmullRomCurve3([[0.08, -0.03, bz - 0.07], [0.1, 0.1, bz - 0.04], [0.12, 0.13, -0.01], [0.13, 0.08, fz + 0.01], [0.11, -0.06, fz + 0.02]].map(([px, py, pz]) => new THREE.Vector3(s * px, py, pz)));
+          add(root, new THREE.TubeGeometry(lead, 22, 0.006, 6, false), std(s < 0 ? 0x8a1010 : 0x121212, null, 0.45));
+          add(root, geo('bkShockClamp', () => new THREE.BoxGeometry(0.014, 0.032, 0.01)), std(0xb8bcc0, null, 0.3, { metalness: 0.85 }), s * 0.11, -0.08, fz + 0.02);
+          add(root, geo('bkStrap', () => new THREE.TorusGeometry(0.124, 0.006, 4, 18, Math.PI).rotateY(Math.PI / 2).scale(3, 1, 1)), B.leather, s * 0.1, -0.01, 0, 0, 0, 0, 1, 1, fem ? 0.88 : 1);
+        }
+        break;
+      }
+
       default: break;
     }
     return root;
@@ -3152,6 +3382,7 @@
     g.computeVertexNormals(); return g;
   });
   SS.buildMask = function (kind, head, tint, hairTint) {
+    if ({ gauze: 1, electrodes: 1, headmirror: 1, wardencap: 1, nursecap: 1 }[kind]) { head.add(SS.buildGear(kind, tint)); return; } // Ward 13: the same pieces as the headgear, worn over a visible face
     const M = maskMats(), add = (g, mat, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); me.scale.set(sx, sy, sz); me.castShadow = true; head.add(me); return me; };
     const ball = geo('mkBall', () => new THREE.SphereGeometry(1, 10, 8));
     const face = { porcelain: 1, veil: 1, gravehat: 1, crowcrown: 1, wimple: 1, ferryman: 1, capotain: 1, banshee: 1, mothcrown: 1, blindfold: 1, hearsehat: 1, ringhat: 1, coinscarf: 1, loupe: 1, sewneyes: 1, grinmask: 1 }; // these frame the face instead of covering it

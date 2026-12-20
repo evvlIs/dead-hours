@@ -107,7 +107,7 @@ body.at-title #menu { visibility: hidden; }
 .m-tag { margin-top: 5px; font-family: 'Special Elite', monospace; font-size: 12px; letter-spacing: .2em; color: #8e8276; }
 .clock.mini .rim { stroke: #b8141a; stroke-width: 6; } .clock.mini .ticks line { stroke: #6a1418; stroke-width: 4; } .clock.mini .ticks line.big { stroke: #e0262d; stroke-width: 7; } .clock.mini .hand { stroke: #efe4d2; } .clock.mini .hr { stroke-width: 9; } .clock.mini .mn { stroke-width: 6; }
 
-.tabs { position: absolute; left: calc(4.5vw + env(safe-area-inset-left)); top: 50%; transform: translateY(-46%); display: flex; flex-direction: column; gap: 2px; z-index: 41; }
+.tabs { position: absolute; left: calc(13vw + env(safe-area-inset-left)); top: 50%; transform: translateY(-46%); display: flex; flex-direction: column; gap: 2px; z-index: 41; }
 .tab { position: relative; display: grid; grid-template-columns: 52px auto; align-items: baseline; text-align: left; border: 0; background: none; padding: 6px 22px 6px 0; color: #948a7e; text-shadow: 0 1px 6px #000; }
 .tab em { font-family: 'Pirata One', 'Oswald', cursive; font-style: normal; font-size: 24px; line-height: 1; color: #7a1a1e; text-align: right; padding-right: 16px; transition: color .25s, transform .3s cubic-bezier(.2,.8,.2,1); }
 .tab span { font-size: clamp(19px, 2vw, 29px); font-weight: 300; letter-spacing: .3em; text-transform: uppercase; line-height: 1.25; transition: color .2s, letter-spacing .35s cubic-bezier(.2,.8,.2,1), text-shadow .25s; }

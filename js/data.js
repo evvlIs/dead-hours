@@ -246,11 +246,23 @@ window.SS = window.SS || {};
     { id: 'bookworm', name: 'Bookworm', price: 400, everyday: true, isNew: true, body: 'm', top: [0xe8f4e8, 'rosetee:#3a8a5a'], legs: [0x8a7a5a, 'plain'], shoes: 0x5a3a22, skin: 0xffe2d0, hair: [0x5a3a22, 'curly'], sleeves: 'cap', plainSleeves: true, eyes: 0x5a8a3a },
     { id: 'starboy', name: 'Star Boy', price: 800, anime: true, isNew: true, body: 'm', top: [0xf8f0ff, 'ghosttee:#6a8af0'], legs: [0x2a2e4a, 'plain'], shoes: 0xf8f0ff, skin: 0xffe6da, hair: [0xa8c8ff, 'spiky'], sleeves: 'cap', plainSleeves: true, eyes: 0x4a6ad8 },
     { id: 'mochi', name: 'Mochi Boy', price: 760, anime: true, isNew: true, body: 'm', top: [0xffe0ea, 'bunnytee:#3ab89a'], legs: [0xfaf4f6, 'track'], shoes: 0x3ab89a, skin: 0xffe6d8, hair: [0x7ae8d0, 'wildmane'], sleeves: 'cap', plainSleeves: true, eyes: 0x2aa890 },
+    // ---- Ward 13: the patients of Ravenmoor Asylum and the people paid to keep them in ----
+    { id: 'w13patient', name: 'Patient Thirteen', price: 1150, ward: true, isNew: true, body: 'm', top: [0xe2d9c6, 'strait'], legs: [0x8e959a, 'wardpants:#5a6470'], shoes: 0xb8b0a0, skin: 0xd8c8b8, hair: [0x2a2420, 'buzz'], sleeves: 'long', plainSleeves: 'straitsleeve', eyes: 0x5a6a6a, adorn: ['straps', 'wristband'] },
+    { id: 'w13escapee', name: 'The Escapee', price: 1200, ward: true, isNew: true, body: 'f', top: [0xdcd2be, 'strait'], legs: [0x7a7f84, 'wardpants:#4a5058'], shoes: 0xd8c0b0, skin: 0xe8d6c8, hair: [0x1a1410, 'longstraight'], sleeves: 'long', plainSleeves: 'straitsleeve', eyes: 0x4a5a4a, adorn: ['straps', 'bloodlips'] },
+    { id: 'w13wanderer', name: 'The Night Wanderer', price: 1150, ward: true, isNew: true, body: 'f', top: [0xb4c8c0, 'wardgown'], legs: [0xe4d4c8, 'plain'], skirt: 0xb4c8c0, skirtLen: 0.5, skirtPat: 'wardskirt', shoes: 0xe4d0c4, skin: 0xeee0d8, hair: [0x0e0c0c, 'longstraight'], sleeves: 'short', eyes: 0x3a3a3a, mask: 'gauze', adorn: ['wristband'] },
+    { id: 'w13shock', name: 'The Shock Patient', price: 1200, ward: true, isNew: true, body: 'm', top: [0xb6c6ce, 'wardgown'], legs: [0x8e9aa2, 'wardpants:#4e5a64'], shoes: 0xc8c0b0, skin: 0xd8c8bc, hair: [0x2a2622, 'wildmane'], sleeves: 'short', eyes: 0x6a7a8a, mask: 'electrodes', adorn: ['wristband'] },
+    { id: 'w13sister', name: 'The Ward Sister', price: 1250, ward: true, isNew: true, body: 'f', top: [0x1c2440, 'wardsister'], legs: [0x141416, 'plain'], skirt: 0x1c2440, skirtLen: 0.5, skirtPat: 'sisterskirt', shoes: 0x0c0c0c, skin: 0xf0dcd0, hair: [0x3a2418, 'bun'], sleeves: 'short', eyes: 0x3a4a5a, mask: 'nursecap', adorn: ['darklips'] },
+    { id: 'w13orderly', name: 'The Orderly', price: 1100, ward: true, isNew: true, body: 'm', top: [0xe6e4de, 'orderly'], legs: [0x4a5056, 'plain'], shoes: 0xe8e8e4, skin: 0xc8a088, hair: [0x141210, 'buzz'], sleeves: 'short', gloves: 0x101012, eyes: 0x3a2a1a, adorn: ['keyring'] },
+    { id: 'w13doctor', name: 'The Lobotomist', price: 1300, ward: true, isNew: true, body: 'm', top: [0x2a2622, 'lobotomist'], legs: [0x1e1c1a, 'plain'], shoes: 0x0c0a08, skin: 0xe0c8b4, hair: [0x5a5a5a, 'slick'], sleeves: 'short', sleeveColor: 0xe8e4dc, gloves: 0x3a2418, eyes: 0x4a3a2a, mask: 'headmirror', adorn: ['moustache'] },
+    { id: 'w13warden', name: 'The Night Warden', price: 1150, ward: true, isNew: true, body: 'm', top: [0x363c44, 'warden'], legs: [0x262a30, 'plain'], shoes: 0x0a0a0a, skin: 0xd0b098, hair: [0x1a1612, 'short'], sleeves: 'long', plainSleeves: true, eyes: 0x3a3a3a, mask: 'wardencap', adorn: ['keyring'] },
+    { id: 'w13matron', name: 'The Matron', price: 1250, ward: true, isNew: true, body: 'f', top: [0x141216, 'matron'], legs: [0x0c0c0e, 'plain'], skirt: 0x141216, skirtLen: 0.66, skirtPat: 'plain', shoes: 0x0a0a0a, skin: 0xe8dcd4, hair: [0x8a8a8c, 'bun'], sleeves: 'long', plainSleeves: true, eyes: 0x5a6a7a, adorn: ['keyring'] },
+    { id: 'w13scream', name: 'The Screaming Girl', price: 1200, ward: true, isNew: true, body: 'f', top: [0xd2d6ce, 'wardgown'], legs: [0xe6d8cc, 'plain'], skirt: 0xd2d6ce, skirtLen: 0.42, skirtPat: 'wardskirt', shoes: 0xe6d2c6, skin: 0xece0da, hair: [0x0c0a0a, 'longstraight'], sleeves: 'short', eyes: 0x1a1a1a, mask: 'banshee', adorn: ['wristband'] },
   ];
 
   // ---------- Collections: every outfit, headgear and back item belongs to one; the Wardrobe and the Shop are sorted by them ----------
   // (Emo and Emo × Gothic are part of Gothic now: their own flags only remain so old code and saves keep working)
   SS.COLLECTIONS = [
+    { id: 'ward', name: 'Ward 13', cls: 'ward', isNew: true, tip: 'The patients of Ravenmoor Asylum and the people paid to keep them in: straitjackets with the straps cut, gowns stamped with the ward number, a night nurse who still does her rounds, and a doctor who never stopped operating.' },
     { id: 'menacing', name: 'Menacing', cls: 'men', isNew: true, tip: 'The ones you cross the street to get away from: a grin carved too wide, a balaclava with someone staring out of it, barbed wire and an eye that never blinks.' },
     { id: 'carnival', name: 'Carnival', cls: 'carn', isNew: true, tip: 'The travelling carnival that never left town: the ringmaster, the strongman, a clown that will not stop grinning, the fortune teller, the trapeze artist and the girl in the ticket booth.' },
     { id: 'gothic', name: 'Gothic', cls: 'goth', tip: 'Capes, lace, velvet and silver crosses; side fringes over one eye, eyeliner, studs and striped arm warmers. Dressed for a funeral, some of them their own.' },
@@ -259,7 +271,7 @@ window.SS = window.SS || {};
     { id: 'everyday', name: 'Everyday', cls: 'new', tip: '' },
     { id: 'anime', name: 'Anime', cls: 'anime', tip: '' },
   ];
-  SS.colOf = (it) => (it.menacing ? 'menacing' : it.carnival ? 'carnival' : it.gothic || it.emo || it.emogoth ? 'gothic' : it.sinister ? 'sinister' : it.nightmare ? 'nightmare' : it.anime ? 'anime' : 'everyday');
+  SS.colOf = (it) => (it.ward ? 'ward' : it.menacing ? 'menacing' : it.carnival ? 'carnival' : it.gothic || it.emo || it.emogoth ? 'gothic' : it.sinister ? 'sinister' : it.nightmare ? 'nightmare' : it.anime ? 'anime' : 'everyday');
 
   // ---------- Colourways: every look also comes in other colours (the dots under its card in the wardrobe) ----------
   // t top, l legs, s skirt, h hair, hs hair style, sh shoes, sk skin, g gloves, sc sleeves, e eyes, ln cape lining
@@ -377,6 +389,17 @@ window.SS = window.SS || {};
     fortune: [['Emerald Eye', { t: 0x0e3a2a, s: 0x1a4a3a, e: 0xc8a020 }], ['Blood Moon', { t: 0x4a0a10, s: 0x2a0a10, h: 0x0c0a0a, e: 0xd02030 }]],
     trapeze: [['Rose Sequins', { t: 0xd83a7a, s: 0xd83a7a }], ['Gold Act', { t: 0xc8a030, s: 0xc8a030, h: 0x2a1a10 }]],
     ticket: [['Mint Stripe', { t: 0x7ad8b8, s: 0x7ad8b8, sh: 0x2a8a6a }], ['Midnight Booth', { t: 0x2a2a4a, s: 0x2a2a4a, h: 0x0c0a0c, sh: 0x0c0a0c }]],
+    // ---- Ward 13 ----
+    w13patient: [['Padded Cell', { t: 0xf0ece2, l: 0xa4a8aa }], ['Grey Ward', { t: 0x8e8a80, l: 0x6e6a62, h: 0x3a3a3a }]],
+    w13escapee: [['Solitary', { t: 0x6e6a64, l: 0x56524c, h: 0x0c0c0c }], ['Bleached', { t: 0xf2efe8, l: 0xa8aaa6, h: 0xe8dcb8 }]],
+    w13wanderer: [['Night Blue', { t: 0xa8b8d0, s: 0xa8b8d0 }], ['Faded Rose', { t: 0xd8b8bc, s: 0xd8b8bc, h: 0x5a3a2a }]],
+    w13shock: [['Burnt Out', { t: 0x8a8a7a, l: 0x6a6a5a, h: 0xd8d8d0 }], ['Ward Green', { t: 0xa8c0a8, l: 0x6e8a72 }]],
+    w13sister: [['Wine Serge', { t: 0x4a1420, s: 0x4a1420 }], ['Grey Habit', { t: 0x4a4c52, s: 0x4a4c52, h: 0xc8c8c8 }]],
+    w13orderly: [['Mint Ward', { t: 0xa8d0c0, l: 0x4e6a60 }], ['Night Shift', { t: 0x3a3e44, l: 0x2a2e34, g: 0x0c0c0c }]],
+    w13doctor: [['Pinstripe Grey', { t: 0x4a4a50, l: 0x3a3a40 }], ['Oxblood', { t: 0x4a1418, l: 0x241012, h: 0x8a8a8a }]],
+    w13warden: [['Olive Drab', { t: 0x4a4e36, l: 0x3a3e2a }], ['Black Watch', { t: 0x18191c, l: 0x121214 }]],
+    w13matron: [['Plum', { t: 0x341a34, s: 0x341a34 }], ['Starched Grey', { t: 0x6a6a70, s: 0x6a6a70, h: 0xe8e8ea }]],
+    w13scream: [['Stained', { t: 0xc8b8a0, s: 0xc8b8a0 }], ['Isolation Blue', { t: 0x9ab0c8, s: 0x9ab0c8, h: 0x1a1a1a }]],
   };
   for (const id in CW) {
     const b = SS.OUTFITS.find((o) => o.id === id); if (!b) continue;
@@ -459,6 +482,12 @@ window.SS = window.SS || {};
     { id: 'clownnose', name: 'Clown Nose',      price: 120, icon: '🔴', carnival: true, isNew: true, zone: 'face' },
     { id: 'minitop',   name: 'Tiny Top Hat',    price: 380, icon: '🎩', carnival: true, isNew: true },
     { id: 'plume',     name: 'Showgirl Plume',  price: 520, icon: '🪶', carnival: true, isNew: true },
+    // ---- Ward 13 ----
+    { id: 'electrodes', name: 'Electroshock Band', price: 560, icon: '⚡', ward: true, isNew: true },
+    { id: 'headmirror', name: 'Head Mirror',      price: 420, icon: '🪞', ward: true, isNew: true },
+    { id: 'nursecap',   name: "Ward Sister's Cap", price: 360, icon: '⚕️', ward: true, isNew: true },
+    { id: 'wardencap',  name: "Warden's Cap",     price: 480, icon: '🔑', ward: true, isNew: true },
+    { id: 'gauze',      name: 'Bandaged Eyes',    price: 520, icon: '🩸', ward: true, isNew: true, zone: 'face' },
   ];
 
   // ---------- Worn on the back (and one on the shoulder) ----------
@@ -486,11 +515,15 @@ window.SS = window.SS || {};
     // ---- Carnival ----
     { id: 'balloons', name: 'Balloon Bunch',    price: 450,  icon: '🎈', carnival: true, isNew: true },
     { id: 'knifewheel', name: 'Knife Wheel',    price: 900,  icon: '🎯', carnival: true, isNew: true },
+    // ---- Ward 13 ----
+    { id: 'ivbag',    name: 'Blood Drip',       price: 640,  icon: '💉', ward: true, isNew: true },
+    { id: 'shockbox', name: 'Shock Box',        price: 820,  icon: '🔋', ward: true, isNew: true },
   ];
   // Which part of the head a look's mask covers. 'top': a hat or hood, glasses and face masks still fit;
   // 'face': over the face, hats still fit; 'none': nothing (the doll's face is her skin); anything else covers it all.
   SS.MASK_ZONE = { porcelain: 'none', gravehat: 'top', crowcrown: 'top', wimple: 'top', capotain: 'top', mothcrown: 'top', banshee: 'face', blindfold: 'face',
-    hearsehat: 'top', ringhat: 'top', coinscarf: 'top', loupe: 'face', sewneyes: 'face' };
+    hearsehat: 'top', ringhat: 'top', coinscarf: 'top', loupe: 'face', sewneyes: 'face',
+    gauze: 'face', electrodes: 'top', headmirror: 'top', wardencap: 'top', nursecap: 'top' };
   // can this headgear be worn with this look? (gear has a zone too: 'top' by default, 'face', or 'full')
   SS.gearFits = (o, gearId) => {
     if (!gearId || gearId === 'none' || !o || !o.mask) return true;
