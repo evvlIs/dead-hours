@@ -2548,6 +2548,11 @@
     hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...both((s) => E(0.03, 0.22, 0.035, s * 0.095, -0.1, 0.02)), // long black hair hanging over the face
       ...both((s) => E(0.03, 0.15, 0.014, s * 0.026, -0.035, 0.118, 0.06)), E(0.022, 0.12, 0.012, -0.0, -0.02, 0.122)],
   };
+  // a hairstyle's second part in a colour of its own (a clip, a ribbon, flowers), or 'skin' (a patch shaved to the scalp):
+  //   HAIR_ACC[style] = { parts: () => [...], col, rough } or { parts, mat: 'skin' }; an outfit's hairAcc colour wins over col
+  const HAIR_ACC = {};
+  // what js/hairdos.js builds its hairstyles from (forget: drop cached shapes whose key starts with a prefix)
+  SS.hairKit = { HAIR, HAIR_ACC, cap, bangs, fringe, spike, E, P, both, BOX, geo, tube: taperTube, forget: (pre) => { for (const k in GC) if (k.startsWith(pre)) delete GC[k]; } };
 
   // ---- body parts ----
   const torsoGeo = (f) => mergeParts(f ? 'torsoF' : 'torsoT', () => f
@@ -2714,6 +2719,8 @@
     const hs = o.hairStyle;
     if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
     else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair).userData.hair = true;
+    const ha = HAIR_ACC[hs]; // its clip, ribbon or flowers
+    if (ha) d(head, mergeParts('hairAcc_' + hs, ha.parts), ha.mat === 'skin' ? o.skin : o.hairAcc || std(ha.col, null, ha.rough || 0.5)).userData.hair = true;
     if (o.gear && o.gear !== 'none') { const hg = SS.buildGear(o.gear); head.add(hg); if (hg.userData.hideHead) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); } // a pumpkin hides the whole head
     if (o.mask && SS.buildMask) SS.buildMask(o.mask, head, o.maskTint, o.maskHair);
 
@@ -2759,7 +2766,7 @@
     const body = SS.buildHuman({
       skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
       wrist: SS.Hands ? SS.Hands.look(o).wrist : null,
-      shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1],
+      shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1], hairAcc: o.hairAcc != null ? std(o.hairAcc, null, 0.5) : null,
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
       anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it

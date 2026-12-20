@@ -40,7 +40,7 @@ window.SS = window.SS || {};
   SS.goreMul = () => ({ low: 0.3, normal: 1, extreme: 2 })[SS.Save.data.settings.gore] || 1;
 
   // ---------- Outfits (player skins) ----------
-  // top/legs: fabric color + pattern; hair: color + style (short, buzz, long, bald, hood)
+  // top/legs: fabric color + pattern; hair: color + style (gfx.js HAIR, and the newer ones in js/hairdos.js); hairAcc: the colour of a style's clip, ribbon or flowers
   SS.OUTFITS = [
     // body: 'm' boy / 'f' girl. sleeves: long, short or none (bare arms). sleeveColor: a different colour for the sleeves.
     // ---- Boys ----
@@ -257,6 +257,23 @@ window.SS = window.SS || {};
     { id: 'w13warden', name: 'The Night Warden', price: 1150, ward: true, isNew: true, body: 'm', top: [0x363c44, 'warden'], legs: [0x262a30, 'plain'], shoes: 0x0a0a0a, skin: 0xd0b098, hair: [0x1a1612, 'short'], sleeves: 'long', plainSleeves: true, eyes: 0x3a3a3a, mask: 'wardencap', adorn: ['keyring'] },
     { id: 'w13matron', name: 'The Matron', price: 1250, ward: true, isNew: true, body: 'f', top: [0x141216, 'matron'], legs: [0x0c0c0e, 'plain'], skirt: 0x141216, skirtLen: 0.66, skirtPat: 'plain', shoes: 0x0a0a0a, skin: 0xe8dcd4, hair: [0x8a8a8c, 'bun'], sleeves: 'long', plainSleeves: true, eyes: 0x5a6a7a, adorn: ['keyring'] },
     { id: 'w13scream', name: 'The Screaming Girl', price: 1200, ward: true, isNew: true, body: 'f', top: [0xd2d6ce, 'wardgown'], legs: [0xe6d8cc, 'plain'], skirt: 0xd2d6ce, skirtLen: 0.42, skirtPat: 'wardskirt', shoes: 0xe6d2c6, skin: 0xece0da, hair: [0x0c0a0a, 'longstraight'], sleeves: 'short', eyes: 0x1a1a1a, mask: 'banshee', adorn: ['wristband'] },
+    // ---- New hair in every collection: a boy and a girl each, in a hairstyle nobody else wears (js/hairdos.js) ----
+    { id: 'w13volt', name: 'The Second Session', price: 1200, ward: true, isNew: true, body: 'm', top: [0xbcc8c4, 'wardgown'], legs: [0x8e9aa2, 'wardpants:#4e5a64'], shoes: 0xc8c0b0, skin: 0xdccabc, hair: [0xd8d2c0, 'shockfrizz'], sleeves: 'short', eyes: 0x8a9aa8, adorn: ['wristband'] },
+    { id: 'w13shorn', name: 'Blunt Scissors', price: 1200, ward: true, isNew: true, body: 'f', top: [0xd8cdb8, 'wardgown'], legs: [0xe4d4c8, 'plain'], skirt: 0xd8cdb8, skirtLen: 0.48, skirtPat: 'wardskirt', shoes: 0xe0d0c4, skin: 0xeadcd2, hair: [0x2a1c14, 'selfcut'], sleeves: 'short', eyes: 0x4a5a4a, adorn: ['wristband'] },
+    { id: 'stray', name: 'The Stray', price: 1150, menacing: true, isNew: true, body: 'm', top: [0x2a2a2e, 'hoodie'], legs: [0x1c1c22, 'ripped'], shoes: 0x0a0808, skin: 0xd8c0ac, hair: [0x2a2018, 'rattail'], hairAcc: 0x8a0a14, sleeves: 'long', eyes: 0x5a4a3a, adorn: ['chain'] },
+    { id: 'steeltoe', name: 'Steel Toe', price: 1200, menacing: true, isNew: true, body: 'f', top: [0x121214, 'leather'], legs: [0x2a3448, 'jeans'], shoes: 0x3a1410, skin: 0xf0e0d4, hair: [0x8a1a14, 'chelsea'], sleeves: 'long', eyes: 0x5a3a2a, adorn: ['eyeliner', 'choker'] },
+    { id: 'carny', name: 'The Carny', price: 950, carnival: true, isNew: true, body: 'm', top: [0xe8e2d4, 'tank'], legs: [0x2b3a58, 'jeans'], shoes: 0x0a0a0a, skin: 0xd8a880, hair: [0x0e0c0a, 'pompadour'], sleeves: 'none', eyes: 0x3a2a1a, adorn: ['chain'] },
+    { id: 'postergirl', name: 'The Poster Girl', price: 950, carnival: true, isNew: true, body: 'f', top: [0x1a2440, 'sailor'], legs: [0xf2d8c8, 'plain'], skirt: 0xc0142a, skirtLen: 0.38, skirtPat: 'pleats', shoes: 0xc0142a, skin: 0xf4dcc8, hair: [0xa84a1a, 'victoryrolls'], hairAcc: 0xf0ece4, sleeves: 'short', eyes: 0x3a5a3a, lips: 0xb0101e, adorn: ['darklips'] },
+    { id: 'deathrock', name: 'The Deathrocker', price: 1150, gothic: true, isNew: true, body: 'm', top: [0x101012, 'leather'], legs: [0x0c0c0e, 'stripes:#d8d4cc'], shoes: 0x080808, skin: 0xf2e8e6, hair: [0x0a0a0c, 'deathhawk'], sleeves: 'long', eyes: 0x5a3a6a, adorn: ['eyeliner', 'darklips', 'studbelt', 'cross'] },
+    { id: 'lastportrait', name: 'The Last Portrait', price: 1250, gothic: true, isNew: true, body: 'f', top: [0x121014, 'mourning'], legs: [0x111014, 'plain'], skirt: 0x121014, skirtLen: 0.72, skirtPat: 'lace', shoes: 0x0a0a0a, skin: 0xf0e8e8, hair: [0xe2cc96, 'ringlets'], hairAcc: 0x0c0a0e, sleeves: 'long', gloves: 0x0e0e10, eyes: 0x6a7a8a, lips: 0x6a3a4a, adorn: ['darklips'] },
+    { id: 'flagellant', name: 'The Flagellant', price: 1250, sinister: true, isNew: true, body: 'm', top: [0x4a3e30, 'cult'], legs: [0x2a2218, 'plain'], skirt: 0x463a2c, skirtLen: 0.82, skirtPat: 'robeskirt', shoes: 0x1a120c, skin: 0xd0b098, hair: [0x3a2a1a, 'tonsure'], sleeves: 'long', plainSleeves: true, eyes: 0x5a4a3a },
+    { id: 'mayqueen', name: 'The May Queen', price: 1300, sinister: true, isNew: true, body: 'f', top: [0xeee8dc, 'lamb'], legs: [0xe4ded2, 'plain'], skirt: 0xeee8dc, skirtLen: 0.66, skirtPat: 'lambskirt', shoes: 0x3a2a22, skin: 0xf0dccc, hair: [0xe0c078, 'crownbraid'], hairAcc: 0xf6f0e0, sleeves: 'short', eyes: 0x5a7aa0 },
+    { id: 'paralysis', name: 'Sleep Paralysis', price: 1150, nightmare: true, isNew: true, body: 'm', top: [0x9ab0d0, 'stripes:#e8ecf2'], legs: [0x9ab0d0, 'stripes:#e8ecf2'], shoes: 0xd8d4cc, skin: 0xe0d4cc, hair: [0x4a3424, 'bedhead'], sleeves: 'long', eyes: 0x5a4a6a },
+    { id: 'lucid', name: 'Lucid', price: 1200, nightmare: true, isNew: true, body: 'f', top: [0xe8e4f0, 'ghosttee:#8a7ab8'], legs: [0xe8e4f0, 'plain'], skirt: 0xe8e4f0, skirtLen: 0.55, skirtPat: 'lace', shoes: 0xe8e4f0, skin: 0xf2ecee, hair: [0x16141e, 'floating'], sleeves: 'cap', plainSleeves: true, eyes: 0x8a7ab8 },
+    { id: 'roadie', name: 'The Roadie', price: 400, everyday: true, isNew: true, body: 'm', top: [0x1a1a1c, 'recordtee:#e8d8a0'], legs: [0x2b3a58, 'jeans'], shoes: 0x3b2a1e, skin: 0xd0a080, hair: [0x6a4a2a, 'mullet'], sleeves: 'cap', plainSleeves: true, eyes: 0x4a6a3a },
+    { id: 'laundryday', name: 'Laundry Day', price: 420, everyday: true, isNew: true, body: 'f', top: [0x8a8e96, 'hoodie'], legs: [0x1a1a1e, 'leggings'], shoes: 0xe8e4dc, skin: 0xf0cdb4, hair: [0x5a3a22, 'clawclip'], hairAcc: 0xc8883a, sleeves: 'long', eyes: 0x5a3a2a },
+    { id: 'lonewolf', name: 'Lone Wolf', price: 800, anime: true, isNew: true, body: 'm', top: [0x16182a, 'gakuran'], legs: [0x16182a, 'plain'], shoes: 0x0e0e10, skin: 0xffdcc8, hair: [0x8a8a98, 'wolfcut'], sleeves: 'long', eyes: 0xe8b020 },
+    { id: 'nekobuns', name: 'Neko Buns', price: 820, anime: true, isNew: true, body: 'f', top: [0x18181e, 'sailor'], legs: [0x1c2440, 'plain'], skirt: 0x18181e, shoes: 0x2a1a14, skin: 0xffe6d6, hair: [0x18161c, 'catears'], hairAcc: 0xffb0cc, sleeves: 'long', eyes: 0xe8b020 },
   ];
 
   // ---------- Collections: every outfit, headgear and back item belongs to one; the Wardrobe and the Shop are sorted by them ----------
@@ -274,7 +291,7 @@ window.SS = window.SS || {};
   SS.colOf = (it) => (it.ward ? 'ward' : it.menacing ? 'menacing' : it.carnival ? 'carnival' : it.gothic || it.emo || it.emogoth ? 'gothic' : it.sinister ? 'sinister' : it.nightmare ? 'nightmare' : it.anime ? 'anime' : 'everyday');
 
   // ---------- Colourways: every look also comes in other colours (the dots under its card in the wardrobe) ----------
-  // t top, l legs, s skirt, h hair, hs hair style, sh shoes, sk skin, g gloves, sc sleeves, e eyes, ln cape lining
+  // t top, l legs, s skirt, h hair, hs hair style, ha the hair's clip/ribbon/flowers, sh shoes, sk skin, g gloves, sc sleeves, e eyes, ln cape lining
   const CW = {
     survivor: [['Ash Walker', { t: 0x55524a, l: 0x1e2128, h: 0x111111 }], ['Blood Orange', { t: 0x8a3a1a, l: 0x2a2a30, h: 0x6a3a1a }]],
     officer: [['Day Shift', { t: 0x3a4a6a, l: 0x22283a, h: 0x3a2414 }], ['Internal Affairs', { t: 0x2a2a2c, l: 0x18181a, sk: 0xe0b896, h: 0x5a3a1a }]],
@@ -400,13 +417,29 @@ window.SS = window.SS || {};
     w13warden: [['Olive Drab', { t: 0x4a4e36, l: 0x3a3e2a }], ['Black Watch', { t: 0x18191c, l: 0x121214 }]],
     w13matron: [['Plum', { t: 0x341a34, s: 0x341a34 }], ['Starched Grey', { t: 0x6a6a70, s: 0x6a6a70, h: 0xe8e8ea }]],
     w13scream: [['Stained', { t: 0xc8b8a0, s: 0xc8b8a0 }], ['Isolation Blue', { t: 0x9ab0c8, s: 0x9ab0c8, h: 0x1a1a1a }]],
+    w13volt: [['Scorched', { h: 0x2a2420, t: 0x9aa8a0 }], ['Isolation White', { t: 0xe4e2dc, l: 0xc8c8c4, h: 0xe8e4d8 }]],
+    w13shorn: [['Night Blue', { t: 0xa8b8d0, s: 0xa8b8d0 }], ['Bleached', { h: 0xd8c8a0, t: 0xe4e0d4, s: 0xe4e0d4 }]],
+    stray: [['Bleach Job', { h: 0xe8dca0, t: 0x3a3a1a }], ['Bone Bead', { h: 0x0c0c0c, t: 0x3a0a10, ha: 0xe8e4dc }]],
+    steeltoe: [['Peroxide', { h: 0xf0e8c0 }], ['Jet', { h: 0x0c0c0e, t: 0x3a0a10 }]],
+    carny: [['Ferris Red', { t: 0x8a1a1a, h: 0x2a1a10 }], ['Grease Black', { t: 0x1a1a1c, h: 0x0a0a0a }]],
+    postergirl: [['Navy Skirt', { t: 0xc0142a, s: 0x1a2440, h: 0x2a1a10 }], ['Platinum', { h: 0xf0e6c8, ha: 0xc0142a }]],
+    deathrock: [['Blood Crest', { h: 0x6a0a12 }], ['Bone White', { h: 0xe8e4dc, t: 0x1a1418 }]],
+    lastportrait: [['Raven Curls', { h: 0x141014, ha: 0x8a0a1a }], ['Plum Crepe', { t: 0x2a1430, s: 0x2a1430, h: 0x8a5a2a }]],
+    flagellant: [['Black Friar', { t: 0x141214, s: 0x141214, h: 0x8a8a8a }], ['Penitent Grey', { t: 0x6a6a64, s: 0x6a6a64 }]],
+    mayqueen: [['Midsummer Red', { t: 0x8a1a1a, s: 0x8a1a1a, h: 0xc87a3a, ha: 0xf0d860 }], ['Ash Blonde', { h: 0xd8ccb0, ha: 0xb898d0 }]],
+    paralysis: [['Flannel Nights', { t: 0x7a2a2a, l: 0x7a2a2a }], ['Ink Black', { h: 0x0e0c10, t: 0x2a2a3a, l: 0x2a2a3a }]],
+    lucid: [['Deep Water', { h: 0x1a3a4a, t: 0xc8dcd8, s: 0xc8dcd8 }], ['Moonlit', { h: 0xd8d4e8 }]],
+    roadie: [['Bleach Blond', { h: 0xe8d8a0 }], ['Tour Black', { t: 0x0e0e10, h: 0x1a1410 }]],
+    laundryday: [['Sage', { t: 0x7a8a6a, ha: 0x2a2a2a, h: 0xc89a5a }], ['Lilac', { t: 0xb8a8d0, ha: 0xf0f0f0, h: 0x1a1410 }]],
+    lonewolf: [['Midnight Wolf', { h: 0x1a1a2a, e: 0x5ab8e8 }], ['Red Wolf', { h: 0xa83a1a, e: 0xe8c040 }]],
+    nekobuns: [['Calico', { h: 0xe8a050, ha: 0xffe0d0, e: 0x3a8a3a }], ['Snow Cat', { h: 0xf0eef4, ha: 0xff9ab0, e: 0x5a8ad8, t: 0xf2f0ea }]],
   };
   for (const id in CW) {
     const b = SS.OUTFITS.find((o) => o.id === id); if (!b) continue;
     for (const [cw, v] of CW[id]) {
       const o = Object.assign({}, b, { id: id + '_' + cw.toLowerCase().replace(/[^a-z]/g, ''), cw, variantOf: id, price: Math.max(120, Math.round(b.price * 0.06) * 10) });
       o.top = [v.t != null ? v.t : b.top[0], v.tp || b.top[1]]; o.legs = [v.l != null ? v.l : b.legs[0], v.lp || b.legs[1]]; o.hair = [v.h != null ? v.h : b.hair[0], v.hs || b.hair[1]];
-      for (const [k, f] of [['s', 'skirt'], ['sh', 'shoes'], ['sk', 'skin'], ['g', 'gloves'], ['sc', 'sleeveColor'], ['e', 'eyes'], ['ln', 'lining'], ['ac', 'accent']]) if (v[k] != null) o[f] = v[k];
+      for (const [k, f] of [['s', 'skirt'], ['sh', 'shoes'], ['sk', 'skin'], ['g', 'gloves'], ['sc', 'sleeveColor'], ['e', 'eyes'], ['ln', 'lining'], ['ac', 'accent'], ['ha', 'hairAcc']]) if (v[k] != null) o[f] = v[k];
       SS.OUTFITS.push(o);
     }
   }
