@@ -882,10 +882,11 @@
     let html = head + (keys ? `<p class="pg-keys">🗝 You have <b>${keys} chest key${keys > 1 ? 's' : ''}</b> from your rank and contracts: the next chest you open is free.</p>` : '') + `<p class="tip">A chest costs <b>${SS.SKIN_PRICE} ¢</b> and holds one weapon skin from its collection that you do not have yet: ${r('rare')}, ${r('epic')}, ${r('legendary')} or, very rarely, ${r('mythic')}. A skin repaints the gun and gives it a charm, an aura, its own muzzle flash, tracers and sounds, and a kill effect. Wear them from the <a href="#" data-gowar="skins">Wardrobe</a>.</p><div class="chests">`;
     for (const C of SS.SKIN_CATS) {
       const all = SS.WSKINS.filter((k) => k.cat === C.id), got = all.filter((k) => owned.includes(k.id)).length, done = got === all.length, od = SS.Skins.odds(C.id, owned);
-      html += `<div class="chest ${done ? 'done' : ''}" style="--c:${C.color}">${C.isNew && !done ? '<em class="ch-new">NEW</em>' : ''}
+      const fresh = all.some((k) => k.isNew && !owned.includes(k.id)); // a skin just added to an older collection
+      html += `<div class="chest ${done ? 'done' : ''}" style="--c:${C.color}">${(C.isNew || fresh) && !done ? '<em class="ch-new">NEW</em>' : ''}
         <div class="ch-top"><i class="ch-ic">${C.icon}</i><div><h3>${C.name}</h3><small>${got} / ${all.length} collected</small></div></div>
         <p>${C.desc}</p>
-        <div class="ch-skins">${all.map((k) => `<span class="ch-sk r-${k.rar} ${owned.includes(k.id) ? 'got' : ''}" data-sk="${k.id}" style="--rc:${RAR[k.rar].css}">${owned.includes(k.id) ? '✓ ' : ''}${k.name}<i>${RAR[k.rar].name}</i></span>`).join('')}</div>
+        <div class="ch-skins">${all.map((k) => `<span class="ch-sk r-${k.rar} ${owned.includes(k.id) ? 'got' : ''}" data-sk="${k.id}" style="--rc:${RAR[k.rar].css}">${owned.includes(k.id) ? '✓ ' : ''}${k.name}<i>${RAR[k.rar].name}</i>${k.isNew && !owned.includes(k.id) ? '<em>new</em>' : ''}</span>`).join('')}</div>
         ${done ? '' : `<div class="ch-odds">${Object.keys(RAR).filter((x) => od[x]).map((x) => `<span style="color:${RAR[x].css}">${RAR[x].name} ${od[x]}%</span>`).join('')}</div>`}
         <button class="btn ${done ? '' : 'go'}" data-chest="${C.id}" ${done ? 'disabled' : ''}>${done ? 'All collected' : `Open · ${keys ? '🗝 a key' : SS.SKIN_PRICE + ' ¢'}`}</button>
       </div>`;

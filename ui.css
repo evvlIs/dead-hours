@@ -280,6 +280,7 @@ body:not(.touch) .wbox { right: 28px !important; bottom: 26px !important; }
 .r-legendary { --rc: #a88a55 !important; }
 .r-mythic { --rc: #d01e26 !important; }
 .ch-sk, .item.skin { border-radius: 0 !important; }
+.ch-sk em { font: 400 9px var(--q-label); font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: var(--q-red-l); border: 1px solid var(--q-red); padding: 0 4px; margin-left: 6px; }
 .ch-odds b, .ch-odds span { filter: saturate(.45); }
 
 /* The mirror: a plain black oval with a single hairline, not a gilt frame */

@@ -637,10 +637,10 @@
 
   // ======================= sprites: the aura around a gun and the kill effects =======================
   let ATLAS = null;
-  const XSPR = []; // more sprites (cells 16 and up), painted by other files through SkinKit.sprite before the atlas is first used
-  function atlas() { // 4 x 4 white sprites, tinted per sprite: heart, sparkle, petal, bat (two frames), skull, ghost, smoke, glow, paw, pixel, bubble, cross, eye, star, drop
+  const XSPR = []; // more sprites (cells 16 to 63), painted by other files through SkinKit.sprite before the atlas is first used
+  function atlas() { // white sprites four to a row (16 rows), tinted per sprite; the first 16: heart, sparkle, petal, bat (two frames), skull, ghost, smoke, glow, paw, pixel, bubble, cross, eye, star, drop
     if (ATLAS) return ATLAS;
-    const c = SS.canvas(256, 512, (x) => {
+    const c = SS.canvas(256, 1024, (x) => {
       const W = '#ffffff', cell = (i, fn) => { x.save(); x.translate((i % 4) * 64 + 32, Math.floor(i / 4) * 64 + 32); fn(); x.restore(); };
       const glowC = (r, a0) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(255,255,255,${a0})`); g.addColorStop(0.25, `rgba(255,255,255,${a0 * 0.3})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-32, -32, 64, 64); };
       cell(0, () => SH.heart(x, 0, 2, 24, 0, W));
@@ -670,7 +670,7 @@
   const FS = `uniform sampler2D uMap; varying float vA; varying float vF; varying float vR; varying vec3 vT;
     void main() { if (vA < 0.004) discard; vec2 p = gl_PointCoord - 0.5; float c = cos(vR), s = sin(vR); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5;
       if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) discard;
-      float f = floor(vF + 0.5); vec2 uv = vec2((mod(f, 4.0) + p.x) / 4.0, 1.0 - (floor(f / 4.0) + p.y) / 8.0);
+      float f = floor(vF + 0.5); vec2 uv = vec2((mod(f, 4.0) + p.x) / 4.0, 1.0 - (floor(f / 4.0) + p.y) / 16.0);
       vec4 t = texture2D(uMap, uv); float a = t.a * vA; if (a < 0.01) discard; gl_FragColor = vec4(t.rgb * vT, a); }`;
   function pointMat(add) { return new THREE.ShaderMaterial({ uniforms: { uMap: { value: atlas() }, uH: { value: innerHeight } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }); }
   const AMAT = {};
@@ -1354,7 +1354,7 @@
   function pumpIcons() { iqT = 0; const t0 = performance.now(); while (IQ.length && performance.now() - t0 < 14) { const [id, cb] = IQ.shift(); try { cb(icon(id)); } catch (e) { /* a picture is not worth a crash */ } } if (IQ.length) iqT = setTimeout(pumpIcons, 16); }
 
   SS.SkinKit = { P, SH, KILL, SND, NORM, osc, crush, whisp, geiger, meow, now, rnd, pick, rdir, G, TC, V0, UPV, env, skinMats, mul32, hash, STAINED, ICE, CRUST, PIX, GLITCH, CHARM_CSS,
-    C, charms: XCHARM, sprite: (fn) => { if (ATLAS) throw new Error('sprites must be added before the atlas is built'); XSPR.push(fn); return 15 + XSPR.length; } };
+    C, charms: XCHARM, sprite: (fn) => { if (ATLAS) throw new Error('sprites must be added before the atlas is built'); if (XSPR.length >= 48) throw new Error('the sprite atlas is full'); XSPR.push(fn); return 15 + XSPR.length; } };
 
   // ======================= the public side =======================
   let rbN = 0, syN = 0, jsN = 0;
