@@ -877,7 +877,7 @@
       this.doors = []; this.secrets = [];
       for (let r = 0; r < this.rows; r++) for (let c = 0; c < cols; c++) {
         const ch = this.grid[r][c];
-        if (ch === 'O') { const d = (this.map.doors || []).find((x) => x[0] === c && x[1] === r) || [c, r, 750, 'Door']; this.doors.push({ i: this.doors.length, c, r, cost: d[2], name: d[3], open: false }); this.setTile(c, r, '#'); }
+        if (ch === 'O') { const d = (this.map.doors || []).find((x) => x[0] === c && x[1] === r) || [c, r, 750, 'Door']; this.doors.push({ i: this.doors.length, c, r, cost: d[2], name: d[3], area: d[4] || '', open: false }); this.setTile(c, r, '#'); }
         else if (ch === 'Q') { this.secrets.push({ i: this.secrets.length, c, r, hp: 450, broken: false }); this.setTile(c, r, '#'); }
       }
       // Which tiles are under a roof (house and shop interiors)
@@ -956,6 +956,10 @@
     }
     openDoor(i) {
       const d = this.doors[i]; if (!d || d.open) return;
+      if (d.area) { // an area is paid for once: every door into it opens (the ones far off without a sound)
+        this.toast(`${d.area.toUpperCase()} IS OPEN`);
+        for (const q of this.doors) if (q !== d && q.area === d.area && !q.open) { q.open = true; this.clearTile(q.c, q.r); if (this.town && this.town.openDoor) this.town.openDoor(q); }
+      }
       d.open = true; this.clearTile(d.c, d.r);
       if (this.town && this.town.openDoor) this.town.openDoor(d);
       if (SS.WorldFx) SS.WorldFx.doorOpen(this, d); // dust from the frame
@@ -3776,7 +3780,7 @@
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
       else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
       else if (this.hap && this.hap.can && !this.isOut()) prompt = this.hap.prompt();
-      else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
+      else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.area || this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
       else if (this.eggs && this.eggs.near && !this.isOut()) prompt = this.eggs.prompt();
       else if (this.forge && this.forge.near && !this.isOut() && this.forge.prompt()) prompt = this.forge.prompt();

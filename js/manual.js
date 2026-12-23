@@ -1,9 +1,10 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-1'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-2'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
-    ['The School and the Slaughterhouse', "<b>Midnight School</b> and <b>Slaughterhouse 9</b> are new from the cellar up, three floors each. At the School the <b>blackboard</b> writes by itself: do as it says and you get a gold star. At the Slaughterhouse a <b>siren</b> starts the shift, and what you kill near the overhead line is hoisted onto it. Meet the quota."],
+    ['Fewer doors', "Hollow Manor, Midnight School, Whispering Woods, Slaughterhouse 9, Ward 13 and Saint Vesper are smaller and simpler. You buy an <b>area</b>, not a door: pay once and every way into it opens. Three to seven purchases a map, and no more getting lost in the cellar."],
+    ['The School and the Slaughterhouse', "<b>Midnight School</b> and <b>Slaughterhouse 9</b> are new from the ground up. At the School the <b>blackboard</b> writes by itself: do as it says and you get a gold star. At the Slaughterhouse a <b>siren</b> starts the shift, and what you kill near the overhead line is hoisted onto it. Meet the quota."],
     ['Walls you could knock on', "The rebuilt maps have real depth now: panelling, beams, door frames and window sills that stand out from the wall, joints between bricks and boards, shelves full of real books. And the dead on the floor no longer block a staircase."],
     ['Three old houses, rebuilt', "<b>Hollow Manor</b>, <b>Whispering Woods</b> and <b>Ward 13</b> have been pulled down and built again, many times bigger, with floors above and below. At the Manor the <b>servants' bells</b> ring: go to the room that is asking. In the Woods a <b>white stag</b> wants walking home. In the Ward somebody has to turn the power back on, and then it is time for your medication."],
     ['Saint Vesper', "A neon city in 1947. Seven districts over and under the street, an elevated train, a theatre with nobody in the seats. Now and then the <b>Red Hour</b> comes: every sign turns red, and so do they. Somewhere in the city are <b>seven signs</b> that want lighting."],
