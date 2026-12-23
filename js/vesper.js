@@ -221,6 +221,6 @@
       }
     }));
   };
-  const VESPER = SS.VesperKit = { std, basic, geo, box, cyl, ball, plane, bar, grp, noise, blot, streaks, DECO, SERIF, SCRIPT, GROUND, FLOORS, WALLS, STYLE, FRONTS, facade, frontMat, softTex, neonTex, NUV, NEON, hsh, once, C, DIRS, memo };
+  const VESPER = SS.VesperKit = { panelWall, damask, stripes, brick, surf, std, basic, geo, box, cyl, ball, plane, bar, grp, noise, blot, streaks, DECO, SERIF, SCRIPT, GROUND, FLOORS, WALLS, STYLE, FRONTS, facade, frontMat, softTex, neonTex, NUV, NEON, hsh, once, C, DIRS, memo };
   void VESPER;
 })(window.SS);

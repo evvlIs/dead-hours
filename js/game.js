@@ -1452,8 +1452,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper') { // outdoor maps with their own builders
-        this.town = th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'woods' || th.style === 'ward') { // outdoor maps with their own builders
+        this.town = th.style === 'manor' ? SS.buildManor(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -1625,13 +1625,15 @@
     }
 
     // Blood on walls, corpses, writing — set dressing
+    bareAt(c, r) { return !!(this.town && this.town.bare && this.town.bare(c, r)); }
+    bareHit(p, n) { return Math.abs(n.y) < 0.5 && this.bareAt(Math.round((p.x + n.x * 0.3) / S), Math.round((p.z + n.z * 0.3) / S)); }
     buildDecor() {
       const fx = this.fx, faces = [];
       for (const it of this.items) {
         if (!SOLID.includes(it.ch) || (this.town && it.ch === '#') || (this.indoor && it.ch !== '#')) continue; // blood goes on house walls, not the town's outer fence
         for (const [dc, dr] of DIR4) {
           const nc = it.c + dc, nr = it.r + dr;
-          if (nr < 0 || nc < 0 || nr >= this.rows || nc >= this.cols || !this.walk(nc, nr)) continue;
+          if (nr < 0 || nc < 0 || nr >= this.rows || nc >= this.cols || !this.walk(nc, nr) || this.bareAt(nc, nr)) continue;
           faces.push({ x: it.c * S + dc * (S / 2), z: it.r * S + dr * (S / 2), n: new V3(dc, 0, dr) });
         }
       }
@@ -1670,7 +1672,7 @@
       const stone = SS.std(0x4a4a4e, null, 0.95);
       for (const sp of this.spawns) {
         const x = sp.c * S, z = sp.r * S;
-        if (this.map.theme.style === 'forest') {
+        if (this.map.theme.style === 'forest' || (this.town && this.town.headstone && this.town.headstone(sp.c, sp.r))) {
           const hs = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.8, 0.14), stone); hs.position.set(x, 0.4, z - 0.7); hs.rotation.set(rand(-0.15, 0.1), rand(-0.3, 0.3), rand(-0.12, 0.12)); hs.castShadow = true; this.scene.add(hs);
         }
         fx.decal('hole', new V3(x, 0, z), UP, 1.5, undefined, rand(0, 6.28), true);
@@ -2540,7 +2542,7 @@
           hits.set(z, h);
           if (--pen <= 0) { end = it.point; break; }
         }
-        if (pen > 0 && wall.hit) { this.fx.decal('hole', wall.point, wall.normal, rand(0.06, 0.1)); this.fx.spark(wall.point, wall.normal); if (this.secrets.length) this.hitWall(wall.point, wall.normal, d.dmg * mult); }
+        if (pen > 0 && wall.hit) { if (!this.bareHit(wall.point, wall.normal)) this.fx.decal('hole', wall.point, wall.normal, rand(0.06, 0.1)); this.fx.spark(wall.point, wall.normal); if (this.secrets.length) this.hitWall(wall.point, wall.normal, d.dmg * mult); }
         if (i < 3) { this.fx.tracer(mz, end, lucky ? 0x40fff0 : sk ? SS.Skins.tracer(sk) : w.forged ? SS.FORGE_COLOR : undefined); ends.push(arr(end)); }
       }
       if (this.net) this.net.send({ t: 'sh', by: this.myId, m: arr(mz), e: ends, s: d.sound, k: sk || undefined, fg: w.forged ? 1 : undefined });
@@ -2579,7 +2581,7 @@
       const r = this.rayWall(point, dir, 2.8);
       if (!r.hit) return;
       if (r.normal.y > 0.5) this.fx.floorSplat(r.point.x, r.point.z, rand(0.35, 0.9));
-      else if (r.normal.y > -0.5) this.fx.decal(Math.random() < 0.4 ? 'drip' : 'splat' + Math.floor(Math.random() * 3), r.point, r.normal, rand(0.45, 1.0), undefined, Math.random() < 0.4 ? 0 : rand(0, 6.28));
+      else if (r.normal.y > -0.5 && !this.bareHit(r.point, r.normal)) this.fx.decal(Math.random() < 0.4 ? 'drip' : 'splat' + Math.floor(Math.random() * 3), r.point, r.normal, rand(0.45, 1.0), undefined, Math.random() < 0.4 ? 0 : rand(0, 6.28));
     }
 
     // ---------------- events ----------------

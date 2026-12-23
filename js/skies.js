@@ -896,6 +896,9 @@
         sky.windows = w ? w.n : 0;
         dome.visible = false;
       }
+      if (game.town && game.town.glassMat) { // a house with windows of its own (js/rooms.js): they look out on this same sky
+        const wm = material(c, tex, { lite, fogCol, window: true }); mats.push(wm); trash.push(wm); game.scene.traverse((o) => { if (o.material === game.town.glassMat) o.material = wm; }); if (b && b.az === 'win') bodyAz = game.town.moonAz || 0;
+      }
       const set = (k, v) => { for (const m of mats) { const u = m.uniforms[k]; if (u.value && u.value.copy) u.value.copy(v); else u.value = v; } };
       if (b) set('uBodyDir', dir(bodyAz, b.el));
       if (b && b.swim) set('uBodyVis', 0);

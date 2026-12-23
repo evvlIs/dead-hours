@@ -240,7 +240,7 @@
         for (const dx of [-1, 1]) for (const dz of [-1, 1]) if (solid(g, c + dx, r) && solid(g, c, r + dz)) corners.push({ x: c * S + (dx * S) / 2, z: r * S + (dz * S) / 2, dx, dz });
       }
       const P = [], U = [];
-      for (const w of spread(corners, SS.mobile ? 14 : 28, 2.2)) { // a triangle across the corner: along each wall under the ceiling, and down the edge
+      for (const w of spread(corners.filter((q) => !g.town || !g.town.ceil || Math.abs(g.town.ceil(q.x - q.dx * 0.5, q.z - q.dz * 0.5) - WALL_H) < 0.05), SS.mobile ? 14 : 28, 2.2)) { // a triangle across the corner: along each wall under the ceiling, and down the edge
         const H = WALL_H - 0.006, e = 0.012, kx = w.x - w.dx * e, kz = w.z - w.dz * e;
         P.push(kx, H, kz - w.dz * rand(0.45, 1.0), kx - w.dx * rand(0.45, 1.0), H, kz, kx, H - rand(0.4, 0.9), kz);
         U.push(0, 1, 1, 1, 0.5, 0);

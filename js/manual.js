@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1947-1'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1954-1'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Three old houses, rebuilt', "<b>Hollow Manor</b>, <b>Whispering Woods</b> and <b>Ward 13</b> have been pulled down and built again, many times bigger, with floors above and below. At the Manor the <b>servants' bells</b> ring: go to the room that is asking. In the Woods a <b>white stag</b> wants walking home. In the Ward somebody has to turn the power back on, and then it is time for your medication."],
     ['Saint Vesper', "A neon city in 1947. Seven districts over and under the street, an elevated train, a theatre with nobody in the seats. Now and then the <b>Red Hour</b> comes: every sign turns red, and so do they. Somewhere in the city are <b>seven signs</b> that want lighting."],
     ['Things you throw', "<kbd>X</kbd> throws, <kbd>N</kbd> picks (on a phone: tap the bottle, or hold it). Fire in a bottle, a dinner bell that calls them to a table that is about to explode, and a circle of salt they cannot cross."],
     ['The Glassblower', "Saint Vesper's wonder weapon. Plant glass tubes where you like: neon burns between each one and the next, and nothing walks through it whole."],
@@ -17,7 +18,7 @@
     ['night', 'The night', 'Waves, points and how to stay up.', /^(Zombies come|Headshots|Zombies no longer|Shockwave|When you die|Secrets|Game modes)/],
     ['arms', 'Arms', 'What to hold, and where to get it.', /^(Mystery Box|Wonder weapons|Melee)/],
     ['dead', 'The dead', 'Who is coming.', /^(New zombies|Every map has)/],
-    ['places', 'Places', 'What each map does to you.', /^(Hellmouth|Gehenna|Nattmark|Midway)/],
+    ['places', 'Places', 'What each map does to you.', /^(Hollow Manor|Hellmouth|Gehenna|Nattmark|Midway)/],
     ['spend', 'Spending', 'Points in the night, coins in the morning.', /^(The Night Peddler|Omamori|Perk drinks|Wardrobe|Shop|Weapon skins)/],
     ['you', 'You', 'Rank, contracts, your save.', /^(Rank|Account)/],
     ['together', 'Together', 'Two to four of you.', /^Online/],
