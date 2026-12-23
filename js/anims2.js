@@ -176,7 +176,7 @@
     wraith: ['pour'], coil: ['crank', { n: 2, r: 0.03 }], thorn: ['breathe', { snd: 'whoosh' }], atomizer: ['slam'], kitsune: ['twist'],
     bonesaw: ['crank', { n: 3, r: 0.035, roll: 0.2 }], therapy: ['pump', { n: 3, snd1: 'charge', snd2: 'zap' }], hellfire: ['breathe'], cryo: ['slam'],
     deadair: ['wind'], silentnight: ['shake'], lure: ['crank', { n: 3, r: 0.022, snd: 'tap' }], banshee: ['pump', { n: 2, len: 0.09, snd1: 'whoosh', snd2: 'whoosh' }],
-    partycrash: ['pump', { n: 4, len: 0.06 }], calliope: ['crank', { n: 2, r: 0.04, roll: 0.3 }],
+    glassblower: ['pour'], partycrash: ['pump', { n: 4, len: 0.06 }], calliope: ['crank', { n: 2, r: 0.04, roll: 0.3 }],
   };
   const WDRAW = {
     gun: [[0, [0.06, -0.24, 0.04, -0.9, -0.3, 0.45]], [0.75, [0, 0.006, 0, 0.05, 0, 0.02], 'o'], [1, Z]],

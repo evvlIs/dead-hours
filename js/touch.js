@@ -30,7 +30,7 @@
       }, { passive: true });
       const layer = document.getElementById('touchLayer');
       const base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
-      let stick = null, look = null, fireId = null;
+      let stick = null, look = null, fireId = null, thr = null;
 
       const btn = (act) => layer.querySelector(`[data-act="${act}"]`);
       const press = (el, on) => el && el.classList.toggle('on', on);
@@ -67,6 +67,7 @@
             else if (act === 'swap') g.switchWeapon();
             else if (act === 'knife') g.knife();
             else if (act === 'ability') g.ability();
+            else if (act === 'throw') { const at = t.identifier; thr = { id: at, tm: setTimeout(() => { if (thr && thr.id === at) { thr = null; const q = getGame(); if (q && q.thr) q.thr.pick(); } }, 380) }; } // tap: throw; hold: pick another
             else if (act === 'rain') g.makeItRain();
             else if (act === 'spray') g.spray();
             else if (act === 'emote') { if (g.emo) { if (g.emo.open) g.emo.close(false); else g.emo.show(); } }
@@ -100,6 +101,7 @@
         for (const t of e.changedTouches) {
           if (stick && t.identifier === stick.id) endStick();
           if (look && t.identifier === look.id) look = null;
+          if (thr && t.identifier === thr.id) { clearTimeout(thr.tm); thr = null; if (g && g.thr) g.thr.use(); }
           if (t.identifier === fireId) { fireId = null; if (g) g.setTrigger(false); press(btn('fire'), false); }
           const el = t.target.closest ? t.target.closest('[data-act]') : null;
           if (el && el.dataset.act !== 'aim' && el.dataset.act !== 'crouch') press(el, false);

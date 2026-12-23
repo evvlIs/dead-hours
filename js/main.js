@@ -760,6 +760,7 @@
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
+          <li><kbd>X</kbd> throw · <kbd>N</kbd> pick what to throw: <b>Widow's Cocktail</b> sets the floor on fire, the <b>Dinner Bell</b> calls the dead to it and then goes off, <b>Grave Salt</b> draws a circle they cannot cross. New ones every wave and from ammo boxes</li>
           <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>T</kbd> spray tag · <kbd>H</kbd> emotes · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
         <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom, tap <b>⤒</b> to jump, tap <b>🎨</b> to spray your tag. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
@@ -1288,6 +1289,8 @@
     if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
     if (e.code === 'KeyB') game.makeItRain(); // throw money: the dead go for it
+    if (e.code === 'KeyX' && game.thr && !e.repeat) game.thr.use(); // throw
+    if (e.code === 'KeyN' && game.thr && !e.repeat) game.thr.pick(); // the next thing to throw
     if (e.code === 'KeyT') game.spray(); // your spray tag on the wall
     if (e.code === 'KeyH' && game.emo) game.emo.show(); // the emote wheel (let go to do it)
     if (e.code === 'KeyL') game.toggleFlash(); // flashlight on / off

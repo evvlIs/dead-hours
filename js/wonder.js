@@ -599,6 +599,23 @@
         k.point('muzzle', 0, 0.05, 0.31); k.point('eject', 0.04, 0.06, 0.0);
         break;
       }
+      // ---------- Saint Vesper: a glassblower's torch, a rack of dead tubes on top, and one that is lit bent round the barrel ----------
+      case 'glassblower': {
+        const pink = neonMat(0xff3a7a), blue = neonMat(0x3ab8ff), amber = neonMat(0xffb040);
+        cyl(0.026, 0.17, 0, 0.045, 0.0, W.brass, 20); ball(0.026, 1, 1, 0.6, 0, 0.045, -0.085, W.brass, undefined, 18); k.ring(0.027, 0.003, 0, 0.045, -0.06, W.brassDark); k.ring(0.027, 0.003, 0, 0.045, 0.07, W.brassDark); // the gas bottle
+        cyl(0.013, 0.17, 0, 0.045, 0.17, W.steelDark, 16); cyl(0.017, 0.045, 0, 0.045, 0.275, W.copper, 18, 0.024); k.ring(0.024, 0.0025, 0, 0.045, 0.297, W.brassDark); // the torch and its nozzle
+        const glow = ball(0.0125, 1, 1, 1.4, 0, 0.045, 0.285, amber, undefined, 12); glow.castShadow = false;
+        const pts = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * PI * 9; pts.push(new V3(Math.cos(a) * 0.024, 0.045 + Math.sin(a) * 0.024, 0.1 + i / 60 * 0.14)); } // the lit one, wound round the barrel
+        const coil = mesh(SS.geo('wgbCoil', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 110, 0.0036, 7)), pink, 0, 0, 0); coil.castShadow = false;
+        const loop = [[0, 0.069, 0.1], [0, 0.092, 0.07], [0, 0.098, 0.0], [0, 0.09, -0.06], [0, 0.07, -0.08]].map((q) => new V3(...q)); const back = mesh(SS.geo('wgbLoop', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop), 30, 0.0036, 7)), pink, 0, 0, 0); back.castShadow = false;
+        for (let i = 0; i < 3; i++) { const x = 0.036, y = 0.028 + i * 0.017, t = cyl(0.0052, 0.12, x, y, 0.0, i === 1 ? blue : W.glass, 10); t.castShadow = false; for (const z of [-0.062, 0.062]) cyl(0.0058, 0.01, x, y, z, W.black, 10); } box(0.006, 0.056, 0.008, 0.029, 0.045, 0.04, W.brassDark); box(0.006, 0.056, 0.008, 0.029, 0.045, -0.04, W.brassDark); // spare tubes in a rack
+        const wheel = new THREE.Group(); wheel.position.set(-0.034, 0.045, 0.03); g.add(wheel); torus(0.014, 0.0025, 0, 0, 0, W.red, 0, PI / 2, 0, PI * 2, wheel); cylX(0.0035, 0.014, -0.028, 0.045, 0.03, W.brass, 8); // the gas tap
+        k.grip(W.ebony, -0.03, -0.02, { w: 0.03 }); guard(0.018, 0, 0.012, 0.02); k.trig(0.016, 0.012, W.steelDark); cyl(0.017, 0.07, 0, 0.022, 0.15, W.ebony, 14);
+        anim.push((dt, t) => { const f = Math.random() < 0.02 ? 0.35 : 1; pink.color.setRGB(1, 0.24, 0.5).multiplyScalar((1.25 + Math.sin(t * 40) * 0.08) * f); blue.color.setRGB(0.24, 0.72, 1).multiplyScalar(1.1 + Math.sin(t * 3) * 0.2); glow.scale.setScalar(0.9 + Math.sin(t * 17) * 0.12); wheel.rotation.x = Math.sin(t * 0.8) * 0.3; });
+        sight = [0, 0.106, -0.06]; fore = [0, 0.012, 0.15]; mag = [0.036, 0.045, 0.0];
+        k.point('muzzle', 0, 0.045, 0.305); k.point('eject', 0.04, 0.06, 0.0);
+        break;
+      }
       // ---------- the Midway's secret: a lacquered steam organ with a rank of brass pipes, a punched roll turning in a glass window ----------
       case 'calliope': {
         const lacq = W.lacquer, gold = W.gold;
@@ -690,10 +707,12 @@
     skull: { speed: 18, grav: 0, life: 3.0, r: 0.34, color: 0xff6a1a, home: 1.2, dmg: 240, boom: { r: 3.4, dmg: 280, n: 64, light: 7, f: 'burn' } },
     frost: { speed: 26, grav: 0, life: 2.4, r: 0.22, color: 0x9fe8ff, boom: { r: 3.0, dmg: 190, n: 54, light: 4, f: 'freeze' } },
     balloon: { speed: 15, grav: -0.03, life: 2.6, r: 0.3, color: 0xff5aa8, home: 0.9, dmg: 30, boom: { r: 3.3, dmg: 330, n: 50, light: 5, f: 'stun' } }, // ties itself on; the pop is what hurts
+    tube: { speed: 24, grav: 0.55, life: 2.6, r: 0.2, color: 0xff4a8a, dmg: 150 },
     note: { speed: 19, grav: 0, life: 2.4, r: 0.22, color: 0xffd040, home: 4.2, dmg: 150 },
   };
-  const COLORS = { orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8, steam: 0xe8f4ee, balloon: 0xff5aa8, note: 0xffd040 };
+  const COLORS = { tube: 0xff4a8a, orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8, steam: 0xe8f4ee, balloon: 0xff5aa8, note: 0xffd040 };
   const PARTY = [0xff4a8a, 0x4ad0ff, 0xffd040, 0x7aff5a, 0xb070ff, 0xff8a3a];
+  const neonMats = {}, neonMat = (c) => neonMats[c] || (neonMats[c] = new THREE.MeshBasicMaterial({ color: c, fog: false })), NEONS = [0xff2a6a, 0x3ac0ff, 0xb050ff, 0xffa030, 0x40ffa0, 0xff4030];
   const balloonMats = {}, balloonMat = (c) => balloonMats[c] || (balloonMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.22, metalness: 0.05, emissive: c, emissiveIntensity: 0.3 }));
   let stringMat = null, noteMat = null;
 
@@ -762,7 +781,7 @@
       else if (kind === 'ray' && m.x) this.beam(mz, vec(m.x), COLORS.ray);
       else if (kind === 'wave' || kind === 'steam') this.wave(mz, dir, false, kind);
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), false, i);
-      else if (KIND[kind]) this.spawn(kind, mz, dir, false);
+      else if (KIND[kind]) { const p = this.spawn(kind, mz, dir, false); if (p) p.by = m.by; }
       this.muzzle(mz, dir, COLORS[kind] || 0xffffff);
     }
     muzzle(mz, dir, hex) {
@@ -914,6 +933,7 @@
     makeMesh(kind) {
       const P = pgeo(), W = P.W, g = new THREE.Group();
       switch (kind) {
+        case 'tube': { const c = NEONS[this.nT = ((this.nT || 0) + 1) % NEONS.length], t = new THREE.Mesh(SS.geo('wTubeS', () => new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8).rotateX(PI / 2)), neonMat(c)); g.add(t, halo(c, 0.7, 0.7)); g.userData.col = c; break; }
         case 'orb': g.add(new THREE.Mesh(P.orb, P.orbMat), new THREE.Mesh(P.orbIn, P.orbAdd), halo(KIND.orb.color, 0.9, 0.7)); break;
         case 'thorn': {
           const s = new THREE.Mesh(P.seed, W.bark); g.add(s);
@@ -991,6 +1011,7 @@
     visual(p, dt, dir) {
       const m = p.mesh, G = this.glow, pos = p.pos; m.position.copy(pos);
       switch (p.kind) {
+        case 'tube': m.lookAt(pos.clone().add(p.vel)); m.rotateX(p.t * 14); if (Math.random() < 0.6) G.emit(pos, rndDir().multiplyScalar(0.3), 0.3, 0.14, m.userData.col); break;
         case 'orb':
           m.children[1].scale.setScalar(1 + Math.sin(p.t * 20) * 0.15);
           for (let i = 0; i < 2; i++) G.emit(pos.clone().add(rndDir().multiplyScalar(0.06)), rndDir().multiplyScalar(0.3), rand(0.35, 0.6), rand(0.18, 0.3), i ? 0xb8fff0 : 0x3affc0, { drag: 1 });
@@ -1037,6 +1058,7 @@
     onZombie(p, z, pt, dir) {
       const C = p.C, mul = this.mul(), g = this.g;
       switch (p.kind) {
+        case 'tube': if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'burn', null, 2); this.plant(new V3(z.pos.x, 0, z.pos.z), p); return 'stop';
         case 'orb': case 'frost': this.blast(p.kind, pt, p.mine); return 'stop';
         case 'thorn': this.blast('thorn', new V3(pt.x, 0.05, pt.z), p.mine); return 'stop';
         case 'skull': if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'burn', null, 2); this.blast('skull', pt, p.mine); return 'stop';
@@ -1066,6 +1088,7 @@
     onWall(p, w, dir) {
       const g = this.g, pt = w.point, n = w.normal || UP;
       switch (p.kind) {
+        case 'tube': { const q = pt.clone().addScaledVector(n, 0.3); q.y = 0; this.plant(q, p); return 'stop'; }
         case 'orb': case 'skull': case 'frost': this.blast(p.kind, pt.clone().addScaledVector(n, 0.15), p.mine); return 'stop';
         case 'balloon': this.confetti(pt.clone().addScaledVector(n, 0.15), 24, 2.5); SS.Audio.wBoom('pop', this.vol(pt) * 0.6, { x: pt.x, y: pt.y, z: pt.z }); return 'stop';
         case 'note': this.burst(pt.clone().addScaledVector(n, 0.1), KIND.note.color, 10, 1.6, 0.14, 0.35); return 'stop';
@@ -1083,11 +1106,31 @@
       return 'stop';
     }
     expire(p) {
+      if (p.kind === 'tube') { this.plant(new V3(p.pos.x, 0, p.pos.z), p); return; }
       if (p.kind === 'orb' || p.kind === 'skull' || p.kind === 'frost') this.blast(p.kind, p.pos, p.mine);
       else if (p.kind === 'thorn') this.blast('thorn', new V3(p.pos.x, 0.05, p.pos.z), p.mine);
       else if (p.kind === 'field') this.field(new V3(p.pos.x, 0, p.pos.z), p.mine);
       else if (p.kind === 'balloon') { this.confetti(p.pos, 18, 2); SS.Audio.wBoom('pop', this.vol(p.pos) * 0.5, { x: p.pos.x, y: p.pos.y, z: p.pos.z }); }
       else this.burst(p.pos, p.C.color, 8, 1.5, 0.12, 0.3);
+    }
+    // The Glassblower: the tube stands where it landed; a line of neon burns between it and the one this player planted before
+    plant(pos, p) {
+      const g = this.g, own = p.mine ? 'me' : 'r' + (p.by || 0), col = p.mesh.userData.col || KIND.tube.color, L = this.tubes || (this.tubes = []), a = SS.Audio; for (let i = 0; i < 12 && !g.canStand(pos.x, pos.z, 0.1); i++) { const d = p.vel.clone().setY(0).normalize(); pos.addScaledVector(d, -0.12); }
+      const grp = new THREE.Group(); grp.position.copy(pos); grp.userData.noCollide = true; const rod = new THREE.Mesh(SS.geo('wTubeB', () => new THREE.CylinderGeometry(0.022, 0.022, 1.7, 10).translate(0, 0.95, 0)), new THREE.MeshBasicMaterial({ color: col, fog: false })), cap = new THREE.Mesh(SS.geo('wTubeC', () => new THREE.CylinderGeometry(0.05, 0.075, 0.1, 10).translate(0, 0.05, 0)), pgeo().W.brassDark), h = halo(col, 1.5, 0.55); h.position.y = 1; h.scale.y = 2.6; grp.add(rod, cap, h); g.scene.add(grp);
+      const t = { own, grp, rod, h, col: new THREE.Color(col), hex: col, pos: pos.clone(), t: 0, len: 13, mine: p.mine, line: null, cd: new Map() }; let prev = null; for (const q of L) if (q.own === own && q.t < q.len - 1) prev = q;
+      if (prev) { const d = Math.hypot(prev.pos.x - pos.x, prev.pos.z - pos.z); if (d > 0.8 && d < 15 && g.clearLine(prev.pos.x, prev.pos.z, pos.x, pos.z)) { const ln = t.line = new THREE.Group(), mk = (y, r, m) => { const o = new THREE.Mesh(SS.geo('wLine', () => new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).rotateX(PI / 2)), m); o.position.y = y; o.scale.set(r, r, d); ln.add(o); return o; }; ln.userData.noCollide = true; ln.position.set((prev.pos.x + pos.x) / 2, 0, (prev.pos.z + pos.z) / 2); ln.rotation.y = Math.atan2(pos.x - prev.pos.x, pos.z - prev.pos.z);
+        const lm = t.lm = new THREE.MeshBasicMaterial({ color: col, fog: false }), gm = t.gm = new THREE.MeshBasicMaterial({ map: SS.VesperKit ? SS.VesperKit.softTex() : glowTex(), color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0.5 }); for (const y of [0.45, 0.95, 1.45]) mk(y, 0.013, lm); const sh = new THREE.Mesh(SS.geo('wSheet', () => new THREE.PlaneGeometry(1, 1).rotateY(PI / 2)), gm); sh.position.y = 0.95; sh.scale.set(1, 2.6, d * 1.15); ln.add(sh); const fl = new THREE.Mesh(SS.geo('wFloor', () => new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2)), gm); fl.position.y = 0.04; fl.scale.set(1.6, 1, d * 1.15); ln.add(fl); g.scene.add(ln); t.a = prev.pos; t.d = d; } }
+      L.push(t); const mineN = L.filter((q) => q.own === own); if (mineN.length > 7) mineN[0].t = Math.max(mineN[0].t, mineN[0].len - 0.4);
+      this.burst(new V3(pos.x, 1, pos.z), col, 22, 2.4, 0.2, 0.5); this.flash(new V3(pos.x, 1.2, pos.z), col, 4, 0.12); if (a.ctx) a.wBoom('tube', this.vol(pos), { x: pos.x, y: 1, z: pos.z });
+    }
+    tubeStep(dt) {
+      const L = this.tubes, g = this.g; if (!L || !L.length) return; const mul = this.mul();
+      for (const t of [...L]) {
+        t.t += dt; const left = t.len - t.t, k = left < 1.5 && Math.random() < 0.4 ? 0.15 : t.t < 0.3 && Math.random() < 0.5 ? 0.2 : 1, b = (1.15 + Math.random() * 0.12) * k; t.rod.material.color.copy(t.col).multiplyScalar(b); t.h.material.opacity = 0.5 * k;
+        if (t.line) { t.lm.color.copy(t.col).multiplyScalar(b); t.gm.opacity = 0.42 * k; if (Math.random() < 0.3) { const f = Math.random(); this.glow.emit(new V3(t.a.x + (t.pos.x - t.a.x) * f, pick([0.45, 0.95, 1.45]), t.a.z + (t.pos.z - t.a.z) * f), rndDir().multiplyScalar(0.5), 0.35, 0.1, t.hex); }
+          if (t.mine) { const ux = (t.pos.x - t.a.x) / t.d, uz = (t.pos.z - t.a.z) / t.d; for (const z of this.alive()) { const c = t.cd.get(z) || 0; if (c > t.t) continue; const dx = z.pos.x - t.a.x, dz = z.pos.z - t.a.z, s = dx * ux + dz * uz; if (s < -0.2 || s > t.d + 0.2 || Math.abs(dx * uz - dz * ux) > 0.38 * (z.scale || 1)) continue; t.cd.set(z, t.t + 0.45); const pt = new V3(z.pos.x, pick([0.6, 0.95, 1.45]) * (z.scale || 1), z.pos.z); this.hit(z, 135 * mul, pt, new V3(uz, 0.2, -ux), 'slow', null, 2); this.burst(pt, t.hex, 14, 2.6, 0.18, 0.4); if (SS.Audio.ctx) SS.Audio.wBoom('cut', this.vol(pt), { x: pt.x, y: 1, z: pt.z }); } } }
+        if (left <= 0) { g.scene.remove(t.grp); t.rod.material.dispose(); if (t.line) { g.scene.remove(t.line); t.lm.dispose(); t.gm.dispose(); } L.splice(L.indexOf(t), 1); this.burst(new V3(t.pos.x, 1, t.pos.z), 0xffffff, 10, 1.6, 0.1, 0.4, 0.5); if (SS.Audio.ctx) SS.Audio.wBoom('shatter', this.vol(t.pos) * 0.6, { x: t.pos.x, y: 0.6, z: t.pos.z }); }
+      }
     }
     remove(p) { this.g.scene.remove(p.mesh); const i = this.proj.indexOf(p); if (i >= 0) this.proj.splice(i, 1); }
     stick(p, pt, n, life) { // the blade stays stuck in the wall for a moment
@@ -1218,6 +1261,7 @@
     update(dt) {
       const g = this.g;
       for (const p of [...this.proj]) this.step(p, dt);
+      this.tubeStep(dt);
       this.fx = this.fx.filter((e) => e.update(dt) !== false);
       for (const z of g.zombies) {
         const w = z.wfx; if (!w) continue;
@@ -1279,6 +1323,9 @@
       if (!this.ctx) return;
       const out = this.bus(pan, 0.45), O = (...a) => this.wosc(...a);
       switch (kind) {
+        case 'tube': // the torch coughs, and a tube rings out of it
+          this.noise(0.22, 0.22 * vol, 900, 'bandpass', 0, out, 1, 2600); this.tone(150, 0.16, 'sine', 0.26 * vol, 70, 0, out); O('sine', 1480, 2217, 0.3, 0.05 * vol, 0.02, out); O('triangle', 2960, 3300, 0.22, 0.02 * vol, 0.03, out);
+          break;
         case 'orb': // a ghost let out of its lantern: a breathy whoosh and a rising wail
           this.noise(0.5, 0.2 * vol, 500, 'bandpass', 0, out, 1.2, 2400);
           this.wobble(O('sine', 330, 880, 0.55, 0.08 * vol, 0, out), 7, 25, 0.6);
@@ -1366,6 +1413,10 @@
       if (!this.ctx) return;
       const out = this.bus(pos, 0.6), O = (...a) => this.wosc(...a);
       switch (kind) {
+        case 'tube': // the glass bites into the floor, the transformer hums, the gas catches
+          this.noise(0.05, 0.3 * vol, 3800, 'highpass', 0, out, 0.8); this.tone(210, 0.1, 'sine', 0.25 * vol, 90, 0, out); O('sawtooth', 119, 121, 0.9, 0.05 * vol, 0.06, out); for (let i = 0; i < 4; i++) this.noise(0.02, 0.16 * vol, 5200, 'highpass', 0.06 + i * 0.05, out, 0.8); O('sine', 1760, 1760, 0.7, 0.025 * vol, 0.1, out); break;
+        case 'cut': O('sawtooth', 238, 90, 0.16, 0.08 * vol, 0, out); this.noise(0.12, 0.26 * vol, 3000, 'bandpass', 0, out, 1.5, 900); break;
+        case 'shatter': for (let i = 0; i < 6; i++) O('sine', rand(2400, 6200), null, 0.12, 0.05 * vol, i * 0.025, out); this.noise(0.1, 0.16 * vol, 5000, 'highpass', 0, out, 0.7); break;
         case 'orb': // an ethereal burst: a low thump and a ghostly chord
           this.tone(80, 0.5, 'sine', 0.35 * vol, 40, 0, out); this.noise(0.6, 0.25 * vol, 900, 'lowpass', 0, out, 0.8, 200);
           for (const f of [440, 523.3, 659.3]) O('sine', f, f * 0.97, 1.2, 0.025 * vol, 0.02, out);

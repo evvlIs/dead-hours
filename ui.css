@@ -684,3 +684,18 @@ body.emoting #cross { opacity: 0 !important; }
 }
 /* the odds of a chest wrap instead of running off the card */
 .ch-odds { flex-wrap: wrap; gap: 3px 12px !important; } .ch-odds span { white-space: nowrap; }
+
+/* what you throw (js/throw.js): three small icons with a count under the weapon, the one in your hand lit */
+#thr { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-top: 10px; }
+#thr span { position: relative; display: inline-flex; align-items: flex-end; gap: 4px; opacity: .42; color: var(--q-bone); }
+#thr span.on { opacity: 1; color: var(--c); }
+#thr span.no { opacity: .16; }
+#thr svg { width: 20px; height: 21px; fill: currentColor; }
+#thr .f, .tb.throw .f { fill: #ff7a28; }
+#thr b { font: 600 13px/1 var(--q-label); color: var(--q-bone); }
+#thr kbd { font: 600 10px/1 var(--q-label); letter-spacing: .08em; padding: 3px 5px; border: 1px solid var(--q-hair-2); color: var(--q-bone); opacity: .6; background: none; }
+body.touch #thr { display: none !important; }
+.tb.throw { right: calc(47vmin + env(safe-area-inset-right)); bottom: 12vmin; width: 12vmin; height: 12vmin; }
+.tb.throw svg { width: 55%; height: 55%; fill: currentColor; }
+.tb.throw b { position: absolute; right: 12%; bottom: 8%; font-size: 3vmin; }
+body.spectating #thr { opacity: 0; }

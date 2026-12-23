@@ -393,7 +393,7 @@
         case 'chase': {
           const los = () => g.clearLine(this.pos.x, this.pos.z, p.x, p.z);
           if (this.state === 'lunge' && this.st > 1.4) this.state = 'chase';
-          if (g.cash ? this.greed(dt, dist) : (this.greedy = this.atCash = false)) break; // Make It Rain: it forgets you and goes for the money
+          if (g.cash || g.lure ? this.greed(dt, dist) : (this.greedy = this.atCash = false)) break; // Make It Rain: it forgets you and goes for the money
           if (this.starer && this.state === 'chase' && (this.stareCd -= dt) <= 0 && dist > 4.5 && dist < 16) { // you are looking right at it
             const ly = tg.yaw || 0; this.stareCd = rand(1, 2);
             if ((dx * Math.sin(ly) + dz * Math.cos(ly)) / dist > 0.92 && los()) { this.set('stare'); this.stareT = rand(0.9, 1.7); this.stareCd = rand(9, 15); SS.Audio.clicks(0.35 * clamp(1 - dist / 16, 0.2, 1), g.sp(this)); return; }
@@ -527,7 +527,7 @@
 
     // Make It Rain (host): a zombie that sees money on the floor goes for it, drops to its knees and scrabbles for the coins
     greed(dt, dist) {
-      const g = this.g, C = g.cash;
+      const g = this.g, C = g.lure || g.cash; // (or the Dinner Bell: js/throw.js)
       this.atCash = false;
       if (C.t <= 0.4 || this.boss || this.crawler || this.quad || this.type === 'bride' || dist < 1.3) { this.greedy = false; return false; } // right next to you it bites instead
       const a = this.id * 2.4, ring = 0.55 + (this.id % 3) * 0.35, sx = C.x + Math.sin(a) * ring, sz = C.z + Math.cos(a) * ring, d = Math.hypot(sx - this.pos.x, sz - this.pos.z);
@@ -842,6 +842,7 @@
       this.md = SS.ModeRun ? SS.ModeRun.make(this) : null; // Till Dawn, Followed, One Bullet... modes with rules of their own (js/modes.js)
       this.hap = SS.Happen ? new SS.Happen(this) : null; // doors, funerals, a fiddler, somebody who calls for help (js/happenings.js)
       this.life = SS.Life ? new SS.Life(this) : null; // rats, crows, flies, and the bad habits of the dead (js/life.js)
+      this.thr = SS.Throw ? new SS.Throw(this) : null; // what you throw (js/throw.js)
       this.talk = SS.Talk ? new SS.Talk(this) : null; // what you say, and how you sound (js/chatter.js)
       this.pets = SS.Pets ? new SS.Pets(this) : null; // whoever follows you around (js/pets.js)
       this.emo = SS.Emotes ? new SS.Emotes(this) : null; // the emote wheel (js/emotes.js)
@@ -2587,8 +2588,8 @@
       this.points += v; if (SS.Prog && v > 0) SS.Prog.earn(this, v);
       const el = document.createElement('div'), L = label || '';
       el.className = 'pt' + (L ? ' big' : '') + (L === 'HEADSHOT' ? ' head' : /GIBBED|DISMEMBER|CRIPPLED/.test(L) ? ' gore' : L && L !== 'REVIVE' ? ' huge' : ''); el.textContent = `+${v}${L ? ' ' + L : ''}`;
-      const now = performance.now(); this._ptStack = now - (this._ptLast || 0) < 350 ? ((this._ptStack || 0) + 1) % 4 : 0; this._ptLast = now; // quick kills stack instead of landing on top of each other
-      el.style.top = 4 + this._ptStack * 20 + 'px'; el.style.setProperty('--dx', Math.round(rand(-16, 6)) + 'px');
+      const now = performance.now(); this._ptStack = now - (this._ptLast || 0) < 350 ? ((this._ptStack || 0) + 1) % 7 : 0; this._ptLast = now; // quick kills stack instead of landing on top of each other
+      el.style.top = 4 + this._ptStack * 25 + 'px'; el.style.setProperty('--dx', Math.round(rand(-16, 6)) + 'px');
       $('popups').appendChild(el); setTimeout(() => el.remove(), 1150);
     }
     // Host: a zombie died. Loot is decided here; points go to whoever killed it.
@@ -2894,7 +2895,7 @@
       if (!mine) return;
       if (l.kind === 'armor') { p.armor = Math.min(100, (p.armor || 0) + 60); this.toast('KEVLAR VEST: +60 ARMOR'); SS.Audio.pickup(); return; }
       if (l.kind === 'adren') { p.adren = 20; p.stamina = 100; p.winded = false; this.message('ADRENALINE', 'Faster, no stamina loss and healing — 20s', true); SS.Audio.power(); SS.Audio.heartbeat(0.5); return; }
-      if (l.kind === 'ammo') { p.weapons.forEach((w) => w && (w.reserve = w.max)); this.toast('AMMO REFILLED'); SS.Audio.ammo(); }
+      if (l.kind === 'ammo') { p.weapons.forEach((w) => w && (w.reserve = w.max)); if (this.thr) this.thr.refill(); this.toast('AMMO REFILLED'); SS.Audio.ammo(); }
       else if (l.kind === 'medkit') { p.hp = Math.min(p.maxHp, p.hp + 50); this.toast('+50 HEALTH'); SS.Audio.pickup(); }
       else if (l.kind === 'weapon') this.giveWeapon(l);
     }
@@ -3079,6 +3080,7 @@
         case 'msp': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.specials) this.specials.play(m, false); break; // a melee special
         case 'mkb': if (host) { const z = this.zmap[m.id]; if (z && z.state !== 'dead') z.kb.add(new V3(m.x, 0, m.z)); } break;
         case 'ped': case 'pbuy': case 'zally': case 'zmark': case 'snp': case 'spr': if (this.market) this.market.onNet(m, from); break; // the Night Peddler, spray tags (js/market.js)
+        case 'thr': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.thr && m.k) this.thr.start(m); break; // something thrown
         case 'cash': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId) this.startCash(m); break;
         case 'pulse': if (host) { this.net.sendExcept(from, m); this.applyPulse(m); } if (m.by !== this.myId) this.pulseFx(m.x, m.z, m.r, false); break;
         case 'drop': if (host) this.spawnLoot('weapon', m.x, m.z, { type: m.ty, rar: m.r, state: m.st }); break;
@@ -3301,6 +3303,7 @@
       this.updatePulses(dt);
       if (this.specials) this.specials.update(dt);
       this.updateRemotes(dt);
+      if (this.thr) this.thr.update(dt);
       if (this.pets) this.pets.update(dt);
       if (this.emo) this.emo.update(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down); if (this.emo && !this.isOut()) this.emo.body(p, this.pJ, this.pRoot, null, dt);
