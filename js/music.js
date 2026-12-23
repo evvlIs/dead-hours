@@ -120,6 +120,7 @@
       this.mix();
     },
     mix() {
+      if (!A().ctx || !this.layers || !this.layers.lobby) return; // not built yet (you came straight into a room)
       const c = A().ctx, L = this.layers, s = this.state, now = c.currentTime;
       const on = this.useOriginal(), game = on && this.mode === 'game', lobby = on && this.mode === 'lobby';
       const set = (n, v, tc = 1.6) => { if (Math.abs(L[n].target - v) > 0.002) { L[n].target = v; L[n].g.gain.setTargetAtTime(v, now, tc); } };
