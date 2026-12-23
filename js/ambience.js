@@ -412,20 +412,20 @@
     },
 
     abattoir(A, g) { // blood dripping from the ceiling; flies over what was dragged away
-      const fl = g.floors.filter((t) => Math.hypot(t.c - g.start.c, t.r - g.start.r) > 3 && g.clearance(t.c * S, t.r * S) > 0.45).map((t) => ({ x: t.c * S + rand(-0.6, 0.6), z: t.r * S + rand(-0.6, 0.6) }));
-      const drips = spread(fl, SS.mobile ? 7 : 12, 4), swarms = spread(fl, SS.mobile ? 3 : 6, 7);
+      const top = (d) => (g.town && g.town.ceil ? g.town.ceil(d.x, d.z) : WALL_H), fl = g.floors.filter((t) => Math.hypot(t.c - g.start.c, t.r - g.start.r) > 3 && g.clearance(t.c * S, t.r * S) > 0.45).map((t) => ({ x: t.c * S + rand(-0.6, 0.6), z: t.r * S + rand(-0.6, 0.6) }));
+      const drips = spread(fl.filter((d) => (d.h = top(d)) < 20), SS.mobile ? 9 : 18, 4), swarms = spread(fl, SS.mobile ? 3 : 6, 7);
       A.stains('pool', drips.map((d) => [d.x, 0, d.z, rand(0.45, 0.8), rand(0, 6.28), false]).concat(swarms.map((s) => [s.x, 0, s.z, rand(1.3, 1.9), rand(0, 6.28), false])));
-      A.stains('splat1', drips.map((d) => [d.x, WALL_H, d.z, rand(0.5, 0.9), rand(0, 6.28), true]));
+      A.stains('splat1', drips.map((d) => [d.x, d.h, d.z, rand(0.5, 0.9), rand(0, 6.28), true]));
       if (drips.length) {
         const C = A.cloud(drips.length * 5, 0.035, { color: 0x7a0606, normal: true });
-        for (const d of drips) { d.per = rand(1, 2.8); d.t = rand(0, d.per); d.sp = 9; d.a = rand(0, 6.28); }
+        for (const d of drips) { d.fall = Math.sqrt(d.h / 4.9); d.per = d.fall + rand(0.3, 2); d.t = rand(0, d.per); d.sp = 9; d.a = rand(0, 6.28); }
         A.every((dt, cam) => {
           const P = C.pos;
           for (let i = 0; i < drips.length; i++) {
-            const d = drips[i], j = i * 15, hang = d.per - 0.81; d.t += dt; d.sp += dt;
-            let y = WALL_H - 0.03; if (d.t > hang) y -= 4.9 * (d.t - hang) * (d.t - hang); // swells on the ceiling, lets go, falls
+            const d = drips[i], j = i * 15, hang = d.per - d.fall; d.t += dt; d.sp += dt;
+            let y = d.h - 0.03; if (d.t > hang) y -= 4.9 * (d.t - hang) * (d.t - hang); // swells on the ceiling, lets go, falls
             if (y <= 0.01) { // it lands: a tiny splash, and a plip you can hear close by
-              y = WALL_H - 0.03; d.t = 0; d.per = rand(1, 2.8); d.sp = 0; d.a = rand(0, 6.28);
+              y = d.h - 0.03; d.t = 0; d.per = d.fall + rand(0.3, 2); d.sp = 0; d.a = rand(0, 6.28);
               const dd = Math.hypot(d.x - cam.x, d.z - cam.z), Au = SS.Audio; if (dd < 7 && Au && Au.ctx) Au.clink(0, 0.05 * (1 - dd / 7), Au.bus({ x: d.x, y: 0, z: d.z }, 0.3), rand(1100, 1700), 0.05, [1, 1.52]);
             }
             P[j] = d.x; P[j + 1] = y; P[j + 2] = d.z;

@@ -117,7 +117,7 @@
     decal(key, pos, normal, w, h = w, rot = rand(0, 6.28), permanent = false) {
       const m = new THREE.Mesh(this.decalGeo, this.mat(key));
       const off = 0.008 + (this.dn++ % 25) * 0.0007;
-      m.position.copy(pos).addScaledVector(normal, off);
+      m.position.copy(pos).addScaledVector(normal, off + (this.game && this.game.rooms && this.game.rooms.faceAt && Math.abs(normal.y) < 0.5 ? this.game.rooms.faceAt(pos.x, pos.y, pos.z, normal.x, normal.z) : 0)); // (panelling stands a little proud of the wall)
       if (normal.y > 0.9) m.rotation.set(-Math.PI / 2, 0, rot);
       else { m.lookAt(m.position.clone().add(normal)); m.rotateZ(rot); }
       m.scale.set(w, h, 1); m.receiveShadow = true; m.renderOrder = 1;

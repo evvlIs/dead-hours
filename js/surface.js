@@ -34,6 +34,7 @@
   }
   let T = null;
   const tiles = () => T || (T = { big: fbm(2, 5, 3), mid: fbm(4, 5, 11), fine: fbm(16, 3, 23), streak: fbm(8, 3, 41) });
+  SS.noiseTiles = () => tiles(); // (js/real.js makes its grain from the same noise)
   const at = (t, u, v) => t[((v * N) & 255) * N + ((u * N) & 255)]; // u, v in tile units (wrap)
 
   // ---------- presets: how each kind of surface ages ----------
@@ -66,7 +67,7 @@
   // these: done all at once they would freeze the loading screen for seconds). Until a texture is done it shows its
   // sharp, upscaled drawing; then the weathered version and its bump map replace it.
   function weatherJob(ctx, W, H, P, o, done) {
-    const t = tiles(), img = ctx.getImageData(0, 0, W, H), d = img.data, height = new Float32Array(W * H);
+    const t = tiles(), img = ctx.getImageData(0, 0, W, H), d = img.data, height = new Float32Array(W * H), rough = new Uint8Array(W * H).fill(235); /* (what is left unpainted is a gap: dull) */
     const fs = (W / N) * (P.fineScale || 2) * (o.fineMul || 1), sat = o.sat !== undefined ? o.sat : P.sat; // the grain tile repeats fs times across: a few pixels per grain
     const grade = o.grade || [0.97, 1.0, 0.97]; // a cold, slightly green cast in the mid-tones
     const ox = Math.random(), oy = Math.random(), cl = 1 - (o.clean || 0); // every texture gets its own part of the noise; clean: a kept place weathers less
@@ -104,12 +105,20 @@
             r = (lum + (r - lum) * sat) * grade[0]; g = (lum + (g - lum) * sat) * grade[1]; b = (lum + (b - lum) * sat) * grade[2];
             d[i] = clamp((r - 118) * 1.07 + 112, 0, 255); d[i + 1] = clamp((g - 118) * 1.07 + 112, 0, 255); d[i + 2] = clamp((b - 118) * 1.07 + 112, 0, 255);
             height[y * W + x] = lum0 + fine * 0.3 + (speck < 0 ? -0.12 : speck > 0 ? 0.08 : 0) + grime * 0.04; // dark joints sit lower
+            rough[y * W + x] = clamp(205 + grime * 90 * cl - wet * 150 + damp * 30 + fine * 60 + (lum0 < 0.16 ? 25 : 0) - big * 34, 70, 255); // dry dirt is dull, water stains and worn paint shine
           }
         }
-        if (y >= H) { ctx.putImageData(img, 0, 0); done(height); return true; }
+        if (y >= H) { cavity(d, height, W, H); ctx.putImageData(img, 0, 0); done(height, rough); return true; }
         return false;
       },
     };
+  }
+  // whatever lies lower than what is round it gets less light: joints, cracks and grooves darken, their edges stay bright
+  function cavity(d, h, W, H) {
+    const R = Math.max(2, W >> 7), n = R * 2 + 1, a = new Float32Array(W * H), b = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) { const o = y * W; let s = 0; for (let k = -R; k <= R; k++) s += h[o + ((k + W) % W)]; for (let x = 0; x < W; x++) { a[o + x] = s / n; s += h[o + ((x + R + 1) % W)] - h[o + ((x - R + W) % W)]; } }
+    for (let x = 0; x < W; x++) { let s = 0; for (let k = -R; k <= R; k++) s += a[((k + H) % H) * W + x]; for (let y = 0; y < H; y++) { b[y * W + x] = s / n; s += a[((y + R + 1) % H) * W + x] - a[((y - R + H) % H) * W + x]; } }
+    for (let i = 0; i < W * H; i++) { const e = h[i] - b[i], k = e < 0 ? Math.max(0.55, 1 + e * 1.1) : Math.min(1.12, 1 + e * 0.45), j = i * 4; d[j] *= k; d[j + 1] *= k; d[j + 2] *= k; }
   }
   const JOBS = []; let pumping = false;
   function pump() { // ~7 ms of weathering per tick, so the loading screen and the game keep running smoothly
@@ -132,21 +141,21 @@
     // drawn k times bigger, so shapes and lines stay sharp; tiny specks (1–2 px grit) stay tiny instead of turning into blocks
     const fr = x.fillRect; if (k > 1) x.fillRect = function (a, b, rw, rh) { if (rw * rh <= 12 && rw <= 3.5 && rh <= 3.5 && rw > 0 && rh > 0) { const sw = Math.max(rw * 1.6 / k, 1.2 / k), sh = Math.max(rh * 1.6 / k, 1.2 / k); return fr.call(this, a + (rw - sw) / 2, b + (rh - sh) / 2, sw, sh); } return fr.call(this, a, b, rw, rh); };
     x.save(); x.scale(k, k); draw(x, w, h); x.restore(); x.fillRect = fr;
-    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8;
+    const tex = new THREE.CanvasTexture(c); tex.surfKind = kind; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = 8;
     const bumpS = opts.bump !== undefined ? opts.bump : P.bump;
     let bt = null, bc = null;
     if (bumpS > 0) { // flat until the weathering is done (a grey canvas has no slope, so no bump)
-      bc = document.createElement('canvas'); bc.width = W; bc.height = H; const bx = bc.getContext('2d'); bx.fillStyle = '#808080'; bx.fillRect(0, 0, W, H);
+      bc = document.createElement('canvas'); bc.width = W; bc.height = H; const bx = bc.getContext('2d'); bx.fillStyle = '#80dcff'; bx.fillRect(0, 0, W, H); // (red: height, green: roughness)
       bt = new THREE.CanvasTexture(bc); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.anisotropy = 4;
       BUMP.set(c, { tex: bt, scale: bumpS });
     }
-    const job = weatherJob(x, W, H, P, opts, (height) => {
+    const job = weatherJob(x, W, H, P, opts, (height, rough) => {
       tex.needsUpdate = true;
       if (!bt) return;
       const bx = bc.getContext('2d'), bi = bx.createImageData(W, H), bd = bi.data;
       let lo = 9, hi = -9; for (let i = 0; i < height.length; i++) { const v = height[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
       const sc = 255 / (hi - lo || 1);
-      for (let i = 0; i < height.length; i++) { const v = (height[i] - lo) * sc, j = i * 4; bd[j] = bd[j + 1] = bd[j + 2] = v; bd[j + 3] = 255; }
+      for (let i = 0; i < height.length; i++) { const v = (height[i] - lo) * sc, j = i * 4; bd[j] = v; bd[j + 1] = rough[i]; bd[j + 2] = 255; bd[j + 3] = 255; }
       bx.putImageData(bi, 0, 0); bt.needsUpdate = true;
     });
     if (opts.now) while (!job.step(H)); // needed at once (e.g. a preview)
@@ -172,7 +181,7 @@
     if (!map && !(extra && (extra.transparent || extra.emissive !== undefined || extra.emissiveMap || extra.plain || extra.map || extra.vertexColors))) map = propTex(extra && extra.metalness > 0.3 ? 'metal' : 'matte');
     let ex = extra; if (ex && ex.plain) { ex = Object.assign({}, ex); delete ex.plain; } // plain: true asks for no weathering
     const m = std0(color, map, rough, ex), b = SS.bumpOf(map);
-    if (b && !m.bumpMap) { m.bumpMap = b.tex; m.bumpScale = b.scale; }
+    if (b && !m.bumpMap) { m.bumpMap = b.tex; m.bumpScale = b.scale; if (!m.roughnessMap) m.roughnessMap = b.tex; }
     return m;
   };
   // a material made with new THREE.MeshStandardMaterial({ map }) can ask for it too

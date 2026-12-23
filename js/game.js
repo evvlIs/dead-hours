@@ -1452,8 +1452,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'woods' || th.style === 'ward') { // outdoor maps with their own builders
-        this.town = th.style === 'manor' ? SS.buildManor(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'midnight' || th.style === 'meat' || th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'woods' || th.style === 'ward') { // outdoor maps with their own builders
+        this.town = th.style === 'midnight' ? SS.buildMidnight(this) : th.style === 'meat' ? SS.buildMeat(this) : th.style === 'manor' ? SS.buildManor(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -1668,6 +1668,7 @@
         fx.decal('pool', new V3(x, 0, z), UP, rand(1.6, 2.4), undefined, rand(0, 6.28), true);
         for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(pick(fx.chunkGeo), Math.random() < 0.3 ? fx.bone : fx.meat); m.position.set(x + rand(-0.8, 0.8), 0.03, z + rand(-0.8, 0.8)); m.rotation.set(rand(0, 6), rand(0, 6), 0); decor.add(m); }
       }
+      decor.traverse((o) => { o.userData.noCollide = true; }); // you step over them: a raised knee must never shut a stairway
       SS.mergeStatic(decor, this.scene);
       const stone = SS.std(0x4a4a4e, null, 0.95);
       for (const sp of this.spawns) {
@@ -2604,6 +2605,7 @@
       SS.Skins.killSound(id, clamp(1.1 - p.distanceTo(this.player.pos) / 30, 0.1, 1), p);
     }
     onKill(z, head, overkill, by) {
+      if (this.town && this.town.onKill) this.town.onKill(z, by);
       this.skinKill(z, by);
       if (z.boss) { // no weapons from zombies any more: bosses leave a medkit, ammo and Blood Money (spend it at the Mystery Box)
         this.spawnLoot('bounty', z.pos.x, z.pos.z, {});

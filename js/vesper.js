@@ -10,18 +10,20 @@
   const V3 = THREE.Vector3, rand = SS.rand, pick = SS.pick, S = 2, WH = 3.2, PI = Math.PI, TAU = PI * 2;
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const memo = new Map();
+  const mode = { real: false }; // the rebuilt houses (js/rooms.js) want grain and rounded edges on everything (js/real.js)
   const std = (c, map, rough = 0.8, extra) => {
     let k = c + '|' + (map ? map.uuid : '-') + '|' + rough;
     if (extra) for (const q of Object.keys(extra).sort()) { const v = extra[q]; k += '|' + q + ':' + (v && typeof v === 'object' ? v.uuid || JSON.stringify(v) : v); }
-    let m = memo.get(k); if (!m) memo.set(k, (m = SS.std(c, map, rough, Object.assign({ plain: true }, extra || {})))); return m;
+    let m = memo.get(k); if (m) return m; const ex = Object.assign({ plain: true }, extra || {}), kind = ex.kind, grain = ex.grain; delete ex.kind; delete ex.grain; /* grain: which way the wood runs, 1 along x, 2 along z */ memo.set(k, (m = SS.std(c, map, rough, ex)));
+    if (mode.real && !ex.transparent && !ex.emissiveMap && ex.emissive === undefined && rough >= 0.15) SS.realMat(m, { kind, grain }); return m;
   };
   const basic = (c, o) => { const k = 'b' + c + JSON.stringify(o || 0); let m = memo.get(k); if (!m) memo.set(k, (m = new THREE.MeshBasicMaterial(Object.assign({ color: c }, o || {})))); return m; };
   const geo = (k, f) => SS.geo('vs' + k, f);
   const once = (f) => { let v = null; return () => v || (v = f()); };
   const hsh = (c, r, k = 0) => (((c * 73856093) ^ (r * 19349663) ^ (k * 83492791)) >>> 0) % 997;
   const put = (m, p, x, y, z, ry = 0, sh = true) => { m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = sh; m.receiveShadow = true; p.add(m); return m; };
-  const box = (p, w, h, d, mat, x, y, z, ry = 0, sh = true) => put(new THREE.Mesh(geo(`b${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d)), mat), p, x, y, z, ry, sh);
-  const cyl = (p, a, b, h, mat, x, y, z, seg = 10, sh = true) => put(new THREE.Mesh(geo(`c${a}_${b}_${h}_${seg}`, () => new THREE.CylinderGeometry(a, b, h, seg)), mat), p, x, y, z, 0, sh);
+  const box = (p, w, h, d, mat, x, y, z, ry = 0, sh = true) => put(new THREE.Mesh(mode.real && SS.realLevel() > 1 ? geo(`r${w}_${h}_${d}`, () => SS.bevelBox(w, h, d)) : geo(`b${w}_${h}_${d}`, () => new THREE.BoxGeometry(w, h, d)), mat), p, x, y, z, ry, sh);
+  const cyl = (p, a, b, h, mat, x, y, z, seg = 10, sh = true) => (mode.real && seg >= 8 && SS.realLevel() > 1 && Math.max(a, b) > 0.05 && (seg = Math.max(seg, 18)), 0) || put(new THREE.Mesh(geo(`c${a}_${b}_${h}_${seg}`, () => new THREE.CylinderGeometry(a, b, h, seg)), mat), p, x, y, z, 0, sh);
   const ball = (p, r, mat, x, y, z, sx = 1, sy = 1, sz = 1, seg = 14) => { const m = put(new THREE.Mesh(geo(`s${r}_${seg}`, () => new THREE.SphereGeometry(r, seg, Math.max(6, seg * 0.7 | 0))), mat), p, x, y, z); m.scale.set(sx, sy, sz); return m; };
   const plane = (p, w, h, mat, x, y, z, ry = 0, rx = 0) => { const m = put(new THREE.Mesh(geo(`p${w}_${h}`, () => new THREE.PlaneGeometry(w, h)), mat), p, x, y, z, 0, false); m.rotation.set(rx, ry, 0, 'YXZ'); return m; };
   const bar = (p, mat, a, b, r, seg = 6) => { // a round bar from a to b
@@ -70,15 +72,16 @@
     carpet: () => surf('fabric', 256, 256, (x, s) => { x.fillStyle = '#4a0d16'; x.fillRect(0, 0, s, s); x.strokeStyle = '#a07a2e'; x.lineWidth = 3; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) { x.beginPath(); x.arc(i * 64 + 32, j * 64 + 64, 12 + k * 9, PI, 0); x.stroke(); } noise(x, s, s, 5000, 0.14, 0.3); for (let i = 0; i < 6; i++) blot(x, rand(0, s), rand(0, s), rand(20, 60), '14,2,4', 0.5); }),
     marble: () => surf('stone', 256, 256, (x, s) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { x.fillStyle = (i + j) % 2 ? '#1c1a1e' : '#b8ae9e'; x.fillRect(i * 128, j * 128, 128, 128); x.save(); x.beginPath(); x.rect(i * 128, j * 128, 128, 128); x.clip(); x.strokeStyle = (i + j) % 2 ? 'rgba(210,200,190,0.25)' : 'rgba(80,70,70,0.3)'; for (let k = 0; k < 7; k++) { let a = i * 128 + rand(0, 128), b = j * 128 + rand(0, 128); x.lineWidth = rand(0.5, 2); x.beginPath(); x.moveTo(a, b); for (let q = 0; q < 6; q++) x.lineTo(a += rand(-24, 24), b += rand(-24, 24)); x.stroke(); } x.restore(); } for (let i = 0; i < 5; i++) blot(x, rand(0, s), rand(0, s), rand(20, 50), '30,20,12', 0.35); }, 0.8),
     check: () => surf('floor', 256, 256, (x, s) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { x.fillStyle = (i + j) % 2 ? '#7a1c22' : '#c6bfae'; x.fillRect(i * 32, j * 32, 32, 32); } noise(x, s, s, 3000, 0.15, 0.2); for (let i = 0; i < 7; i++) blot(x, rand(0, s), rand(0, s), rand(20, 50), '30,20,14', 0.4); }),
-    wood: () => surf('wood', 256, 256, (x, s) => { for (let j = 0; j < 16; j++) { let q = -rand(0, 80); while (q < s) { const w = rand(60, 130), v = rand(-10, 10) | 0; x.fillStyle = `rgb(${74 + v},${48 + v},${30 + v})`; x.fillRect(q, j * 16, w, 15); x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(q + w - 1, j * 16, 1.5, 16); q += w; } } noise(x, s, s, 3000, 0.13, 0.3); for (let i = 0; i < 6; i++) blot(x, rand(0, s), rand(0, s), rand(16, 50), '18,8,4', 0.45); }),
-    dance: () => surf('wood', 256, 256, (x, s) => { for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const a = (i + j) % 2; for (let k = 0; k < 4; k++) { const v = rand(-8, 8) | 0; x.fillStyle = `rgb(${120 + v},${78 + v},${40 + v})`; if (a) x.fillRect(i * 32, j * 32 + k * 8, 32, 7.4); else x.fillRect(i * 32 + k * 8, j * 32, 7.4, 32); } } noise(x, s, s, 2400, 0.12, 0.3); for (let i = 0; i < 5; i++) blot(x, rand(0, s), rand(0, s), rand(20, 60), '26,10,4', 0.4); }, 0.85),
+    wood: () => surf('wood', 256, 256, (x, s) => { x.fillStyle = '#120b07'; x.fillRect(0, 0, s, s); for (let j = 0; j < 16; j++) { let q = -rand(0, 80); while (q < s) { const w = rand(60, 130), v = rand(-10, 10) | 0; x.fillStyle = `rgb(${74 + v},${48 + v},${30 + v})`; x.fillRect(q, j * 16, w, 15); x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(q + w - 1, j * 16, 1.5, 16); q += w; } } noise(x, s, s, 3000, 0.13, 0.3); for (let i = 0; i < 6; i++) blot(x, rand(0, s), rand(0, s), rand(16, 50), '18,8,4', 0.45); }),
+    dance: () => surf('wood', 256, 256, (x, s) => { x.fillStyle = '#120b07'; x.fillRect(0, 0, s, s); for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const a = (i + j) % 2; for (let k = 0; k < 4; k++) { const v = rand(-8, 8) | 0; x.fillStyle = `rgb(${120 + v},${78 + v},${40 + v})`; if (a) x.fillRect(i * 32, j * 32 + k * 8, 32, 7.4); else x.fillRect(i * 32 + k * 8, j * 32, 7.4, 32); } } noise(x, s, s, 2400, 0.12, 0.3); for (let i = 0; i < 5; i++) blot(x, rand(0, s), rand(0, s), rand(20, 60), '26,10,4', 0.4); }, 0.85),
     concrete: () => surf('concrete', 256, 256, (x, s) => { x.fillStyle = '#454644'; x.fillRect(0, 0, s, s); for (let i = 0; i < 24; i++) blot(x, rand(0, s), rand(0, s), rand(14, 60), pick(['20,22,20', '84,84,78', '40,34,24']), 0.35); noise(x, s, s, 6000, 0.16); x.strokeStyle = 'rgba(0,0,0,0.45)'; x.lineWidth = 2; x.strokeRect(1, 1, s - 2, s - 2); }),
     plat: () => surf('floor', 256, 256, (x, s) => { x.fillStyle = '#77736a'; x.fillRect(0, 0, s, s); noise(x, s, s, 9000, 0.25, 0.4); x.strokeStyle = 'rgba(0,0,0,0.4)'; x.lineWidth = 1.5; for (let i = 0; i < 4; i++) { x.strokeRect(i * 64, 0, 64, s); x.strokeRect(0, i * 64, s, 64); } for (let i = 0; i < 9; i++) blot(x, rand(0, s), rand(0, s), rand(14, 44), '24,20,14', 0.45); }),
     ballast: () => surf('ground', 256, 256, (x, s) => { x.fillStyle = '#1b1918'; x.fillRect(0, 0, s, s); for (let i = 0; i < 2600; i++) { const v = rand(26, 72) | 0; x.fillStyle = `rgb(${v + 6},${v + 2},${v})`; x.beginPath(); x.ellipse(rand(0, s), rand(0, s), rand(2, 5), rand(2, 4), rand(0, 3), 0, 7); x.fill(); } }),
     black: () => surf('stone', 512, 512, (x, s) => { x.fillStyle = '#0d0a11'; x.fillRect(0, 0, s, s); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = rand(14, 26) | 0; x.fillStyle = `rgb(${v + 3},${v - 3},${v + 7})`; x.fillRect(i * 128 + 2, j * 128 + 2, 124, 124); } x.strokeStyle = 'rgba(190,150,70,0.35)'; for (let i = 0; i < 14; i++) { let a = rand(0, s), b = rand(0, s); x.lineWidth = rand(0.5, 1.8); x.beginPath(); x.moveTo(a, b); for (let q = 0; q < 7; q++) x.lineTo(a += rand(-40, 40), b += rand(-40, 40)); x.stroke(); } }, 0.9),
   };
   const deco = (x, s, y, col) => { x.strokeStyle = col; x.lineWidth = 2; for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(i * 32, y + 16); x.lineTo(i * 32 + 16, y); x.lineTo(i * 32 + 32, y + 16); x.stroke(); x.beginPath(); x.moveTo(i * 32 + 8, y + 16); x.lineTo(i * 32 + 16, y + 8); x.lineTo(i * 32 + 24, y + 16); x.stroke(); } };
-  const panelWall = (top, dado, trim, motif) => surf('plaster', 256, 256, (x, s) => { // a papered wall over a wood dado, a gold line between them
+  const panelWall = (top, dado, trim, motif) => Object.assign(papered(top, dado, trim, motif), { rel: { type: 'panel', y: 0.64, dado, rail: 0 } });
+  const papered = (top, dado, trim, motif) => surf('plaster', 256, 256, (x, s) => { // a papered wall over a wood dado, a gold line between them
     x.fillStyle = top; x.fillRect(0, 0, s, s); if (motif) motif(x, s); streaks(x, s, s * 0.6, 9, 0.22); noise(x, s, s, 1800, 0.08, 0.3);
     const y = s * 0.64; x.fillStyle = dado; x.fillRect(0, y, s, s - y); for (let i = 0; i < 4; i++) { x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 3; x.strokeRect(i * 64 + 8, y + 14, 48, s - y - 26); x.strokeStyle = 'rgba(255,255,255,0.09)'; x.lineWidth = 1; x.strokeRect(i * 64 + 10, y + 16, 44, s - y - 30); }
     x.fillStyle = trim; x.fillRect(0, y - 4, s, 5); x.fillStyle = 'rgba(0,0,0,0.5)'; x.fillRect(0, s - 10, s, 10); x.fillStyle = trim; x.fillRect(0, 0, s, 4);
@@ -221,6 +224,6 @@
       }
     }));
   };
-  const VESPER = SS.VesperKit = { panelWall, damask, stripes, brick, surf, std, basic, geo, box, cyl, ball, plane, bar, grp, noise, blot, streaks, DECO, SERIF, SCRIPT, GROUND, FLOORS, WALLS, STYLE, FRONTS, facade, frontMat, softTex, neonTex, NUV, NEON, hsh, once, C, DIRS, memo };
+  const VESPER = SS.VesperKit = { mode, panelWall, damask, stripes, brick, surf, std, basic, geo, box, cyl, ball, plane, bar, grp, noise, blot, streaks, DECO, SERIF, SCRIPT, GROUND, FLOORS, WALLS, STYLE, FRONTS, facade, frontMat, softTex, neonTex, NUV, NEON, hsh, once, C, DIRS, memo };
   void VESPER;
 })(window.SS);

@@ -42,7 +42,7 @@
   ];
 
   SS.buildVesper = function (game) {
-    K.memo.clear(); void ST;
+    K.memo.clear(); K.mode.real = false; void ST;
     const sc = game.scene, cols = game.cols, rows = game.rows, mob = SS.mobile, q = (SS.settings && SS.settings().quality) || 'high', MIRROR = !mob && q !== 'low';
     const T = { update() {}, zoneOf, DIST, lamps: [], noDirt: true, amb: 1, dayAmb: 1, hemiCol: new THREE.Color(0x6a62a8) };
     game.camera.far = 420; game.camera.updateProjectionMatrix();
