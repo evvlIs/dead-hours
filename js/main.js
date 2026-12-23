@@ -192,7 +192,7 @@
   function setPreview(outfit, gear, back = sv().equip.back) {
     let h;
     try { h = SS.buildPlayer(outfit, gear, back); } catch (e) { console.error(e); return; } // keep the old one rather than nobody
-    if (menu.char) menu.scene.remove(menu.char.root);
+    if (menu.char) { menu.scene.remove(menu.char.root); if (menu.char.free) menu.char.free(); }
     menu.char = h; menu.gunKey = null; syncGun();
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
@@ -265,7 +265,7 @@
       const csk = SS.Skins ? SS.Skins.forType(SS.Skins.clean(p.ws), 'pistol') : null; // the skin on their pistol
       const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}|${csk}|${p.pet}`;
       let c = crew[p.id];
-      if (c && c.key !== key) { menu.scene.remove(c.root); if (SS.Skins) SS.Skins.free(c.root); if (c.pet) c.pet.dispose(); c = null; } // new clothes: dress them again
+      if (c && c.key !== key) { menu.scene.remove(c.root); if (c.free) c.free(); if (SS.Skins) SS.Skins.free(c.root); if (c.pet) c.pet.dispose(); c = null; } // new clothes: dress them again
       if (!c) {
         joined = joined || !crew[p.id];
         const h = SS.buildPlayer(p.outfit, p.gear, p.back);
@@ -273,12 +273,12 @@
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : ''), transparent: true, depthWrite: false, fog: false }));
         tag.scale.set(0.74, 0.37, 1); tag.position.y = 2.12; h.root.add(tag);
         menu.scene.add(h.root);
-        c = crew[p.id] = { root: h.root, J: h.J, tag, key, ph: rand(0, 6.28), gun };
+        c = crew[p.id] = { root: h.root, J: h.J, free: h.free, tag, key, ph: rand(0, 6.28), gun };
         if (p.pet && p.pet !== 'none' && SS.LobbyPet && SS.petOf(p.pet)) { const s = CREW_SPOTS[i], o = s[0] < 0 ? -0.42 : 0.42; c.pet = new SS.LobbyPet(menu.scene, p.pet, [[s[0] + o, s[1] + 0.3, s[2]], [s[0] + o * 0.6, s[1] + 0.5, s[2]]], 0.95); }
       }
       c.i = i; keep[p.id] = 1;
     });
-    for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); if (SS.Skins) SS.Skins.free(crew[id].root); if (crew[id].pet) crew[id].pet.dispose(); delete crew[id]; }
+    for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); if (crew[id].free) crew[id].free(); if (SS.Skins) SS.Skins.free(crew[id].root); if (crew[id].pet) crew[id].pet.dispose(); delete crew[id]; }
     // your own name over your head while you are in a room with people
     const mine = list.length ? `${N.me().name}|${N.isHost}` : '';
     if (mine !== menu.myKey) {

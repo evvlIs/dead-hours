@@ -63,10 +63,16 @@
     for (let i = 0; i < n; i++) blob(x, rand(0, w), rand(0, h), rand(w * 0.05, w * 0.3), rgb, rand(a * 0.3, a));
   }
 
+  // a print drawn in the middle of the cloth, moved half way round (so it sits on the chest), at whatever size the cloth is drawn
+  const rollHalf = SS.rollHalf = (x) => { const c = x.canvas, w = c.width, c2 = document.createElement('canvas'); c2.width = w; c2.height = c.height; c2.getContext('2d').drawImage(c, 0, 0); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.clearRect(0, 0, w, c.height); x.drawImage(c2, w / 2, 0); x.drawImage(c2, -w / 2, 0); x.restore(); };
+  SS.clothRes = 1; // how many times finer than 128 x 128 the cloth is drawn (SS.buildPlayer raises it for the clothes you wear)
+
   // ---------- Fabric for clothes ----------
   SS.fabricTex = function (color, pat, gore = 0, wear = 0) {
     let acc = null; if (pat && pat.includes(':')) [pat, acc] = pat.split(':'); // a second colour for a pattern: 'stripes:#c0102a'
-    return SS.tex(128, 128, (x, s) => {
+    const K = SS.clothRes;
+    return SS.tex(128 * K, 128 * K, (x) => {
+      const s = 128; if (K !== 1) x.scale(K, K);
       x.fillStyle = css(color); x.fillRect(0, 0, s, s);
       switch (pat) {
         // ---- emo ----
@@ -81,7 +87,7 @@
           x.fillStyle = 'rgba(232,228,220,0.85)'; for (let i = 0; i < 9; i++) x.fillRect(cx - R * 1.4 + i * R * 0.32, cy - R * 2.1, R * 0.22, rand(3, 6)); // a scratchy line of print
           x.fillStyle = A; for (let i = 0; i < 6; i++) { const sx = rand(s * 0.2, s * 0.8), sy = rand(s * 0.72, s * 0.9); x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = k % 2 ? 1.5 : 3.8; x.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } x.fill(); }
           x.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 300; i++) x.fillRect(rand(0, s), rand(0, s), 1, 1); // cracked, washed print
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); } // the body's texture seam is at the front: roll the print round to the chest
+          rollHalf(x); // the body's texture seam is at the front: roll the print round to the chest
           break;
         }
         // ---- emo tees, round two: each print is drawn at the back and rolled round to the chest, like the others ----
@@ -207,7 +213,7 @@
             x.fillStyle = A; star(cx - 30, cy - 8, 2.6); star(cx + 28, cy + 4, 3); star(cx + 24, cy + 24, 2.2);
           }
           x.fillStyle = 'rgba(0,0,0,0.25)'; for (let i = 0; i < 300; i++) x.fillRect(rand(0, s), rand(0, s), 1, 1); // a washed, cracked print
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          rollHalf(x);
           break;
         }
         case 'batprint': { // emo-goth: a faded black tee with a bat spread across the chest, a cracked heart for its body, a row of little crosses
@@ -221,7 +227,7 @@
           x.strokeStyle = 'rgba(226,220,210,0.92)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, cy - 2); x.lineTo(cx - 2, cy + 2); x.lineTo(cx + 2, cy + 5); x.lineTo(cx, cy + 9); x.stroke();
           x.fillStyle = 'rgba(226,220,210,0.85)'; for (let i = 0; i < 5; i++) { const px = cx - 28 + i * 14, py = cy + 30; x.fillRect(px - 1, py - 5, 2, 11); x.fillRect(px - 4, py - 2, 8, 2); }
           x.fillStyle = 'rgba(0,0,0,0.3)'; for (let i = 0; i < 320; i++) x.fillRect(rand(0, s), rand(0, s), 1, 1);
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          rollHalf(x);
           break;
         }
         case 'stripes': { // horizontal bands, two colours (arm warmers, striped tights, a long-sleeve under a tee)
@@ -240,7 +246,7 @@
           x.strokeStyle = 'rgba(0,0,0,0.4)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(s * 0.18, s * 0.78); x.quadraticCurveTo(s * 0.3, s * 0.62, s * 0.46, s * 0.62); x.moveTo(s * 0.82, s * 0.78); x.quadraticCurveTo(s * 0.7, s * 0.62, s * 0.54, s * 0.62); x.stroke();
           x.fillStyle = acc || '#e8407a'; for (let i = 0; i < 22; i++) { const sx = rand(0, s), sy = rand(0, s * 0.55); if (Math.abs(sx - s / 2) < 6) continue; x.beginPath(); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2, r = k % 2 ? 1 : 2.6; x.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } x.fill(); }
           x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(0, s - 8, s, 8); // the ribbed hem
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); } // the body's texture seam is at the front: roll the print round to the chest
+          rollHalf(x); // the body's texture seam is at the front: roll the print round to the chest
           break;
         }
         case 'fishnet': { // net tights over pale legs
@@ -275,7 +281,7 @@
           x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(0, s * 0.53, s, 2);
           break;
         case 'leather':
-          for (let i = 0; i < 30; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.09)})`; x.lineWidth = rand(1, 3); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s / 3, y + rand(-9, 9), s / 2, y + rand(-9, 9), s, y + rand(-5, 5)); x.stroke(); }
+          for (let i = 0; i < 30; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.015, 0.05)})`; x.lineWidth = rand(1, 3); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s / 3, y + rand(-9, 9), s / 2, y + rand(-9, 9), s, y + rand(-5, 5)); x.stroke(); }
           x.fillStyle = 'rgba(190,190,190,0.7)'; x.fillRect(1, 0, 2, s);
           break;
         case 'coat':
@@ -617,7 +623,7 @@
           x.fillStyle = '#f4f2ee'; x.beginPath(); x.moveTo(cx - 34, s * 0.3); x.lineTo(cx - 26, s * 0.3); x.lineTo(cx - 30, s * 0.25); x.fill(); // a pocket square
           x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(0, s * 0.62); x.lineTo(cx - 24, s * 0.58); x.moveTo(s, s * 0.62); x.lineTo(cx + 24, s * 0.58); x.stroke(); // where the tails part
           x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(0, 0, s, 3);
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          rollHalf(x);
           break;
         }
         case 'banchou': { // a long school coat worn open over a red tee and a white belly wrap, the collar up, gold thread flames up the front edges and a big crest stitched on the back
@@ -632,7 +638,7 @@
             x.strokeStyle = '#e0b440'; x.lineWidth = 2.4; x.beginPath(); x.arc(ex, s * 0.38, 20, 0, 7); x.stroke();
             x.fillStyle = '#e0b440'; x.beginPath(); x.moveTo(ex + 4, s * 0.38 - 15); x.lineTo(ex - 8, s * 0.38 + 2); x.lineTo(ex - 1, s * 0.38 + 2); x.lineTo(ex - 5, s * 0.38 + 15); x.lineTo(ex + 8, s * 0.38 - 3); x.lineTo(ex + 1, s * 0.38 - 3); x.fill();
           }
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          rollHalf(x);
           break;
         }
         case 'ofuda': { // an exorcist's high-collared coat: toggles down the front, a red cord across the chest, paper talismans pinned all over it
@@ -647,7 +653,7 @@
             x.strokeStyle = '#141014'; x.lineWidth = 1; x.beginPath(); x.moveTo(-2, -6); x.lineTo(2, -6); x.moveTo(0, -7); x.lineTo(0, 6); x.moveTo(-2, -1); x.lineTo(2, 1); x.moveTo(-2, 3); x.lineTo(2, 5); x.stroke();
             x.fillStyle = '#a8141e'; x.beginPath(); x.arc(0, -8.5, 1.3, 0, 7); x.fill(); x.restore(); };
           for (const [px, py, r] of [[cx - 17, s * 0.64, -0.2], [cx + 16, s * 0.3, 0.15], [cx - 44, s * 0.36, 0.1], [cx + 46, s * 0.82, -0.12], [8, s * 0.5, 0.25], [s - 10, s * 0.24, -0.3], [cx + 8, s * 0.86, 0.06]]) tali(px, py, r);
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          rollHalf(x);
           break;
         }
         case 'blossom': case 'furisode': { // a festival kimono: cherry blossoms and gold clouds all over (the furisode adds the collar and a wide obi)
@@ -682,7 +688,7 @@
           x.fillStyle = ink; const paw = (px, py, r) => { x.beginPath(); x.ellipse(px, py, r, r * 0.85, 0, 0, 7); x.fill(); for (let k = 0; k < 4; k++) { const a = -2.4 + k * 0.53; x.beginPath(); x.arc(px + Math.cos(a) * r * 1.5, py + Math.sin(a) * r * 1.4, r * 0.42, 0, 7); x.fill(); } };
           for (const [px, py] of [[10, s * 0.3], [s - 14, s * 0.62], [20, s * 0.78], [cx + 40, s * 0.22], [cx - 42, s * 0.52]]) paw(px, py, 3.2);
           x.fillStyle = 'rgba(0,0,0,0.16)'; x.fillRect(0, s - 10, s, 10); for (let i = 0; i < s; i += 3) x.fillRect(i, s - 10, 1, 10);
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          rollHalf(x);
           break;
         }
         case 'knight': { // a knight's breastplate over a tabard: polished steel, gold trim, a rose crest, a belt of mail below
@@ -696,7 +702,7 @@
           x.fillStyle = '#3a7a3a'; x.beginPath(); x.ellipse(cx - 8, s * 0.38, 5, 2, 0.6, 0, 7); x.ellipse(cx + 8, s * 0.38, 5, 2, -0.6, 0, 7); x.fill();
           x.fillStyle = '#9aa2ae'; for (let y = s * 0.66; y < s * 0.84; y += 4) for (let i = (y / 4) % 2 ? 0 : 2; i < s; i += 4) { x.beginPath(); x.arc(i, y, 1.7, 0, 7); x.fill(); }
           x.fillStyle = '#d8b040'; x.fillRect(0, s * 0.6, s, 4); x.fillRect(0, s * 0.84, s, 3);
-          { const c2 = document.createElement('canvas'); c2.width = c2.height = s; c2.getContext('2d').drawImage(x.canvas, 0, 0); x.drawImage(c2, s / 2, 0); x.drawImage(c2, -s / 2, 0); }
+          rollHalf(x);
           break;
         }
         case 'mail': // chain mail: little steel rings over the cloth
@@ -2697,11 +2703,12 @@
     const m = (p, g, mat, x = 0, y = 0, z = 0, shadow = true) => { const me = new THREE.Mesh(g, mat); me.position.set(x, y, z); me.castShadow = shadow; p.add(me); return me; };
     const d = (p, g, mat) => m(p, g, mat, 0, 0, 0, false); // small detail: no shadow pass
 
-    const hips = j(root, 'hips', 0, 0.95, 0); const pelvis = m(hips, G.pelvis(), o.legs);
-    if (fem) pelvis.scale.set(1.1, 1, 1.06); // wider hips
-    const spine = j(hips, 'spine', 0, 0.04, 0); m(spine, torsoGeo(fem), o.top);
-    if (o.skirt) { const len = o.skirtLen || 0.27; m(hips, skirtGeo(len, o.skirtFlare), o.skirt, 0, 0.09 - len / 2, 0); }
-    else if (o.belt) m(hips, beltGeo(), o.belt, 0, 0.06, 0);
+    const hips = j(root, 'hips', 0, 0.95, 0); const CL = o.cloth; // tailored clothes (js/clothes.js)
+    if (CL) CL.hips(m, hips); else { const pelvis = m(hips, G.pelvis(), o.legs); if (fem) pelvis.scale.set(1.1, 1, 1.06); } // wider hips
+    const spine = j(hips, 'spine', 0, 0.04, 0); if (CL) CL.torso(m, spine); else m(spine, torsoGeo(fem), o.top);
+    if (o.skirt && CL) CL.skirt(m, hips);
+    else if (o.skirt) { const len = o.skirtLen || 0.27; m(hips, skirtGeo(len, o.skirtFlare), o.skirt, 0, 0.09 - len / 2, 0); }
+    else if (o.belt && !CL) m(hips, beltGeo(), o.belt, 0, 0.06, 0);
     const chest = j(spine, 'chest', 0, 0.42, 0);
     const neck = j(chest, 'neck', 0, 0.07, 0); m(neck, fem ? SS.limb(0.043, 0.05, 0.09) : SS.limb(0.05, 0.056, 0.09), o.skin, 0, 0.09, 0);
     const head = j(neck, 'head', 0, 0.14, 0); if (!o.anime && !o.dummy) head.scale.setScalar(0.94); // a real-sized head, not a doll's
@@ -2738,17 +2745,17 @@
     for (const s of [-1, 1]) {
       const n = s < 0 ? 'R' : 'L';
       const sh = j(chest, 'sh' + n, s * (fem ? 0.172 : 0.19), -0.02, 0); // girls: narrower shoulders, slimmer arms
-      const ball = m(sh, G.ball(), o.shoulder || o.top); if (fem) ball.scale.setScalar(0.86);
+      const ball = (mat) => { const b = m(sh, G.ball(), mat); if (fem) b.scale.setScalar(0.86); if (CL) b.scale.multiplyScalar(0.72); }; // (tailored: the bare arm has a shoulder of its own)
       // real arms (js/hands.js): a shaped upper arm and forearm, bare or in a sleeve, and a one-surface hand; the dead keep theirs
       const HD = !o.zombie && SS.Hands, pose = s < 0 ? (o.poseR || 'grip') : (o.poseL || 'relax');
       const upS = o.sleeves ? o.sleeves !== 'none' && o.sleeves !== 'cap' : o.sleeve !== o.skin, foreS = o.sleeves ? o.sleeves === 'long' : o.fore !== o.skin;
-      m(sh, HD ? HD.upperArm(s, { fem, sleeved: upS }) : fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeves === 'cap' ? o.skin : o.sleeve); // 'cap': the tee stops at the shoulder
-      const el = j(sh, 'el' + n, 0, -0.28, 0); m(el, HD ? HD.forearm(s, { tp: true, fem, sleeves: foreS ? 'long' : 'bare' }) : fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), o.fore);
+      const upArm = () => m(sh, HD ? HD.upperArm(s, { fem, sleeved: upS }) : fem ? SS.limb(0.05, 0.041, 0.27) : SS.limb(0.058, 0.047, 0.27), o.sleeves === 'cap' || CL ? o.skin : o.sleeve); if (!CL || !CL.upper(m, sh, s, upArm)) { ball(o.shoulder || o.top); upArm(); } // 'cap': the tee stops at the shoulder
+      const el = j(sh, 'el' + n, 0, -0.28, 0), foArm = () => m(el, HD ? HD.forearm(s, { tp: true, fem, sleeves: foreS && !CL ? 'long' : 'bare' }) : fem ? SS.limb(0.04, 0.03, 0.24) : SS.limb(0.046, 0.035, 0.24), CL ? o.skin : o.fore); if (!CL || !CL.lower(m, el, s, foArm)) foArm();
       const hd = j(el, 'hand' + n, 0, -0.25, 0); const hm = m(hd, HD ? HD.hand(s, pose, { lo: true, glove: !!o.gloved, fem }) : handGeo(s, o.zombie ? 'claw' : pose), o.hand); if (fem && !HD) hm.scale.setScalar(0.9); // (a girl's real hand is built smaller)
       if (HD) hm.userData.hand = { pose, o: { lo: true, glove: !!o.gloved, fem } }; // (third person closes it round whatever it holds)
       if (HD && o.wrist && !foreS && !o.gloved) { const wa = HD.wristAcc(s, { fem, wrist: o.wrist }); if (wa) d(el, wa, HD.accMat()); } // her scrunchie, hair tie or beads
-      const th = j(hips, 'th' + n, s * (fem ? 0.1 : 0.095), -0.03, 0); m(th, fem ? SS.limb(0.09, 0.058, 0.42) : SS.limb(0.088, 0.062, 0.42), o.legs);
-      const kn = j(th, 'kn' + n, 0, -0.43, 0); m(kn, fem ? SS.limb(0.058, 0.04, 0.41) : SS.limb(0.062, 0.045, 0.41), o.legs);
+      const th = j(hips, 'th' + n, s * (fem ? 0.1 : 0.095), -0.03, 0); if (!CL) m(th, fem ? SS.limb(0.09, 0.058, 0.42) : SS.limb(0.088, 0.062, 0.42), o.legs);
+      const kn = j(th, 'kn' + n, 0, -0.43, 0); if (CL) CL.leg(m, th, kn, s); else m(kn, fem ? SS.limb(0.058, 0.04, 0.41) : SS.limb(0.062, 0.045, 0.41), o.legs);
       const ft = j(kn, 'ft' + n, 0, -0.43, 0); m(ft, shoeGeo(o.shoeColor), o.shoe);
     }
     if (o.wounds) for (let i = 0; i < o.wounds; i++) {
@@ -2762,7 +2769,7 @@
   SS.grit = (o, c) => { if (o.anime || c === undefined) return c; const k = new THREE.Color(c), h = {}; k.getHSL(h); k.setHSL(h.h, h.s * 0.7, h.l * 0.9); return k.getHex(); };
   // Player body from an outfit
   SS.buildPlayer = function (outfitId, gearId, backId, opts) {
-    const o = SS.OUTFITS.find((x) => x.id === outfitId) || SS.OUTFITS[0];
+    const o = SS.OUTFITS.find((x) => x.id === outfitId) || SS.OUTFITS[0], lv = SS.realLevel ? SS.realLevel() : 1; SS.clothRes = opts && opts.res || (lv >= 2 ? 4 : lv ? 2 : 1);
     // the gritty look: everything a little faded and grimy, worn for days (the anime collection keeps its colours)
     const W = o.anime ? 0.25 : 1, grit = (c) => SS.grit(o, c);
     const top = std(0xffffff, SS.fabricTex(grit(o.top[0]), o.top[1], 0, W), o.top[1] === 'leather' ? 0.45 : 0.88);
@@ -2774,16 +2781,19 @@
     // sleeves: 'none' = bare arms (tank tops, vests), sleeveColor = two-tone jackets
     const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6) : top; // sleevePat: e.g. a striped long-sleeve under a tee
     const sp = o.skirtPat || 'pleats', hem = (t) => { t.wrapT = THREE.ClampToEdgeWrapping; return t; }; // (a torn hem shows no thread of the waistband below it)
+    const skirtM = o.skirt ? std(0xffffff, hem(SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W)), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt', 'wardskirt'].includes(sp) || sp.slice(0, 5) === 'tale_' ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null;
+    SS.clothRes = 1; const cloth = SS.dress ? SS.dress(o, { top, sleeve, legs, skirt: skirtM }, grit) : null;
     const body = SS.buildHuman({
-      skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
+      cloth, skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
       wrist: SS.Hands ? SS.Hands.look(o).wrist : null,
       shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1], hairAcc: o.hairAcc != null ? std(o.hairAcc, null, 0.5) : null,
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
       anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
-      skirt: o.skirt ? std(0xffffff, hem(SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W)), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt', 'wardskirt'].includes(sp) || sp.slice(0, 5) === 'tale_' ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
+      skirt: skirtM, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
       belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' || o.top[1] === 'gravedigger' ? null : std(0x2a1e16, null, 0.5),
     });
+    body.free = () => { for (const q of [top, sleeve, legs, skirtM]) if (q && q.map && q !== skin) q.map.dispose(); }; body.root.userData.free = body.free; // the cloth was drawn for this one body
     if (o.adorn) for (const a of o.adorn) SS.buildAdorn(a, body.J, o, grit);
     if (backId && backId !== 'none') SS.buildBack(backId, body.J, { fem: female, fold: opts && opts.fold });
     return body;

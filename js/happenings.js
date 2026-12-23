@@ -435,7 +435,7 @@
       if (this.cur) this.stop(); const d = E[id]; if (!d) return; const c = this.cur = Object.assign({ e: id, d, T: 0, len: d.len, objs: [] }, o); if (id === 'alive') SS.hapOutfit = o.f;
       if (d.go) d.go(this, c); this.cap(d.name, d.line); SS.Audio.hpSting(id); if (this.g.talk) this.g.talk.ev('hap', id);
     }
-    stop() { const c = this.cur, g = this.g; if (!c) return; this.cur = null; try { if (c.d.end) c.d.end(this, c); } catch (e) { console.error(e); } for (const o of c.objs) g.scene.remove(o); if (c.mk) c.mk.remove(); if (c.blk && g.blockers) { const i = g.blockers.indexOf(c.blk); if (i >= 0) g.blockers.splice(i, 1); } this.dimK = 1; this.t = rand(42, 76); if (g.isHost) this.send('end'); }
+    stop() { const c = this.cur, g = this.g; if (!c) return; this.cur = null; try { if (c.d.end) c.d.end(this, c); } catch (e) { console.error(e); } for (const o of c.objs) { g.scene.remove(o); if (o.userData.free) o.userData.free(); } if (c.mk) c.mk.remove(); if (c.blk && g.blockers) { const i = g.blockers.indexOf(c.blk); if (i >= 0) g.blockers.splice(i, 1); } this.dimK = 1; this.t = rand(42, 76); if (g.isHost) this.send('end'); }
     update(dt) {
       const g = this.g, p = g.player; if (g.over) { if (this.cur) this.stop(); this.endTouch(); return; }
       for (let i = this.wait.length - 1; i >= 0; i--) { const w = this.wait[i]; w[0] -= dt; if (w[0] <= 0) { this.wait.splice(i, 1); w[1](); } }

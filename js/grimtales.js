@@ -38,7 +38,7 @@
   // ====================================================================================================================
   // FABRICS (256 x 256). The seam of a body or a skirt is at its front, so a chest is drawn in the middle and rolled round
   // ====================================================================================================================
-  const roll = (x, s) => { const c = document.createElement('canvas'); c.width = c.height = s; c.getContext('2d').drawImage(x.canvas, 0, 0); x.clearRect(0, 0, s, s); x.drawImage(c, s / 2, 0); x.drawImage(c, -s / 2, 0); };
+  const roll = (x) => SS.rollHalf(x);
   const folds = (x, s, n, a = 0.3, y0 = 0) => { for (let i = 0; i < n; i++) { const c = (i + 0.5) * (s / n) + rnd(-3, 3), w = s / n * 0.62, g = x.createLinearGradient(c - w, 0, c + w, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, `rgba(0,0,0,${a})`); g.addColorStop(0.62, `rgba(255,245,230,${a * 0.28})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(c - w, y0, w * 2, s - y0); } };
   const weave = (x, s, a = 0.05) => { for (let i = 0; i < s; i += 3) { x.fillStyle = `rgba(0,0,0,${rnd(a * 0.5, a * 1.5)})`; x.fillRect(0, i, s, 1); x.fillStyle = `rgba(255,255,255,${rnd(a * 0.3, a)})`; x.fillRect(i, 0, 1, s); } };
   const wash = (x, s, y0, y1, rgb, a) => { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(1, `rgba(${rgb},${a})`); x.fillStyle = g; x.fillRect(0, Math.min(y0, y1), s, Math.abs(y1 - y0)); };
@@ -49,7 +49,7 @@
   };
   const patch = (x, px, py, w, h, col, ang = 0) => { x.save(); x.translate(px, py); x.rotate(ang); x.fillStyle = col; x.fillRect(-w / 2, -h / 2, w, h); x.fillStyle = 'rgba(0,0,0,0.14)'; for (let i = -w / 2; i < w / 2; i += 5) x.fillRect(i, -h / 2, 2, h); x.strokeStyle = 'rgba(236,226,206,0.8)'; x.lineWidth = 1.6; x.setLineDash([5, 4]); x.strokeRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4); x.setLineDash([]); x.restore(); };
   const sprig = (x, px, py, r, c, leaf) => { x.fillStyle = leaf || '#5a6a3a'; x.beginPath(); x.ellipse(px + r * 1.3, py + r * 1.2, r * 0.9, r * 0.4, 0.7, 0, 7); x.fill(); x.fillStyle = c; for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; x.beginPath(); x.arc(px + Math.cos(a) * r * 0.62, py + Math.sin(a) * r * 0.62, r * 0.5, 0, 7); x.fill(); } x.fillStyle = '#e8c860'; x.beginPath(); x.arc(px, py, r * 0.36, 0, 7); x.fill(); };
-  const wear = (x, s, gore, wr) => { const id = x.getImageData(0, 0, s, s), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 20; d[i] += n; d[i + 1] += n; d[i + 2] += n; } x.putImageData(id, 0, 0); for (let i = 0; i < 5 * wr; i++) { const px = rnd(0, s), py = rnd(0, s), r = rnd(14, 50), g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(26,20,12,0.2)'); g.addColorStop(1, 'rgba(26,20,12,0)'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); x.globalCompositeOperation = 'source-over'; } if (gore) spill(x, s, gore * 4); };
+  const wear = (x, s, gore, wr) => { const id = x.getImageData(0, 0, x.canvas.width, x.canvas.height), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 20; d[i] += n; d[i + 1] += n; d[i + 2] += n; } x.putImageData(id, 0, 0); for (let i = 0; i < 5 * wr; i++) { const px = rnd(0, s), py = rnd(0, s), r = rnd(14, 50), g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, 'rgba(26,20,12,0.2)'); g.addColorStop(1, 'rgba(26,20,12,0)'); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); x.globalCompositeOperation = 'source-over'; } if (gore) spill(x, s, gore * 4); };
 
   const FAB = {
     // a linen blouse under a laced bodice; acc: the bodice
@@ -137,7 +137,7 @@
   SS.fabricTex = function (color, pat, gore = 0, wr = 0) {
     if (!pat || pat.slice(0, 5) !== 'tale_') return fabric0(color, pat, gore, wr);
     const [k, second] = pat.split(':'), f = FAB[k]; if (!f) return fabric0(color, 'plain', gore, wr);
-    const t = SS.tex(256, 256, (x, s) => { x.fillStyle = css(color); x.fillRect(0, 0, s, s); f(x, s, second || '#c8a050', css(color)); wear(x, s, gore, wr); });
+    const K = Math.max(1, SS.clothRes / 2), t = SS.tex(256 * K, 256 * K, (x) => { const s = 256; if (K !== 1) x.scale(K, K); x.fillStyle = css(color); x.fillRect(0, 0, s, s); f(x, s, second || '#c8a050', css(color)); wear(x, s, gore, wr); });
     if (/skirt|dance|tails/.test(k)) t.wrapT = THREE.ClampToEdgeWrapping; return t;
   };
 

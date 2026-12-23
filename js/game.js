@@ -1741,10 +1741,11 @@
       this.vmMuzzleLight = new THREE.PointLight(0xffb060, 0, 2.5, 2); sc.add(this.vmMuzzleLight);
       const root = new THREE.Group(); sc.add(root);
       // the arms (js/hands.js): one-surface hands coloured vertex by vertex, shaped forearms, sleeves with a cuff and folds
-      const W = o.anime ? 0.25 : 1, grit = (c) => SS.grit(o, c); // the sleeves as the body wears them (two-tone jackets too)
+      const W = o.anime ? 0.25 : 1, grit = (c) => SS.grit(o, c), fine = SS.realLevel ? SS.realLevel() : 1; SS.clothRes = fine >= 2 ? 4 : fine ? 2 : 1; // the sleeves as the body wears them (two-tone jackets too)
       const sleeve = o.plainSleeves ? SS.std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8)
         : o.sleeveColor ? SS.std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6)
         : SS.std(0xffffff, SS.fabricTex(grit(o.top[0]), o.top[1], 0, W), 0.85);
+      this.vmSleeve = sleeve; SS.clothRes = 1; if (SS.Clothes && SS.clothMat) SS.clothMat(sleeve, SS.Clothes.armOf(o), 0.3, 0.36); // the weave and the creases, close up
       sleeve.vertexColors = true; // the dark lining, the rolled edge, the shade in the folds
       const fem = o.body === 'f', lk = SS.Hands.look(o), rib = SS.Hands.RIB.includes(String(o.top[1]).split(':')[0]);
       const skinHex = o.anime ? o.skin : new THREE.Color(o.skin).lerp(new THREE.Color(0xa8987f), fem ? 0.06 : 0.1).getHex(); // a little sallow, like the body
@@ -1997,7 +1998,7 @@
       ring.add(ringA, ringB); ring.visible = false; this.scene.add(ring);
       const pos = this.spawnPos(id);
       const r = {
-        id, name: info.name, root: h.root, J: h.J, tag, ring, ringA, ringB, pos, tx: pos.x, tz: pos.z, yaw: 0, pitch: 0, walkT: 0, move: 0, dirSign: 1,
+        id, name: info.name, root: h.root, J: h.J, free: h.free, tag, ring, ringA, ringB, pos, tx: pos.x, tz: pos.z, yaw: 0, pitch: 0, walkT: 0, move: 0, dirSign: 1,
         sprint: false, kick: 0, reloadT: 0, reloadMax: 1, switchT: 0, knifeT: 0, w: '', rar: 0, dn: false, dd: false, deadT: 0, hp: 100, bleed: 0, last: null,
       };
       this.remotes[id] = r;
@@ -2033,7 +2034,7 @@
     }
     removeRemote(id) {
       const r = this.remotes[id]; if (!r) return;
-      this.scene.remove(r.root); this.scene.remove(r.ring); delete this.remotes[id];
+      this.scene.remove(r.root); this.scene.remove(r.ring); if (r.free) r.free(); delete this.remotes[id];
       this.toast(`${r.name} left the game`);
     }
     myState() {
@@ -3848,7 +3849,9 @@
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.
       this.scene.traverse((o) => {
         if (o.isInstancedMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); }
+        if (o.userData.free) o.userData.free(); // the clothes people wore
       });
+      if (this.vmSleeve) this.vmSleeve.map.dispose();
       if (this.flashlight.shadow.map) this.flashlight.shadow.map.dispose();
       if (this.town && this.town.dispose) this.town.dispose(); // e.g. stop Ravenmoor's rain
       if (this.sky && this.sky.dispose) this.sky.dispose();

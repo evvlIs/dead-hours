@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-2'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-3'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Dressed for it', "Every outfit in the Wardrobe has been cut and sewn again. Collars, lapels, hoods, pockets, zips, buttons, belts and cuffs are really there now, cloth folds at the elbow and the knee, coats swing open below the waist, and wool, denim, leather and silk each look like themselves up close."],
     ['Fewer doors', "Hollow Manor, Midnight School, Whispering Woods, Slaughterhouse 9, Ward 13 and Saint Vesper are smaller and simpler. You buy an <b>area</b>, not a door: pay once and every way into it opens. Three to seven purchases a map, and no more getting lost in the cellar."],
     ['The School and the Slaughterhouse', "<b>Midnight School</b> and <b>Slaughterhouse 9</b> are new from the ground up. At the School the <b>blackboard</b> writes by itself: do as it says and you get a gold star. At the Slaughterhouse a <b>siren</b> starts the shift, and what you kill near the overhead line is hoisted onto it. Meet the quota."],
     ['Walls you could knock on', "The rebuilt maps have real depth now: panelling, beams, door frames and window sills that stand out from the wall, joints between bricks and boards, shelves full of real books. And the dead on the floor no longer block a staircase."],

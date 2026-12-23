@@ -44,7 +44,7 @@
   let PK = '', PICS = [];
   function pictures() {
     const q = SS.Save.data.equip, key = q.outfit + '|' + q.gear + '|' + q.back; if (PK === key && PICS.length) return PICS; if (!SS.portrait) return PICS; PK = key; PICS = [];
-    for (let i = 0; i < E.length; i++) { let h; try { h = SS.buildPlayer(q.outfit, q.gear, q.back, { fold: true }); const J = h.J; J.shR.rotation.z = -0.12; J.shL.rotation.z = 0.12; h.root.rotation.y = E[i].id === 'dead' ? 1.15 : E[i].id === 'waltz' ? -0.7 : 0.22; pose(J, i, E[i].at, 1); seat(h.root, Object.assign({}, RO, { yaw: 0, x: 0, z: 0 })); PICS[i] = SS.portrait(h.root, { n: 176, up: E[i].id === 'dead' ? 0.62 : 0.1, fit: 1.05, box: E[i].id === 'dead' ? null : [0, 0.98, 0, 1.12, 2.02] }); } catch (e) { console.error(e); PICS[i] = ''; } }
+    for (let i = 0; i < E.length; i++) { let h; try { h = SS.buildPlayer(q.outfit, q.gear, q.back, { fold: true, res: 2 }); const J = h.J; J.shR.rotation.z = -0.12; J.shL.rotation.z = 0.12; h.root.rotation.y = E[i].id === 'dead' ? 1.15 : E[i].id === 'waltz' ? -0.7 : 0.22; pose(J, i, E[i].at, 1); seat(h.root, Object.assign({}, RO, { yaw: 0, x: 0, z: 0 })); PICS[i] = SS.portrait(h.root, { n: 176, up: E[i].id === 'dead' ? 0.62 : 0.1, fit: 1.05, box: E[i].id === 'dead' ? null : [0, 0.98, 0, 1.12, 2.02] }); } catch (e) { console.error(e); PICS[i] = ''; } if (h && h.free) h.free(); }
     return PICS;
   }
   SS.emotePics = pictures;
