@@ -1,0 +1,51 @@
+// DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
+// The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
+(function (SS) {
+  const EDITION = '1947-1'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const NEWS = [
+    ['Saint Vesper', "A neon city in 1947. Seven districts over and under the street, an elevated train, a theatre with nobody in the seats. Now and then the <b>Red Hour</b> comes: every sign turns red, and so do they. Somewhere in the city are <b>seven signs</b> that want lighting."],
+    ['Things you throw', "<kbd>X</kbd> throws, <kbd>N</kbd> picks (on a phone: tap the bottle, or hold it). Fire in a bottle, a dinner bell that calls them to a table that is about to explode, and a circle of salt they cannot cross."],
+    ['The Glassblower', "Saint Vesper's wonder weapon. Plant glass tubes where you like: neon burns between each one and the next, and nothing walks through it whole."],
+    ['Ways to play', '<b>Till Dawn</b>, <b>Boss Parade</b>, <b>Followed</b>, <b>One Bullet</b>, <b>Borrowed Time</b>, <b>Candlelight</b> and <b>Butchery</b>. Each has rules of its own.'],
+    ['Company', "Something can follow you round now: look for the companions in the Shop. Hold <kbd>H</kbd> for emotes. Two of them can save your life, and it is better to find out which before you need them."],
+    ['Once upon a time', 'Fourteen people out of the darker fairy tales, and a chest of weapons to go with them.'],
+  ];
+  // [title, one line, test for the first words of a paragraph]
+  const CH = [
+    ['new', "What's new", 'The city, and what you can throw at it.'],
+    ['keys', 'Controls', 'What your hands do.', /^Phone/],
+    ['night', 'The night', 'Waves, points and how to stay up.', /^(Zombies come|Headshots|Zombies no longer|Shockwave|When you die|Secrets|Game modes)/],
+    ['arms', 'Arms', 'What to hold, and where to get it.', /^(Mystery Box|Wonder weapons|Melee)/],
+    ['dead', 'The dead', 'Who is coming.', /^(New zombies|Every map has)/],
+    ['places', 'Places', 'What each map does to you.', /^(Hellmouth|Gehenna|Nattmark|Midway)/],
+    ['spend', 'Spending', 'Points in the night, coins in the morning.', /^(The Night Peddler|Omamori|Perk drinks|Wardrobe|Shop|Weapon skins)/],
+    ['you', 'You', 'Rank, contracts, your save.', /^(Rank|Account)/],
+    ['together', 'Together', 'Two to four of you.', /^Online/],
+  ];
+  let cur = null;
+  const KEYS = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Z', 'Crouch, or slide while sprinting'], ['Left mouse', 'Shoot'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['E', 'Use, pick up, open'], ['V F', 'Knife'], ['1 2 Q', 'Change weapon'], ['X', 'Throw'], ['N', 'Pick what to throw'], ['G', 'Shockwave (perk)'], ['B', 'Make It Rain'], ['L', 'Flashlight'], ['H', 'Emotes (hold)'], ['T', 'Spray your tag'], ['I', 'Look at your weapon'], ['C', 'First or third person'], ['Esc', 'Pause']];
+  SS.Manual = {
+    unread() { return SS.Save.data.manual !== EDITION; },
+    render(body) {
+      const cols = body.querySelector('.cols'); if (!cols) return; const pages = {}, reset = cols.querySelector('#resetSave');
+      for (const [id, , , re] of CH) { const d = pages[id] = document.createElement('section'); d.dataset.re = re ? 1 : ''; }
+      pages.new.innerHTML = NEWS.map(([t, p]) => `<h4>${t}</h4><p>${p}</p>`).join('');
+      pages.keys.innerHTML = `<dl class="mn-keys">${KEYS.map(([k, w]) => `<div><dt>${k.split(k.length > 6 && !/^[WQ1]/.test(k) ? '|' : ' ').map((q) => `<kbd>${q}</kbd>`).join('')}</dt><dd>${w}</dd></div>`).join('')}</dl>`;
+      for (const p of [...cols.querySelectorAll(':scope > p')]) { // "Bold words: the rest" becomes a heading and its text
+        const txt = p.textContent.replace(/^[^\p{L}]+/u, ''), c = CH.find((q) => q[3] && q[3].test(txt)) || CH[2], b = p.firstElementChild;
+        if (b && b.tagName === 'B' && p.firstChild === b && /:$/.test(b.textContent)) { const h = document.createElement('h4'); h.textContent = b.textContent.replace(/:$/, '').replace(/^[^\p{L}]+/u, ''); b.remove(); const t = p.firstChild; if (t && t.nodeType === 3) { t.data = t.data.trimStart(); t.data = t.data.charAt(0).toUpperCase() + t.data.slice(1); } pages[c[0]].appendChild(h); }
+        pages[c[0]].appendChild(p);
+      }
+      if (reset) pages.you.appendChild(reset);
+      if (!cur) cur = this.unread() ? 'new' : 'keys';
+      const w = document.createElement('div'); w.className = 'mn'; w.innerHTML = `<nav class="mn-nav" aria-label="Chapters">${CH.map(([id, t], i) => `<button data-ch="${id}"><i>${String(i + 1).padStart(2, '0')}</i><span>${t}</span></button>`).join('')}</nav><article class="mn-page" tabindex="-1"><header><h3></h3><em></em></header></article>`;
+      const pg = w.querySelector('.mn-page'), show = (id) => { cur = id; const c = CH.find((q) => q[0] === id); pg.querySelector('h3').textContent = c[1]; pg.querySelector('em').textContent = c[2]; for (const k in pages) pages[k].hidden = k !== id; w.querySelectorAll('[data-ch]').forEach((b) => { b.classList.toggle('on', b.dataset.ch === id); b.setAttribute('aria-current', b.dataset.ch === id ? 'page' : 'false'); }); pg.classList.remove('in'); void pg.offsetWidth; pg.classList.add('in'); };
+      for (const k in pages) pg.appendChild(pages[k]);
+      w.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => { show(b.dataset.ch); body.scrollTop = 0; if (SS.Audio.ctx && SS.Audio.click) SS.Audio.click(); }));
+      cols.replaceWith(w); show(cur);
+      if (this.unread()) { SS.Save.data.manual = EDITION; SS.Save.save(); }
+      this.dot();
+    },
+    dot() { const on = this.unread(); document.querySelectorAll('.tab[data-tab="help"], .v-tab[data-go="help"]').forEach((b) => b.classList.toggle('news', on)); },
+  };
+})(window.SS);
