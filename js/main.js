@@ -814,7 +814,7 @@
       const cur = (fam && (fam.find((v) => s.equip[slot] === v.id) || fam[0])) || it; // the card shows the colourway you wear (or the first one on this page)
       const owned = has(k, cur.id), eq = s.equip[slot] === cur.id, st = state(k, cur);
       const hid = k === 'gear' && it.id !== 'none' && !SS.gearFits(myOutfit, it.id);
-      const icon = k === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`;
+      const icon = SS.Pics && it.id !== 'none' ? `<div class="lk"><img data-look="${k}:${cur.id}" alt=""></div>` : k === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`; // (its portrait: js/portraits.js)
       const dots = fam && fam.length > 1 ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${has('outfits', v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
       return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} c-${SS.colOf(it)} ${hid ? 'hid' : ''}" data-kind="${k}" data-id="${cur.id}">${it.isNew && !owned ? '<em class="it-new">NEW</em>' : ''}${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
         <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
@@ -842,7 +842,7 @@
       : `<div class="empty"><p>No ${what} of your own here yet.</p><button class="btn go" data-goshop="${kind}">Open the Shop</button></div>`;
     else html += shop ? `<p class="tip">${SS.Touch.enabled ? 'Tap' : 'Hover to try it on, click'} to buy. What you buy goes on at once and moves to your <a href="#" data-gowar="${kind}">Wardrobe</a>.</p>`
       : `<p class="tip">Only what you own is here: the rest waits in the <a href="#" data-goshop="${kind}">Shop</a>. ${SS.Touch.enabled ? 'Tap to wear.' : 'Hover to preview, click to wear.'}</p>`;
-    body.innerHTML = html;
+    body.innerHTML = html; if (SS.Pics) SS.Pics.fill(body);
     body.querySelectorAll('[data-wb]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wbody = b.dataset.wb; renderTab(); }));
     const tryOn = (k, id) => { menu.showBack = k === 'back' && id !== 'none'; setPreview(k === 'outfits' ? id : s.equip.outfit, k === 'gear' ? id : s.equip.gear, k === 'back' ? id : s.equip.back); };
     body.querySelectorAll('.item').forEach((el) => {
@@ -850,8 +850,8 @@
       el.addEventListener('mouseenter', () => tryOn(k, id));
       el.addEventListener('mouseleave', resetPreview);
       el.addEventListener('click', () => buyOrEquip(k, id, el));
-      const nm = el.querySelector('.cwn'), pr = el.querySelector('.pr'), sw = el.querySelector('.swatch');
-      const show = (v) => { nm.textContent = v.cw || 'Original'; const st = state(k, v); pr.textContent = st; pr.dataset.st = stCls(st); sw.innerHTML = swatch(v); };
+      const nm = el.querySelector('.cwn'), pr = el.querySelector('.pr'), sw = el.querySelector('.swatch'), im = el.querySelector('.lk img');
+      const show = (v) => { nm.textContent = v.cw || 'Original'; const st = state(k, v); pr.textContent = st; pr.dataset.st = stCls(st); if (sw) sw.innerHTML = swatch(v); if (im) { im.dataset.look = 'outfits:' + v.id; SS.Pics.get('outfits', v.id, (u) => { if (im.dataset.look === 'outfits:' + v.id) { im.src = u; im.classList.add('on', 'now'); } }, true); } };
       el.querySelectorAll('.cw b').forEach((d) => { // a colourway: hover to try it on, click to buy or wear it
         const v = SS.OUTFITS.find((o) => o.id === d.dataset.v), mine = SS.OUTFITS.find((o) => o.id === id);
         d.addEventListener('mouseenter', () => { tryOn('outfits', v.id); show(v); });

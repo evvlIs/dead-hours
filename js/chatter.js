@@ -12,6 +12,20 @@
   const WHEN = { start: [1, 0], wave: [0.42, 9], boss: [0.9, 3], low: [0.85, 7], dry: [0.6, 8], streak: [0.5, 11], last: [0.4, 9], clear: [0.45, 6], gun: [0.8, 6], idle: [1, 24], hap: [0.85, 3], funeral: [0.6, 4], face: [1, 0], back: [1, 2], win: [1, 0], mate: [0.9, 4] };
   const MATE = ['Hold on! I\'m coming!', 'Get up! Get up!', 'Somebody\'s down!'];
   const SAY = {
+    tale: {
+      start: ['Once upon a time, somebody locked the door.', 'I know how this one ends. I was there.', 'No breadcrumbs this time.'],
+      wave: ['And then there were more.', 'They huffed. They puffed.', 'Who\'s been sleeping in my house?', 'Let us in, let us in. No.'],
+      boss: ['What big teeth you have.', 'Every story has one of you.', 'That one was always in the woods.'],
+      low: ['Three drops of blood on the snow.', 'Not yet. This isn\'t the last page.', 'My red is showing.'],
+      dry: ['Not one bean left.', 'The purse is empty.', 'I should have wished for bullets.'],
+      streak: ['And into the oven with you.', 'Off with the heel, off with the toe.', 'I told you not to open it.', 'And the wolf said nothing more.'],
+      last: ['One little one left.', 'Come out, come out. I have gingerbread.'],
+      clear: ['They did not live happily.', 'Turn the page.', 'Fill them with stones. Sew them up.'],
+      gun: ['A gift. Gifts always cost something.', 'That was the first wish.'],
+      idle: ['The birds ate the breadcrumbs.', 'Grandmother, is that you?', 'Twelve strokes, and I still have both shoes.', 'Somebody is counting my bones through the bars.'],
+      hap: { door: 'The seventh door. I promised I wouldn\'t.', fiddler: 'Nobody paid him, did they.', dark: 'There goes the last match.', funeral: 'Glass would have been nicer.', bell: 'Midnight. I should run.', rain: 'It was snow, in the story.', thief: 'Little man! I know your name!', alive: 'Follow my voice. Not the lights.' },
+      funeral: ['She\'s only sleeping. They always say that.'], face: ['Mirror, mirror, get OFF!'], back: ['A kiss? No. Just spite.'], win: ['And if they have not died, they are living still.'],
+    },
     everyday: {
       start: ['Okay. Okay. Just until morning.', 'I locked that door. I\'m sure I locked that door.', 'I had work tomorrow.'],
       wave: ['There\'s more of them?', 'Nope. Nope nope nope.', 'Here they come again.', 'Who keeps letting them in?'],
@@ -127,6 +141,7 @@
   };
   // how they sound: pitch (times a man's or a woman's), how much of it is breath, how rough, how fast, how far the pitch wanders
   const VOX = {
+    tale: { p: 0.97, br: 0.34, ro: 0.12, sp: 0.142, w: 0.2, wet: 0.45 },
     everyday: { p: 1, br: 0.14, ro: 0.05, sp: 0.1, w: 0.12 }, ward: { p: 1.06, br: 0.5, ro: 0.1, sp: 0.135, w: 0.07, wet: 0.35 }, menacing: { p: 0.68, br: 0.2, ro: 0.75, sp: 0.122, w: 0.07 }, carnival: { p: 1.22, br: 0.12, ro: 0.12, sp: 0.09, w: 0.34 },
     gothic: { p: 0.94, br: 0.26, ro: 0.04, sp: 0.14, w: 0.1, wet: 0.5 }, sinister: { p: 0.82, br: 1, ro: 0.25, sp: 0.128, w: 0.05, wet: 0.5, to: 0.35 }, nightmare: { p: 0.5, br: 0.4, ro: 1, sp: 0.15, w: 0.16, wet: 0.45, oct: 1 }, anime: { p: 1.3, br: 0.12, ro: 0, sp: 0.084, w: 0.22 },
   };

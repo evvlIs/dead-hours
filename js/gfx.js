@@ -2773,7 +2773,7 @@
     const hand = o.gloves ? std(o.gloves, null, 0.6) : skin, female = o.body === 'f';
     // sleeves: 'none' = bare arms (tank tops, vests), sleeveColor = two-tone jackets
     const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6) : top; // sleevePat: e.g. a striped long-sleeve under a tee
-    const sp = o.skirtPat || 'pleats';
+    const sp = o.skirtPat || 'pleats', hem = (t) => { t.wrapT = THREE.ClampToEdgeWrapping; return t; }; // (a torn hem shows no thread of the waistband below it)
     const body = SS.buildHuman({
       skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
       wrist: SS.Hands ? SS.Hands.look(o).wrist : null,
@@ -2781,7 +2781,7 @@
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
       anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
-      skirt: o.skirt ? std(0xffffff, SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt', 'wardskirt'].includes(sp) ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
+      skirt: o.skirt ? std(0xffffff, hem(SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W)), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt', 'wardskirt'].includes(sp) || sp.slice(0, 5) === 'tale_' ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
       belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' || o.top[1] === 'gravedigger' ? null : std(0x2a1e16, null, 0.5),
     });
     if (o.adorn) for (const a of o.adorn) SS.buildAdorn(a, body.J, o, grit);
