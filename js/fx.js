@@ -314,8 +314,8 @@
             if (b.axis) b.rate *= 0.4;
             p.y = b.r;
             if (b.v.y < -2) {
-              this.floorSplat(p.x, p.z, rand(0.2, 0.45));
-              if (this.slapCd <= 0 && g) { // wet slap as body parts hit the floor
+              if (!b.dry) this.floorSplat(p.x, p.z, rand(0.2, 0.45));
+              if (this.slapCd <= 0 && g && !b.dry) { // wet slap as body parts hit the floor
                 this.slapCd = 0.07; const d = Math.hypot(p.x - g.player.pos.x, p.z - g.player.pos.z);
                 if (d < 20) SS.Audio.gibSlap(0.32 * (1 - d / 20) * Math.min(1, -b.v.y / 6), { x: p.x, y: p.y, z: p.z });
               }

@@ -88,7 +88,7 @@
         if (Math.random() > chance) continue;
         let best = null, bd = 5;
         for (const o of g.zombies) {
-          if (o === z || hits.has(o) || o.state === 'dead' || o.state === 'blink' || o.state === 'rise') continue;
+          if (o === z || hits.has(o) || o.state === 'dead' || o.hidden || o.state === 'rise') continue;
           const d = Math.hypot(o.pos.x - z.pos.x, o.pos.z - z.pos.z); if (d < bd) { bd = d; best = o; }
         }
         if (!best) continue;

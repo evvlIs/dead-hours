@@ -716,14 +716,22 @@ window.SS = window.SS || {};
     stalker: { name: 'Stalker', hp: 0.65, speed: 2.7,  dmg: 0.9, scale: 0.96, points: 95,  intro: 'STALKER — it runs on all fours and pounces from a few meters away.' },
     bomber:  { name: 'Bomber',  hp: 0.9,  speed: 2.0,  dmg: 0,   scale: 1.0,  points: 100, intro: 'BOMBER — it explodes when it gets close, or when it dies. Shoot it from afar.' },
     riot:    { name: 'Riot',    hp: 2.2,  speed: 0.95, dmg: 1.3, scale: 1.08, points: 160, intro: 'RIOT — body armor shrugs off bullets. Aim for the head.' },
+    // the stranger ones (js/newdead.js)
+    hand:     { name: 'Loose Hand', hp: 0.2, speed: 3.4, dmg: 0.3, scale: 1.0, points: 30, intro: 'LOOSE HANDS — they jump at your face. Shoot them, or knife it off.' },
+    dummy:    { name: 'Shop Dummy', hp: 1.5, speed: 4.2, dmg: 1.2, scale: 1.0, points: 140, intro: 'SHOP DUMMY — it only moves while nobody is looking at it. Aim for the head.' },
+    digger:   { name: 'Digger', hp: 1.35, speed: 2.3, dmg: 1.15, scale: 1.03, points: 150, intro: 'DIGGER — watch the ground. When it shakes, get off that spot.' },
+    stitcher: { name: 'Stitcher', hp: 1.5, speed: 1.6, dmg: 0.9, scale: 1.1, points: 200, intro: 'STITCHER — it sews the dead back together. Kill it first.' },
+    vigil:    { name: 'Vigil', hp: 1.5, speed: 0.85, dmg: 1.0, scale: 1.05, points: 200, intro: 'VIGIL — bullets hardly hurt the dead inside its circle of light. Put it out.' },
     // Mini-bosses (one every 3 waves)
     butcher:  { name: 'The Butcher',  hp: 17, speed: 1.55, dmg: 2.4, scale: 1.45, points: 1500, boss: true },
     screamer: { name: 'The Screamer', hp: 12, speed: 2.35, dmg: 1.5, scale: 1.12, points: 1300, boss: true },
     bloater:  { name: 'The Bloater',  hp: 12, speed: 1.0,  dmg: 1.7, scale: 1.5,  points: 1300, boss: true },
     abom:     { name: 'The Abomination', hp: 22, speed: 1.2, dmg: 2.6, scale: 1.6, points: 1800, boss: true },
     bride:    { name: 'The Hollow Bride', hp: 12, speed: 2.0, dmg: 1.8, scale: 1.08, points: 1600, boss: true },
+    bearer:   { name: 'The Pallbearer', hp: 18, speed: 1.25, dmg: 2.3, scale: 1.42, points: 1700, boss: true, sub: 'The coffin on his back stops bullets, and it is not empty. If he points at you, get out of his sight.' },
+    puppeteer: { name: 'The Puppeteer', hp: 11, speed: 1.5, dmg: 1.7, scale: 1.3, points: 1900, boss: true, sub: 'He pulls the strings of the others, and yours too. When he falls, do not turn your back.' },
   };
-  SS.BOSS_ORDER = ['butcher', 'screamer', 'bloater', 'abom', 'bride'];
+  SS.BOSS_ORDER = ['butcher', 'screamer', 'bloater', 'abom', 'bride', 'bearer', 'puppeteer']; // (shuffled every match: see nextBoss in js/game.js)
 
   // ---------- Mystery box ----------
   // Pay points for a random weapon. Never gives the gun you already hold; rarer weapons get likelier in later waves.

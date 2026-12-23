@@ -4198,6 +4198,7 @@
     }
   }
   SS.buildZombie = function (type, corpse, kind) {
+    if (SS.ZKIND && SS.ZKIND[type] && SS.ZKIND[type].make) return SS.ZKIND[type].make(kind, corpse); // not a body like the others (js/newdead.js)
     const Z = SS.zombieMats(), B = SS.ZOMBIES[type] && SS.ZOMBIES[type].boss ? bossMats() : null;
     let skin = pick(Z.skins), top = type === 'brute' || type === 'butcher' ? Z.brute : pick(Z.tops), legs = pick(Z.legs);
     let hairStyle = pick(['short', 'long', 'bald', 'long', 'buzz', 'short']), hair = pick(Z.hair), eye = corpse ? Z.mouth : Z.eye, pupil = corpse ? Z.mouth : Z.pupil;
@@ -4224,9 +4225,11 @@
     if (type === 'stalker') { skin = SP.ashBlue; top = SP.ashBlue; hairStyle = 'bald'; eye = Z.mouth; pupil = Z.mouth; }
     if (type === 'bomber') { skin = SP.burnt; hairStyle = 'bald'; pupil = SP.orangeEye; }
     if (type === 'riot') { top = SP.navy; legs = SP.navy; hairStyle = 'short'; }
+    const ZK = SS.ZKIND && SS.ZKIND[type], L = ZK && ZK.look ? ZK.look(Z) : null; // (its own look: js/newdead.js)
+    if (L) { skin = L.skin || skin; top = L.top || top; legs = L.legs || legs; hair = L.hair || hair; hairStyle = L.hairStyle || hairStyle; eye = L.eye || eye; pupil = L.pupil || pupil; hand = L.hand || hand; skirt = L.skirt || null; skirtLen = L.skirtLen; }
     const bare = K && plain && top === skin; // the devils and the damned wear their own skin
-    const shortSleeve = bare || type === 'bloater' || type === 'butcher' || type === 'abom' || type === 'stalker' || type === 'bomber' || (type !== 'riot' && Math.random() < 0.4);
-    const faceVar = type === 'screamer' || type === 'bride' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
+    const shortSleeve = bare || type === 'bloater' || type === 'butcher' || type === 'abom' || type === 'stalker' || type === 'bomber' || (type !== 'riot' && !(L && L.long) && Math.random() < 0.4);
+    const faceVar = L && L.faceVar !== undefined ? L.faceVar : type === 'screamer' || type === 'bride' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
     const h = SS.buildHuman({
       skin, top, sleeve: type === 'abom' ? B.stitch2 : top, fore: type === 'abom' ? B.stitch2 : shortSleeve ? skin : top, legs, shoe: Z.shoe, shoeColor: pick(shoeCols), hand: hand || skin,
       hair, hairStyle, eyeWhite: eye, iris: pupil, mouth: Z.mouth, teeth: Z.teeth, blood: Z.blood, zombie: true, faceVar, skirt, skirtLen,
@@ -4241,7 +4244,7 @@
     mesh(bloodFaceGeo(), Z.blood, J.head);
     mesh(chinBloodGeo(), Z.blood, J.jaw);
     // torn-open chest with the ribs showing
-    if (!B && type !== 'brute' && Math.random() < 0.38) {
+    if (!B && !L && type !== 'brute' && Math.random() < 0.38) {
       const side = Math.random() < 0.5 ? -1 : 1;
       mesh(ribMeatGeo(), Z.meat, J.spine).scale.x = side;
       mesh(ribBoneGeo(), Z.bone, J.spine).scale.x = side;
@@ -4324,8 +4327,9 @@
       h.belly = SP.belly.clone(); // its own glow, so it can flash on the fuse
       for (let i = 0; i < 14; i++) { const a = rand(-1.2, 1.2), y = 0.05 + Math.random() * 0.3, v = new THREE.Mesh(SS.geo('bombVein', () => new THREE.SphereGeometry(0.025, 6, 5).scale(1, 2.2, 0.6)), h.belly); v.position.set(Math.sin(a) * 0.26, y, Math.cos(a) * 0.22); v.rotation.z = rand(-1, 1); J.spine.add(v); }
     }
-    if (K && !B && !corpse) themeZombie(kind, K, h, type, !plain);
-    else if (K && !B && corpse && Math.random() < 0.5) themeZombie(kind, K, h, type, true);
+    if (ZK && ZK.build) ZK.build(h, Z);
+    if (K && !B && !corpse && !L) themeZombie(kind, K, h, type, !plain);
+    else if (K && !B && !L && corpse && Math.random() < 0.5) themeZombie(kind, K, h, type, true);
     if (type === 'riot') { // a dead riot officer: helmet and visor, armored vest, shoulder pads
       const helmet = new THREE.Mesh(SS.geo('riotHelm', () => new THREE.SphereGeometry(0.142, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(1, 1.05, 1.1)), SP.helmet); helmet.position.y = 0.03; helmet.castShadow = true; J.head.add(helmet);
       const visor = new THREE.Mesh(SS.geo('riotVisor', () => new THREE.SphereGeometry(0.152, 16, 10, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.32, Math.PI * 0.34)), SP.visor); J.head.add(visor);

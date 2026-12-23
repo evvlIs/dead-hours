@@ -258,7 +258,7 @@
     const iron = metal(0x2a2826, 0.55), bronze = std(0x5a4a2a, 0.5, { metalness: 0.7, side: THREE.DoubleSide }), paper = std(0xe8dcc0, 0.9, { side: THREE.DoubleSide });
     put(root, tube('bellArm', [[0, -0.2, bz - 0.04], [0, 0.05, bz - 0.07], [0, 0.3, bz - 0.1], [0, 0.5, bz - 0.11], [0, 0.53, bz - 0.17], [0, 0.5, bz - 0.22]], 0.009, 26, 6), iron);
     put(root, geo('tk_bellPlate', () => new THREE.BoxGeometry(0.1, 0.16, 0.012)), iron, 0, -0.12, bz - 0.035);
-    const sw = grp(root, 0, 0.49, bz - 0.22);
+    const sw = grp(root, 0, 0.49, bz - 0.22, 0, 0, 0, 1.4);
     const bell = put(sw, geo('tk_bell', () => new THREE.LatheGeometry([[0.004, 0], [0.026, -0.004], [0.036, -0.016], [0.04, -0.045], [0.046, -0.08], [0.062, -0.108], [0.07, -0.118], [0.066, -0.122]].map(([r, y]) => new THREE.Vector2(r, y)), 20)), bronze, 0, -0.012, 0);
     put(sw, geo('tk_bellLoop', () => new THREE.TorusGeometry(0.012, 0.004, 5, 10)), iron, 0, -0.004, 0);
     put(sw, geo('tk_bellClapper', () => new THREE.SphereGeometry(0.012, 10, 8)), iron, 0, -0.118, 0);
@@ -272,8 +272,8 @@
   BACK_X.mobile = (c) => {
     const { root, bz } = c;
     const wood = std(0xe8e0d0, 0.7), thread = std(0xd8d0c0, 0.9);
-    put(root, tube('mobilePole', [[0.06, -0.18, bz - 0.04], [0.07, 0.1, bz - 0.06], [0.07, 0.42, bz - 0.07], [0.05, 0.6, bz - 0.03], [0.0, 0.66, 0.0]], 0.007, 26, 6), wood);
-    const hub = grp(root, 0, 0.655, 0.0);
+    put(root, tube('mobilePole', [[0.06, -0.18, bz - 0.04], [0.07, 0.1, bz - 0.06], [0.07, 0.36, bz - 0.07], [0.05, 0.53, bz - 0.03], [0.0, 0.585, 0.0]], 0.007, 26, 6), wood);
+    const hub = grp(root, 0, 0.58, 0.0);
     put(hub, geo('tk_mobArms', () => new THREE.CylinderGeometry(0.003, 0.003, 0.26, 5).rotateZ(Math.PI / 2)), wood);
     put(hub, geo('tk_mobArms', () => new THREE.CylinderGeometry(0.003, 0.003, 0.26, 5).rotateZ(Math.PI / 2)), wood, 0, 0, 0, 0, Math.PI / 2, 0);
     const ends = [[0.13, 0], [-0.13, 0], [0, 0.13], [0, -0.13]], hang = [];
@@ -296,9 +296,16 @@
     const { root, bz } = c;
     const nylon = std(0x16161a, 0.92), zip = std(0x3a3a3e, 0.6);
     const gb = grp(root, 0.0, -0.1, bz - 0.06, 0, 0, -0.38);
-    put(gb, mergeParts('tk_gigbag', () => [E(0.15, 0.13, 0.05, 0, -0.2, 0), E(0.12, 0.1, 0.05, 0, -0.06, 0), E(0.036, 0.2, 0.032, 0, 0.16, 0), E(0.046, 0.075, 0.032, 0, 0.37, 0)]), nylon);
-    put(gb, geo('tk_gigPocket', () => new THREE.BoxGeometry(0.15, 0.1, 0.02)), zip, 0, -0.17, -0.045);
-    const sticker = (k, draw, x, y, r, s = 1) => put(gb, geo('tk_gigSticker', () => new THREE.PlaneGeometry(0.06, 0.06)), texM(k, 64, 64, draw, 0.5, { transparent: true, alphaTest: 0.3 }), x, y, -0.0505, 0, Math.PI, r, s, s, 1);
+    put(gb, geo('tk_gigbag', () => { // the outline of a guitar in its bag: round lower bout, a waist, the long neck, the headstock
+      const W = [[-0.33, 0], [-0.31, 0.1], [-0.25, 0.15], [-0.15, 0.155], [-0.06, 0.12], [-0.01, 0.105], [0.05, 0.12], [0.1, 0.1], [0.15, 0.04], [0.18, 0.035], [0.36, 0.032], [0.4, 0.048], [0.5, 0.05], [0.54, 0.03], [0.55, 0]];
+      const w = (y) => { for (let i = 1; i < W.length; i++) if (y <= W[i][0]) { const [y0, a] = W[i - 1], [y1, b] = W[i], k = (y - y0) / (y1 - y0); return a + (b - a) * (0.5 - Math.cos(k * Math.PI) / 2); } return 0; };
+      const sh = new THREE.Shape(), n = 44, ys = []; for (let i = 0; i <= n; i++) ys.push(-0.33 + (i / n) * 0.88);
+      sh.moveTo(0, -0.33); ys.forEach((y) => sh.lineTo(w(y), y)); ys.slice().reverse().forEach((y) => sh.lineTo(-w(y), y));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.018, bevelSegments: 3, curveSegments: 4 });
+      g.translate(0, 0, -0.025); g.computeVertexNormals(); return g;
+    }), nylon);
+    put(gb, geo('tk_gigPocket', () => new THREE.BoxGeometry(0.15, 0.1, 0.02)), zip, 0, -0.17, -0.055);
+    const sticker = (k, draw, x, y, r, s = 1) => put(gb, geo('tk_gigSticker', () => new THREE.PlaneGeometry(0.06, 0.06)), texM(k, 64, 64, draw, 0.5, { transparent: true, alphaTest: 0.3 }), x, y, k === 'stkCircle' ? -0.0662 : -0.0515, 0, Math.PI, r, s, s, 1);
     sticker('stkSkull', (x) => { x.fillStyle = '#f0ece0'; x.beginPath(); x.arc(32, 28, 20, 0, 7); x.fill(); x.fillRect(20, 40, 24, 14); x.fillStyle = '#111'; x.beginPath(); x.arc(24, 28, 6, 0, 7); x.arc(40, 28, 6, 0, 7); x.fill(); for (let i = 0; i < 4; i++) x.fillRect(22 + i * 6, 46, 2, 8); }, 0.05, -0.08, 0.3);
     sticker('stkCircle', (x) => { x.fillStyle = '#c01020'; x.beginPath(); x.arc(32, 32, 28, 0, 7); x.fill(); x.fillStyle = '#ffffff'; x.font = 'bold 15px sans-serif'; x.textAlign = 'center'; x.fillText('LOUD', 32, 38); }, -0.06, -0.24, -0.2, 0.9);
     sticker('stkTag', (x) => { x.fillStyle = '#e8d020'; x.fillRect(4, 20, 56, 24); x.fillStyle = '#111'; x.font = 'bold 10px monospace'; x.textAlign = 'center'; x.fillText('NO SLEEP', 32, 36); }, 0.02, 0.12, 1.5, 0.8);

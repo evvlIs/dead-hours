@@ -544,3 +544,23 @@ body.touch #hpText { font-size: 15px !important; }
   #menu .vault.opening::after, #menu.closed .vault.closing::after { display: none; }
   #menu .tabs .tab span::before { transition: none !important; }
 }
+
+/* ---- The stranger dead (js/newdead.js): a hand over your eyes, and the inside of a coffin ---- */
+#faceHand { position: absolute; inset: 0; z-index: 6; pointer-events: none; overflow: hidden; animation: fhIn .16s cubic-bezier(.2,.9,.3,1.3) both; }
+#faceHand .fhImg { position: absolute; left: 50%; top: 50%; width: max(122vw, 168vh); aspect-ratio: 900 / 660; transform: translate(-50%, -46%); background-size: 100% 100%; filter: blur(1.4px) brightness(.62) contrast(1.12) saturate(.72) drop-shadow(0 0 40px #000); animation: fhGrip .42s ease-in-out infinite alternate; }
+#faceHand b { position: absolute; left: 50%; bottom: 21%; transform: translateX(-50%); font: 400 clamp(24px, 3.6vw, 40px)/1 var(--b-head); letter-spacing: .06em; color: #fff; text-shadow: 0 0 14px #000, 0 2px 4px #000; animation: fhPulse .5s ease-in-out infinite alternate; white-space: nowrap; }
+#faceHand.off { transition: transform .24s ease-in, opacity .24s; transform: translate(26vw, 60vh) rotate(38deg); opacity: 0; }
+@keyframes fhIn { from { transform: scale(2.1); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fhGrip { from { transform: translate(-50.6%, -46%) rotate(-1.4deg) scale(1); } to { transform: translate(-49.2%, -44.6%) rotate(1.8deg) scale(1.045); } }
+@keyframes fhPulse { from { opacity: .55; } to { opacity: 1; } }
+#buried { --slit: .12; position: absolute; inset: 0; z-index: 7; background: #000; overflow: hidden; pointer-events: auto; touch-action: none; animation: bShut .22s cubic-bezier(.6,0,.9,.4) both; }
+#buried .lid { position: absolute; inset: -4%; background-size: cover; background-position: center; transition: transform .07s; }
+#buried .slit { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; transform: translateX(-50%); background: linear-gradient(transparent, #ffe2b8 30%, #fff3dc 50%, #ffe2b8 70%, transparent); opacity: var(--slit); box-shadow: 0 0 calc(var(--slit) * 90px) calc(var(--slit) * 26px) rgba(255, 210, 150, .55); }
+#buried .bmsg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: #e8dcc8; text-shadow: 0 0 18px #000, 0 2px 5px #000; white-space: nowrap; }
+#buried .bmsg b { display: block; font: 400 clamp(38px, 6.4vw, 76px)/1 var(--b-head); letter-spacing: .03em; color: #c8121c; }
+#buried .bmsg span { display: block; margin: 14px 0 12px; font: 600 clamp(13px, 1.7vw, 18px)/1 var(--q-label, sans-serif); letter-spacing: .22em; animation: fhPulse .3s ease-in-out infinite alternate; }
+#buried .bmsg i { display: block; width: 240px; height: 5px; margin: 0 auto; background: rgba(255, 240, 220, .16); }
+#buried .bmsg u { display: block; width: 0; height: 100%; background: #c8121c; transition: width .08s; }
+#buried.open { transition: opacity .4s, transform .4s; opacity: 0; transform: scale(1.35); }
+@keyframes bShut { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #faceHand .fhImg, #faceHand b, #buried .bmsg span { animation: none; } }

@@ -546,7 +546,7 @@
       for (let i = this.pendBribe.length - 1; i >= 0; i--) { const b = this.pendBribe[i]; b.t -= dt; if (b.t <= 0 || this.tryBribe(b.by, 9)) this.pendBribe.splice(i, 1); }
       for (let i = this.pendMark.length - 1; i >= 0; i--) { const b = this.pendMark[i]; b.t -= dt; if (b.t <= 0 || this.tryMark(b.by)) this.pendMark.splice(i, 1); }
     }
-    hostile(z) { return z.state !== 'dead' && z.state !== 'rise' && z.state !== 'blink' && !z.ally; }
+    hostile(z) { return z.state !== 'dead' && z.state !== 'rise' && !z.hidden && !z.ally; }
     snipe(by) { // a shot from the dark over your shoulder: it never misses a head
       const g = this.g, o = this.posOf(by); if (!o) return false;
       let best = null, bd = 24;
