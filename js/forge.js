@@ -606,7 +606,7 @@
       this.hh = hourA(3 + 33 / 60); this.hm = (33 / 60) * PI * 2; this.offerT = -1; this.doneT = 0;
       this.def = QUESTS[g.map.id] || QUESTS._;
       const old = document.getElementById('quest'); if (old) old.remove();
-      if (g.mode && g.mode.id === 'gungame') { this.off = true; return; } // the ladder hands you its guns: no forge in Gun Game
+      if (g.mode && g.mode.noForge) { this.off = true; return; } // the ladder hands you its guns: no forge in Gun Game
       try { this.layout = this.plan(); this.build(this.layout); this.ok = true; }
       catch (err) { console.error('the witching hour:', err); this.teardown(); this.layout = null; }
       if (this.ok && g.isHost && g.net) g.net.send({ t: 'q', o: 'lay', L: this.layout }); // the team builds it all where the host has it

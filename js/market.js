@@ -377,7 +377,7 @@
       this.bonds = []; this.gunT = 0; this.loveT = 0; this.loveCd = 0; this.wisp = null; this.sprayCd = 0; this.wardWave = -1;
       this.guns = []; this.pendBribe = []; this.pendMark = []; this.allies = []; this.marks = []; this.streaks = []; this.ghosts = []; this.sprays = {};
       this.visits = 0; this.bowT = 0; this.grow = 1; this.beamT = 0; this._o = new V3(); this._d = new V3(); this._w = new V3();
-      this.off = g.mode.id === 'gungame'; // (Gun Game: nothing to buy with)
+      this.off = !!g.mode.noMarket; // (Gun Game: nothing to buy with)
       if (!this.off) {
         try {
           const M = mats(), c = buildCart(M); this.root = c.root; this.fig = c.fig; this.slots = c.slots; this.lamps = c.lamps; this.lampMat = M.lantern; this.root.visible = false; g.scene.add(this.root);
@@ -546,7 +546,7 @@
       for (let i = this.pendBribe.length - 1; i >= 0; i--) { const b = this.pendBribe[i]; b.t -= dt; if (b.t <= 0 || this.tryBribe(b.by, 9)) this.pendBribe.splice(i, 1); }
       for (let i = this.pendMark.length - 1; i >= 0; i--) { const b = this.pendMark[i]; b.t -= dt; if (b.t <= 0 || this.tryMark(b.by)) this.pendMark.splice(i, 1); }
     }
-    hostile(z) { return z.state !== 'dead' && z.state !== 'rise' && !z.hidden && !z.ally; }
+    hostile(z) { return z.state !== 'dead' && z.state !== 'rise' && !z.hidden && !z.ally && !z.t.ghost; }
     snipe(by) { // a shot from the dark over your shoulder: it never misses a head
       const g = this.g, o = this.posOf(by); if (!o) return false;
       let best = null, bd = 24;

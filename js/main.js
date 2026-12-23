@@ -613,8 +613,8 @@
     const s = sv(), body = $('tabBody');
     if (tab === 'play') {
       const guest = N.active && !N.isHost;
-      const md = SS.MODES.find((x) => x.id === s.mode) || SS.MODES[0];
-      const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}${x.wide ? ' wide' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b>${x.coins > 1 ? `<small>×${x.coins} ¢</small>` : ''}${x.isNew ? '<em class="mode-new">NEW</em>' : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}</p>`;
+      const md = SS.MODES.find((x) => x.id === s.mode) || SS.MODES[0], tonight = SS.modeTonight ? SS.modeTonight() : '', mb = s.mbest && s.mbest[md.id];
+      const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}${x.id === tonight ? ' tonight' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b><small>${x.coins > 1 ? `×${x.id === tonight ? Math.round(x.coins * 150) / 100 : x.coins} ¢` : 'the usual'}</small>${x.id === tonight ? '<em class="mode-new">Tonight</em>' : x.isNew ? '<em class="mode-new">New</em>' : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}${md.id === tonight ? ' <b>Tonight it pays half as much again.</b>' : ''}${mb ? ` <span>Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.</span>` : ''}</p>`;
       const art = (id) => { const u = SS.Sky && SS.Sky.card(id); return u ? `<i class="art" style="background-image:url(${u})"></i>` : ''; }; // the map's own sky
       body.innerHTML = (SS.Prog ? SS.Prog.strip() : '') + modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2><div class="maps">` + SS.MAPS.map((m) => {
         const locked = s.bestWave < m.unlock;
@@ -1177,16 +1177,16 @@
   }
   function showResult(r) {
     const el = $('result'), card = el.querySelector('.card');
-    card.classList.toggle('pgw', !!(SS.Prog && r.prog));
+    card.classList.toggle('pgw', !!(SS.Prog && r.prog)); card.classList.toggle('won', !!r.won);
     card.innerHTML = `
-      <div class="rt">${r.coop ? 'Squad wiped' : 'You died'}</div>
+      <div class="rt">${r.won ? r.won[0] : r.coop ? 'Squad wiped' : 'You died'}</div>
       <div class="rs">${r.map}${r.coop ? ' · co-op' : ''}${r.newBest ? ' · <b>New best!</b>' : ''}</div>
       <div class="rows">
-        <div><span>Wave reached</span><b>${r.wave}</b></div>
+        <div><span>${r.row ? r.row[0] : 'Wave reached'}</span><b>${r.row ? r.row[1] : r.wave}</b></div>
         <div><span>Kills</span><b>${r.kills}</b></div>
         <div><span>Headshots</span><b>${r.headshots}</b></div>
         <div><span>Points</span><b>${r.points}</b></div>
-        <div class="tot"><span>Coins earned</span><b>+${r.coins} ¢</b></div>
+        <div class="tot"><span>Coins earned${r.won ? ' · 500 for winning' : ''}${r.tonight ? " · tonight's mode" : ''}</span><b>+${r.coins} ¢</b></div>
       </div>
       ${r.pacts ? `<div class="pacts-res"><span>Pacts signed</span><b>${r.pacts.length ? r.pacts.join('') : '—'}</b><span>Best combo</span><b>${r.combo} kills</b></div>` : ''}
       ${r.unlocked.length ? `<div class="unlock">New map unlocked: <b>${r.unlocked.join(', ')}</b></div>` : ''}

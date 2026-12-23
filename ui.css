@@ -564,3 +564,50 @@ body.touch #hpText { font-size: 15px !important; }
 #buried.open { transition: opacity .4s, transform .4s; opacity: 0; transform: scale(1.35); }
 @keyframes bShut { from { transform: translateX(-100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #faceHand .fhImg, #faceHand b, #buried .bmsg span { animation: none; } }
+
+/* ---- Modes with rules of their own (js/modes.js) ---- */
+.wm { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; will-change: transform; }
+.wm b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 17px/1 var(--b-head); color: #fff; border: 1.5px solid currentColor; border-radius: 50%; background: rgba(8, 5, 4, .55); }
+.wm span { position: absolute; left: 50%; top: 38px; transform: translateX(-50%); font: 400 11px/1 var(--q-label); letter-spacing: .1em; white-space: nowrap; color: #efe4d2; text-shadow: 0 0 6px #000, 0 1px 2px #000; }
+.wm i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; display: none; }
+.wm i::before { content: ''; position: absolute; left: 21px; top: -6px; border: 6px solid transparent; border-left: 9px solid currentColor; }
+.wm.edge i { display: block; }
+.wm.brass b, .wm.brass i { color: #ffc45a; }
+.wm.brass b { animation: wmPing 1s ease-in-out infinite alternate; }
+@keyframes wmPing { from { box-shadow: 0 0 0 0 rgba(255, 190, 80, .55); } to { box-shadow: 0 0 0 9px rgba(255, 190, 80, 0); } }
+#dblVig { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, transparent 34%, rgba(6, 10, 16, .5) 68%, rgba(0, 1, 3, .94) 100%); box-shadow: inset 0 0 120px 20px rgba(0, 0, 0, .8); transition: opacity .25s linear; }
+#btime { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); text-align: center; pointer-events: none; }
+#btime b { display: block; font: 400 62px/1 var(--b-head); font-variant-numeric: tabular-nums; letter-spacing: .02em; color: #efe4d2; text-shadow: 0 2px 0 #1a0000, 0 0 22px rgba(0, 0, 0, .9); }
+#btime.low b { color: #ff3a2c; animation: btBeat 1s cubic-bezier(.2, .8, .3, 1) infinite; }
+#btime.out b { color: #ff1212; animation-duration: .34s; }
+#btime span { position: absolute; left: 100%; top: 14px; margin-left: 12px; }
+#btime span i { position: absolute; left: 0; top: 0; font: 400 24px/1 var(--b-head); font-style: normal; white-space: nowrap; animation: btPop .9s ease-out both; }
+#btime .up { color: #9fe08a; } #btime .dn { color: #ff4636; }
+@keyframes btBeat { 0% { transform: scale(1.16); } 45%, 100% { transform: none; } }
+@keyframes btPop { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 18% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-24px); } }
+body.touch #btime b { font-size: 40px; }
+#candle { --w: 80px; position: absolute; left: 50%; bottom: 26px; width: 30px; height: 118px; transform: translateX(-50%); pointer-events: none; }
+#candle .cd-b { position: absolute; left: -9px; right: -9px; bottom: 0; height: 9px; border-radius: 50%; background: linear-gradient(#7c6236, #2a1f10); box-shadow: 0 2px 6px #000; }
+#candle .cd-w { position: absolute; left: 4px; right: 4px; bottom: 5px; border-radius: 5px 7px 2px 2px / 7px 4px 2px 2px; background: linear-gradient(90deg, #a8946c, #f0e2c0 42%, #d8c498 60%, #8a7650); box-shadow: inset 0 8px 9px -4px rgba(255, 190, 90, .85), 0 0 14px rgba(0, 0, 0, .8); transition: height .5s ease; }
+#candle .cd-w::before { content: ''; position: absolute; left: -3px; top: 3px; width: 7px; height: 22px; max-height: 70%; border-radius: 4px; background: #e0cfa4; } #candle .cd-w::after { content: ''; position: absolute; right: -2px; top: 9px; width: 5px; height: 13px; max-height: 50%; border-radius: 4px; background: #b8a478; }
+#candle .cd-f { position: absolute; left: 50%; bottom: calc(var(--w) + 8px); width: 15px; height: 27px; margin-left: -7.5px; transform-origin: 50% 100%; border-radius: 50% 50% 48% 48% / 72% 72% 30% 30%; background: radial-gradient(ellipse at 50% 78%, #fff7d8 18%, #ffc24a 48%, rgba(255, 106, 20, .75) 74%, transparent 100%); filter: drop-shadow(0 0 12px rgba(255, 160, 50, .95)); animation: cdFlick .23s ease-in-out infinite alternate; transition: bottom .5s ease; }
+#candle .cd-f i { position: absolute; left: 50%; bottom: -5px; width: 2px; height: 9px; margin-left: -1px; background: #140c06; }
+#candle.low .cd-f { width: 11px; height: 18px; margin-left: -5.5px; animation-duration: .11s; }
+#candle.out .cd-f { opacity: 0; }
+#candle.out .cd-w { background: #4a4438; box-shadow: none; }
+@keyframes cdFlick { from { transform: rotate(-3deg) scale(1, .94); } to { transform: rotate(3deg) scale(.95, 1.05); } }
+body.touch #candle { bottom: 8px; transform: translateX(-50%) scale(.7); transform-origin: 50% 100%; }
+#menu .mode { padding-top: 15px !important; }
+#menu .mode .mode-new { position: absolute; right: 5px; top: 5px; transform: none; padding: 1px 5px 2px; font-size: 8px !important; letter-spacing: .16em; text-transform: uppercase; }
+#menu .mode.tonight { border-color: rgba(200, 154, 70, .62) !important; }
+#menu .mode.tonight .mode-new { color: #1a0c04 !important; background: #d8a850 !important; border-color: #d8a850 !important; }
+#menu .mode.tonight small { color: #e0b866 !important; }
+#tabBody .mode-desc b { font-weight: 400; color: #e0b866; } #tabBody .mode-desc span { color: var(--b-dim); }
+body.won.deathcam #c { filter: sepia(.28) saturate(1.15) brightness(1.08) contrast(1.02) !important; }
+body.won.deathcam #vignette { background: radial-gradient(ellipse at 50% 50%, transparent 46%, rgba(70, 34, 8, .34) 78%, rgba(20, 8, 2, .8) 100%) !important; }
+body.won #dfTitle, body.won #msg .big, .card.won .rt { color: #f2c46a !important; text-shadow: 0 0 34px rgba(255, 170, 60, .5), 0 2px 0 #2a1200 !important; }
+@media (prefers-reduced-motion: reduce) { .wm b, #btime b, #candle .cd-f { animation: none !important; } }
+#menu .modes { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (max-width: 1000px) { #menu .modes { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }
+/* long prompts (the perk drinks) wrap instead of running off both sides of the screen */
+#prompt { white-space: normal !important; width: max-content; max-width: min(92vw, 780px); text-align: center; line-height: 1.85; }

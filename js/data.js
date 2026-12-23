@@ -602,11 +602,19 @@ window.SS = window.SS || {};
   SS.MODES = [
     { id: 'classic',  name: 'Classic',     icon: '☠', coins: 1,    desc: 'Waves of the dead, a break between them. How long can you last?' },
     { id: 'chaos',    name: 'Chaos',       icon: '🎲', coins: 1.3,  desc: 'Every wave rolls a new curse: sprinting dead, giants, big heads, low gravity, exploding corpses, a gun that changes in your hands...' },
-    { id: 'gungame',  name: 'Gun Game',    icon: '🔫', coins: 1.25, desc: 'Kills move you up a ladder of guns, from the pistol to the wonder weapon of the map. Bottomless ammo, no Mystery Box.' },
+    { id: 'gungame',  name: 'Gun Game',    icon: '🔫', coins: 1.25, desc: 'Kills move you up a ladder of guns, from the pistol to the wonder weapon of the map. Bottomless ammo, no Mystery Box.', noBox: true, noForge: true, noMarket: true },
     { id: 'headhunter', name: 'Headhunter', icon: '🎯', coins: 1.4, desc: 'Only headshots really hurt. Body shots barely scratch them, so aim high.' },
     { id: 'blitz',    name: 'Blitz',       icon: '⚡', coins: 1.3,  desc: 'Barely a breath between waves, the dead pour in twice as fast, and every point counts double.' },
     { id: 'hardcore', name: 'Hardcore',    icon: '🩸', coins: 1.75, desc: 'No health regeneration, the dead hit harder and drops are rarer. Medkits are all you have.' },
-    { id: 'pact',     name: 'Blood Pact',  icon: '📜', coins: 1.35, wide: true, isNew: true, desc: 'After every wave, sign one of three pacts: damage, speed, healing, bursting heads, bullets that leap between them... or a cursed one that gives more and takes something back. Kills close together build a combo up to ×8 points. Every run builds a different monster.' },
+    { id: 'pact',     name: 'Blood Pact',  icon: '📜', coins: 1.35, desc: 'After every wave, sign one of three pacts: damage, speed, healing, bursting heads, bullets that leap between them... or a cursed one that gives more and takes something back. Kills close together build a combo up to ×8 points. Every run builds a different monster.' },
+    // the ones with rules of their own (js/modes.js)
+    { id: 'dawn',     name: 'Till Dawn',   icon: '🌅', coins: 1.4,  isNew: true, win: true, desc: 'No waves. Midnight to six, one long night, and every hour is worse than the last. When the sun comes up they burn, and you have won.' },
+    { id: 'parade',   name: 'Boss Parade', icon: '👑', coins: 1.5,  isNew: true, win: true, desc: 'Seven bosses, one after the other, each stronger than the one before. After every one there is a better gun for you. Beat all seven and you have won.' },
+    { id: 'followed', name: 'Followed',    icon: '👣', coins: 1.5,  isNew: true, desc: 'Something that looks exactly like you is walking toward you. It does not run, it does not stop, and walls mean nothing to it. The dead come as well.' },
+    { id: 'lastbullet', name: 'One Bullet', icon: '🎱', coins: 1.5, isNew: true, noBox: true, noWall: true, noForge: true, desc: 'A revolver and a single bullet. Hit something and it is dead, and the bullet comes back to you. Miss, and you have to go and get it.' },
+    { id: 'borrowed', name: 'Borrowed Time', icon: '⏳', coins: 1.4, isNew: true, desc: 'You have sixty seconds to live. Kills add to them, headshots add more, and every wound takes some away.' },
+    { id: 'candle',   name: 'Candlelight', icon: '🕯', coins: 1.6,  isNew: true, desc: 'No lamps, no moon: one candle, and it burns down. Every kill feeds it. Do not find out what happens when it goes out.' },
+    { id: 'butchery', name: 'Butchery',    icon: '🔪', coins: 1.35, isNew: true, noBox: true, noWall: true, noForge: true, desc: 'No guns at all. Every wave puts another blade into your hands, and every kill closes your wounds a little.' },
   ];
   // Chaos curses: one rolls at the start of every wave
   SS.MUTATORS = [
@@ -722,6 +730,7 @@ window.SS = window.SS || {};
     digger:   { name: 'Digger', hp: 1.35, speed: 2.3, dmg: 1.15, scale: 1.03, points: 150, intro: 'DIGGER — watch the ground. When it shakes, get off that spot.' },
     stitcher: { name: 'Stitcher', hp: 1.5, speed: 1.6, dmg: 0.9, scale: 1.1, points: 200, intro: 'STITCHER — it sews the dead back together. Kill it first.' },
     vigil:    { name: 'Vigil', hp: 1.5, speed: 0.85, dmg: 1.0, scale: 1.05, points: 200, intro: 'VIGIL — bullets hardly hurt the dead inside its circle of light. Put it out.' },
+    double:   { name: 'You', hp: 999, speed: 1, dmg: 0, scale: 1.0, points: 0, ghost: true, intro: 'IT IS HERE — it walks straight at you. Keep moving. Nothing kills it.' }, // (the mode Followed, js/modes.js: never counted, never dead)
     // Mini-bosses (one every 3 waves)
     butcher:  { name: 'The Butcher',  hp: 17, speed: 1.55, dmg: 2.4, scale: 1.45, points: 1500, boss: true },
     screamer: { name: 'The Screamer', hp: 12, speed: 2.35, dmg: 1.5, scale: 1.12, points: 1300, boss: true },

@@ -74,6 +74,7 @@
     { id: 'rampage', name: 'Rampage', desc: '25 kills without being hit.', xp: 120, c: 2, g: 'flame' },
     { id: 'unstop', name: 'Unstoppable', desc: '75 kills without being hit.', xp: 400, c: 3, g: 'crown' },
     { id: 'saviour', name: 'Lifesaver', desc: 'Revive a teammate.', xp: 60, c: 1, g: 'medic' },
+    { id: 'daylight', name: 'Daylight', desc: 'Win a night: live till dawn, or see the last of the Boss Parade.', xp: 700, c: 3, g: 'sun' },
   ];
   const MEDAL = {}; MEDALS.forEach((m) => (MEDAL[m.id] = m));
 
@@ -98,7 +99,8 @@
     boss: { goal: [1, 2, 5], text: (c) => (c.goal === 1 ? 'Kill a boss' : `Kill ${c.goal} bosses`), on: (e) => (e.k === 'kill' && e.boss ? 1 : 0) },
     wave: { max: true, goal: [8, 13, 18], text: (c) => `Reach wave ${c.goal}`, on: (e) => (e.k === 'wave' ? e.n : 0) },
     wmap: { max: true, goal: [6, 10, 15], arg: (R) => pick(R, mapsOpen()), text: (c) => `Reach wave ${c.goal} on ${mapName(c.a)}`, on: (e, c) => (e.k === 'wave' && e.map === c.a ? e.n : 0) },
-    wmode: { max: true, goal: [6, 9, 13], arg: (R) => pick(R, ['chaos', 'gungame', 'headhunter', 'blitz', 'hardcore', 'pact']), text: (c) => `Reach wave ${c.goal} in ${modeName(c.a)}`, on: (e, c) => (e.k === 'wave' && e.mode === c.a ? e.n : 0) },
+    wmode: { max: true, goal: [6, 9, 13], arg: (R) => pick(R, ['chaos', 'gungame', 'headhunter', 'blitz', 'hardcore', 'pact', 'followed', 'lastbullet', 'borrowed', 'candle', 'butchery']), text: (c) => `Reach wave ${c.goal} in ${modeName(c.a)}`, on: (e, c) => (e.k === 'wave' && e.mode === c.a ? e.n : 0) },
+    win: { goal: [null, 1, 2], text: (c) => (c.goal === 1 ? 'Win a night: Till Dawn or Boss Parade' : `Win ${c.goal} nights: Till Dawn or Boss Parade`), on: (e) => (e.k === 'win' ? 1 : 0) },
     points: { max: true, goal: [8000, 20000, 45000], text: (c) => `Earn ${fmt(c.goal)} points in one match`, on: (e) => (e.k === 'points' ? e.n : 0) },
     medals: { goal: [15, 40, 90], text: (c) => `Earn ${c.goal} medals`, on: (e) => (e.k === 'medal' ? 1 : 0) },
     multi: { goal: [3, 8, 15], text: (c) => `Get ${c.goal} Triple Kills`, on: (e) => (isMedal(e, 'triple') ? 1 : 0) },
@@ -211,6 +213,7 @@
     shield: (lo, hi) => `<path d="M0,-21L17,-15V0C17,11 8,17 0,21C-8,17 -17,11 -17,0V-15Z" fill="${lo}"/><path d="M-7.5,0L-2,6L8.5,-6.5" stroke="${hi}" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
     flame: (lo) => `<path d="M0,-22C6,-12 15,-7 13,6C12,15 6,20 0,20C-7,20 -13,15 -13,6C-13,-3 -6,-5 -4,-13C-2,-7 0,-5 2,-3C4,-9 2,-16 0,-22Z" fill="${lo}"/><path d="M0,-2C3,3 6,5 5,10C4,14 2,16 0,16C-3,16 -5,14 -5,10C-5,6 -2,4 0,-2Z" fill="#ff7a24"/>`,
     crown: (lo, hi, mid) => `${skull(lo, mid, 0.78, 0, 5)}<path d="M-12,-10L-13,-23L-6,-16L0,-26L6,-16L13,-23L12,-10Z" fill="${lo}"/>`,
+    sun: (lo) => `<path d="M-13,7A13,13 0 0 1 13,7Z" fill="${lo}"/><path d="M-23,11H23M-16,17H16" stroke="${lo}" stroke-width="2.4" stroke-linecap="round"/><path d="M0,-12V-23M-9,-8L-16,-17M9,-8L16,-17M-15,0L-25,-5M15,0L25,-5" stroke="${lo}" stroke-width="2.6" stroke-linecap="round"/>`,
     medic: (lo) => `<path d="M-5.5,-19H5.5V-5.5H19V5.5H5.5V19H-5.5V5.5H-19V-5.5H-5.5Z" fill="${lo}"/>`,
   };
   function medalSVG(id, size = 48) {
@@ -395,7 +398,7 @@
       if (!p.down && !p.dead && p.hp > 0 && p.hp < p.maxHp * 0.2 && now - M.closeT > 8) { M.closeT = now; this.medal(g, 'close'); }
       if (z.boss) this.medal(g, 'giant');
       M.since++; if (M.since === 25) this.medal(g, 'rampage'); else if (M.since === 75) this.medal(g, 'unstop');
-      if (g.isHost && g.phase === 'wave' && g.toSpawn <= 0 && !g.zombies.some((o) => o !== z && o.state !== 'dead')) this.medal(g, 'lights');
+      if (g.isHost && g.phase === 'wave' && g.toSpawn <= 0 && !g.zombies.some((o) => o !== z && o.state !== 'dead' && !o.t.ghost)) this.medal(g, 'lights');
       this.ev(g, { k: 'kill', head, over, boss: !!z.boss, ty: z.type, wc });
     },
     hurt(g) { const M = g.pg; if (M) { M.hurt = true; M.since = 0; } },
@@ -411,6 +414,7 @@
       if (n >= 3 && M.inWave && !M.hurt && !p.dead && !p.down) this.medal(g, 'untouched');
       M.inWave = false;
     },
+    win(g) { if (!g.pg) return; this.medal(g, 'daylight'); this.ev(g, { k: 'win', mode: g.mode.id }); }, // (Till Dawn, Boss Parade: js/modes.js)
     revive(g) { if (!g.pg) return; this.ev(g, { k: 'revive' }); this.medal(g, 'saviour'); },
     // the match is over (js/game.js finish()): what the results screen shows
     end(g) {
