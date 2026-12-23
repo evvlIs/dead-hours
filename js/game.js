@@ -381,6 +381,7 @@
       const toTarget = Math.atan2(dx, dz);
       if (this.state === 'getup') { if (this.st > 1.3) this.set('chase'); return; } // back on its feet
       if (g.hap && g.hap.think(this, dt)) return; // they dance, they kneel, they bow (js/happenings.js)
+      if (g.emo && this.state === 'chase' && g.emo.think(this, dt)) return; // it copies you (js/emotes.js)
       if (this.kind && this.kind.think && this.state !== 'rise' && this.kind.think(this, dt, tg, dx, dz, dist)) return;
       if (g.life && g.life.think(this, dt, tg, dist)) return; // it eats, it trips, it is the last one (js/life.js)
       switch (this.state) {
@@ -543,7 +544,7 @@
     // Body pose, then the creepy extras on top: jaw, twitches, limp
     pose(dt = 0) {
       if (this.basePose(dt) || this.state === 'dead') return;
-      const g = this.g; if (g.life) g.life.overlay(this, this.J, dt); if (g.hap) g.hap.overlay(this, this.J, dt);
+      const g = this.g; if (g.life) g.life.overlay(this, this.J, dt); if (g.hap) g.hap.overlay(this, this.J, dt); if (g.emo) g.emo.overlay(this, this.J, dt);
     }
     basePose(dt) { // (true: nothing goes on top of this one)
       if (this.kind && this.kind.pose && this.kind.pose(this, this.J, this.root, dt)) return true;
@@ -842,6 +843,8 @@
       this.hap = SS.Happen ? new SS.Happen(this) : null; // doors, funerals, a fiddler, somebody who calls for help (js/happenings.js)
       this.life = SS.Life ? new SS.Life(this) : null; // rats, crows, flies, and the bad habits of the dead (js/life.js)
       this.talk = SS.Talk ? new SS.Talk(this) : null; // what you say, and how you sound (js/chatter.js)
+      this.pets = SS.Pets ? new SS.Pets(this) : null; // whoever follows you around (js/pets.js)
+      this.emo = SS.Emotes ? new SS.Emotes(this) : null; // the emote wheel (js/emotes.js)
       this.won = null; { const l = document.querySelector('#hud .wave .wl'); if (l) l.textContent = (this.md && this.md.label) || 'WAVE'; }
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
@@ -1300,7 +1303,7 @@
     // Everyone a zombie can chase (alive, not downed)
     targets() {
       const t = [], p = this.player;
-      if (!p.down && !p.dead && !(p.ghostT > 0)) t.push({ id: this.myId, pos: p.pos, yaw: p.yaw }); // (faded with Phantom Phosphate: they lose you)
+      if (!p.down && !p.dead && !(p.ghostT > 0) && !(this.emo && this.emo.hidden)) t.push({ id: this.myId, pos: p.pos, yaw: p.yaw }); // (faded with Phantom Phosphate: they lose you)
       for (const id in this.remotes) { const r = this.remotes[id]; if (!r.dn && !r.dd && !r.gh) t.push({ id, pos: r.pos, yaw: (r.last && r.last.y) || 0 }); }
       const n = this.hap && this.hap.target(); if (n) t.push({ id: 'npc', pos: n.pos, yaw: n.yaw }); // somebody you found alive
       return t;
@@ -1859,7 +1862,7 @@
       SS.settings().view = this.view; SS.Save.save();
       if (this.onViewChange) this.onViewChange();
     }
-    get fp() { return this.view === 'first' && !this.isOut(); }
+    get fp() { return this.view === 'first' && !this.isOut() && !(this.emo && this.emo.on); }
     updateViewmodel(dt) {
       const vm = this.vm, p = this.player, C = this.camFx, set = SS.settings();
       vm.root.visible = this.fp;
@@ -1993,7 +1996,7 @@
       const r = this.addRemote(id); if (!r) return;
       r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0; r.tsl = s.sl || 0;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
-      r.dk = s.dk || 0; r.gh = !!s.gh; // drinking a perk; faded with Phantom Phosphate
+      r.dk = s.dk || 0; r.gh = !!s.gh; if (this.emo) this.emo.remote(r, s); // drinking a perk; faded with Phantom Phosphate; an emote
       r.wType = s.w; const wd = s.fg ? SS.wdef({ type: s.w, forged: true }) : SS.WEAPONS[s.w];
       if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); (wd.saw && SS.Chainsaw ? SS.Chainsaw : SS.Audio).swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings (or revs a chainsaw)
       if (s.dn && !r.dn) r.deadT = 0;
@@ -2021,7 +2024,8 @@
       if (p.sl > 0.02) s.sl = r2(p.sl); // sliding
       if (p.down) s.bl = r2(p.bleed); // seconds left before you bleed out (the team's revive marker shows it)
       if (p.drinkT > 0 && this.perks && this.perks.drink) s.dk = this.perks.drink.k.i + 1; // drinking a perk (which one)
-      if (p.ghostT > 0) s.gh = 1; // faded: the host's zombies lose you
+      if (p.ghostT > 0 || (this.emo && this.emo.hidden)) s.gh = 1; // faded (or lying among the dead): the host's zombies lose you
+      if (this.emo && this.emo.on) s.em = this.emo.i + 1; // which emote
       if (w.forged) s.fg = 1; // forged in The Witching Hour
       return s;
     }
@@ -2046,7 +2050,7 @@
           r.ringA.scale.setScalar(1 + Math.sin(t * 5) * 0.06); r.ringA.material.opacity = 0.42 + Math.sin(t * 5) * 0.14;
           r.ringB.scale.setScalar(1 + ping * 3.4); r.ringB.material.opacity = 0.6 * (1 - ping);
         }
-        this.poseAvatar(r, r.J, r.root, r.dn || r.dd, r.dn);
+        this.poseAvatar(r, r.J, r.root, r.dn || r.dd, r.dn); if (this.emo && !r.dn && !r.dd) this.emo.body(r, r.J, r.root, id, dt);
       }
     }
     // A marker over every downed teammate: seen through walls, pinned to the screen edge with an arrow when they are off screen,
@@ -2150,6 +2154,7 @@
     // ---------------- input ----------------
     look(dx, dy) {
       if (this.paused || this.isOut()) return;
+      if (this.emo && this.emo.open) { this.emo.nudge(dx, dy); return; } if (this.emo && this.emo.on) { this.emo.look(dx, dy); return; } // the emote wheel; walking the camera round yourself
       const p = this.player, s = SS.settings();
       const sens = 0.0021 * s.mouseSens * (this.ads > 0.5 ? s.adsSens : 1);
       p.yaw -= dx * sens; p.pitch = clamp(p.pitch - dy * sens * (s.invertY ? -1 : 1), -1.1, 1.0);
@@ -2455,7 +2460,8 @@
       if (this.perks && this.perks.near && this.perks.interact()) return; // a perk machine
       if (this.market && this.market.near && this.market.interact()) return; // the Night Peddler's cart
       if (this.box && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
-      if (this.nearLoot) this.requestTake(this.nearLoot);
+      if (this.nearLoot) { this.requestTake(this.nearLoot); return; }
+      if (this.pets && this.pets.near) this.pets.interact(); // nothing else to do: pet it
     }
 
     // ---------------- shooting ----------------
@@ -2564,7 +2570,7 @@
 
     // ---------------- events ----------------
     addPoints(n, label) {
-      const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1) * (this.charm === 'kinun' && n > 0 ? 1.25 : 1)); // (the Fortune omamori)
+      const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1) * (this.charm === 'kinun' && n > 0 ? 1.25 : 1) * (this.emo && n > 0 ? this.emo.mult : 1)); // (the Fortune omamori; a taunt)
       this.points += v; if (SS.Prog && v > 0) SS.Prog.earn(this, v);
       const el = document.createElement('div'), L = label || '';
       el.className = 'pt' + (L ? ' big' : '') + (L === 'HEADSHOT' ? ' head' : /GIBBED|DISMEMBER|CRIPPLED/.test(L) ? ' gore' : L && L !== 'REVIVE' ? ' huge' : ''); el.textContent = `+${v}${L ? ' ' + L : ''}`;
@@ -2997,6 +3003,7 @@
       const p = this.player; // downed or dead players get back up between waves
       if (this.net && (p.down || p.dead) && !this.over) { p.dead = false; p.down = true; this.revived(); }
       if (this.market) this.market.waveCleared(n); // the Night Peddler moves his cart
+      if (this.pets && !this.over) this.pets.cleared(); // your companion is glad, and goes to look for something
     }
     // Spawn the next zombie of the wave (or an extra one of a given type at a given spot)
     spawnZombie(forceType, at) {
@@ -3101,6 +3108,7 @@
         case 'hp': if (this.hap) this.hap.onNet(m, from); break; // something happens (js/happenings.js)
         case 'say': if (host) this.net.sendExcept(from, m); if (this.talk && m.by !== this.myId) this.talk.onNet(m); break; // a teammate says something (js/chatter.js)
         case 'zup': case 'zgone': case 'grab': case 'bury': if (this.nd) this.nd.onNet(m); break; // (js/newdead.js)
+        case 'em': if (this.emo) { if (m.k === 'rile') { if (host && this.remotes[from]) this.emo.rile(this.remotes[from].pos); } else if (!host) this.emo.onNet(m); } break; // an emote that does something, or one of the dead copying it
         case 'mx': if (this.md) this.md.onNet(m); break; // the host's clock, the last boss... (js/modes.js)
         case 'over': this.endMatch(); break;
         default: break;
@@ -3280,8 +3288,10 @@
       this.updatePulses(dt);
       if (this.specials) this.specials.update(dt);
       this.updateRemotes(dt);
-      this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down);
-      if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else this.updateCamera(dt);
+      if (this.pets) this.pets.update(dt);
+      if (this.emo) this.emo.update(dt);
+      this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down); if (this.emo && !this.isOut()) this.emo.body(p, this.pJ, this.pRoot, null, dt);
+      if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else if (!(this.emo && this.emo.on && this.emo.camera(dt))) this.updateCamera(dt);
       this.updateViewmodel(dt);
       if (this.vm && this.vm.gun) this.vm.gun.userData.adsFade = 1 - (this.ads || 0) * 0.85; // a skin's aura thins out while you aim
       if (this.town) this.town.update(dt);
@@ -3757,7 +3767,8 @@
         const l = this.nearLoot, lf = !!(l.state && l.state.forged), ld = SS.wdef({ type: l.type, forged: lf });
         prompt = `<kbd>E</kbd> Take <b style="color:${SS.css(SS.wcolor(l.type, l.rar, lf))}">${lf ? "✠ " : ld.wonder ? "✦ " : ""}${SS.wname(l.type, l.rar, lf)}</b> <span>${ld.wonder ? "WONDER WEAPON" : "DMG " + Math.round(ld.dmg * SS.RARITY[l.rar].mult) + (ld.pellets > 1 ? "×" + ld.pellets : "")}</span>`;
       }
-      if (this.over) prompt = '';
+      else if (this.pets && this.pets.near && !this.isOut()) prompt = this.pets.prompt();
+      if (this.over || (this.emo && (this.emo.on || this.emo.open))) prompt = '';
       if (prompt !== this._prompt) { this._prompt = prompt; $('prompt').innerHTML = prompt; $('prompt').style.display = prompt ? 'block' : 'none'; }
       let pu = '';
       if (this.fury > 0) pu += `<div class="pu fury">☠ BLOOD FURY ${Math.ceil(this.fury)}</div>`;
@@ -3796,7 +3807,7 @@
       }
       const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (1 - 0.3 * p.cr) * 260;
       const gp = Math.round(gap * 2) / 2 + 'px'; if (this._gap !== gp) { this._gap = gp; $('cross').style.setProperty('--gap', gp); }
-      this.hS('cross', 'opacity', p.sprint || this.isOut() || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? '0' : '1'); // scoped guns keep the crosshair as their reticle
+      this.hS('cross', 'opacity', p.sprint || this.isOut() || (this.emo && (this.emo.on || this.emo.open)) || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? '0' : '1'); // scoped guns keep the crosshair as their reticle
       this.hS('hurt', 'opacity', '' + Math.round(1000 * (this.spec ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0))) / 1000);
       document.body.classList.toggle('fury', this.fury > 0); document.body.classList.toggle('frozen', this.frozen > 0);
       document.body.classList.toggle('scream', this.screamFx > 0);
@@ -3809,7 +3820,7 @@
       if (this.pact) this.pact.dispose();
       if (this.md) this.md.dispose();
       if (this.nd && this.nd.dispose) this.nd.dispose();
-      if (this.hap) this.hap.dispose(); if (this.life) this.life.dispose(); if (this.talk) this.talk.dispose();
+      if (this.hap) this.hap.dispose(); if (this.life) this.life.dispose(); if (this.talk) this.talk.dispose(); if (this.pets) this.pets.dispose(); if (this.emo) this.emo.dispose();
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.
       this.scene.traverse((o) => {
         if (o.isInstancedMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); }

@@ -8,6 +8,7 @@
   const canvas = $('c');
   // Resolution and shadows come from Settings (phones default to the Low preset)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SS.mobile, powerPreference: 'high-performance' });
+  SS.renderer = renderer; // (js/pets.js takes portraits with it)
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -196,7 +197,30 @@
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
   }
-  const resetPreview = () => { menu.showBack = false; setPreview(sv().equip.outfit, sv().equip.gear, sv().equip.back); };
+  const resetPreview = () => { menu.showBack = false; setPreview(sv().equip.outfit, sv().equip.gear, sv().equip.back); setPet(sv().equip.pet || 'none'); };
+  // whoever follows you around waits by your feet
+  const PET_SPOTS = [[0.62, 0.42, -0.35], [-0.62, 0.5, 0.45], [0.9, 0.05, -0.5], [-0.25, 0.75, 0.2]], PET_SPOTS_NARROW = [[0.42, 0.42, -0.3], [-0.42, 0.45, 0.35]], PET_SPOTS_MIRROR = [[0.36, 0.42, -0.2], [-0.4, 0.4, 0.3]];
+  const petSpots = (mir) => (mir ? PET_SPOTS_MIRROR : innerWidth < 820 || innerHeight <= 500 ? PET_SPOTS_NARROW : PET_SPOTS);
+  function setPet(id) {
+    if (menu.petId === id) return; menu.petId = id; if (menu.pet) { menu.pet.dispose(); menu.pet = null; }
+    if (id && id !== 'none' && SS.LobbyPet && SS.petOf(id)) { try { menu.pet = new SS.LobbyPet(menu.scene, id, petSpots(mirrorOn())); } catch (e) { console.error(e); } }
+  }
+  // every so often you dance with nobody, laugh at nothing, bow to an empty room (click yourself and you do it right away)
+  const ACTS = ['bow', 'laugh', 'wave', 'jig', 'waltz', 'taunt', 'pray'];
+  function act(id, by) {
+    if (!SS.EMOTES || !menu.char) return; const i = SS.EMOTES.findIndex((e) => e.id === id); if (i < 0) return; const e = SS.EMOTES[i];
+    menu.act = { i, t: 0, d: Math.min(e.d, 6.5), k: 0, id }; if (by && menu.pet) menu.pet.cheer(); if (by && N.active) N.send({ t: 'lem', e: i, by: N.myId });
+  }
+  function doAct(c, J, root, dt, gun) { // c: { act }
+    const a = c.act; if (!a) return; a.t += dt; const e = SS.EMOTES[a.i], live = a.t < a.d; a.k += ((live ? 1 : 0) - a.k) * (1 - Math.exp(-9 * dt)); if (!live && a.k < 0.01) { c.act = null; if (gun) gun.visible = true; return; }
+    if (gun) gun.visible = !(a.k > 0.4 && /jig|waltz|pray|laugh|bow/.test(a.id)); SS.emotePose(J, root, a.i, Math.min(a.t, e.d), a.k * Math.min(1, Math.max(0, (a.d + 0.6 - a.t) / 0.6)));
+  }
+  // click yourself in the lobby and you do something, click whoever waits by your feet and they are pleased about it
+  const over = (ev, x, z, h, w) => { const a = new THREE.Vector3(x, 0, z).project(menu.cam), b = new THREE.Vector3(x, h, z).project(menu.cam), ay = (0.5 - a.y * 0.5) * innerHeight, by = (0.5 - b.y * 0.5) * innerHeight; return ev.clientY < ay + 14 && ev.clientY > by - 8 && Math.abs(ev.clientX - ((a.x + b.x) * 0.25 + 0.5) * innerWidth) < Math.abs(ay - by) * w; };
+  addEventListener('click', (ev) => {
+    if (mode !== 'menu' || titleUp || !menu.actN || !menu.char || !$('menu').classList.contains('closed') || (ev.target.closest && ev.target.closest('button, a, input, nav'))) return; const P = menu.pet;
+    if (P && over(ev, P.x, P.z, P.m.fly ? 1.3 : 0.5, 0.75)) { P.cheer(); return; } if (over(ev, 0, 0, 1.85, 0.2)) { if (menu.act && menu.act.t < 0.5) return; const L = ACTS.filter((q) => !menu.act || q !== menu.act.id); menu.actT = rand(15, 30); act(L[(Math.random() * L.length) | 0], true); SS.Audio.uiClick(); }
+  });
   // the gun in your hand: your starting weapon in the skin it wears, or whatever the Wardrobe or the Shop is showing
   const startType = () => (sv().upg.start ? ['pistol', 'revolver', 'smg', 'rifle'][sv().upg.start] : 'pistol');
   const skinOn = (type, map = sv().equip.wskins) => (SS.Skins ? SS.Skins.forType(map, type) : null);
@@ -239,9 +263,9 @@
     const keep = {}; let joined = false;
     list.forEach((p, i) => {
       const csk = SS.Skins ? SS.Skins.forType(SS.Skins.clean(p.ws), 'pistol') : null; // the skin on their pistol
-      const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}|${csk}`;
+      const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}|${csk}|${p.pet}`;
       let c = crew[p.id];
-      if (c && c.key !== key) { menu.scene.remove(c.root); if (SS.Skins) SS.Skins.free(c.root); c = null; } // new clothes: dress them again
+      if (c && c.key !== key) { menu.scene.remove(c.root); if (SS.Skins) SS.Skins.free(c.root); if (c.pet) c.pet.dispose(); c = null; } // new clothes: dress them again
       if (!c) {
         joined = joined || !crew[p.id];
         const h = SS.buildPlayer(p.outfit, p.gear, p.back);
@@ -249,11 +273,12 @@
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : ''), transparent: true, depthWrite: false, fog: false }));
         tag.scale.set(0.74, 0.37, 1); tag.position.y = 2.12; h.root.add(tag);
         menu.scene.add(h.root);
-        c = crew[p.id] = { root: h.root, J: h.J, tag, key, ph: rand(0, 6.28) };
+        c = crew[p.id] = { root: h.root, J: h.J, tag, key, ph: rand(0, 6.28), gun };
+        if (p.pet && p.pet !== 'none' && SS.LobbyPet && SS.petOf(p.pet)) { const s = CREW_SPOTS[i], o = s[0] < 0 ? -0.42 : 0.42; c.pet = new SS.LobbyPet(menu.scene, p.pet, [[s[0] + o, s[1] + 0.3, s[2]], [s[0] + o * 0.6, s[1] + 0.5, s[2]]], 0.95); }
       }
       c.i = i; keep[p.id] = 1;
     });
-    for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); if (SS.Skins) SS.Skins.free(crew[id].root); delete crew[id]; }
+    for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); if (SS.Skins) SS.Skins.free(crew[id].root); if (crew[id].pet) crew[id].pet.dispose(); delete crew[id]; }
     // your own name over your head while you are in a room with people
     const mine = list.length ? `${N.me().name}|${N.isHost}` : '';
     if (mine !== menu.myKey) {
@@ -267,18 +292,20 @@
     }
     if (joined && mode === 'menu' && !titleUp) { menu.dark = Math.max(menu.dark, 0.45); SS.Audio.uiOpen(); } // the lights die for a beat... and they are standing there
   }
-  function poseCrew(t) {
+  function poseCrew(t, dt = 0) {
     for (const id in crew) {
       const c = crew[id], J = c.J, s = (innerWidth < 820 || innerHeight <= 500 ? CREW_SPOTS_NARROW : CREW_SPOTS)[c.i], ph = c.ph;
       c.tag.position.y = s[3] || 2.12;
-      c.root.position.set(s[0], 0, s[1]); c.root.rotation.y = s[2] + Math.sin(t * 0.21 + ph) * 0.1;
+      c.root.position.set(s[0], 0, s[1]); c.root.rotation.set(0, s[2] + Math.sin(t * 0.21 + ph) * 0.1, 0); restBody(J);
       J.spine.rotation.x = 0.05 + Math.sin(t * 1.5 + ph) * 0.015;
       J.head.rotation.y = Math.sin(t * 0.33 + ph) * 0.45 - s[2] * 0.6; J.head.rotation.x = 0.08 + Math.sin(t * 0.5 + ph) * 0.04;
       J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
       J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0;
       J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
+      doAct(c, J, c.root, dt, c.gun); if (c.pet) c.pet.update(dt, 0);
     }
   }
+  const restBody = (J) => { J.hips.position.y = 0.95; for (const j of [J.spine, J.head, J.thL, J.thR, J.knL, J.knR, J.elL, J.elR, J.handL, J.handR, J.ftL, J.ftR]) j.rotation.set(0, 0, 0); }; // (an emote may have moved any of them)
 
   function updateMenu(dt) {
     menu.t = Number.isFinite(menu.t + dt) ? menu.t + dt : 0;
@@ -286,14 +313,17 @@
     if (menu.char) {
       const J = menu.char.J, r = menu.char.root;
       menu.turn = (menu.turn || 0) + ((menu.showBack ? Math.PI * 0.85 : 0) - (menu.turn || 0)) * Math.min(1, dt * 4); // turn round to show off what is on your back
-      r.rotation.y = 0.12 + Math.sin(t * 0.25) * 0.25 + menu.turn;
+      r.rotation.set(0, 0.12 + Math.sin(t * 0.25) * 0.25 + menu.turn, 0); r.position.set(0, 0, 0); restBody(J);
       J.spine.rotation.x = 0.06 + Math.sin(t * 1.6) * 0.015;
       J.head.rotation.y = Math.sin(t * 0.4) * 0.5; J.head.rotation.x = 0.1;
       J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
       J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0;
       J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
+      const quiet = gf || mir || titleUp || menu.showBack; menu.actT = quiet && menu.actN ? 9 : (menu.actT === undefined || quiet ? 1.7 : menu.actT) - dt; if (menu.actT <= 0) { menu.actT = rand(15, 30); act(menu.actN ? ACTS[(Math.random() * ACTS.length) | 0] : 'wave'); menu.actN = 1; } if (quiet && menu.act && menu.act.t < menu.act.d && !menu.act.by) menu.act.t = menu.act.d;
+      doAct(menu, J, r, dt, menu.gun && menu.gun.parent === J.handR ? menu.gun : null);
     }
-    poseCrew(t);
+    if (menu.pet) { const sp = petSpots(mir); if (menu.pet.spots !== sp) menu.pet.move(sp, mir); menu.pet.m.root.visible = !gf; menu.pet.update(dt, 0); }
+    poseCrew(t, dt);
     for (const f of menu.anim) f(t);
     const Z = menu.zombie.J, a = t * 2.4, s = Math.sin(a);
     Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
@@ -706,11 +736,12 @@
       if (SS.Cloud) SS.Cloud.render(body);
     } else if (tab === 'wardrobe' || tab === 'shop') {
       const shop = tab === 'shop', view = shop ? (menu.shopTab = menu.shopTab || 'chests') : (menu.wslot = menu.wslot || 'outfits');
-      const chips = shop ? [['chests', '✦ Chests'], ['charms', '⛩ Charms'], ['sprays', '🎨 Sprays'], ['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back']] : [['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back'], ['skins', '✦ Weapon skins']];
+      const chips = shop ? [['chests', '✦ Chests'], ['charms', '⛩ Charms'], ['sprays', '🎨 Sprays'], ['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back'], ['pets', 'Pets']] : [['outfits', 'Outfits'], ['gear', 'Headgear'], ['back', 'Back'], ['pets', 'Pets'], ['skins', '✦ Weapon skins']];
       const head = `<div class="chips">${chips.map(([v, l]) => `<button class="chip ${view === v ? 'on' : ''}" data-view="${v}">${l}</button>`).join('')}</div>`;
       if (view === 'chests') renderChests(body, s, head);
       else if ((view === 'charms' || view === 'sprays') && SS.Market) SS.Market.renderShop(body, s, head, view, () => { const st = body.scrollTop; refreshTop(); renderTab(); body.scrollTop = st; }, menuToast); // omamori and spray tags (js/market.js)
       else if (view === 'skins') renderSkins(body, s, head);
+      else if (view === 'pets' && SS.PETS) renderPets(body, s, shop, head);
       else renderCosmetics(body, s, view, shop, head);
       body.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); if (shop) menu.shopTab = b.dataset.view; else menu.wslot = b.dataset.view; renderTab(); body.scrollTop = 0; }));
       body.querySelectorAll('[data-goshop]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); SS.Audio.uiClick(); tab = 'shop'; menu.shopTab = b.dataset.goshop; renderTab(); body.scrollTop = 0; }));
@@ -729,7 +760,7 @@
           <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
-          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>T</kbd> spray tag · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
+          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>T</kbd> spray tag · <kbd>H</kbd> emotes · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
         <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom, tap <b>⤒</b> to jump, tap <b>🎨</b> to spray your tag. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
@@ -828,6 +859,18 @@
         d.addEventListener('click', (e) => { e.stopPropagation(); buyOrEquip(k, v.id, el); });
       });
     });
+  }
+  // Companions: somebody small who comes along (js/pets.js)
+  function renderPets(body, s, shop, head) {
+    const own = (id) => s.owned.pets.includes(id), list = SS.PETS.filter((p) => own(p.id) !== shop);
+    const card = (p) => { const eq = s.equip.pet === p.id, ow = own(p.id), st = eq ? 'With you' : ow ? 'Take along' : `${p.price} ¢`; return `<div class="item pet ${eq ? 'eq' : ''} ${ow ? 'own' : ''}" data-pet="${p.id}">${p.isNew && !ow ? '<em class="it-new">NEW</em>' : ''}<div class="pt-ic">${p.id === 'none' ? '<b>—</b>' : `<img data-pic="${p.id}" alt="">`}</div><div class="nm">${p.name}</div><div class="cwn">${p.kind || ''}</div><p class="pt-d">${p.desc}</p><div class="pr" data-st="${eq ? 'eq' : ow ? 'own' : 'buy'}">${st}</div></div>`; };
+    body.innerHTML = head + `<p class="tip">${shop ? 'Somebody small who comes along. They warn you about what is behind you, bring you things between waves, and like to be petted. Nothing can hurt them.' : 'Pick who comes along. Look down at them and press <kbd>E</kbd> to pet them.'}</p>` + (list.length ? `<div class="grid pets">${list.map(card).join('')}</div>` : `<div class="empty"><p>All of them live with you now.</p><button class="btn go" data-gowar="pets">To the Wardrobe</button></div>`)
+      + (list.length ? `<p class="tip">${shop ? 'Whoever you buy comes along at once and moves to your <a href="#" data-gowar="pets">Wardrobe</a>.' : 'The others wait in the <a href="#" data-goshop="pets">Shop</a>.'}</p>` : '');
+    body.querySelectorAll('[data-pic]').forEach((im) => SS.petPic(im.dataset.pic, (u) => { im.src = u; im.classList.add('on'); }));
+    body.querySelectorAll('[data-pet]').forEach((el) => { const id = el.dataset.pet, p = SS.petOf(id);
+      el.addEventListener('mouseenter', () => setPet(id)); el.addEventListener('mouseleave', () => setPet(s.equip.pet || 'none'));
+      el.addEventListener('click', () => { SS.Audio.init(); let bought = false; if (!own(id)) { if (s.coins < p.price) { SS.Audio.deny(); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); return; } s.coins -= p.price; s.owned.pets.push(id); SS.Audio.coin(); bought = true; }
+        s.equip.pet = id; SS.Save.save(); N.updateMe(); const st = body.scrollTop; setPet(id); refreshTop(); renderTab(); body.scrollTop = st; if (id !== 'none') { if (menu.pet) menu.pet.cheer(); if (bought) menuToast(`${p.name} comes with you from now on.`); } }); });
   }
   // Weapon skins you own, put on every weapon at once or weapon by weapon (melee weapons as one group)
   const wTypes = () => [...Object.keys(SS.WEAPONS).filter((k) => !SS.WEAPONS[k].wonder && !SS.WEAPONS[k].melee), 'melee'];
@@ -1153,6 +1196,7 @@
   }
   N.onGame = (m, from) => {
     if (m.t === 'start') { if (!N.isHost) startMatch(m.map, true, m.mode); return; }
+    if (m.t === 'lem') { const by = N.isHost ? from : m.by; if (N.isHost) N.sendExcept(from, { t: 'lem', e: m.e, by: from }); const c = crew[by], e = SS.EMOTES && SS.EMOTES[m.e]; if (c && e && mode === 'menu') c.act = { i: m.e, t: 0, d: Math.min(e.d, 6.5), k: 0, id: e.id, by: 1 }; if (c && c.pet) c.pet.cheer(); return; }
     if (game) game.onNet(m, from);
     else if (starting) queue.push([m, from]);
   };
@@ -1229,6 +1273,7 @@
     if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' && freeMouse() && !locked()) { setPaused(!game.paused); return; } // (with the mouse locked, Esc frees it and that pauses)
     if (game.paused || game.over) return;
+    if (game.emo && game.emo.open && /^Digit[1-8]$/.test(e.code)) { game.emo.sel = +e.code.slice(5) - 1; game.emo.close(true); return; } // the emote wheel by number
     if (game.pact && game.pact.open && /^Digit[1-3]$/.test(e.code)) { if (!e.repeat) game.pact.choose(+e.code.slice(5) - 1); return; } // Blood Pact: sign with 1 2 3
     game.keys[e.code] = true;
     if (e.repeat) return;
@@ -1244,13 +1289,14 @@
     if (e.code === 'KeyG') game.ability();
     if (e.code === 'KeyB') game.makeItRain(); // throw money: the dead go for it
     if (e.code === 'KeyT') game.spray(); // your spray tag on the wall
+    if (e.code === 'KeyH' && game.emo) game.emo.show(); // the emote wheel (let go to do it)
     if (e.code === 'KeyL') game.toggleFlash(); // flashlight on / off
     if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
     if ((e.code === 'KeyZ' || e.code === 'KeyY') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle; Y for German keyboards)
     if (game.spec && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(e.code)) game.pickSpec(e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1); // spectating: switch player
   });
-  addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; });
-  addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; } });
+  addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; if (e.code === 'KeyH' && game && game.emo && game.emo.open) game.emo.close(!game.paused); });
+  addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; if (game.emo && game.emo.open) game.emo.close(false); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
     if (mode !== 'game' || !game || game.paused || game.over) return;
@@ -1259,6 +1305,7 @@
       if (!freeMouse()) return; // ...and only fires too while grabbing it keeps failing
     }
     if (game.pact && game.pact.open) { if (e.button === 0) game.pact.choose(game.pact.sel); return; } // Blood Pact: a click signs the highlighted pact
+    if (game.emo && game.emo.open) { game.emo.close(e.button === 0); return; }
     if (e.button === 0) game.setTrigger(true);
     if (e.button === 2) { if (game.spec) game.pickSpec(-1); else game.adsHeld = true; }
   });

@@ -69,6 +69,7 @@
             else if (act === 'ability') g.ability();
             else if (act === 'rain') g.makeItRain();
             else if (act === 'spray') g.spray();
+            else if (act === 'emote') { if (g.emo) { if (g.emo.open) g.emo.close(false); else g.emo.show(); } }
             else if (act === 'jump') g.jumpBuf = 0.15;
             else if (act === 'crouch') { g.crouchOn = !g.crouchOn; press(el, g.crouchOn); }
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }
@@ -118,7 +119,7 @@
     update(g) {
       if (!this.enabled || !g) return;
       const use = document.querySelector('#touchLayer [data-act="use"]');
-      const show = !!(g.reviveTarget || g.nearLoot || (g.box && g.box.near) || (g.eggs && g.eggs.near) || (g.perks && g.perks.near) || (g.market && g.market.near) || (g.wallbuys && g.wallbuys.near) || (g.forge && g.forge.near && g.forge.near.act) || g.doorNear) && !g.isOut(); // perk machines, wall buys, doors and The Witching Hour too
+      const show = !!(g.reviveTarget || g.nearLoot || (g.pets && g.pets.near) || (g.box && g.box.near) || (g.eggs && g.eggs.near) || (g.perks && g.perks.near) || (g.market && g.market.near) || (g.wallbuys && g.wallbuys.near) || (g.forge && g.forge.near && g.forge.near.act) || g.doorNear) && !g.isOut(); // perk machines, wall buys, doors and The Witching Hour too
       if (use && use.classList.contains('show') !== show) use.classList.toggle('show', show);
       const aim = document.querySelector('#touchLayer [data-act="aim"]');
       if (aim && aim.classList.contains('on') !== g.adsHeld) aim.classList.toggle('on', g.adsHeld);
