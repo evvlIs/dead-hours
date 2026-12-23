@@ -300,7 +300,7 @@
       // mist: soft banks lying on the ground, drifting; each thins away as you walk into it
       const mn = Math.round(44 * many()), M = A.cloud(mn, 4.2, { color: 0x34403d, map: A.keep(puffTex()) }), mx = new Float32Array(mn), mz = new Float32Array(mn), my = new Float32Array(mn), mph = new Float32Array(mn);
       for (let i = 0; i < mn; i++) { const t = pick(open.length ? open : g.floors); mx[i] = t.c * S + rand(-1, 1); mz[i] = t.r * S + rand(-1, 1); my[i] = rand(0.25, 0.7); mph[i] = rand(0, 9); }
-      const W = g.cols * S, D = g.rows * S;
+      const W = g.cols * S, D = g.rows * S, MK = g.mode && g.mode.id === 'candle' ? 0.16 : 1; // (by candlelight nothing lights the mist)
       A.every((dt, cam, t) => {
         const P = M.pos, K = M.col;
         for (let i = 0; i < mn; i++) {
@@ -308,7 +308,7 @@
           const j = i * 3, x = mx[i] + Math.sin(t * 0.13 + mph[i]) * 0.8, z = mz[i] + Math.cos(t * 0.11 + mph[i]) * 0.8;
           P[j] = x; P[j + 1] = my[i]; P[j + 2] = z;
           const d = Math.hypot(x - cam.x, z - cam.z), b = clamp((d - 1.5) / 3, 0, 1) * clamp(1 - d / 26, 0, 1) * (0.75 + 0.25 * Math.sin(t * 0.3 + mph[i]));
-          K[j] = K[j + 1] = K[j + 2] = b;
+          K[j] = K[j + 1] = K[j + 2] = b * MK;
         }
         M.flush();
       });

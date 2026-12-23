@@ -519,7 +519,11 @@
         ${seg('gunSound', 'Gun sounds', [['soft', 'Suppressed'], ['punchy', 'Loud &amp; real']])}
         ${slider('volume', 'Volume', 0, 1, 0.05)}
         ${slider('ambience', 'Ambience', 0, 1, 0.05)}
-        ${toggle('zombieSounds', 'Zombie sounds', 'Groans, screams and whispers')}
+        ${toggle('zombieSounds', 'Zombie sounds', 'Groans, screams and whispers')}`)}
+      ${card('The night', `
+        ${toggle('happenings', 'Strange happenings', 'Doors, funerals, a fiddler. Applies from the next match')}
+        ${seg('talk', 'Survivor voices', [['on', 'On'], ['text', 'Subtitles'], ['off', 'Off']], 'Every collection of outfits talks its own way')}
+        ${toggle('slowmo', 'Slow motion', 'On the last kill of a wave, when you play alone')}
         ${toggle('shake', 'Screen shake')}`)}
       ${card('Music', `
         ${seg('soundtrack', 'Soundtrack', [['original', 'Dead Hours'], ['custom', 'My music'], ['off', 'Off']])}
@@ -1336,7 +1340,8 @@
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
     if (mode === 'game' && game) {
-      try { game.update(dt); } catch (e) { oops(e); } // (a frame that went wrong is still drawn)
+      let k = 1; if (game.slowMo > 0) { game.slowMo -= Math.min(raw, 0.1); if (!game.paused) k = 0.2 + 0.8 * Math.pow(1 - Math.min(1, Math.max(0, game.slowMo) / 0.4), 2); } // (the last one of a wave falls slowly)
+      try { game.update(dt * k); } catch (e) { oops(e); } // (a frame that went wrong is still drawn)
       SS.Touch.update(game); renderGame(game, raw); autoRes(raw);
       // the score follows the fight: waves, crowd size, bosses, low health, death
       let alive = 0, boss = false; for (const z of game.zombies) if (z.state !== 'dead') { alive++; if (z.boss) boss = true; } // (counted without new arrays every frame)

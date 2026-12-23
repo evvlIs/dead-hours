@@ -9,6 +9,14 @@
   };
   SS.css = css;
 
+  // Bright things keep their colour. Without this a face in the flashlight clips to plain white; now it rolls off gently
+  // toward full brightness and stays skin. Lit materials only (glows, sprites and the sky are drawn as before).
+  if (THREE.ShaderChunk && !SS._shoulder) { SS._shoulder = 1; THREE.ShaderChunk.tonemapping_fragment += `
+  #ifdef STANDARD
+  { float shM = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)); if (shM > 0.66) { float shT = 0.66 + 0.34 * (1.0 - exp((0.66 - shM) * 1.55)); vec3 shC = gl_FragColor.rgb * (shT / shM); gl_FragColor.rgb = mix(shC, vec3(shT), 0.16 * smoothstep(1.2, 3.4, shM)); } }
+  #endif
+`; }
+
   // ======================= Canvas texture helpers =======================
   SS.canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
   SS.tex = (w, h, draw) => {

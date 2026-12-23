@@ -39,7 +39,7 @@
   const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const HITMAT = new THREE.MeshBasicMaterial();
-  const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun', 'blink', 'spit', 'pounce', 'leap', 'wail', 'stare', 'lunge', 'getup', 'still', 'sew', 'dig', 'burst', 'plant', 'swing', 'lid', 'yank', 'limp', 'feed'];
+  const STATES = ['rise', 'chase', 'attack', 'windup', 'charge', 'stun', 'blink', 'spit', 'pounce', 'leap', 'wail', 'stare', 'lunge', 'getup', 'still', 'sew', 'dig', 'burst', 'plant', 'swing', 'lid', 'yank', 'limp', 'feed', 'trip'];
   const SOLID = '#hjkg';    // full-height walls: block movement, bullets, line of sight and the camera
   // desks, cars, pumps, sandbags, fences, debris, water tower, carcasses, tables, grinders/drawers, beds, wheelchairs,
   // electroshock chairs, the mystery box, sofas, TVs and wardrobes: block movement only...
@@ -237,7 +237,7 @@
     kill(head, overkill, dir, v) {
       if (this.state === 'dead') return;
       const g = this.g, fx = g.fx, J = this.J;
-      this.set('dead'); if (this.hit.length) this.hitWas = this.hit; this.hit = []; this.hpPct = 0; this.capSt = null;
+      this.was = this.state; this.set('dead'); if (this.hit.length) this.hitWas = this.hit; this.hit = []; this.hpPct = 0; this.capSt = null;
       if (g.forge) g.forge.zdied(this); // The Witching Hour hungers for souls (js/forge.js)
       if (this.wfx && this.wfx.freeze > 0 && g.wonder) { g.wonder.shatter(this); this.wfx.freeze = 0; } // killed while frozen: it shatters
       if (this.type === 'bride') this.root.visible = true;
@@ -380,7 +380,9 @@
       const p = tg.pos, dx = p.x - this.pos.x, dz = p.z - this.pos.z, dist = Math.hypot(dx, dz);
       const toTarget = Math.atan2(dx, dz);
       if (this.state === 'getup') { if (this.st > 1.3) this.set('chase'); return; } // back on its feet
+      if (g.hap && g.hap.think(this, dt)) return; // they dance, they kneel, they bow (js/happenings.js)
       if (this.kind && this.kind.think && this.state !== 'rise' && this.kind.think(this, dt, tg, dx, dz, dist)) return;
+      if (g.life && g.life.think(this, dt, tg, dist)) return; // it eats, it trips, it is the last one (js/life.js)
       switch (this.state) {
         case 'stare': // it stops dead, turns its head... and then it runs at you
           this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-3 * dt));
@@ -436,7 +438,7 @@
             this.face += clamp(dA * (1 - Math.exp(-7 * dt)), -mx, mx);
             this.turnK = clamp(1 - (Math.abs(dA) - 0.6) / 1.4, 0.25, 1);
           }
-          const spd = this.turnK * this.speed * (this.state === 'lunge' ? 1.85 : 1) * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
+          const spd = this.turnK * this.speed * (this.state === 'lunge' ? 1.85 : 1) * (this.crawler ? 0.45 : 1) * (this.stag > 0 ? 0.15 : 1) * (this.glare > 0 ? 0.42 : 1) * (this.buff > 0 ? 1.5 : 1) * (this.slowT > 0 ? (this.boss ? 0.6 : 0.25) : 1) * (g.frozen > 0 ? (this.boss ? 0.6 : 0.3) : 1); // held by roots, or the Stopped Clock
           if (hold) this.face = lerpAngle(this.face, toTarget, 1 - Math.exp(-7 * dt));
           else if (dist > 0.75 * this.scale) g.moveCircle(this.pos, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, rad);
           this.anim += dt * spd * (this.runGait ? 2.0 : 3.4);
@@ -540,10 +542,14 @@
     }
     // Body pose, then the creepy extras on top: jaw, twitches, limp
     pose(dt = 0) {
-      if (this.kind && this.kind.pose && this.kind.pose(this, this.J, this.root, dt)) return;
+      if (this.basePose(dt) || this.state === 'dead') return;
+      const g = this.g; if (g.life) g.life.overlay(this, this.J, dt); if (g.hap) g.hap.overlay(this, this.J, dt);
+    }
+    basePose(dt) { // (true: nothing goes on top of this one)
+      if (this.kind && this.kind.pose && this.kind.pose(this, this.J, this.root, dt)) return true;
       if (this.gait === 'jerk' && this.state !== 'dead' && this.state !== 'rise' && !this.crawler) { // stop-motion: the body glides, the limbs snap from pose to pose
         this.holdT = (this.holdT || 0) - dt;
-        if (this.holdT > 0) { const r = this.root; r.rotation.y = this.face; r.position.x = this.pos.x; r.position.z = this.pos.z; return; }
+        if (this.holdT > 0) { const r = this.root; r.rotation.y = this.face; r.position.x = this.pos.x; r.position.z = this.pos.z; return true; }
         this.holdT = rand(0.05, 0.17) * (this.dist < 6 ? 0.7 : 1);
         if (this.dist < 7 && Math.random() < 0.12) SS.Audio.boneCrack(0.12, this.g.sp(this));
       }
@@ -833,6 +839,9 @@
       this.pact = this.mode.id === 'pact' && SS.Pacts ? new SS.Pacts(this) : null; // Blood Pact mode: pacts and the kill combo (js/pacts.js)
       this.sky = SS.Sky ? SS.Sky.build(this) : null; // every map's own sky, and windows onto it indoors (js/skies.js; after the wall weapons and perks, so windows keep clear of them)
       this.md = SS.ModeRun ? SS.ModeRun.make(this) : null; // Till Dawn, Followed, One Bullet... modes with rules of their own (js/modes.js)
+      this.hap = SS.Happen ? new SS.Happen(this) : null; // doors, funerals, a fiddler, somebody who calls for help (js/happenings.js)
+      this.life = SS.Life ? new SS.Life(this) : null; // rats, crows, flies, and the bad habits of the dead (js/life.js)
+      this.talk = SS.Talk ? new SS.Talk(this) : null; // what you say, and how you sound (js/chatter.js)
       this.won = null; { const l = document.querySelector('#hud .wave .wl'); if (l) l.textContent = (this.md && this.md.label) || 'WAVE'; }
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
@@ -1293,6 +1302,7 @@
       const t = [], p = this.player;
       if (!p.down && !p.dead && !(p.ghostT > 0)) t.push({ id: this.myId, pos: p.pos, yaw: p.yaw }); // (faded with Phantom Phosphate: they lose you)
       for (const id in this.remotes) { const r = this.remotes[id]; if (!r.dn && !r.dd && !r.gh) t.push({ id, pos: r.pos, yaw: (r.last && r.last.y) || 0 }); }
+      const n = this.hap && this.hap.target(); if (n) t.push({ id: 'npc', pos: n.pos, yaw: n.yaw }); // somebody you found alive
       return t;
     }
     targetFor(pos) {
@@ -1991,7 +2001,7 @@
       const wasDn = r.dn;
       r.dn = !!s.dn; r.dd = !!s.dd; r.hp = s.h; r.bleed = s.bl || 0;
       if (r.seen && !this.over) { // tell the team when someone falls, bleeds out or gets back up
-        if (r.dn && !wasDn) { this.toast(`${r.name.toUpperCase()} IS DOWN`); SS.Audio.teamDown(); }
+        if (r.dn && !wasDn) { this.toast(`${r.name.toUpperCase()} IS DOWN`); SS.Audio.teamDown(); if (this.talk) this.talk.ev('mate'); }
         else if (wasDn && !r.dn) this.toast(r.dd ? `${r.name.toUpperCase()} BLED OUT` : `${r.name.toUpperCase()} IS BACK UP`);
       }
       r.seen = true;
@@ -2437,6 +2447,7 @@
     }
     interact() {
       if (this.isOut() || this.reviveTarget || this.stair || this.player.forgeT > 0) return;
+      if (this.hap && this.hap.can && this.hap.interact()) return; // a door that was not there before, a fiddler, somebody on the floor
       if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
       if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
       if (this.eggs && this.eggs.near && this.eggs.interact()) return; // a secret
@@ -2455,12 +2466,12 @@
       if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0 || p.forgeT > 0) return;
       if (!d.auto && !this.triggerFresh) return;
       this.triggerFresh = false;
-      if (w.mag <= 0) { SS.Audio.dry(); p.fireCd = 0.25; if (w.reserve > 0) this.reload(); return; }
+      if (w.mag <= 0) { SS.Audio.dry(); p.fireCd = 0.25; if (w.reserve <= 0 && this.talk) this.talk.ev('dry'); if (w.reserve > 0) this.reload(); return; }
       const lucky = this.perks ? this.perks.luckyShot() : false; // Lucky Seven: every 7th shot is free and hits three times as hard
       if (!(this.bottomless > 0) && !lucky) w.mag--; // Bottomless Mag: the magazine never empties
       p.fireCd = 60 / d.rpm / (this.perk('hammer') ? 1.33 : 1) / (this.pact ? this.pact.rate() : 1); p.sprint = false; p.sprintLock = 0.35; // Hammerfall Ale: a third faster
       if (this.anim && this.anim.w === w) this.anim.shot(w, p.fireCd); // the slide, the pump, the bolt, the hammer (js/anims.js)
-      SS.Audio.shot(d.sound);
+      SS.Audio.shot(d.sound); this.lastShot = this.clock; if (this.hap) this.hap.shot(); if (this.life) this.life.bang();
       const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : w.forged && !d.wonder ? SS.FORGE_COLOR : undefined; // a weapon skin: its own flash, tracer and shot layer
       if (sk) { SS.Skins.fireSound(sk, 0.75); const T = performance.now(); if (this.vm && this.vm.gun) this.vm.gun.userData.shotT = T; if (this.gunMesh) this.gunMesh.userData.shotT = T; } // (Mythic models answer the shot)
       this.pRoot.updateMatrixWorld(true);
@@ -2541,7 +2552,7 @@
     remoteShot(m) {
       const mz = vec(m.m), d = mz.distanceTo(this.player.pos), k = typeof m.k === 'string' && SS.WSKIN && SS.WSKIN[m.k] ? m.k : null; // k: their weapon skin
       if (d < 30) { this.fx.muzzle(mz, k ? SS.Skins.flash(k) : m.fg ? SS.FORGE_COLOR : undefined); for (const e of m.e) this.fx.tracer(mz, vec(e), k ? SS.Skins.tracer(k) : m.fg ? SS.FORGE_COLOR : undefined); if (k && Array.isArray(m.e)) SS.Skins.trail(k, this, mz, m.e.slice(0, 3)); }
-      SS.Audio.shot(m.s, clamp(1.2 - d / 28, 0.08, 1), mz);
+      SS.Audio.shot(m.s, clamp(1.2 - d / 28, 0.08, 1), mz); this.lastShot = this.clock; if (this.life && d < 16) this.life.bang();
       if (k) { SS.Skins.fireSound(k, clamp(1.1 - d / 28, 0.05, 0.8), mz); const r = this.remotes[m.by]; if (r && r.gun) r.gun.userData.shotT = performance.now(); }
     }
     splatterBehind(point, dir) {
@@ -2585,6 +2596,9 @@
       if (this.upg.thirst && this.mode.id !== 'hardcore') { const p = this.player; if (!p.down && !p.dead) p.hp = Math.min(p.maxHp, p.hp + this.upg.thirst * (head ? 3 : 2)); } // Blood Thirst (menu perk): every kill heals you
       if (this.perks) this.perks.onKill(head); // Bloodwine
       if (this.md) this.md.kill(z, head);
+      if (this.hap) this.hap.kill(z, head); if (this.talk) this.talk.kill();
+      if (z.was === 'feed') this.addPoints(50, 'TABLE MANNERS'); // (caught with its mouth full)
+      if (!this.net && this.phase === 'wave' && this.wave > 0 && this.toSpawn <= 0 && !(this.md && this.md.waves) && SS.settings().slowmo !== false && this.aliveCount() === 0) { this.slowMo = 0.95; SS.Audio.slowDown && SS.Audio.slowDown(); } // the last one of the wave: time holds its breath (js/main.js)
       if (this.mode.id === 'gungame') { this.ggKills++; if (this.ggKills >= 4 + this.ggLevel) this.gunGame(this.ggLevel + 1); else if (this.weapon) this.weapon.reserve = this.weapon.max; }
       const C = this.cash, greedy = !z.boss && C && C.t > 0 && Math.hypot(z.pos.x - C.x, z.pos.z - C.z) < 2.2; // shot while it grabs for your money: it pays double
       const base = z.t.points * (head ? 1.5 : 1) * (greedy ? 2 : 1), km = this.pact ? this.pact.onKill(z, head) : 1; // Blood Pact: the combo and the pacts multiply it
@@ -2601,13 +2615,14 @@
         abom: 'It smashes the ground and leaps at you from far away. Keep your distance, then shoot it while it recovers.', bride: 'She appears right behind you, and her wail drains your life. Keep turning, keep away.' }[z.type] || z.t.sub || '';
       this.message(n, sub, true);
       SS.Audio.bossRoar(1, this.sp(z));
-      this.shake = Math.max(this.shake, 0.5);
+      this.shake = Math.max(this.shake, 0.5); if (this.talk) this.talk.ev('boss');
     }
     // A boss ability effect: run it here and on every other client
     zfx(z, k, extra) { if (this.net) this.net.send(Object.assign({ t: 'zfx', id: z.id, k, x: r2(z.pos.x), z: r2(z.pos.z) }, extra || {})); this.playZfx(z, k, extra || {}); }
     playZfx(z, k, m = {}) {
       const near = clamp(1.3 - z.dist / 25, 0.15, 1), pan = this.sp(z);
       if (z.kind && z.kind.fx && z.kind.fx(z, k, m, near, pan)) return;
+      if (this.life && this.life.fx(z, k, near, pan)) return;
       if (k === 'roar') SS.Audio.bossRoar(near, pan);
       else if (k === 'charge') SS.Audio.charge(near, pan);
       else if (k === 'slam') { SS.Audio.slam(near, pan); if (z.dist < 10) this.shake = Math.max(this.shake, 1 - z.dist / 10); }
@@ -2677,6 +2692,7 @@
 
     hurtTarget(id, dmg, kx = 0, kz = 0) {
       if (id === this.myId) this.hurtPlayer(dmg, kx, kz);
+      else if (id === 'npc') { if (this.hap) this.hap.npcHurt(dmg); } // the survivor you are looking after
       else if (this.net) this.net.sendTo(id, { t: 'hurt', dmg, kx: r2(kx), kz: r2(kz) });
     }
     hurtPlayer(dmg, kx = 0, kz = 0) {
@@ -2708,7 +2724,7 @@
     revived() {
       const p = this.player; if (!p.down) return;
       p.down = false; p.hp = p.maxHp * 0.5; p.regenT = 0;
-      this.message('REVIVED', 'Get back in the fight.', true); SS.Audio.power();
+      this.message('REVIVED', 'Get back in the fight.', true); SS.Audio.power(); if (this.talk) this.talk.ev('back');
     }
     screenBlood(n) {
       if (SS.settings().gore === 'low') return;
@@ -2864,6 +2880,7 @@
       else if (l.kind === 'weapon') this.giveWeapon(l);
     }
     giveWeapon(l) {
+      if (this.talk && l.type && (l.rar >= 4 || (SS.WEAPONS[l.type] && SS.WEAPONS[l.type].wonder))) this.talk.ev('gun');
       const p = this.player, have = p.weapons.findIndex((w) => w && w.type === l.type);
       const nw = l.state ? Object.assign({}, l.state) : this.makeWeapon(l.type, l.rar); nw.rar = l.rar;
       const hw = have >= 0 ? p.weapons[have] : null;
@@ -2963,6 +2980,7 @@
       if (SS.Prog) SS.Prog.waveStart(this, n);
       const M = this.mut && SS.MUTATORS.find((x) => x.id === this.mut), mm = this.md && this.md.waveMsg && this.md.waveMsg(n, count);
       if (this.md) this.md.waveStart(n);
+      if (this.talk && n > 1) this.talk.ev('wave');
       if (mm) this.message(mm[0], mm[1], true);
       else if (M) this.message(`WAVE ${n} · ${M.name}`, M.sub, true);
       else this.message('WAVE ' + n, n === 1 ? 'They are coming.' : brute ? 'Something big is coming...' : `${count} of them.`, true);
@@ -2974,7 +2992,7 @@
       this.mut = null;
       this.addPoints(50 * n, 'WAVE CLEAR'); if (SS.Prog) SS.Prog.waveClear(this, n);
       { const cm = this.md && this.md.clearMsg && this.md.clearMsg(n); if (cm) this.message(cm[0], cm[1], true); else this.message(`WAVE ${n} SURVIVED`, this.pact ? 'Sign a pact. Then get ready.' : 'Grab what you can. More are coming.', true); }
-      SS.Audio.waveEnd(); if (this.md) this.md.waveClear(n);
+      SS.Audio.waveEnd(); if (this.md) this.md.waveClear(n); if (this.talk && !this.over) this.talk.ev('clear');
       if (this.pact && !this.over) this.pact.offer(n);
       const p = this.player; // downed or dead players get back up between waves
       if (this.net && (p.down || p.dead) && !this.over) { p.dead = false; p.down = true; this.revived(); }
@@ -3015,7 +3033,7 @@
         if (this.phaseT <= 0) this.startWave();
         return;
       }
-      const alive = this.zombies.filter((z) => (z.state !== 'dead' || z.fake > 0) && !z.ally && !z.t.ghost).length; // (a bribed one does not hold the wave open)
+      const alive = this.zombies.filter((z) => (z.state !== 'dead' || z.fake > 0) && !z.ally && !z.t.ghost && !z.t.extra).length; // (a bribed one does not hold the wave open)
       this.spawnT -= dt;
       const cc = SS.settings().crowdCap, cap = cc && cc !== 'auto' ? +cc : Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * SS.qual().crowd); // lower quality: fewer bodies on screen
       if (this.toSpawn > 0 && alive < cap && this.spawnT <= 0) {
@@ -3080,6 +3098,8 @@
         case 'hurt': this.hurtPlayer(m.dmg, m.kx || 0, m.kz || 0); break;
         case 'zfx': { const z = this.zmap[m.id]; if (z) { if (m.k === 'appear' && m.x !== undefined) { z.pos.x = z.tx = m.x; z.pos.z = z.tz = m.z; } this.playZfx(z, m.k, m); } break; }
         case 'spit': if (this.horde && !this.isHost) this.horde.launch(m); break; // acid flying (the host already threw it)
+        case 'hp': if (this.hap) this.hap.onNet(m, from); break; // something happens (js/happenings.js)
+        case 'say': if (host) this.net.sendExcept(from, m); if (this.talk && m.by !== this.myId) this.talk.onNet(m); break; // a teammate says something (js/chatter.js)
         case 'zup': case 'zgone': case 'grab': case 'bury': if (this.nd) this.nd.onNet(m); break; // (js/newdead.js)
         case 'mx': if (this.md) this.md.onNet(m); break; // the host's clock, the last boss... (js/modes.js)
         case 'over': this.endMatch(); break;
@@ -3111,7 +3131,7 @@
     update(dt) {
       if (this.paused && !this.net) return; // solo pauses; co-op keeps running
       const p = this.player, k = this.paused ? {} : this.keys;
-      this.clock += dt;
+      this.clock += dt; if (this.hap) this.hap.pre(); // (the lights as the map left them)
       this.shake = Math.max(0, this.shake - dt * 1.6); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.2);
       this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.frozen = Math.max(0, (this.frozen || 0) - dt); this.bottomless = Math.max(0, (this.bottomless || 0) - dt); p.adren = Math.max(0, (p.adren || 0) - dt); this.pulseCd = Math.max(0, this.pulseCd - dt); this.rainCd = Math.max(0, (this.rainCd || 0) - dt); if (this.cash) this.updateCash(dt);
       if (this.mut === 'fury' && this.phase === 'wave') this.fury = Math.max(this.fury, 1); // Berserk: Blood Fury all wave
@@ -3254,6 +3274,9 @@
       if (this.pact) this.pact.update(dt);
       if (this.horde) this.horde.update(dt);
       if (this.nd) this.nd.update(dt);
+      if (this.hap) this.hap.update(dt);
+      if (this.life) this.life.update(dt);
+      if (this.talk) this.talk.update(dt);
       this.updatePulses(dt);
       if (this.specials) this.specials.update(dt);
       this.updateRemotes(dt);
@@ -3269,6 +3292,7 @@
       if (this.wonder) this.wonder.update(dt);
       this.updateAtmosphere(dt);
       if (this.md) this.md.update(dt);
+      if (this.hap) this.hap.post(); // (and as they are while the power is out)
       this.netTick(dt);
       if (this.over) { // after a death: the body falls, then ~10 s of slideshow; ending the run yourself skips it
         this.endT += dt;
@@ -3635,7 +3659,7 @@
       if (this.over) return;
       this.won = [big, sub]; this.over = true; this.held = true; this.firing = false; this.adsHeld = false; this.player.sprint = false; this.keys = {};
       document.body.classList.add('won'); this.message(big, sub, true); SS.Audio.victory && SS.Audio.victory();
-      if (SS.Prog && SS.Prog.win) SS.Prog.win(this);
+      if (SS.Prog && SS.Prog.win) SS.Prog.win(this); if (this.talk) this.talk.ev('win');
       this.finish();
     }
     forfeit() {
@@ -3673,7 +3697,7 @@
       m.classList.toggle('strong', !!strong); m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     }
     toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
-    aliveCount() { let n = 0; for (const z of this.zombies) if (z.state !== 'dead' && !z.ally && !z.t.ghost) n++; return n; }
+    aliveCount() { let n = 0; for (const z of this.zombies) if (z.state !== 'dead' && !z.ally && !z.t.ghost && !z.t.extra) n++; return n; }
     // The HUD touches the page only when a value really changes: every write makes the browser restyle and lay it out again
     hT(id, v) { const c = this._hc || (this._hc = {}); if (c[id] === v) return; c[id] = v; const el = $(id); if (el) el.textContent = v; }
     hS(id, k, v) { const c = this._hs || (this._hs = {}), o = c[id] || (c[id] = {}); if (o[k] === v) return; o[k] = v; const el = $(id); if (el) el.style[k] = v; }
@@ -3721,6 +3745,7 @@
       else if (p.down && p.selfRevT > 0) prompt = `<b style="color:#46d2ff">LAZARUS FIZZ</b> <span>getting back up in ${Math.ceil(p.selfRevT)}s</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
       else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
+      else if (this.hap && this.hap.can && !this.isOut()) prompt = this.hap.prompt();
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
       else if (this.eggs && this.eggs.near && !this.isOut()) prompt = this.eggs.prompt();
@@ -3784,6 +3809,7 @@
       if (this.pact) this.pact.dispose();
       if (this.md) this.md.dispose();
       if (this.nd && this.nd.dispose) this.nd.dispose();
+      if (this.hap) this.hap.dispose(); if (this.life) this.life.dispose(); if (this.talk) this.talk.dispose();
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.
       this.scene.traverse((o) => {
         if (o.isInstancedMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); }

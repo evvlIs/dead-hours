@@ -627,21 +627,21 @@
     }
     // ---------- a hand on your face ----------
     grab(z, id) { // host: it has you
-      const g = this.g; if (g.net) g.net.send({ t: 'zgone', id: z.id }); this.vanish(z); if (id === g.myId) this.onFace(); else if (g.net) g.net.sendTo(id, { t: 'grab' });
+      const g = this.g; if (g.net) g.net.send({ t: 'zgone', id: z.id }); this.vanish(z); if (id === 'npc') g.hurtTarget(id, 24); else if (id === g.myId) this.onFace(); else if (g.net) g.net.sendTo(id, { t: 'grab' });
     }
     vanish(z) { if (!z || z.state === 'dead') return; z.set('dead'); z.hit = []; z.root.visible = false; z.gone = true; }
     onFace() {
       const g = this.g; if (g.isOut() || g.over || (g.specials && g.specials.inv > 0)) return;
       if (this.face) { this.face.t = Math.max(this.face.t, 2); this.face.n = Math.min(3, this.face.n + 1); return; }
       const el = document.createElement('div'); el.id = 'faceHand'; el.innerHTML = `<div class="fhImg" style="background-image:url(${faceImg()})"></div><b>${SS.Touch && SS.Touch.enabled ? 'KNIFE' : 'V'} — KNIFE IT OFF</b>`; $('hud').appendChild(el);
-      this.face = { el, t: 2.8, tick: 0.5, n: 1, arm: g.player.knifeT }; SS.Audio.handGrab(1, 0); SS.Audio.scream && SS.Audio.hurt(g.isGirl()); g.shake = Math.max(g.shake, 0.6);
+      this.face = { el, t: 2.8, tick: 0.5, n: 1, arm: g.player.knifeT }; SS.Audio.handGrab(1, 0); SS.Audio.scream && SS.Audio.hurt(g.isGirl()); g.shake = Math.max(g.shake, 0.6); if (g.talk) g.talk.ev('face');
     }
     offFace(cut) {
       const f = this.face, g = this.g; if (!f) return; this.face = null; f.el.classList.add('off'); setTimeout(() => f.el.remove(), 260);
       if (cut) { const p = g.player, c = new V3(p.pos.x - Math.sin(p.yaw) * 0.5, 1.5, p.pos.z - Math.cos(p.yaw) * 0.5); g.fx.bleed(c, UP, 16, 2.4); g.fx.chunks(c, 3, 2.5); SS.Audio.splat(0.5, c); g.screenBlood(1); g.kills++; g.addPoints(60, 'GET OFF ME'); } else SS.Audio.handHop(0.6, 0);
     }
     // ---------- buried alive ----------
-    bury(id) { const g = this.g; if (id === g.myId) this.inTomb(); else if (g.net) g.net.sendTo(id, { t: 'bury' }); }
+    bury(id) { const g = this.g; if (id === 'npc') g.hurtTarget(id, 60); else if (id === g.myId) this.inTomb(); else if (g.net) g.net.sendTo(id, { t: 'bury' }); }
     inTomb() {
       const g = this.g, touch = SS.Touch && SS.Touch.enabled; if (g.isOut() || g.over || this.tomb || (g.specials && g.specials.inv > 0)) return;
       const el = document.createElement('div'); el.id = 'buried'; el.innerHTML = `<div class="lid" style="background-image:url(${lidImg()})"></div><div class="slit"></div><div class="bmsg"><b>BURIED ALIVE</b><span>${touch ? 'TAP TO BREAK OUT' : 'MASH SPACE TO BREAK OUT'}</span><i><u></u></i></div>`; $('hud').appendChild(el);
