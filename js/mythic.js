@@ -1009,11 +1009,11 @@
     // for other files (js/skins3.js): the pieces a model is built from, and a way to add one more Mythic skin
     kit: { U, M, mat, tex, tube, mergeG, mirror, GEO, kick, beat, clamp, emblem, dirQ },
     add(d, model, fx, snd, loud) { this.ids.push(d.id); return reg(d, model, fx, snd, loud); },
-    build(g, sk) {
+    build(g, sk, ctx) {
       const fn = MODELS[sk.id]; if (!fn) return;
       try {
-        const B = builder(g, sk.id), F = B.F, key = sk.id + '|' + F.type + '|' + [F.box.min.y, F.box.max.y, F.box.min.z, F.box.max.z, F.box.max.x, F.mz.y, F.mz.z, F.s.y, F.s.z].map((v) => Math.round(v * 1000)).join(',');
-        B.key = key; const upd = fn(B); B.into = B.root;
+        const B = builder(g, sk.id), F = B.F, key = sk.id + '|' + F.type + '|' + [F.box.min.y, F.box.max.y, F.box.min.z, F.box.max.z, F.box.max.x, F.mz.y, F.mz.z, F.s.y, F.s.z].map((v) => Math.round(v * 1000)).join(',') + (ctx === 'menu' ? '|menu' : '');
+        B.key = key; B.ctx = ctx || 'world'; const upd = fn(B); B.into = B.root;
         finish(g, B, key, upd);
       } catch (e) { if (window.console) console.warn('mythic model', sk.id, e); }
     },

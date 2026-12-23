@@ -1008,7 +1008,11 @@
       return false;
     }
     wallAt(x, z) { return SOLID.includes(this.tileAt(x, z)); }
-    camBlocked(x, z) { const t = this.tileAt(x, z); return SOLID.includes(t) || t === 'T'; }
+    camBlocked(x, z) { // walls, trees, and anything as tall as you: soda machines, cupboards, lockers (js: cgTall)
+      const t = this.tileAt(x, z); if (SOLID.includes(t) || t === 'T') return true;
+      if (this.perks && this.perks.list) for (const m of this.perks.list) { if (Math.abs(m.x - x) < (m.fx ? 0.5 : 0.72) && Math.abs(m.z - z) < (m.fx ? 0.72 : 0.5)) return true; } /* (these are put down after the grid is made) */
+      const g = this.cg; if (!g || !g.tall) return false; const i = Math.floor((x - g.x0) * g.res), j = Math.floor((z - g.z0) * g.res); return i >= 0 && j >= 0 && i < g.w && j < g.h && g.tall[j * g.w + i] === 1;
+    }
 
     // ---------------- collision ----------------
     // Hitboxes come from what is really drawn. When a map is built, every solid surface between knee and shoulder
@@ -1018,7 +1022,7 @@
     // sticking to them, and zombies can feel a prop coming before they walk into it.
     buildCollision(pre) {
       const R = CG_RES, per = S * R, W = this.cols * per, H = this.rows * per, N = W * H, x0 = -S / 2, z0 = -S / 2, hc = 0.5 / R;
-      const solid = new Uint8Array(N);
+      const solid = new Uint8Array(N), tall = new Uint8Array(N), T0 = 1.35, T1 = 1.85; // tall: what stands in the way of a camera at head height
       this.cg = { res: R, per, w: W, h: H, x0, z0, solid, dist: new Float32Array(N), sq: new Float32Array(N) };
       for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) if (SOLID.includes(this.grid[r][c])) this.cgTile(c, r, 1);
       // 1. the props: every triangle of every solid mesh, clipped to the band a body takes up, flattened onto the grid
@@ -1033,7 +1037,7 @@
         for (let k = 0; k < m; k++) { PX[k] = QX[k]; PY[k] = QY[k]; PZ[k] = QZ[k]; }
         return m;
       };
-      const raster = (n) => { // mark every cell the flattened polygon touches (an upright wall flattens to a line: still marked)
+      const raster = (n, solid) => { // mark every cell the flattened polygon touches (an upright wall flattens to a line: still marked)
         let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
         for (let k = 0; k < n; k++) { if (PX[k] < minx) minx = PX[k]; if (PX[k] > maxx) maxx = PX[k]; if (PZ[k] < minz) minz = PZ[k]; if (PZ[k] > maxz) maxz = PZ[k]; }
         let i0 = Math.floor((minx - x0) * R), i1 = Math.floor((maxx - x0) * R), j0 = Math.floor((minz - z0) * R), j1 = Math.floor((maxz - z0) * R);
@@ -1062,6 +1066,10 @@
       const solidMat = (m) => !!m && m.visible !== false && !m.transparent && m.depthWrite !== false && !(m.alphaTest > 0) && m.blending === THREE.NormalBlending && !m.isMeshBasicMaterial && m.colorWrite !== false;
       const mw = new THREE.Matrix4(), mi = new THREE.Matrix4(), sph = new THREE.Sphere(), XW = x0 + W / R, ZH = z0 + H / R;
       let buf = new Float32Array(3 * 4096);
+      const put = (a, b, c, lo, hi, y0, y1, out) => { // one triangle, cut to a band of heights and flattened
+        PX[0] = buf[a]; PY[0] = buf[a + 1]; PZ[0] = buf[a + 2]; PX[1] = buf[b]; PY[1] = buf[b + 1]; PZ[1] = buf[b + 2]; PX[2] = buf[c]; PY[2] = buf[c + 1]; PZ[2] = buf[c + 2];
+        let m = 3; if (lo < y0) m = clip(m, y0, true); if (m && hi > y1) m = clip(m, y1, false); if (m) raster(m, out);
+      };
       const addMesh = (o) => {
         const g = o.geometry, pa = g && g.attributes && g.attributes.position; if (!pa || pa.itemSize !== 3 || pa.isInterleavedBufferAttribute) return;
         const mats = Array.isArray(o.material) ? o.material : null, idx = g.index ? g.index.array : null, n = idx ? idx.length : pa.count;
@@ -1075,7 +1083,7 @@
           if (o.isInstancedMesh) { o.getMatrixAt(q, mi); mw.multiplyMatrices(o.matrixWorld, mi); } else mw.copy(o.matrixWorld);
           sph.copy(g.boundingSphere).applyMatrix4(mw);
           const sc = sph.center, sr = sph.radius;
-          if (sc.y + sr < CG_Y0 || sc.y - sr > CG_Y1 || sc.x + sr < x0 || sc.z + sr < z0 || sc.x - sr > XW || sc.z - sr > ZH) continue;
+          if (sc.y + sr < CG_Y0 || sc.y - sr > T1 || sc.x + sr < x0 || sc.z + sr < z0 || sc.x - sr > XW || sc.z - sr > ZH) continue;
           const e = mw.elements;
           for (let v = 0; v < vc; v++) {
             const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
@@ -1084,12 +1092,9 @@
           for (const [s0, s1] of ranges) for (let t = s0; t + 2 < s1; t += 3) {
             const a = (idx ? idx[t] : t) * 3, b = (idx ? idx[t + 1] : t + 1) * 3, c = (idx ? idx[t + 2] : t + 2) * 3;
             const ya = buf[a + 1], yb = buf[b + 1], yc = buf[c + 1];
-            if ((ya < CG_Y0 && yb < CG_Y0 && yc < CG_Y0) || (ya > CG_Y1 && yb > CG_Y1 && yc > CG_Y1)) continue;
-            PX[0] = buf[a]; PY[0] = ya; PZ[0] = buf[a + 2]; PX[1] = buf[b]; PY[1] = yb; PZ[1] = buf[b + 2]; PX[2] = buf[c]; PY[2] = yc; PZ[2] = buf[c + 2];
-            let m = 3;
-            if (ya < CG_Y0 || yb < CG_Y0 || yc < CG_Y0) m = clip(m, CG_Y0, true);
-            if (m && (ya > CG_Y1 || yb > CG_Y1 || yc > CG_Y1)) m = clip(m, CG_Y1, false);
-            if (m) raster(m);
+            const lo = ya < yb ? (ya < yc ? ya : yc) : yb < yc ? yb : yc, hi = ya > yb ? (ya > yc ? ya : yc) : yb > yc ? yb : yc;
+            if (hi >= CG_Y0 && lo <= CG_Y1) put(a, b, c, lo, hi, CG_Y0, CG_Y1, solid);
+            if (hi >= T0 && lo <= T1) put(a, b, c, lo, hi, T0, T1, tall);
           }
         }
       };
@@ -1119,6 +1124,7 @@
           if (t < POCKET && !kept) for (let k = 0; k < t; k++) solid[q[k]] = 1;
         }
       }
+      this.cgTall(solid, tall, W, H);
       // 3. the map's own rules: lava and water fill their tile; a prop with nothing drawn at body height keeps its old circle
       const count = (c, r) => { let n = 0; for (let j = r * per; j < (r + 1) * per; j++) for (let i = c * per; i < (c + 1) * per; i++) n += solid[j * W + i]; return n; };
       const disc = (x, z, rad) => {
@@ -1135,6 +1141,13 @@
       }
       this.cgDist();
       this.buildNav();
+    }
+    // what is as tall as a head was only drawn as its outline: fill it (as far as it is solid), then take a cell off all round,
+    // so posts, lamps and other thin things do not make the camera jump
+    cgTall(solid, tall, W, H) {
+      const f = new Uint8Array(W * H), run = (at, n) => { let a = -1, b = -1; for (let k = 0; k <= n; k++) { const id = k < n ? at(k) : -1; if (id >= 0 && solid[id]) { if (tall[id]) { if (a < 0) a = k; b = k; } } else { if (a >= 0) for (let q = a; q <= b; q++) f[at(q)] = 1; a = b = -1; } } };
+      for (let j = 0; j < H; j++) run((k) => j * W + k, W); for (let i = 0; i < W; i++) run((k) => k * W + i, H);
+      const out = this.cg.tall = new Uint8Array(W * H); for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; if (f[k] && f[k - 1] && f[k + 1] && f[k - W] && f[k + W] && f[k - W - 1] && f[k - W + 1] && f[k + W - 1] && f[k + W + 1]) out[k] = 1; }
     }
     cgTile(c, r, v) { const g = this.cg; if (!g || c < 0 || r < 0 || c >= this.cols || r >= this.rows) return; for (let j = r * g.per; j < (r + 1) * g.per; j++) g.solid.fill(v, j * g.w + c * g.per, j * g.w + (c + 1) * g.per); }
     cgDist() { // the signed distance field: metres to the nearest solid cell outside things, negative inside them
