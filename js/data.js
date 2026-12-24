@@ -562,6 +562,8 @@ window.SS = window.SS || {};
     { id: 'wisps',     name: "Will-o'-Wisps",       price: 640, icon: '🔥', anime: true, isNew: true },
     // ---- Grim Tales (js/grimtales.js) ----
     { id: 'nightcap',      name: "Grandmother's Nightcap", price: 420, icon: '🛌', tale: true, isNew: true },
+    { id: 'nightcapblack', name: "Grandmother's Black Nightcap", price: 420, icon: '🛌', tale: true, isNew: true },
+    { id: 'nightcapgray',  name: "Grandmother's Gray Nightcap",  price: 420, icon: '🛌', tale: true, isNew: true },
     { id: 'briarcrown',    name: 'Briar Crown',            price: 640, icon: '🥀', tale: true, isNew: true },
     { id: 'piperhat',      name: "Rat Catcher's Hat",      price: 620, icon: '🐀', tale: true, isNew: true },
     { id: 'splintercrown', name: 'Splinter Crown',         price: 780, icon: '🧊', tale: true, isNew: true },

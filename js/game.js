@@ -1871,7 +1871,7 @@
     probeHandguard(g, f) {
       const cast = this.gunRay(g);
       const up = cast(new V3(0, f.y - 0.25, f.z), new V3(0, 1, 0));
-      const bottom = up && Math.abs(up.y - f.y) < 0.04 ? up.y : f.y;
+      const bottom = up && Math.abs(up.y - f.y) < 0.06 ? up.y : f.y;
       const side = cast(new V3(-0.3, bottom + 0.016, f.z), new V3(1, 0, 0));
       const far = side && side.x < -0.006 && side.x > -0.07 ? side.x : -0.024;
       return { bottom, far };
@@ -3512,10 +3512,11 @@
         const f = u.fore ? u.fore.clone() : new V3(0, grip.y + 0.04, grip.z + 0.22);
         // under the handguard (as in first person): the palm against its underside, the fingers up its far side
         const rc = new THREE.Raycaster(), cast = (o, d) => { rc.set(o.clone().applyMatrix4(g.matrixWorld), d.clone().transformDirection(g.matrixWorld)); rc.far = 1; const h = rc.intersectObjects(parts, false)[0]; return h ? h.point.applyMatrix4(inv) : null; };
-        const up = cast(new V3(0, f.y - 0.25, f.z), new V3(0, 1, 0)), bottom = up && Math.abs(up.y - f.y) < 0.04 ? up.y : f.y;
+        const up = cast(new V3(0, f.y - 0.25, f.z), new V3(0, 1, 0)), bottom = up && Math.abs(up.y - f.y) < 0.06 ? up.y : f.y;
         const side = cast(new V3(-0.3, bottom + 0.016, f.z), new V3(1, 0, 0)), far = side && side.x < -0.006 && side.x > -0.07 ? side.x : -0.024;
-        t.supQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1)));
-        t.supP = new V3(far + 0.09, bottom - 0.0165, f.z); t.foreMin = Math.min(f.z, grip.z + 0.14); // (short arms slide back along the handguard)
+        // (the hand turned in toward the gun, so the palm cups it and the wrist hangs lower than the knuckles)
+        t.supQ = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), 0.15).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), 0.42)).multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(0, -1, 0), new V3(1, 0, 0), new V3(0, 0, 1))));
+        t.supP = new V3(far + 0.004, bottom - 0.009, f.z).sub(new V3(-0.0165, -0.09, 0).applyQuaternion(t.supQ)); t.foreMin = Math.min(f.z, grip.z + 0.14); // (short arms slide back along the handguard)
       } else { // the other hand wraps round the shooting hand from the left
         t.supQ = t.seatQi.clone();
         t.supP = new V3(0.006, -0.058, grip.z + 0.004).sub(new V3(-0.036, -0.08, 0).applyQuaternion(t.supQ));
@@ -3895,6 +3896,18 @@
     }
   }
   SS.Game = Game;
+  // Out of a match (the lobby, the posters): the weapon held low and ready with both hands, the way the body holds it in a match.
+  // The grip goes to G (the chest's space), the barrel along d. False when nothing in the right hand can be held like that.
+  const READY = { long: { G: new V3(-0.125, -0.2, 0.2), d: new V3(0.74, 0.1, 0.56).normalize() }, short: { G: new V3(-0.045, -0.24, 0.31), d: new V3(0.2, -0.42, 0.9).normalize() }, x: new V3(), y: new V3(), O: new V3(), q: new THREE.Quaternion(), m: new THREE.Matrix4() };
+  SS.holdLow = function (J, gun, o = {}) {
+    const P = Game.prototype; if (!gun || gun.parent !== J.handR) { P.handPose(J, 1, 'relax'); P.handPose(J, -1, 'relax'); return false; }
+    if (gun.userData.melee) { P.handPose(J, 1, 'relax'); P.handPose(J, -1, 'fist'); return false; }
+    const t = P.tpInfo(gun), L = t.long ? READY.long : READY.short, d = o.d || L.d; P.handPose(J, -1, 'grip'); P.handPose(J, 1, t.long ? 'support' : 'cup');
+    READY.x.crossVectors(READY.y.set(0, 1, 0), d).normalize(); READY.y.crossVectors(d, READY.x); READY.q.setFromRotationMatrix(READY.m.makeBasis(READY.x, READY.y, d));
+    READY.O.copy(t.grip).applyQuaternion(READY.q).negate().add(o.G || L.G); P.tpReach(J, t, READY.O, READY.q, t.long ? POLE.rifleR : POLE.pistolR, t.long ? POLE.rifleL : POLE.pistolL, true); return true;
+  };
+  // an emote takes the hands off the weapon
+  const REST_Q = new THREE.Quaternion(); SS.letGo = (J, k) => { J.handL.quaternion.slerp(REST_Q, k); J.handR.quaternion.slerp(REST_Q, k); if (k > 0.35) { Game.prototype.handPose(J, 1, 'relax'); } };
 
   // Big blood splats used on the screen when you get hit
   let SPL = null;

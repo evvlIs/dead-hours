@@ -197,12 +197,12 @@
   const roses = (p, L, s = 1, c) => { c = c || (CUR && CUR.id.slice(0, 7) === 'gtbriar' && CUR.accent) || 0x8a0c18; for (const [x, y, z, dx, dy, dz, k] of L) { const e = aim(new V3(dx, dy, dz)); put(p, roseGeo(), std(c, 0.62), x, y, z, e[0], e[1], e[2], s * (k || 1), s * (k || 1), s * (k || 1)); const f = grp(p, x, y, z, e[0], e[1], e[2], s * (k || 1)); for (const a of [0.6, 2.7]) put(f, leafGeo(), std(0x24361c, 0.7), Math.sin(a) * 0.017, -0.006, Math.cos(a) * 0.017, 0.15, a, 0); } };
   const PIECE = {
     // grandmother's nightcap: a puff of old linen, a frill round it, a ribbon; it has been bled on
-    nightcap(g, dy = 0, k = 1) {
-      const c = grp(g, 0, 0.05 + dy, -0.012, -0.32, 0, 0, k), li = fab(0xe8e0d0, 'tale_wool'), fr = mat('frill', () => SS.std(0xf0eadc, null, 0.95, { side: THREE.DoubleSide, plain: true }));
+    nightcap(g, dy = 0, k = 1, C = {}) { // C: linen, frill, ribbon, its knot, the blood
+      const c = grp(g, 0, 0.05 + dy, -0.012, -0.32, 0, 0, k), li = fab(C.li || 0xe8e0d0, 'tale_wool'), fr = mat('frill' + (C.fr || ''), () => SS.std(C.fr || 0xf0eadc, null, 0.95, { side: THREE.DoubleSide, plain: true }));
       put(c, geo('ncap', () => { const q = new THREE.SphereGeometry(0.137, 30, 16, 0, TAU, 0, PI * 0.56), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), t = clamp(y / 0.137, 0, 1), w = 1 + Math.sin(a * 12) * 0.03 * (1 - t) + Math.sin(t * PI) * 0.1; p.setXYZ(i, x * w, y * 0.94 + (t > 0.7 ? Math.sin(a * 5) * 0.004 : 0), z * w); } q.computeVertexNormals(); return q; }), li, 0, 0.012, 0);
       put(c, geo('nfrill', () => { const q = new THREE.CylinderGeometry(0.134, 0.178, 0.036, 72, 2, true), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), t = (0.018 - y) / 0.036; p.setXYZ(i, x * (1 + Math.sin(a * 18) * 0.035 * t), y + Math.cos(a * 18) * 0.011 * t, z * (1 + Math.sin(a * 18) * 0.035 * t)); } q.computeVertexNormals(); return q; }), fr, 0, 0.0, 0);
-      put(c, geo('nband', () => new THREE.TorusGeometry(0.139, 0.0075, 6, 48).rotateX(PI / 2)), std(0x7a96b8, 0.5), 0, 0.02, 0); for (const s of [-1, 1]) { put(c, ball(), std(0x7a96b8, 0.5), s * 0.026, 0.028, 0.146, 0, 0, s * 0.35, 0.025, 0.014, 0.009); put(c, ball(), std(0x7a96b8, 0.5), s * 0.013, 0.0, 0.153, 0.3, 0, s * 0.35, 0.007, 0.024, 0.004); } put(c, ball(), std(0x6a86a8, 0.5), 0, 0.024, 0.15, 0, 0, 0, 0.01, 0.011, 0.009);
-      for (const [x, y, z, r] of [[0.07, 0.09, 0.088, 0.019], [0.09, 0.06, 0.092, 0.012], [0.045, 0.11, 0.082, 0.009]]) put(c, ball(), std(0x6a0a0e, 0.7), x, y, z, -0.6, 0.65, 0, r, r * 0.8, 0.004); return c;
+      put(c, geo('nband', () => new THREE.TorusGeometry(0.139, 0.0075, 6, 48).rotateX(PI / 2)), std(C.rib || 0x7a96b8, 0.5), 0, 0.02, 0); for (const s of [-1, 1]) { put(c, ball(), std(C.rib || 0x7a96b8, 0.5), s * 0.026, 0.028, 0.146, 0, 0, s * 0.35, 0.025, 0.014, 0.009); put(c, ball(), std(C.rib || 0x7a96b8, 0.5), s * 0.013, 0.0, 0.153, 0.3, 0, s * 0.35, 0.007, 0.024, 0.004); } put(c, ball(), std(C.knot || 0x6a86a8, 0.5), 0, 0.024, 0.15, 0, 0, 0, 0.01, 0.011, 0.009);
+      for (const [x, y, z, r] of [[0.07, 0.09, 0.088, 0.019], [0.09, 0.06, 0.092, 0.012], [0.045, 0.11, 0.082, 0.009]]) put(c, ball(), std(C.blood || 0x6a0a0e, C.blood ? 0.3 : 0.7), x, y, z, -0.6, 0.65, 0, r, r * 0.8, 0.004); return c;
     },
     // a crown nobody forged: splinters of the mirror, standing in a fan
     splinters(g, dy = 0) {
@@ -401,6 +401,8 @@
   // HEADGEAR anyone can wear
   // ====================================================================================================================
   GEAR_X.nightcap = (g) => { PIECE.nightcap(g, 0.0, 0.94); };
+  GEAR_X.nightcapblack = (g) => { PIECE.nightcap(g, 0.0, 0.94, { li: 0x1c1b20, fr: 0x2a282e, rib: 0x8a1420, knot: 0x6a0e18, blood: 0x7a0a10 }); }; // for the funeral
+  GEAR_X.nightcapgray = (g) => { PIECE.nightcap(g, 0.0, 0.94, { li: 0x4c4d53, fr: 0x64656b, rib: 0x1c1c20, knot: 0x121214, blood: 0x5a080c }); }; // washed too often, never clean
   GEAR_X.splintercrown = (g) => { PIECE.splinters(g); };
   GEAR_X.gingerhead = (g) => { g.userData.hideHead = true; PIECE.ginger(g); };
   GEAR_X.froghead = (g) => { g.userData.hideHead = true; PIECE.frog(g); };

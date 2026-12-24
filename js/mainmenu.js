@@ -94,18 +94,11 @@
   const cast = () => { const me = N() ? N().me() : { name: 'Survivor', outfit: sv().equip.outfit }, L2 = room() ? Object.values(N().players).filter((p) => p && p.id !== N().myId) : []; return [me, ...L2].slice(0, 4).map((p) => ({ name: p.name || 'Survivor', role: (SS.OUTFITS.find((o) => o.id === p.outfit) || { name: 'Survivor' }).name, p })); };
   const art = (id) => (SS.Sky && SS.Sky.card(id, 3)) || '';
 
-  // the left arm finds the front of a gun the right hand holds: a few hundred small tries, once per person. Returns [x, y, z, elbow]
-  SS.reachFore = function (h, gun) {
-    const J = h.J, f = gun.userData.fore; if (!f) return null; const p = new THREE.Vector3(), q = new THREE.Vector3(), v = [-0.7, 0, 0.1, -1.1], step = [0.4, 0.4, 0.4, 0.4], lo = [-2, -1.1, -0.9, -2.3], hi = [0.5, 1.1, 0.7, -0.1]; h.root.updateMatrixWorld(true);
-    if (f.isObject3D) f.getWorldPosition(p); else gun.localToWorld(p.copy(f)); p.y -= 0.03;
-    const cost = (a) => { J.shL.rotation.set(a[0], a[1], a[2]); J.elL.rotation.x = a[3]; J.shL.updateWorldMatrix(true, true); J.handL.localToWorld(q.set(0, -0.07, 0)); return q.distanceTo(p) + Math.abs(a[1]) * 0.006 + Math.abs(a[2]) * 0.006; };
-    let c = cost(v); for (let n = 0; n < 60; n++) for (let i = 0; i < 4; i++) { let hit = false; for (const s of [1, -1]) { const w = v.slice(); w[i] = Math.max(lo[i], Math.min(hi[i], w[i] + s * step[i])); const k = cost(w); if (k < c - 1e-5) { c = k; v[i] = w[i]; hit = true; break; } } if (!hit) step[i] *= 0.6; } cost(v); return v;
-  };
   // you (or somebody in your room), standing for the poster: from the knees up, the starting gun across the chest
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PIC = {}, Q = []; let busy = 0;
   function sit(p) {
     const h = SS.buildPlayer(p.outfit, p.gear || 'none', p.back || 'none', { fold: true, res: 1.5 }), J = h.J, type = ['rifle', 'shotgun', 'battle', 'smg', 'sniper', 'lmg'][SS.Prog ? SS.Prog.hash(p.name + p.outfit) % 6 : 0], sk = SS.Skins ? SS.Skins.forType(p.ws || {}, type) : null, gun = SS.buildGun(type, 0, sk, 'menu'); gun.traverse((o) => { if (o.userData.skinAura) o.visible = false; });
-    J.handR.add(gun); SS.seatGun(gun); J.shR.rotation.set(-0.34, 0.1, -0.1); J.elR.rotation.x = -1.3; J.handR.rotation.set(0.1, 0, 0.75); SS.reachFore(h, gun); J.head.rotation.set(0.1, 0.24, 0.03); J.spine.rotation.x = 0.04; h.root.rotation.y = -0.34;
+    J.handR.add(gun); SS.seatGun(gun); SS.holdLow(J, gun); J.head.rotation.set(0.1, 0.24, 0.03); J.spine.rotation.x = 0.04; h.root.rotation.y = -0.34;
     const shot = () => SS.portrait(h.root, { n: SS.mobile ? 384 : 640, up: -0.06, side: 0, fit: 1, box: [0, 1.32, 0, 0.98, 0.98] });
     try { const u = shot(); return [u]; } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
   }

@@ -215,7 +215,7 @@
   }
   function doAct(c, J, root, dt, gun) { // c: { act }
     const a = c.act; if (!a) return; a.t += dt; const e = SS.EMOTES[a.i], live = a.t < a.d; a.k += ((live ? 1 : 0) - a.k) * (1 - Math.exp(-9 * dt)); if (!live && a.k < 0.01) { c.act = null; if (gun) gun.visible = true; return; }
-    if (gun) gun.visible = !(a.k > 0.4 && /jig|waltz|pray|laugh|bow/.test(a.id)); SS.emotePose(J, root, a.i, Math.min(a.t, e.d), a.k * Math.min(1, Math.max(0, (a.d + 0.6 - a.t) / 0.6)));
+    if (gun) gun.visible = !(a.k > 0.4 && /jig|waltz|pray|laugh|bow/.test(a.id)); SS.letGo(J, a.k); SS.emotePose(J, root, a.i, Math.min(a.t, e.d), a.k * Math.min(1, Math.max(0, (a.d + 0.6 - a.t) / 0.6)));
   }
   // click yourself in the lobby and you do something, click whoever waits by your feet and they are pleased about it
   const over = (ev, x, z, h, w) => { const a = new THREE.Vector3(x, 0, z).project(menu.cam), b = new THREE.Vector3(x, h, z).project(menu.cam), ay = (0.5 - a.y * 0.5) * innerHeight, by = (0.5 - b.y * 0.5) * innerHeight; return ev.clientY < ay + 14 && ev.clientY > by - 8 && Math.abs(ev.clientX - ((a.x + b.x) * 0.25 + 0.5) * innerWidth) < Math.abs(ay - by) * w; };
@@ -302,7 +302,7 @@
       J.spine.rotation.x = 0.05 + Math.sin(t * 1.5 + ph) * 0.015;
       J.head.rotation.y = Math.sin(t * 0.33 + ph) * 0.45 - s[2] * 0.6; J.head.rotation.x = 0.08 + Math.sin(t * 0.5 + ph) * 0.04;
       J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
-      J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0;
+      J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0; SS.holdLow(J, c.gun);
       J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
       doAct(c, J, c.root, dt, c.gun); if (c.pet) c.pet.update(dt, 0);
     }
@@ -324,8 +324,8 @@
     for (const c of pals) {
       c.root.visible = show; if (!show) continue; const J = c.J, s = spots[c.i], ph = c.ph, br = Math.sin(t * 1.45 + ph); c.root.position.set(s[0], 0, s[1]); c.root.rotation.set(0, s[2] + Math.sin(t * 0.19 + ph) * 0.07, 0); restBody(J);
       J.spine.rotation.x = 0.04 + br * 0.014; J.head.rotation.y = Math.sin(t * 0.31 + ph) * 0.4 - s[2] * 0.5; J.head.rotation.x = 0.05 + Math.sin(t * 0.47 + ph) * 0.04; J.thL.rotation.set(-0.06, 0, 0.07); J.thR.rotation.set(0.07, 0, -0.07); J.knL.rotation.x = J.knR.rotation.x = 0.06;
-      if (c.i === 1) { J.shR.rotation.set(-0.55, 0, -0.05); J.elR.rotation.x = -2.05; J.handR.rotation.set(-0.35, 0, 0); J.shL.rotation.set(0.05, 0, -0.16); J.elL.rotation.x = -0.3 + br * 0.02; J.hips.rotation.z = 0.03; } // over the shoulder
-      else { J.shR.rotation.set(-0.32 + br * 0.012, 0.1, -0.06); J.elR.rotation.x = -1.18; J.handR.rotation.set(0.25, 0, 0.62); if (c.arm === undefined) c.arm = SS.reachFore(c.h, c.gun); const a = c.arm; if (a) { J.shL.rotation.set(a[0] + br * 0.012, a[1], a[2]); J.elL.rotation.x = a[3]; } } // across the chest, both hands
+      if (c.i === 1) { J.shR.rotation.set(-0.55, 0, -0.05); J.elR.rotation.x = -2.05; J.handR.rotation.set(-0.35, 0, 0); J.shL.rotation.set(0.05, 0, -0.16); J.elL.rotation.x = -0.3 + br * 0.02; J.hips.rotation.z = 0.03; SS.holdLow(J, c.gun); } // over the shoulder
+      else SS.holdLow(J, c.gun); // across the chest, both hands
     }
   }
   const restBody = (J) => { J.hips.position.y = 0.95; for (const j of [J.spine, J.head, J.thL, J.thR, J.knL, J.knR, J.elL, J.elR, J.handL, J.handR, J.ftL, J.ftR]) j.rotation.set(0, 0, 0); }; // (an emote may have moved any of them)
@@ -340,7 +340,7 @@
       J.spine.rotation.x = 0.06 + Math.sin(t * 1.6) * 0.015;
       J.head.rotation.y = Math.sin(t * 0.4) * 0.5; J.head.rotation.x = 0.1;
       J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
-      J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0;
+      J.shL.rotation.set(-0.2, 0, -0.22); J.elL.rotation.x = -1.0; SS.holdLow(J, menu.gun);
       J.thL.rotation.x = -0.05; J.thR.rotation.x = 0.08; J.knL.rotation.x = J.knR.rotation.x = 0.06;
       const quiet = gf || mir || titleUp || menu.showBack; menu.actT = quiet && menu.actN ? 9 : (menu.actT === undefined || quiet ? 1.7 : menu.actT) - dt; if (menu.actT <= 0) { menu.actT = rand(15, 30); act(menu.actN ? ACTS[(Math.random() * ACTS.length) | 0] : 'wave'); menu.actN = 1; } if (quiet && menu.act && menu.act.t < menu.act.d && !menu.act.by) menu.act.t = menu.act.d;
       doAct(menu, J, r, dt, menu.gun && menu.gun.parent === J.handR ? menu.gun : null);
