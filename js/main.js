@@ -5,13 +5,20 @@
   const rand = SS.rand;
   SS.Save.load();
 
-  const canvas = $('c');
+  const canvas = $('c'), sv0 = SS.Save.data.settings;
+  if (sv0.shadowsAuto && sv0.again !== 1) { sv0.shadows = true; sv0.shadowsAuto = false; } sv0.again = 1; // the game once took this player's shadows away because it was too slow: it is a good deal faster now, so they get another chance
   // Resolution and shadows come from Settings (phones default to the Low preset)
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SS.mobile, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SS.mobile && sv0.quality !== 'low', powerPreference: 'high-performance' });
+  if (!SS.Save.known && !SS.mobile) { // the first time here: a small graphics chip starts on Medium, no graphics card at all on Low (Settings can change it)
+    let n = ''; try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { /* it will not say */ }
+    const q = /SwiftShader|llvmpipe|Basic Render|Software/i.test(n) ? 'low' : /Intel(?!.*Arc)|Mali|Adreno|PowerVR|Vega (3|6|7|8|9|10|11)\b|Radeon\(TM\) (Graphics|R\d)|GeForce (GT|MX|[6-9]\d\dM)\b/i.test(n) || (navigator.hardwareConcurrency || 8) <= 2 ? 'medium' : '';
+    if (q) Object.assign(sv0, { quality: q, res: SS.QUALITY[q].res, shadows: SS.QUALITY[q].shadows }, q === 'low' ? { blur: 'off' } : null);
+  }
   SS.renderer = renderer; // (js/pets.js takes portraits with it)
   renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (SS.turboSort) SS.turboSort(renderer); // (js/turbo.js)
   const post = new SS.Post(renderer); // camera motion blur
   // ---- When something breaks ----
   // A frame that throws is reported once on screen (a screenshot of that line says exactly what broke) and the next frame runs anyway
@@ -482,8 +489,10 @@
   // ================= Settings =================
   // Auto resolution: when a weaker computer cannot hold the frame rate in a match, the picture renders a little smaller
   // (down to 60%) until it can, and sharpens again when there is room. Back to full sharpness in the menu.
-  // Very slow: it steps down sooner and further. Still too slow at 60% with shadows on: the shadows go, once, between waves.
-  let dynRes = 1, dynT = 0, dynN = 0, slowT = 0;
+  // Very slow: it steps down sooner and further. A step up that turns out to be one too many is taken back and not tried again
+  // for a while (every change costs a moment itself). A smaller picture that does not help is given back: then it is not the
+  // graphics card that is slow. Still too slow: the shadows go, once, between waves; after that all but the two nearest lamps.
+  let dynRes = 1, dynT = 0, dynN = 0, slowT = 0; const AR = { act: 0, fps: 0, from: 1, miss: 0, hold: 0, wait: 20, low: 0 };
   function autoRes(raw) {
     const s = SS.settings();
     if (s.autoRes === false || game.paused || s.fpsCap === '30') { dynT = dynN = 0; slowT = 0; if (s.autoRes === false && dynRes < 1) { dynRes = 1; applySettings(); } return; }
@@ -491,9 +500,16 @@
     dynT += raw; dynN++;
     if (dynT < 2.5 && !(dynT >= 1.2 && dynN / dynT < 30 && dynRes > 0.61)) return;
     const fps = dynN / dynT, span = dynT; dynT = dynN = 0;
-    const next = fps < 30 ? Math.max(0.6, dynRes - 0.15) : fps < 42 ? Math.max(0.6, dynRes - 0.1) : fps > 57 ? Math.min(1, dynRes + 0.05) : dynRes;
+    const now = performance.now() / 1000; let next = dynRes;
+    if (fps > 57) { AR.miss = 0; if (dynRes < 1 && now > AR.hold) { next = Math.min(1, dynRes + 0.05); AR.act = 1; } else AR.act = 0; }
+    else if (fps < 53) {
+      if (AR.act === 1) { next = Math.max(0.6, dynRes - 0.05); AR.act = 0; AR.hold = now + AR.wait; AR.wait = Math.min(240, AR.wait * 2); }
+      else if (AR.act === -1 && fps < AR.fps * 1.04 && ++AR.miss >= 2) { next = AR.from; AR.act = AR.miss = 0; AR.low = now + 60; AR.hold = now + 30; }
+      else if (now > AR.low) { next = Math.min(dynRes, Math.max(fps < 42 ? 0.6 : 0.8, dynRes - (fps < 30 ? 0.15 : fps < 42 ? 0.1 : 0.05))); if (next < dynRes) { if (AR.act !== -1) { AR.from = dynRes; AR.miss = 0; } AR.act = -1; AR.fps = fps; } }
+    } else AR.act = AR.miss = 0;
     if (Math.abs(next - dynRes) > 0.001) { dynRes = next; applySettings(); }
-    slowT = dynRes <= 0.61 && fps < 40 ? slowT + span : 0;
+    slowT = (dynRes <= 0.61 || now < AR.low) && fps < 40 ? slowT + span : 0;
+    if (slowT >= 10 && !s.shadows && !SS.lampCut && !game.over) { SS.lampCut = 2; slowT = 0; }
     if (slowT >= 10 && s.shadows && !s.shadowsAuto && game.phase === 'break' && !game.over) { // (the switch rebuilds shaders: never mid-fight)
       s.shadows = false; s.shadowsAuto = true; SS.Save.save(); applySettings(); slowT = 0;
       if (game.toast) game.toast('SHADOWS OFF FOR A SMOOTHER GAME · SETTINGS TO CHANGE');
@@ -1128,7 +1144,7 @@
   // ================= Match flow =================
   function fade(then) { const f = $('fade'); f.classList.add('on'); setTimeout(() => { then(); f.classList.remove('on'); }, 500); }
   // Online: messages that arrive while the match is still loading wait here
-  let starting = false, queue = [];
+  let starting = false, queue = [], gpuMark = null;
   // Compile every shader the match can need while the loading screen is up: hidden things too (the Mystery Box's doll and
   // guns, the melee specials' effects), so nothing freezes the game the first time it shows up
   function warmShaders(g) {
@@ -1140,9 +1156,13 @@
       const ids = SS.Skins ? SS.Skins.ids(sv().equip.wskins, ...(N.active ? Object.values(N.players).map((p) => p && p.ws) : [])) : [];
       const sw = ids.length ? [SS.Skins.warm(ids), g.vmScene ? SS.Skins.warm(ids) : null] : null;
       if (sw) { sw[0].position.copy(g.camera.position); g.scene.add(sw[0]); if (sw[1]) g.vmScene.add(sw[1]); }
+      const fw = g.fuse ? g.fuse.warm() : null; if (fw) g.scene.add(fw); // and the ones for what js/turbo.js will bake
+      const wt = SS.wonderFor(g.map.id), ww = wt && g.wonder && g.wonder.warm ? [g.wonder.warm(wt), SS.buildGun(wt), g.vmScene ? SS.buildGun(wt) : null] : null; // this map's wonder weapon and its shot
+      if (ww) { for (const o of ww) if (o) o.position.copy(g.camera.position); g.scene.add(ww[0], ww[1]); if (ww[2]) g.vmScene.add(ww[2]); }
       renderer.compile(g.scene, g.camera); if (g.vmScene) renderer.compile(g.vmScene, g.vmCam);
       if (g.zbatch) g.zbatch.warm(); // the batched dead, and every shadow, drawn once now
-      if (extra) g.scene.remove(extra);
+      if (SS.Gpu) { SS.Gpu.warm(renderer, g.scene, g.camera); if (g.vmScene) SS.Gpu.warm(renderer, g.vmScene, g.vmCam); } // every picture and shape onto the graphics card now, not when you first look at it
+      if (extra) g.scene.remove(extra); if (fw) g.scene.remove(fw); if (ww) { g.scene.remove(ww[0], ww[1]); if (ww[2]) g.vmScene.remove(ww[2]); }
       if (sw) { g.scene.remove(sw[0]); if (sw[1]) g.vmScene.remove(sw[1]); }
       if (ids.length) SS.Skins.prebake(ids);
       for (const o of hid) o.visible = false;
@@ -1165,6 +1185,7 @@
     setTimeout(() => {
       $('menu').classList.add('hidden'); $('result').classList.add('hidden');
       document.body.classList.add('ingame');
+      gpuMark = SS.Gpu ? SS.Gpu.mark() : null; // what is on the graphics card before the match (js/turbo.js)
       game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: md });
       game.onViewChange = () => post.reset();
       post.reset(); warmShaders(game); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
@@ -1183,7 +1204,7 @@
   }
   // ================= Loading screen =================
   const TIPS = ['Headshots deal 2.5× damage and pop heads clean off.', 'Shoot their legs off and they have to crawl.', 'The Mystery Box costs 950 points. Every hit earns 10.',
-    'Every map hides its own wonder weapon in the Mystery Box.', 'When your stamina runs out you can only walk until the bar is full again.', 'Bosses come every 3 waves. Listen for them.',
+    'Every map hides its own wonder weapon in the Mystery Box.', 'The Last Train stops for nobody. Be on the right side of the crossing.', 'The crows of the Rookery always find somebody else to eat.', 'When your stamina runs out you can only walk until the bar is full again.', 'Bosses come every 3 waves. Listen for them.',
     'Shockwave (perk) throws back everything around you. Press G.', 'Press B to throw 300 points of money on the floor: the dead go down on their knees for it, and kills on them pay double.', 'After every wave the Night Peddler sets up his lantern cart somewhere new. Follow the light.', 'Carry an omamori from the Shop into a match: each one blesses one match.', 'Buy a spray tag in the Shop and press T to paint it on the wall.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
     'Press X to throw. N picks what.', 'The dead always answer a dinner bell. Be somewhere else when it stops.', 'Grave Salt holds everything but a boss. Use it to reload.', 'Saint Vesper has seven signs that want lighting.', 'When every sign in Saint Vesper turns red, stop exploring.', 'Plant the Glassblower\'s tubes across a doorway, then stand behind them.', 'Some doors knock back.',
     'Blood Money doubles your points for 20 seconds.', 'Do not stand still in the dark.', 'A Stopped Clock slows every zombie for 10 seconds.',
@@ -1234,6 +1255,7 @@
     N.inGame = false; N.mapName = '';
     fade(() => {
       if (game) game.dispose();
+      if (gpuMark) { SS.Gpu.free(gpuMark); gpuMark = null; } // the match takes everything it brought away with it
       game = null; mode = 'menu';
       if (dynRes < 1) { dynRes = 1; applySettings(); }
       document.body.classList.remove('ingame');

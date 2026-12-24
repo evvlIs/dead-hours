@@ -494,7 +494,8 @@
       const skirt = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.3, R + 0.3, 0.5, 24, 1, true), std(0xffffff, stripeTex('#2a3a8a', '#ece2cc', 24), 0.8, { side: THREE.DoubleSide })); skirt.position.y = 3.15; carousel.add(skirt);
       const topper = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), gold); topper.position.y = 4.95; carousel.add(topper);
       const cbulbs = [];
-      for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, bl = new THREE.Mesh(bulbGeo, bulbMats[i % 2 ? 0 : 1]); bl.position.set(Math.cos(a) * (R + 0.32), 2.92, Math.sin(a) * (R + 0.32)); carousel.add(bl); cbulbs.push(bl); }
+      for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, bl = new THREE.Mesh(bulbGeo, bulbMats[i % 2 ? 0 : 1]); bl.position.set(Math.cos(a) * (R + 0.32), 2.92, Math.sin(a) * (R + 0.32)); cbulbs.push(bl); }
+      const cring = SS.mergeStatic.row(cbulbs, carousel);
       const hide = [std(0xe8e0d0, null, 0.45), std(0x1a1418, null, 0.45), std(0xc8a070, null, 0.45)], saddle = [std(0xc81e2a, null, 0.5), std(0x2a3a8a, null, 0.5), std(0x30a080, null, 0.5)];
       const pole = std(0xd8b048, null, 0.25, { metalness: 0.8 });
       for (let i = 0; i < 8; i++) { // painted horses on twisted brass poles; a couple have lost their heads
@@ -509,7 +510,7 @@
         for (const [lx, lz, rx] of [[-0.1, 0.38, -0.9], [0.1, 0.38, -0.3], [-0.1, -0.38, 0.8], [0.1, -0.38, 0.4]]) { const leg = box(body, 0.08, 0.5, 0.08, hm, lx, -0.32, lz); leg.rotation.x = rx; }
         const tail = box(body, 0.06, 0.4, 0.06, dark, 0, 0.0, -0.5); tail.rotation.x = -0.6;
       }
-      carousel.userData.bulbs = cbulbs;
+      carousel.userData.bulbs = cring;
     }
 
     // ---------- prize stalls (c), crates (x) ----------
@@ -838,7 +839,7 @@
       const brown = Math.sin(clock * 0.37) > 0.985 ? 0.25 : 1;
       if (chase > 0.45) { chase = 0; const last = bulbMats[bulbMats.length - 1].color.getHex(); for (let k = bulbMats.length - 1; k > 0; k--) bulbMats[k].color.setHex(bulbMats[k - 1].color.getHex()); bulbMats[0].color.setHex(last); }
       for (let k = 0; k < bulbIM.length; k++) if (bulbIM[k]) bulbIM[k].visible = brown > 0.5 || k % 2 === 0;
-      if (carousel) { const on = Math.floor(clock * 3) % 2; carousel.userData.bulbs.forEach((b, i) => { b.material = bulbMats[(i + on) % 2]; }); }
+      if (carousel) { const on = Math.floor(clock * 3) % 2; carousel.userData.bulbs.forEach((b, i) => { const q = bulbMats[(i + on) % 2]; if (b.material !== q) b.material = q; }); }
       for (const m of mist) { m.m.position.x += m.sp * dt; if (m.m.position.x > W + 14) m.m.position.x = -14; }
       waterTex.offset.set(clock * 0.004, Math.sin(clock * 0.2) * 0.01);
       moonL.castShadow = SS.settings().shadows;

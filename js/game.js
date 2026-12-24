@@ -852,6 +852,7 @@
       this.pets = SS.Pets ? new SS.Pets(this) : null; // whoever follows you around (js/pets.js)
       this.emo = SS.Emotes ? new SS.Emotes(this) : null; // the emote wheel (js/emotes.js)
       this.won = null; { const l = document.querySelector('#hud .wave .wl'); if (l) l.textContent = (this.md && this.md.label) || 'WAVE'; }
+      this.fuse = SS.Fuse && SS.Fuse.enabled ? new SS.Fuse(this) : null; // the map's small things, baked together (js/turbo.js)
       this.camFx.follow.copy(this.player.pos); this.camFx.lastYaw = this.player.yaw;
       if (this.net) for (const id in this.net.players) if (id !== this.myId) this.addRemote(id);
       this.computeFlow();
@@ -2467,6 +2468,8 @@
       else if (f === 'freeze') { z.freezeT = z.boss ? 1.2 : 3; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // frozen solid: no moving, no attacking
       else if (f === 'lift') { if (z.boss) z.stag = Math.max(z.stag, 0.9); else z.freezeT = 2.4; if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // carried up on balloons: its feet off the ground
       else if (f === 'dance') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 3.5); if (z.state === 'attack') z.set('chase'); } // the Calliope's tune: it dances instead of biting
+      else if (f === 'peck') { if (!z.boss) { z.stag = Math.max(z.stag, 0.5); if (z.state === 'attack' && Math.random() < 0.6) z.set('chase'); } } // the Rookery's crows: it cannot see for wings
+      else if (f === 'drown') { z.slowT = Math.max(z.slowT || 0, 0.7); if (!z.boss) { z.stag = Math.max(z.stag, 0.6); if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } } // the Undertow: held by the legs
       else if (f === 'scald') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 2.4); if (z.state === 'attack' || z.state === 'charge') z.set('chase'); } // the Banshee Whistle's steam: it reels back blind
       if (this.wonder) this.wonder.mark(z, f);
       if (this.net) this.net.send({ t: 'zf', id: z.id, f });
@@ -2870,7 +2873,7 @@
       const ring = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 24).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
       ring.position.y = 0.02; g.add(ring);
-      this.scene.add(g); if (this.lod) this.lod.addTree(g); // far off: no shadow, and on lower settings its small parts are not drawn
+      this.scene.add(g); if (this.fuse) this.fuse.wait.push(g); if (this.lod) this.lod.addTree(g); // far off: no shadow, and on lower settings its small parts are not drawn
       const rec = { id, kind, g, item, x, z, ph: rand(0, 6), life: o.life, type: o.type, rar: o.rar || 0, state: o.state, pending: 0, beam, ring, color };
       this.loot.push(rec); if (SS.WorldFx) SS.WorldFx.lootIn(this, rec); // it pops up out of the floor (js/worldfx.js)
     }
@@ -3307,7 +3310,7 @@
 
       if (this.isHost && !this.over) this.updateWaves(dt);
       else if (!this.isHost && this.phase === 'break') this.phaseT = Math.max(0, this.phaseT - dt);
-      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt); if (this.lod) this.lod.update(); if (SS.Prog) SS.Prog.update(this, dt); if (SS.Chain) SS.Chain.update(this, dt); if (SS.Mastery) SS.Mastery.update(this);
+      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt); if (this.lod) this.lod.update(); if (this.fuse) this.fuse.update(dt); if (SS.Prog) SS.Prog.update(this, dt); if (SS.Chain) SS.Chain.update(this, dt); if (SS.Mastery) SS.Mastery.update(this);
       if (this.box) this.box.update(dt);
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
@@ -3687,8 +3690,11 @@
     }
 
     updateAtmosphere(dt) {
+      if (SS.lampCut && (this.lcT = (this.lcT || 0) - dt) <= 0) { // a machine that cannot keep up: only the nearest lamps shine (js/main.js autoRes)
+        this.lcT = 0.5; const c = this.camera.position; for (const L of this.lamps) L.cd = (L.l.position.x - c.x) ** 2 + (L.l.position.z - c.z) ** 2; [...this.lamps].sort((a, b) => a.cd - b.cd).forEach((L, i) => { L.cut = i >= SS.lampCut; });
+      }
       for (const L of this.lamps) {
-        L.ph += dt;
+        L.ph += dt; if (L.cut) { L.l.intensity = L.l.intensity > 0.02 ? L.l.intensity * Math.exp(-dt * 4) : 0; continue; }
         if (L.fire) { L.l.intensity = L.base * (0.82 + Math.sin(L.ph * 9) * 0.1 + Math.sin(L.ph * 23) * 0.06 + Math.random() * 0.08); continue; }
         if (L.pulse) { const k = Math.max(0, Math.sin(L.ph * 2.6)); L.l.intensity = L.base * (0.08 + 0.92 * k * k) * (Math.random() < 0.02 ? 0.2 : 1); L.bulb.visible = k > 0.15; continue; } // a slow red alarm pulse
         if (L.off > 0) L.off -= dt; else if (Math.random() < dt * 0.25) L.off = rand(0.05, 0.6);
@@ -3873,6 +3879,7 @@
 
     dispose() {
       if (SS.Chainsaw) SS.Chainsaw.stop(); // (the engine with it)
+      if (this.fuse) this.fuse.dispose();
       if (this.zbatch) this.zbatch.dispose(); // (first: its batches share the zombies' geometry, which must not be freed below)
       if (this.skinFx) this.skinFx.dispose();
       if (this.pact) this.pact.dispose(); if (SS.Chain) SS.Chain.dispose();

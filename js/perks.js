@@ -186,7 +186,7 @@
     const signMat = new THREE.MeshBasicMaterial({ map: signTex(k) }), crownY = FEET + MH;
     const bulbA = new THREE.MeshBasicMaterial({ color: 0xffe8a0 }), bulbB = new THREE.MeshBasicMaterial({ color: k.color }), bulbs = [];
     const bulbGeo = SS.geo('pkBulb', () => new THREE.SphereGeometry(0.03, 8, 6));
-    const bulb = (x, y, z) => { const b = new THREE.Mesh(bulbGeo, bulbs.length % 2 ? bulbB : bulbA); b.position.set(x, y, z); body.add(b); bulbs.push(b); };
+    const bulb = (x, y, z) => { const b = new THREE.Mesh(bulbGeo, bulbs.length % 2 ? bulbB : bulbA); b.position.set(x, y, z); bulbs.push(b); };
     if (k.crown === 0) { // an arch
       const R = MW / 2;
       const arch = new THREE.Mesh(SS.geo('pkArch', () => { const s = new THREE.Shape(); s.moveTo(-R, 0); s.absarc(0, 0, R, PI, 0, true); s.lineTo(-R, 0); return new THREE.ExtrudeGeometry(s, { depth: MD - 0.06, bevelEnabled: false, curveSegments: 20 }).translate(0, 0, -(MD - 0.06) / 2); }), side);
@@ -207,6 +207,7 @@
       for (let i = 0; i <= 10; i++) { const t = i / 10, x = lerp(-MW / 2, MW / 2, t), y = 0.52 * (1 - Math.abs(t - 0.5) * 2); bulb(x * 0.97, crownY + y * 0.97, MD / 2 - 0.015); }
       add(SS.geo('pkFinial', () => new THREE.SphereGeometry(0.06, 10, 8)), brass, 0, crownY + 0.6, 0);
     }
+    const ring = SS.mergeStatic.row(bulbs, body); // (every other one lights together: two things to draw, not thirteen)
     // the emblem again on a medallion on top, turning slowly
     const medal = new THREE.Group(); medal.position.set(0, crownY + (k.crown === 0 ? MW / 2 + 0.2 : k.crown === 1 ? 0.88 : 0.82), 0); body.add(medal);
     const mt = SS.tex(128, 128, (x, s) => { x.fillStyle = '#c8a050'; x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, 7); x.fill(); x.fillStyle = shade(k.color, 0.35); x.beginPath(); x.arc(s / 2, s / 2, s * 0.42, 0, 7); x.fill(); glyph(x, k.id, s / 2, s / 2 + 2, 34, hexCss(k.color)); });
@@ -217,7 +218,7 @@
     pool.position.set(0, 0.025, MD / 2 + 0.45); root.add(pool);
     // the bottle it drops (shown for a moment in the tray)
     const out = buildBottle(k); out.rotation.z = PI / 2; out.position.set(-0.1, FEET + 0.47, MD / 2 + 0.07); out.visible = false; body.add(out);
-    return { root, body, face, bulbs, bulbA, bulbB, halo, pool, medal, crank, out };
+    return { root, body, face, bulbs: ring, bulbA, bulbB, halo, pool, medal, crank, out };
   }
 
   // ---------------- where they stand ----------------
@@ -520,7 +521,7 @@
       for (const m of this.list) {
         m.ph += dt; m.sold = Math.max(0, m.sold - dt); m.shake = Math.max(0, m.shake - dt);
         const fast = m.sold > 0, on = fast ? Math.floor(this.clock * 14) : chase;
-        m.bulbs.forEach((b, i) => { b.material = (i + on) % 2 ? m.bulbB : m.bulbA; });
+        m.bulbs.forEach((b, i) => { const q = (i + on) % 2 ? m.bulbB : m.bulbA; if (b.material !== q) b.material = q; });
         if (m.flick > 0) m.flick -= dt; else if (Math.random() < dt * 0.08) m.flick = rand(0.05, 0.35);
         const lit = m.flick > 0 ? 0.25 + Math.random() * 0.3 : 0.85 + Math.sin(m.ph * 2.3) * 0.12;
         m.nk = (m.nk || 0) + ((m === wasNear ? 1 : 0) - (m.nk || 0)) * Math.min(1, dt * 5); // it brightens when you walk up to it

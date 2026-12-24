@@ -1,8 +1,12 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-11'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-12'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Exit Liquidity', "A new collection for people who were going to be rich by Friday. Ten outfits (<b>the Guru</b>, <b>Laser Eyes</b>, <b>the Whale</b> in her long black coat, <b>the Bag Holder</b> in his barrel), headgear, a mining rig for your back, and ten weapon skins with <b>Bitcoin</b>, <b>Ethereum</b>, Litecoin, Monero and Dogecoin on them. The chart on <b>To the Moon</b> is live: it climbs while you keep shooting."],
+    ['Six new companions', "<b>Penny</b> is a bitcoin with legs, <b>Gwei</b> is a floating ether, <b>Pump</b> and <b>Dump</b> are a golden calf and a bear in a tie, <b>Cold Wallet</b> is a frozen piggy bank and <b>Mister Big</b> is a very small whale. In the Shop under Pets."],
+    ['Four new wonder weapons', "Every map has one now. <b>The Rookery</b> (Scarecrow Hollow) lets out crows, <b>the Last Train</b> (Tasogare Crossing) runs through whoever is standing there, <b>the Orrery</b> (Hoshikawa Academy) fires a small sun, and <b>the Undertow</b> (Gehenna) opens a pool with hands in it. In the Mystery Box."],
+    ['Much smoother', "The game asks far less of your computer and looks the same. Crowds, shadows and big maps cost less, and weaker computers and phones start on settings that suit them."],
     ['Meaner posters', "The map screen has been roughed up: you are seen from below with the gun across your chest, that map's own dead come up behind you, and the sheets are torn, creased and bled on."],
     ['Both hands on it', "On the map posters and in the lobby everybody holds their weapon properly: a hand on the grip, a hand under the barrel. And Grandmother's Nightcap comes in black and in gray, in the Shop under Headgear."],
     ['Hair in the eyes', "Bangs, side-swept fringes and the hair that frames a face are made of real strands now, layered, uneven at the ends and lying close to the head. Dyed streaks run along them."],

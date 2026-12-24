@@ -620,15 +620,15 @@
   // a small part. Skinned parts get UVs projected from the gun's own space instead (by the side each face looks at):
   // one even 10 cm tile everywhere, continuous from part to part.
   const UVC = new Map(), TILE = 0.1;
-  function boxUV(geo, mw) {
-    const key = geo.uuid + '|' + mw.elements.map((v) => Math.round(v * 1e4)).join(',');
+  function boxUV(geo, mw, sided) { // sided: logos and words read the right way round on both sides of the gun
+    const key = geo.uuid + (sided ? '|s|' : '|') + mw.elements.map((v) => Math.round(v * 1e4)).join(',');
     let out = UVC.get(key); if (out) return out;
     out = geo.clone(); if (!out.attributes.normal) out.computeVertexNormals();
     const pos = out.attributes.position, nor = out.attributes.normal, nm = new THREE.Matrix3().getNormalMatrix(mw), p = new V3(), n = new V3(), uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) {
       p.fromBufferAttribute(pos, i).applyMatrix4(mw); n.fromBufferAttribute(nor, i).applyMatrix3(nm);
       const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z); let u, v;
-      if (ax >= ay && ax >= az) { u = p.z; v = p.y; } else if (ay >= az) { u = p.z; v = p.x; } else { u = p.x; v = p.y; }
+      if (ax >= ay && ax >= az) { u = sided && n.x < 0 ? -p.z : p.z; v = p.y; } else if (ay >= az) { u = p.z; v = p.x; } else { u = p.x; v = p.y; }
       uv[i * 2] = u / TILE; uv[i * 2 + 1] = v / TILE;
     }
     out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -978,7 +978,7 @@
       if (Array.isArray(o.material)) { const arr = o.material.map((m) => { const n = swap.get(m); if (n) { hit = true; return n; } return m; }); if (hit) o.material = arr; }
       else { const n = swap.get(o.material); if (n) { o.material = n; hit = true; } }
       if (!hit) continue;
-      o.geometry = boxUV(o.geometry, o.matrixWorld);
+      o.geometry = boxUV(o.geometry, o.matrixWorld, sk.sided);
       if (M.hook) o.onBeforeRender = M.hook;
     }
     if (sk.model && SS.Mythic && !g.userData.melee) SS.Mythic.build(g, sk, ctx); // Mythic: a model of its own round the gun (js/mythic.js)

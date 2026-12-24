@@ -752,3 +752,6 @@ body.touch .mn-keys { display: none; }
 @media (prefers-reduced-motion: reduce) { #pause, #settingsModal, #result, #hud, #pause .card, #settingsModal .card { transition: none; } }
 #prompt { transition: opacity .18s ease-out, translate .18s ease-out; }
 @starting-style { #prompt { opacity: 0; translate: 0 6px; } }
+
+/* the NEW tag of a chest sits on its edge, never on its name */
+.chest .ch-new { top: -8px; right: 12px; background: #12090b !important; z-index: 2; }

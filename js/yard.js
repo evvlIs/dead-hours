@@ -152,5 +152,7 @@
       scene.add(m);
     }
   }
+  // a set of small things that only ever change material together: one mesh per material in "into", handed back in the order the materials came
+  mergeStatic.row = (list, into) => { const t = new THREE.Group(), from = into.children.length; for (const o of list) t.add(o); mergeStatic(t, into); return into.children.slice(from).map((m) => { m.receiveShadow = false; m.userData.noCollide = true; return m; }); };
   Object.assign(SS.Yard, { join, fuse, limb, rough, at, lathe });
 })(window.SS);

@@ -3,7 +3,9 @@
 // and as many again for every light that casts shadows. The meshes stay where they are (animation, hit tests, wounds and
 // severed limbs all work as before), but they move to layer 1, which the camera does not draw. Every frame, right after the
 // scene's matrices are updated and before anything is drawn, the world matrix of every visible part is copied into one
-// InstancedMesh per geometry and material: the whole horde costs ~150 draws instead.
+// InstancedMesh per geometry and material: the whole horde costs ~150 draws instead. All of them share one buffer, which goes
+// to the graphics card once a frame (_io in js/three.min.js says where in it a batch begins); and shadows, which have no
+// colour, get batches of their own that only care about the shape (_so: seen by the lights, not by you).
 (function (SS) {
   const LAYER = 1;
   const OBR = THREE.Object3D.prototype.onBeforeRender, OAR = THREE.Object3D.prototype.onAfterRender, OBC = THREE.Material.prototype.onBeforeCompile;
@@ -26,6 +28,7 @@
   class ZBatch {
     constructor(game) {
       this.g = game; this.scene = game.scene; this.list = []; this.batches = new Map(); this.all = []; this.skip = false;
+      this.shad = new Map(); this.used = 0; this.slots = 1024; this.arr = new Float32Array(this.slots * 16); this.attr = this.newAttr();
       this.stats = { zombies: 0, parts: 0, drawn: 0, batches: 0 };
       const r = game.renderer, ext = r && r.extensions;
       this.ok = SS.ZBatch.enabled !== false && !!r && (r.capabilities.isWebGL2 || !!(ext && (ext.has ? ext.has('ANGLE_instanced_arrays') : ext.get('ANGLE_instanced_arrays'))));
@@ -52,31 +55,49 @@
     }
     releaseAll(z) { if (z.zbParts) for (const rec of z.zbParts) this.release(rec); z.zbParts = null; }
     batch(geo, mat, cs, rs, mir) {
-      const key = geo.id + ':' + mat.id + ':' + (cs ? 1 : 0) + (rs ? 1 : 0) + (mir ? 'm' : '');
+      const key = geo.id + ':' + mat.id + ':' + (rs ? 1 : 0) + (mir ? 'm' : '');
       let b = this.batches.get(key);
-      if (!b) { b = { key, geo, mat, cs, rs, mir, cap: 0, n: 0, mesh: null, arr: null }; this.make(b, 8); this.batches.set(key, b); this.all.push(b); }
+      if (!b) { b = { key, geo, mat, rs, mir, so: false, off: 0, cap: 0, n: 0, mesh: null }; this.make(b, 8); this.batches.set(key, b); this.all.push(b); }
       return b;
     }
-    make(b, cap) { // (re)build a batch's mesh with room for `cap` parts, keeping what is in it
-      const old = b.mesh, mesh = new THREE.InstancedMesh(b.geo, b.mat, cap);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = b.cs; mesh.receiveShadow = b.rs; mesh.raycast = NOOP;
-      if (b.mir) mesh.matrix.copy(MIRROR); mesh.matrixWorld.copy(mesh.matrix);
-      mesh.userData.zbatch = 1; mesh.name = 'zbatch';
-      if (old) { mesh.instanceMatrix.array.set(old.instanceMatrix.array.subarray(0, b.n * 16)); this.scene.remove(old); if (old.dispose) old.dispose(); }
-      mesh.count = 0; mesh.visible = false; this.scene.add(mesh);
-      b.mesh = mesh; b.arr = mesh.instanceMatrix.array; b.cap = cap;
+    shadow(geo, mat, mir) { // the same shape in any colour throws the same shadow
+      const key = geo.id + ':' + (mat.shadowSide !== null ? 's' + mat.shadowSide : mat.side) + (mir ? 'm' : '');
+      let b = this.shad.get(key);
+      if (!b) { b = { key, geo, mat, rs: false, mir, so: true, off: 0, cap: 0, n: 0, mesh: null }; this.make(b, 8); this.shad.set(key, b); this.all.push(b); }
+      return b;
+    }
+    newAttr() { const a = new THREE.BufferAttribute(this.arr, 16); a.setUsage(THREE.DynamicDrawUsage); return a; }
+    make(b, cap) { // room for `cap` parts in the shared buffer, keeping what is in it (a batch that grows moves to the end)
+      const old = b.off * 16, off = this.used; this.used += cap;
+      if (this.used > this.slots) { // the buffer itself is full: twice as big, for everybody
+        while (this.used > this.slots) this.slots *= 2; const arr = new Float32Array(this.slots * 16); arr.set(this.arr); this.arr = arr;
+        for (const q of this.all) q.mesh.dispose(); this.attr = this.newAttr(); for (const q of this.all) q.mesh.instanceMatrix = this.attr;
+      }
+      if (b.n) this.arr.copyWithin(off * 16, old, old + b.n * 16);
+      b.off = off; b.cap = cap;
+      if (!b.mesh) {
+        const mesh = b.mesh = new THREE.InstancedMesh(b.geo, b.mat, 0);
+        mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = b.so; mesh.receiveShadow = b.rs; mesh.raycast = NOOP; if (b.so) mesh._so = true;
+        if (b.mir) mesh.matrix.copy(MIRROR); mesh.matrixWorld.copy(mesh.matrix);
+        mesh.userData.zbatch = 1; mesh.name = 'zbatch'; mesh.instanceMatrix = this.attr; mesh.count = 0; mesh.visible = false; this.scene.add(mesh);
+      }
+      b.mesh._io = off * 64;
     }
     put(b, e) { // one part's world matrix into the batch (mirrored ones through the batch's mirror)
       if (b.n >= b.cap) this.make(b, b.cap * 2);
-      const a = b.arr, k = b.n * 16;
+      const a = this.arr, k = (b.off + b.n) * 16;
       for (let j = 0; j < 16; j++) a[k + j] = e[j];
       if (b.mir) { a[k] = -e[0]; a[k + 4] = -e[4]; a[k + 8] = -e[8]; a[k + 12] = -e[12]; }
       b.n++;
     }
-    flush(b) {
-      const m = b.mesh; m.count = b.n; m.visible = b.n > 0; m.castShadow = b.cs; m.receiveShadow = b.rs;
-      if (b.n) { const im = m.instanceMatrix; im.updateRange.offset = 0; im.updateRange.count = b.n * 16; im.needsUpdate = true; }
+    flush() { // hand it all over: one upload
+      let any = false; for (const b of this.all) { const m = b.mesh; m.count = b.n; m.visible = b.n > 0; if (b.n) any = true; }
+      if (any) { const im = this.attr; im.updateRange.offset = 0; im.updateRange.count = this.used * 16; im.needsUpdate = true; }
+    }
+    casting() { // is anything throwing shadows just now?
+      if (!this._cast) { const s = this._cast = []; this.scene.traverse((o) => { if (o.isLight && o.shadow) s.push(o); }); }
+      for (const l of this._cast) if (l.castShadow && l.visible && l.intensity > 0.01) return true;
+      return false;
     }
     // the lights whose shadows a zombie just off screen can still throw into view
     suns() {
@@ -98,6 +119,7 @@
         _a.setFromMatrixPosition(l.matrixWorld); _b.setFromMatrixPosition(l.target.matrixWorld); _b.sub(_a).normalize();
         const k = 1 / Math.max(0.12, -_b.y); shX = _b.x * k; shZ = _b.z * k; shadows = true; break;
       }
+      const cast = this.g.renderer.shadowMap.enabled && this.casting();
       let zs = 0, ps = 0, drawn = 0, w = 0;
       for (let i = 0; i < this.list.length; i++) {
         const z = this.list[i], root = z.root;
@@ -126,16 +148,17 @@
           const m = o.material, gm = o.geometry;
           if (m !== rec.mat || gm !== rec.geo || o.castShadow !== rec.cs || o.receiveShadow !== rec.rs || m.transparent) {
             if (!okPart(o)) { this.release(rec); continue; }
-            rec.mat = m; rec.geo = gm; rec.cs = o.castShadow; rec.rs = o.receiveShadow; rec.b = rec.bm = null;
+            rec.mat = m; rec.geo = gm; rec.cs = o.castShadow; rec.rs = o.receiveShadow; rec.b = rec.bm = rec.s = rec.sm = null;
           }
           const e = o.matrixWorld.elements, mir = det3(e) < 0;
           let b = mir ? rec.bm : rec.b;
           if (!b) { b = this.batch(gm, m, rec.cs, rec.rs, mir); if (mir) rec.bm = b; else rec.b = b; }
           this.put(b, e); ps++;
+          if (cast && rec.cs) { let s = mir ? rec.sm : rec.s; if (!s) { s = this.shadow(gm, m, mir); if (mir) rec.sm = s; else rec.s = s; } this.put(s, e); }
         }
       }
       this.list.length = w;
-      for (const b of this.all) this.flush(b);
+      this.flush();
       const st = this.stats; st.zombies = zs; st.drawn = drawn; st.parts = ps; st.batches = this.all.length;
     }
     // Make the batches for this map's dead and draw them once, hidden, while the loading screen is up:
@@ -151,13 +174,14 @@
             if (o === h.root || !o.visible || !okPart(o)) return;
             const e = o.matrixWorld.elements, b = this.batch(o.geometry, o.material, o.castShadow, o.receiveShadow, det3(e) < 0);
             if (b.n === 0) this.put(b, e);
+            if (o.castShadow) { const s = this.shadow(o.geometry, o.material, det3(e) < 0); if (s.n === 0) this.put(s, e); }
           });
         }
-        for (const b of this.all) this.flush(b);
+        this.flush();
         this.skip = true; g.renderer.render(this.scene, g.camera);
       } catch (e) { console.warn('zombie batches: warm-up', e); }
       this.skip = false;
-      for (const b of this.all) { b.n = 0; this.flush(b); }
+      for (const b of this.all) b.n = 0; this.flush();
     }
     // something went wrong: every zombie draws itself again, as before
     off() {
@@ -166,7 +190,7 @@
     }
     dispose() {
       for (const b of this.all) { this.scene.remove(b.mesh); if (b.mesh.dispose) b.mesh.dispose(); }
-      this.all.length = 0; this.batches.clear();
+      this.all.length = 0; this.batches.clear(); this.shad.clear();
       if (this._prevOBR) { this.scene.onBeforeRender = this._prevOBR; this._prevOBR = null; }
     }
   }

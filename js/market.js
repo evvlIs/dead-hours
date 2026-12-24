@@ -773,12 +773,12 @@
       // a wall to bullets). The town is big merged meshes, so they are checked a few a frame (sprayWork), never all in one frame.
       const cam = g.camera, o = cam.getWorldPosition(new V3()), d = cam.getWorldDirection(new V3()), p = g.player.pos;
       const far = Math.hypot(o.x - p.x, o.z - p.z) + 3.6; // (third person: the camera stands behind you)
-      const rc = this._rc || (this._rc = new THREE.Raycaster()); rc.set(o, d); rc.near = 0; rc.far = far; rc.camera = cam;
+      const rc = this._rc || (this._rc = new THREE.Raycaster()); rc.layers.enable(2); rc.set(o, d); rc.near = 0; rc.far = far; rc.camera = cam;
       const skip = new Set([g.pRoot, this.root, this.beam, g.box && g.box.root]); for (const z of g.zombies) skip.add(z.root); for (const k in g.remotes) skip.add(g.remotes[k].root);
       const list = [], sph = new THREE.Sphere(), ray = rc.ray;
       const walk = (ob) => {
         if (!ob.visible || skip.has(ob)) return;
-        if (ob.isMesh && !ob.isInstancedMesh && !ob.isSkinnedMesh && ob.layers.mask & 1) {
+        if (ob.isMesh && !ob.isInstancedMesh && !ob.isSkinnedMesh && (ob.layers.mask & 1 || ob._fz) && !ob.userData.fuse) { /* (_fz: drawn as part of a baked mesh, js/turbo.js) */
           const mt = ob.material;
           if (mt && !Array.isArray(mt) && !mt.transparent) {
             const ge = ob.geometry; if (!ge.boundingSphere) ge.computeBoundingSphere();

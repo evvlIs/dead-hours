@@ -47,8 +47,10 @@
     // something put down during the match (a weapon on the floor...): far off, it loses its shadow and its small parts too
     addTree(root) { if (!root) return; this.top = root; root.traverse(this.add); }
     // a light that is dark right now keeps its old shadow map instead of drawing a new one every frame
+    // (and the sun's or the moon's is drawn every second frame: map and light belong together, so nothing swims)
     lightsUpdate() {
-      for (const l of this.lights) { const c = l.color; l.shadow.autoUpdate = !!(l.castShadow && l.visible && l.intensity > 0.02 && c.r + c.g + c.b > 0.02); }
+      const every = SS.settings().quality === 'ultra' ? 1 : 2; this.fr = (this.fr || 0) + 1;
+      for (const l of this.lights) { const c = l.color; l.shadow.autoUpdate = !!(l.castShadow && l.visible && l.intensity > 0.02 && c.r + c.g + c.b > 0.02) && (!l.isDirectionalLight || !l.shadow.map || this.fr % every === 0); }
     }
     update() {
       if (!this.late) { this.late = true; this.scanLate(); }
@@ -58,7 +60,7 @@
       for (let k = 0; k < per; k++) {
         if (this.i >= n) this.i = 0;
         const it = this.items[this.i], o = it.o, r = it.r;
-        if (it.top && !it.top.parent) { this.items[this.i] = this.items[this.items.length - 1]; this.items.pop(); if (this.items.length < n) break; continue; } // (picked up, gone: dropped from the list)
+        if (it.fused || (it.top && !it.top.parent)) { this.items[this.i] = this.items[this.items.length - 1]; this.items.pop(); if (this.items.length < n) break; continue; } // (picked up, gone: dropped from the list)
         this.i++;
         const d = _c.copy(it.c).applyMatrix4(o.matrixWorld).distanceTo(cam);
         if (it.dr) { // drawn at all? (3 m of slack so nothing flickers on the line)

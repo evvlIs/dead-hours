@@ -291,9 +291,24 @@ window.SS = window.SS || {};
     { id: 'gttailor', name: 'The Scissor Man', price: 1350, tale: true, isNew: true, body: 'm', top: [0x2c3630, 'tale_tailcoat:#6a5230'], legs: [0x4a443c, 'stripes:#38332c'], skirt: 0x2c3630, skirtLen: 0.5, skirtPat: 'tale_tails', shoes: 0x100c0a, skin: 0xd8c8b4, hair: [0x8a8880, 'short'], sleeves: 'long', plainSleeves: 'tale_wool', eyes: 0x6a7a5a, mask: 'taletailor', adorn: ['pincushion', 'tapemeasure', 'thumbs'] },
   ];
 
+  // ---- Exit Liquidity: crypto people, on the way down (what they wear is built in js/crypto.js) ----
+  SS.OUTFITS.push(
+    { id: 'crguru', name: 'The Guru', price: 1350, crypto: true, isNew: true, body: 'm', top: [0x0b0b0d, 'tale_crblack:#c9a050'], legs: [0x0b0b0d, 'plain'], shoes: 0x0a0a0c, skin: 0xd8986a, hair: [0x0c0a0a, 'slick'], sleeves: 'long', plainSleeves: 'tale_crherr', gloves: 0x0c0c0e, eyes: 0x3a2a1a, mask: 'crblackshades', adorn: ['crchainblk'] },
+    { id: 'crlaser', name: 'Laser Eyes', price: 1400, crypto: true, isNew: true, body: 'f', top: [0x15141a, 'tale_crhoodie:#f0b030'], legs: [0x1c1c24, 'jeans'], shoes: 0xd8d4cc, skin: 0xf0d0bc, hair: [0x1a1418, 'bangbob'], sleeves: 'long', eyes: 0xc01010, mask: 'crlaser' },
+    { id: 'crdiamond', name: 'Diamond Hands', price: 1400, crypto: true, isNew: true, body: 'f', top: [0x0a0a0d, 'tale_crshard:#a8e4ff'], legs: [0x0b0b0e, 'tale_crhide'], shoes: 0x08080a, skin: 0x8a5a3c, hair: [0x0c0b0e, 'bun'], sleeves: 'long', plainSleeves: 'tale_crhide', gloves: 0x0c0c0f, eyes: 0x8adcff, mask: 'crmuzzle', adorn: ['crknux', 'crshoulder', 'crchainice'] },
+    { id: 'crbag', name: 'The Bag Holder', price: 1300, crypto: true, isNew: true, body: 'm', top: [0xc4bca8, 'tale_crunder'], legs: [0xd8ccc0, 'tale_crboxers:#c02030'], shoes: 0x5a4a3a, skin: 0xe4bca0, hair: [0x5a4028, 'bedhead'], sleeves: 'none', eyes: 0x5a6a70, adorn: ['crbarrel'] },
+    { id: 'crrug', name: 'The Rug Puller', price: 1400, crypto: true, isNew: true, body: 'f', top: [0x121014, 'tale_crcat'], legs: [0x121014, 'plain'], shoes: 0x0c0a0c, skin: 0xe8c4a8, hair: [0x5a1420, 'bob'], sleeves: 'long', plainSleeves: true, gloves: 0x0c0a0c, eyes: 0x3a8a5a, lips: 0x9a1420, mask: 'crdomino', adorn: ['crrugcape'] },
+    { id: 'crpixel', name: 'Right-Click Saved', price: 1350, crypto: true, isNew: true, body: 'm', top: [0x08080a, 'tale_crvoid'], legs: [0x0a0a0c, 'plain'], shoes: 0x0c0c0e, skin: 0x141417, hair: [0x111111, 'buzz'], sleeves: 'long', plainSleeves: 'tale_crvoid', gloves: 0x101013, eyes: 0x101010, mask: 'crpixel' },
+    { id: 'crminer', name: 'The Rig Miner', price: 1350, crypto: true, isNew: true, body: 'm', top: [0x26282c, 'tale_crvest:#f07818'], legs: [0x2c2e34, 'camo'], shoes: 0x1a1612, skin: 0xd0a080, hair: [0x3a2818, 'short'], sleeves: 'long', plainSleeves: true, gloves: 0x2a2420, eyes: 0x5a7a8a, mask: 'crhelmet', adorn: ['crfans', 'crsoot'] },
+    { id: 'crwhale', name: 'The Whale', price: 1450, crypto: true, isNew: true, body: 'f', top: [0x09090c, 'tale_crorca:#d8a83c'], legs: [0x0a0a0d, 'tale_crhide'], shoes: 0x08080a, skin: 0xe4c4b0, hair: [0xd4d8de, 'bob'], sleeves: 'long', plainSleeves: 'tale_crhide', gloves: 0x0c0c0f, eyes: 0x8a6a2a, lips: 0x6a1420, mask: 'crvisor', adorn: ['crblackfur', 'crgoldknux', 'crchainblk'] },
+    { id: 'crwidow', name: 'Margin Called', price: 1300, crypto: true, isNew: true, body: 'f', top: [0x16121a, 'tale_crgown'], legs: [0x1a141c, 'plain'], skirt: 0x16121a, skirtLen: 0.8, skirtPat: 'tale_crfallskirt', shoes: 0x100c10, skin: 0xe8d4cc, hair: [0x8a7a60, 'victoryrolls'], sleeves: 'long', plainSleeves: true, eyes: 0x6a7a8a, lips: 0x9a0c18, adorn: ['eyeliner', 'crreceiver'] },
+    { id: 'crrented', name: 'Rented by the Hour', price: 1300, crypto: true, isNew: true, body: 'f', top: [0xe07ab0, 'tale_crfur'], legs: [0xe8c4ac, 'plain'], skirt: 0x18141c, skirtLen: 0.3, skirtPat: 'pleats', shoes: 0xf0d060, skin: 0xe0ac88, hair: [0xe8d49a, 'longstraight'], sleeves: 'long', plainSleeves: 'tale_crfur', eyes: 0x4a90b0, lips: 0xd84a80, mask: 'crshades', adorn: ['crtags', 'crchaineth'] },
+  );
+
   // ---------- Collections: every outfit, headgear and back item belongs to one; the Wardrobe and the Shop are sorted by them ----------
   // (Emo and Emo × Gothic are part of Gothic now: their own flags only remain so old code and saves keep working)
   SS.COLLECTIONS = [
+    { id: 'crypto', name: 'Exit Liquidity', cls: 'crypto', isNew: true, tip: 'They were all going to be rich by Friday. The Guru still sells the course, the Whale sold first, somebody is wearing the rug, and the Bag Holder is wearing a barrel. Nothing here is worth anything.' },
     { id: 'tale', name: 'Grim Tales', cls: 'tale', isNew: true, tip: 'The old stories, years later. Little Red kept the axe. The wolf kept the nightgown. The girl in the briars never woke up, she only started walking, and the Scissor Man still comes for thumbs.' },
     { id: 'ward', name: 'Ward 13', cls: 'ward', tip: 'The patients of Ravenmoor Asylum and the people paid to keep them in: straitjackets with the straps cut, gowns stamped with the ward number, a night nurse who still does her rounds, and a doctor who never stopped operating.' },
     { id: 'menacing', name: 'Menacing', cls: 'men', tip: 'The ones you cross the street to get away from: a grin carved too wide, a balaclava with someone staring out of it, barbed wire and an eye that never blinks.' },
@@ -304,7 +319,7 @@ window.SS = window.SS || {};
     { id: 'everyday', name: 'Everyday', cls: 'new', tip: '' },
     { id: 'anime', name: 'Anime', cls: 'anime', tip: '' },
   ];
-  SS.colOf = (it) => (it.tale ? 'tale' : it.ward ? 'ward' : it.menacing ? 'menacing' : it.carnival ? 'carnival' : it.gothic || it.emo || it.emogoth ? 'gothic' : it.sinister ? 'sinister' : it.nightmare ? 'nightmare' : it.anime ? 'anime' : 'everyday');
+  SS.colOf = (it) => (it.crypto ? 'crypto' : it.tale ? 'tale' : it.ward ? 'ward' : it.menacing ? 'menacing' : it.carnival ? 'carnival' : it.gothic || it.emo || it.emogoth ? 'gothic' : it.sinister ? 'sinister' : it.nightmare ? 'nightmare' : it.anime ? 'anime' : 'everyday');
 
   // ---------- Colourways: every look also comes in other colours (the dots under its card in the wardrobe) ----------
   // t top, l legs, s skirt, h hair, hs hair style, ha the hair's clip/ribbon/flowers, sh shoes, sk skin, g gloves, sc sleeves, e eyes, ln cape lining
@@ -561,6 +576,10 @@ window.SS = window.SS || {};
     { id: 'curlers',   name: 'Curlers & Headscarf', price: 220, icon: '🧣', isNew: true },
     { id: 'wisps',     name: "Will-o'-Wisps",       price: 640, icon: '🔥', anime: true, isNew: true },
     // ---- Grim Tales (js/grimtales.js) ----
+    { id: 'crlasers',  name: 'Laser Eyes',      price: 640, icon: '🔴', crypto: true, isNew: true, zone: 'face' },
+    { id: 'crcoins',   name: 'Coin Halo',       price: 720, icon: '🪙', crypto: true, isNew: true },
+    { id: 'crwhalehead', name: 'Whale Head',    price: 880, icon: '🐋', crypto: true, isNew: true, zone: 'full' },
+    { id: 'crpixelhead', name: 'Voxel Skull',   price: 840, icon: '💀', crypto: true, isNew: true, zone: 'full' },
     { id: 'nightcap',      name: "Grandmother's Nightcap", price: 420, icon: '🛌', tale: true, isNew: true },
     { id: 'nightcapblack', name: "Grandmother's Black Nightcap", price: 420, icon: '🛌', tale: true, isNew: true },
     { id: 'nightcapgray',  name: "Grandmother's Gray Nightcap",  price: 420, icon: '🛌', tale: true, isNew: true },
@@ -609,6 +628,8 @@ window.SS = window.SS || {};
     { id: 'guitar',   name: 'Gig Bag Guitar',   price: 320,  icon: '🎸', isNew: true },
     { id: 'boosters', name: 'Booster Pack',     price: 760,  icon: '🚀', anime: true, isNew: true },
     // ---- Grim Tales (js/grimtales.js) ----
+    { id: 'crrig',    name: 'Mining Rig',       price: 860,  icon: '🖥️', crypto: true, isNew: true },
+    { id: 'crchart',  name: 'The Chart',        price: 780,  icon: '📉', crypto: true, isNew: true },
     { id: 'basket',   name: "Grandmother's Basket", price: 560, icon: '🧺', tale: true, isNew: true },
     { id: 'spinwheel', name: 'Spinning Wheel',  price: 820,  icon: '🎡', tale: true, isNew: true },
     { id: 'shears',   name: "The Tailor's Shears", price: 880, icon: '✂️', tale: true, isNew: true },
@@ -694,13 +715,17 @@ window.SS = window.SS || {};
     kitsune:  { name: 'Kitsune Fan',     wonder: 'petal', map: 'sakura',    color: 0xff8fc8, dmg: 135, rpm: 160, auto: false, mag: 10, reserve: 70,  reload: 2.2, spread: 0, recoil: 0.025, range: 34, pellets: 5, pen: 3, sound: 'w_petal', desc: 'A fan of blossom blades that cut through' },
     bonesaw:  { name: 'The Ripper',      wonder: 'saw',   map: 'abattoir',  color: 0xffb070, dmg: 165, rpm: 140, auto: false, mag: 6,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.035, range: 40, pellets: 1, pen: 8, sound: 'w_saw', desc: 'Saw blades that ricochet and take limbs' },
     therapy:  { name: 'Shock Therapy',   wonder: 'field', map: 'asylum',    color: 0x6ab8ff, dmg: 100, rpm: 80,  auto: false, mag: 5,  reserve: 35,  reload: 3.2, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_field', desc: 'An electric field that fries them for seconds' },
-    hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', maps: ['gehenna'], color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
+    hellfire: { name: 'Hellfire Skull',  wonder: 'skull', map: 'hellmouth', color: 0xff6a1a, dmg: 280, rpm: 90,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 40, pellets: 1, pen: 1, sound: 'w_skull', desc: 'Screaming skulls that explode and set them ablaze' },
     cryo:     { name: 'Cryo Lance',      wonder: 'frost', map: 'ravenmoor', color: 0x9fe8ff, dmg: 190, rpm: 120, auto: false, mag: 8,  reserve: 48,  reload: 2.8, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_frost', desc: 'Freezing bolts that turn the dead to ice, then shatter them' },
     deadair:  { name: 'Dead Air',        wonder: 'wave',  map: 'nattmark',  color: 0xe8dcb8, dmg: 240, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_wave', desc: 'A broken shortwave radio that screams a wall of static through everything in front of you' },
     silentnight: { name: 'Silent Night', wonder: 'frost', map: 'kaltenberg', color: 0xd8ecff, dmg: 200, rpm: 110, auto: false, mag: 8, reserve: 48, reload: 3.0, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_lullaby', desc: 'A cracked music box on a pistol grip. Its lullaby freezes the dead where they stand, then shatters them' },
     lure:     { name: 'Abyssal Lure',    wonder: 'orb',   map: 'hadal',     color: 0x4affd8, dmg: 270, rpm: 110, auto: false, mag: 8,  reserve: 48,  reload: 2.6, spread: 0, recoil: 0.03,  range: 40, pellets: 1, pen: 1, sound: 'w_orb',   desc: 'A speargun with the glowing lure of something from the trench growing out of it. The lights it fires hunt the dead and burst' },
     banshee:  { name: 'Banshee Whistle', wonder: 'steam', map: 'bayou',     color: 0xb8f0d0, dmg: 250, rpm: 70,  auto: false, mag: 6,  reserve: 36,  reload: 3.0, spread: 0, recoil: 0.05,  range: 18, pellets: 1, pen: 1, sound: 'w_steam', desc: 'A three-chime steam whistle torn off a riverboat and bolted to a little boiler you carry on your arm. It screams like the boat it came from, and the steam sends the dead reeling back blind' },
     partycrash: { name: 'Party Crasher', wonder: 'balloon', map: 'carnival', color: 0xff5aa8, dmg: 240, rpm: 100, auto: false, mag: 6, reserve: 42, reload: 2.8, spread: 0, recoil: 0.035, range: 36, pellets: 1, pen: 1, sound: 'w_balloon', desc: 'A brass helium tank with a clown horn for a barrel. Balloons tie themselves to the dead, carry them up and pop in a blast of confetti' },
+    rookery:  { name: 'The Rookery',     wonder: 'crow',  map: 'harvest',   color: 0xffa838, dmg: 220, rpm: 75,  auto: false, mag: 5,  reserve: 35,  reload: 2.8, spread: 0, recoil: 0.04,  range: 30, pellets: 5, pen: 1, sound: 'w_crow', desc: 'A birdhouse off the farmhouse wall, nailed to a gun. Shake it and five crows come out of the little door. They go for the eyes, and when one of the dead goes down they pick another' },
+    lasttrain: { name: 'The Last Train', wonder: 'train', map: 'tasogare',  color: 0xff4a30, dmg: 560, rpm: 48,  auto: false, mag: 3,  reserve: 21,  reload: 3.2, spread: 0, recoil: 0.05,  range: 24, pellets: 1, pen: 99, sound: 'w_train', desc: 'The stationmaster\'s signal lamp on a length of crossing barrier. Where you aim it a level crossing lays itself across the floor, the bells ring, and the 00:13 comes through whatever is standing there' },
+    orrery:   { name: 'The Orrery',      wonder: 'sun',   map: 'gakuen',    color: 0xffd890, dmg: 330, rpm: 60,  auto: false, mag: 4,  reserve: 24,  reload: 3.0, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_sun', desc: 'The astronomy club\'s telescope with a brass orrery screwed on top. It fires a small sun that hangs in the air and pulls everything in, while its planets go round and round straight through them. Then it goes out' },
+    undertow: { name: 'The Undertow',    wonder: 'pool',  map: 'gehenna',   color: 0xd01020, dmg: 240, rpm: 65,  auto: false, mag: 4,  reserve: 28,  reload: 2.8, spread: 0, recoil: 0.045, range: 30, pellets: 1, pen: 1, sound: 'w_pool', desc: 'A heart still beating in what is left of its ribs. Every beat it spits becomes a pool of blood, and the hands that come up out of it take hold of the dead and pull them under' },
     glassblower: { name: 'The Glassblower', wonder: 'tube', map: 'vesper', color: 0xff4a8a, dmg: 150, rpm: 130, auto: false, mag: 6, reserve: 42, reload: 2.7, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_tube', desc: 'The torch that bent every sign in Saint Vesper. It plants glass tubes that stand where they land and stay lit, and between each one and the next a line of neon burns. Fence them in: whatever walks through the line comes out in two' },
     calliope: { name: 'The Calliope', wonder: 'note', quest: 'carnival', color: 0xffd040, dmg: 150, rpm: 300, auto: true, mag: 30, reserve: 180, reload: 3.2, spread: 0, recoil: 0.02, range: 40, pellets: 1, pen: 1, sound: 'w_note', desc: 'A steam organ you wear on a strap. It plays the carousel tune: every note hunts a zombie, bursts and leaves it dancing' },
     // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
@@ -1992,7 +2017,7 @@ window.SS = window.SS || {};
       try {
         const s = JSON.parse(localStorage.getItem(KEY));
         if (s) {
-          const d = fresh();
+          this.known = true; const d = fresh(); // (known: this player has settings of their own)
           this.data = Object.assign(d, s, {
             owned: Object.assign(d.owned, s.owned), equip: Object.assign(d.equip, s.equip),
             upg: Object.assign(d.upg, s.upg), best: Object.assign({}, s.best),

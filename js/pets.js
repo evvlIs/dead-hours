@@ -215,7 +215,7 @@
     { id: 'fish', name: 'Marrow', kind: 'What is left of an anglerfish', price: 3000, icon: '🐟', isNew: true, desc: 'It lived where there is no light. Then it came up here.', brings: ['a pearl', 'a diver\'s watch', 'a very cold coin'] },
   ];
   const PET = (id) => SS.PETS.find((p) => p.id === id);
-  SS.petOf = PET;
+  SS.petOf = PET; SS.PetKit = { std, bas, mk, G, BALL, BOX, CYL, CONE, RING, LATHE, TUBE, LOFT, bake, tex, fur, halo, quad, mat, EYE, MAKE }; // (more of them in js/crypto.js)
   SS.buildPet = (id) => { const f = MAKE[id]; if (!f) return null; const m = f(); m.id = id; m.root.traverse((o) => { if (o.isMesh) o.castShadow = false; }); return m; };
   SS.freePet = (m) => { if (!m) return; m.root.traverse((o) => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); };
   // what a body needs to know to pose itself
@@ -333,7 +333,7 @@
     const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N); for (let y = 0; y < N; y++) im.data.set(px.subarray((N - 1 - y) * N * 4, (N - y) * N * 4), y * N * 4); for (let i = 0; i < im.data.length; i += 4) { const a = Math.max(im.data[i + 3], im.data[i], im.data[i + 1], im.data[i + 2]); im.data[i + 3] = Math.max(im.data[i + 3], Math.min(255, a * 1.2)); } x.putImageData(im, 0, 0); return cv.toDataURL();
   };
   function shoot(id) { // (each one sits for its portrait)
-    const m = SS.buildPet(id), s = SS.petState(); s.t = id === 'moth' ? 3.52 : 3.3; s.sit = /cat|pup|fox/.test(id) ? 1 : 0; s.look = 0.25; s.tilt = 0.3; s.mouth = id === 'mimic' ? 0.35 : id === 'fish' ? 0.3 : 0.1; m.root.rotation.y = -0.5; m.pose(m, s, 0, null); m.root.traverse((o) => { if (o.isSprite) o.material.opacity *= 0.6; }); const u = SS.portrait(m.root, id === 'moth' ? { up: 1.25, side: -0.1, fit: 0.6 } : {}); SS.freePet(m); return u;
+    const m = SS.buildPet(id), s = SS.petState(); s.t = id === 'moth' ? 3.52 : 3.3; s.sit = /cat|pup|fox|bull|bear/.test(id) ? 1 : 0; s.look = 0.25; s.tilt = 0.3; s.mouth = id === 'mimic' ? 0.35 : id === 'fish' ? 0.3 : 0.1; m.root.rotation.y = -0.5; m.pose(m, s, 0, null); m.root.traverse((o) => { if (o.isSprite) o.material.opacity *= 0.6; }); const u = SS.portrait(m.root, id === 'moth' ? { up: 1.25, side: -0.1, fit: 0.6 } : {}); SS.freePet(m); return u;
   }
   const pump = () => { qT = 0; const j = Q.shift(); if (!j) return; try { PIC[j[0]] = PIC[j[0]] || shoot(j[0]); j[1](PIC[j[0]]); } catch (e) { console.error(e); } if (Q.length) qT = setTimeout(pump, 12); };
   SS.petPic = (id, cb) => { if (PIC[id]) { cb(PIC[id]); return; } Q.push([id, cb]); if (!qT) qT = setTimeout(pump, 12); };

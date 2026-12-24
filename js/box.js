@@ -282,10 +282,11 @@
           break;
         }
         case 'bulbs': { // marquee bulbs round the trunk and two striped poles
-          let i = 0;
-          const bulb = (x, y, z) => { const m = mesh(new THREE.SphereGeometry(0.028, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe080 }), x, y, z); fls.push({ fl: m, mode: 'chase', i: i++, on: 0xffe080, off: 0x3a2008 }); };
+          let i = 0; const B3 = [0, 1, 2].map(() => new THREE.MeshBasicMaterial({ color: 0xffe080 })), row = [], bg = new THREE.SphereGeometry(0.028, 8, 6);
+          const bulb = (x, y, z) => { const m = new THREE.Mesh(bg, B3[i++ % 3]); m.position.set(x, y, z); row.push(m); }; // (every third one lights together)
           for (let k = 0; k <= 9; k++) bulb(-0.66 + k * (1.32 / 9), BH + 0.01, BD / 2 + 0.02);
           for (const s of [1, -1]) for (let k = 0; k < 4; k++) bulb(s * (BW / 2 + 0.02), BH + 0.01, BD / 2 - 0.1 - k * 0.16);
+          SS.mergeStatic.row(row, root).forEach((m, k) => fls.push({ fl: m, mode: 'chase', i: k, on: 0xffe080, off: 0x3a2008 }));
           const red = SS.std(0xa81a24, null, 0.6), cream = SS.std(0xe8dcc0, null, 0.6);
           for (const x of [-1.0, 1.0]) {
             for (let k = 0; k < 6; k++) mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.15, 8), k % 2 ? cream : red, x, 0.075 + k * 0.15, 0.15);

@@ -447,6 +447,7 @@
   // ====================================================================================================================
   const white = () => { const t = new THREE.DataTexture(new Uint8Array(64).fill(255), 4, 4, THREE.RGBAFormat); t.needsUpdate = true; return t; };
   let SOFT = null, HARD = null; const softM = () => SOFT || (SOFT = SS.clothMat(new THREE.MeshStandardMaterial({ color: 0xffffff, map: white(), vertexColors: true, roughness: 0.82, side: THREE.DoubleSide }), 'cotton')), hardM = () => HARD || (HARD = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.32, metalness: 0.72 }));
+  SS.CUTS = { CUT, LEGCUT, SKIRT }; // (js/crypto.js borrows a few cuts for its own cloth)
   const cutOf = (o) => { const [p, a] = String(o.top[1]).split(':'); return [CUT[p] || { weave: 'cotton', fit: 'shirt', cuff: 'hem', sew: (t) => t.crew() }, p, a]; };
   // M: the plain materials { top, sleeve, legs, skirt }; gives what SS.buildHuman puts on, or null for the old plain body
   // what an outfit's sleeves are made of (in first person too)

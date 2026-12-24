@@ -47,12 +47,15 @@
     #endif`;
   const compile = function (sh) {
     const o = this.userData.real; sh.uniforms.tDet = { value: detTex(o.kind) }; sh.uniforms.uDet = { value: new THREE.Vector4(...o.how) }; sh.uniforms.uPom = { value: o.pom }; sh.uniforms.uDirt = { value: o.dirt }; sh.uniforms.uAx = { value: o.ax };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP, vRN, vRW;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRP, vRN, vRW;\n#ifndef USE_INSTANCING\nattribute vec3 aRP, aRN;\n#endif').replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec4 rp = vec4(position, 1.0); vec3 rn = normal;
       #ifdef USE_INSTANCING
         rp = instanceMatrix * rp; rn = mat3(instanceMatrix) * rn; vRP = rp.xyz;
       #else
-        vRP = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+        vRP = position * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); if (dot(aRN, aRN) > 0.01) { vRP = aRP; rn = aRN; } /* baked by SS.Fuse: it brings its own axes along */
+      #endif
+      #ifdef USE_SKINNING
+        rp = boneMatX * rp; /* riding on something that moves */
       #endif
         vRN = rn; vRW = (modelMatrix * rp).xyz; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + PARS)
