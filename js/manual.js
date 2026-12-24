@@ -1,8 +1,10 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-6'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-7'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['New faces', "Everybody who is still alive has a new face: big clear eyes, a small nose, a little colour in the cheeks. They <b>blink</b>. Eyeliner and lipstick are painted on properly now, and fringes and short hair fall in real locks. The dead look the way they always did."],
+    ['Now showing', "The map posters are alive. They lean after your mouse, something drifts through the air on every one, and when you pick another map the old poster is <b>torn off the wall</b>. Beside it: how dangerous the map is, your best wave and its special weapon."],
     ['Four maps, built again', "<b>Ashfall Acres</b>, <b>Sakura Shrine</b>, <b>Scarecrow Hollow</b> and <b>Hadal Station</b> have been pulled down and built from nothing. None of them is any bigger, and two are smaller. Real roofs, rooms you can walk through, and something in each one that wants you to play along."],
     ['The test', "Ashfall Acres was built to be blown up. When the <b>siren</b> goes you have twenty seconds to get under a roof. The dead will not think of it."],
     ['Four strokes', "The bell at Sakura Shrine is yours to ring: stand under it and press <kbd>E</kbd>. Everything near it that is dead lies down again. Ring it four times in one night and the altar opens."],

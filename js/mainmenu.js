@@ -102,40 +102,84 @@
     let c = cost(v); for (let n = 0; n < 60; n++) for (let i = 0; i < 4; i++) { let hit = false; for (const s of [1, -1]) { const w = v.slice(); w[i] = Math.max(lo[i], Math.min(hi[i], w[i] + s * step[i])); const k = cost(w); if (k < c - 1e-5) { c = k; v[i] = w[i]; hit = true; break; } } if (!hit) step[i] *= 0.6; } cost(v); return v;
   };
   // you (or somebody in your room), standing for the poster: from the knees up, the starting gun across the chest
-  const PIC = {}, Q = []; let busy = 0;
+  // (twice: once with the eyes shut, so the poster can blink)
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PIC = {}, Q = []; let busy = 0;
   function sit(p) {
     const h = SS.buildPlayer(p.outfit, p.gear || 'none', p.back || 'none', { fold: true, res: 1.5 }), J = h.J, type = ['rifle', 'shotgun', 'battle', 'smg', 'sniper', 'lmg'][SS.Prog ? SS.Prog.hash(p.name + p.outfit) % 6 : 0], sk = SS.Skins ? SS.Skins.forType(p.ws || {}, type) : null, gun = SS.buildGun(type, 0, sk, 'menu'); gun.traverse((o) => { if (o.userData.skinAura) o.visible = false; });
     J.handR.add(gun); SS.seatGun(gun); J.shR.rotation.set(-0.34, 0.1, -0.1); J.elR.rotation.x = -1.3; J.handR.rotation.set(0.1, 0, 0.75); SS.reachFore(h, gun); J.head.rotation.set(0.1, 0.24, 0.03); J.spine.rotation.x = 0.04; h.root.rotation.y = -0.34;
-    try { return SS.portrait(h.root, { n: SS.mobile ? 384 : 640, up: -0.06, side: 0, fit: 1, box: [0, 1.32, 0, 0.98, 0.98] }); } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
+    const shot = () => SS.portrait(h.root, { n: SS.mobile ? 384 : 640, up: -0.06, side: 0, fit: 1, box: [0, 1.32, 0, 0.98, 0.98] });
+    try { const u = shot(); J.head.children.forEach((c) => { if (c.userData.shutM) { c.material = c.userData.shutM(); c.onBeforeRender = () => {}; } }); return [u, calm ? '' : shot()]; } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
   }
-  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
-  function portrait(p, cb) { const k = [p.name, p.outfit, p.gear, p.back, JSON.stringify(p.ws || {})].join('|'); if (PIC[k]) { cb(PIC[k]); return; } const ks = Object.keys(PIC); if (ks.length > 14) delete PIC[ks[0]]; Q.push([k, p, cb]); if (!busy) busy = setTimeout(pump, 30); }
+  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(...PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
+  function portrait(p, cb) { const k = [p.name, p.outfit, p.gear, p.back, JSON.stringify(p.ws || {})].join('|'); if (PIC[k]) { cb(...PIC[k]); return; } const ks = Object.keys(PIC); if (ks.length > 14) delete PIC[ks[0]]; Q.push([k, p, cb]); if (!busy) busy = setTimeout(pump, 30); }
 
   function bill(def, C) { const h = SS.Prog ? SS.Prog.hash(def.id) : 0, a = CREW[h % CREW.length], b = CREW[(h >>> 4) % CREW.length === h % CREW.length ? (h + 1) % CREW.length : (h >>> 4) % CREW.length], f = FEAT[(h >>> 8) % FEAT.length]; return `Dead Hours presents <b>${esc(C[0].name)}</b> in <b>${esc(def.name)}</b> with <b>${f}</b> as itself · ${a} · ${b}`; }
+  const letters = (t) => { let i = 0; return t.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i style="--i:${i++}">${esc(c)}</i>`).join('')}</span>`).join(' '); };
   function poster(def, o = {}) {
     const C = cast(), lock = !open(def), M = modeOf(o.mode);
-    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><img class="po-me" alt=""><div class="po-sh"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
-      <div class="po-b"><p>${LINE[def.id] || ''}</p><h3 class="${def.name.length > 15 ? 'long' : ''}">${esc(def.name)}</h3>${M.id !== 'classic' ? `<em>${esc(M.name)}</em>` : ''}<small>${bill(def, C)}</small></div>${lock ? `<div class="po-lock">Opens at wave ${def.unlock}</div>` : ''}</article>`;
+    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><div class="po-who"><img class="po-me" alt=""><img class="po-me shut" alt=""></div><div class="po-sh"></div><canvas class="po-air" width="270" height="400"></canvas><div class="po-gl"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
+      <div class="po-b"><p>${LINE[def.id] || ''}</p><h3 class="${def.name.length > 15 ? 'long' : ''}" aria-label="${esc(def.name)}">${letters(def.name)}</h3><em>${M.id !== 'classic' ? esc(M.name) : ''}</em><small>${bill(def, C)}</small></div>${lock ? `<div class="po-lock">Opens at wave ${def.unlock}</div>` : ''}</article>`;
   }
 
-  let pick = null;
+  // what is in the air on each map's poster
+  const AIR = { sakura: 'petal', gakuen: 'petal', tasogare: 'petal', kaltenberg: 'snow', nattmark: 'snow', hadal: 'bubble', forest: 'fly', bayou: 'fly', harvest: 'fly', ravenmoor: 'rain', vesper: 'rain', town: 'ash', asylum: 'ash', mansion: 'ash', school: 'ash' };
+  const air = { cv: null, x: null, kind: '', P: [], t: 0 }, rnd = (a, b) => a + Math.random() * (b - a);
+  const born = (k, first) => { const up = k === 'bubble' || k === 'ember'; return { x: rnd(0, 270), y: first ? rnd(0, 400) : up ? 408 : -8, v: k === 'rain' ? rnd(330, 460) : k === 'fly' ? rnd(-5, 5) : up ? -rnd(16, 46) : rnd(12, 34), r: k === 'petal' ? rnd(2, 4) : k === 'bubble' ? rnd(0.8, 3) : k === 'fly' ? rnd(1, 1.8) : rnd(0.7, 2), p: rnd(0, 7), w: rnd(0.6, 2), a: rnd(0.35, 0.95) }; };
+  const setAir = (cv, id) => { const k = AIR[id] || 'ember'; air.cv = cv; air.x = cv.getContext('2d'); if (air.kind !== k || !air.P.length) air.P = Array.from({ length: SS.mobile ? 18 : k === 'rain' ? 46 : 34 }, () => born(k, true)); air.kind = k; };
+  function drawAir(dt) {
+    const { x, kind: k, P } = air; if (!x) return; air.t += dt; x.clearRect(0, 0, 270, 400);
+    for (let i = 0; i < P.length; i++) {
+      const q = P[i], sw = Math.sin(air.t * q.w + q.p); q.y += q.v * dt; q.x += (k === 'rain' ? -40 : k === 'petal' ? sw * 16 - 9 : sw * 9) * dt; if (q.y > 412 || q.y < -12 || q.x < -12 || q.x > 282) { P[i] = k === 'fly' ? born(k, true) : born(k); continue; }
+      x.globalAlpha = q.a * (k === 'fly' ? Math.max(0, sw) : k === 'ember' ? 0.65 + 0.35 * Math.sin(air.t * 9 + q.p) : k === 'rain' ? 0.35 : 0.75);
+      if (k === 'rain') { x.strokeStyle = '#b8c4d8'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x + 1.4, q.y - 13); x.stroke(); continue; }
+      if (k === 'bubble') { x.strokeStyle = '#a8f0e4'; x.lineWidth = 0.7; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.stroke(); continue; }
+      if (k === 'petal') { x.fillStyle = '#e88a9c'; x.beginPath(); x.ellipse(q.x, q.y, q.r, q.r * (0.3 + 0.35 * Math.abs(sw)), air.t * q.w + q.p, 0, 7); x.fill(); continue; }
+      x.fillStyle = k === 'snow' ? '#eef4ff' : k === 'ash' ? '#b0a498' : k === 'fly' ? '#d8f07a' : '#ff7a2a'; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.fill(); if (k === 'fly' || k === 'ember') { x.globalAlpha *= 0.22; x.beginPath(); x.arc(q.x, q.y, q.r * 3.4, 0, 7); x.fill(); }
+    }
+    x.globalAlpha = 1;
+  }
+  // the poster leans after the pointer, breathes and blinks. Runs only while the maps are on the screen
+  const lean = { x: 0, y: 0, tx: 0, ty: 0, on: 0, last: 0, blink: 3 };
+  function live(now) {
+    const pk = document.querySelector('.pk'); if (!pk || !document.body.classList.contains('in-vault')) { lean.on = 0; return; } requestAnimationFrame(live); const dt = Math.min(0.05, (now - lean.last) / 1000 || 0.016); lean.last = now; if (document.hidden) return;
+    const po = pk.querySelector('.pk-po > .po:not(.rip)'); if (!po) return; const k = 1 - Math.exp(-dt * 7); lean.x += (lean.tx - lean.x) * k; lean.y += (lean.ty - lean.y) * k; po.style.setProperty('--mx', lean.x.toFixed(3)); po.style.setProperty('--my', lean.y.toFixed(3)); drawAir(dt);
+    lean.blink -= dt; const shut = lean.blink < 0.13; if (lean.blink < 0) lean.blink = rnd(1.8, 5.5); po.classList.toggle('blink', shut);
+  }
+  addEventListener('pointermove', (e) => { if (!lean.on || e.pointerType === 'touch') return; lean.tx = (e.clientX / innerWidth) * 2 - 1; lean.ty = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
+
+  const HARD = ['', 'Easy', 'Hard', 'Brutal', 'Hopeless', 'Hopeless'], wonderOf = (id) => Object.values(SS.WEAPONS || {}).find((w) => w.wonder && (w.map === id || (w.maps || []).includes(id)));
+  const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+  let pick = null, seen = 0;
   function renderPlay(body) {
-    const s = sv(), g = guest(), ton = SS.modeTonight ? SS.modeTonight() : ''; if (!pick || !mapOf(pick)) pick = (s.last && mapOf(s.last.map) && s.last.map) || 'mansion'; const list = SS.MAPS.slice().sort((a, b) => (b.id === 'vesper') - (a.id === 'vesper'));
-    body.innerHTML = `<div class="pk"><div class="pk-list" role="listbox" aria-label="Maps">${list.map((m) => `<button role="option" data-map="${m.id}" class="pk-m${open(m) ? '' : ' lock'}"><b>${esc(m.name)}${s.eggs && s.eggs[m.id] ? '<i title="Secret found">✦</i>' : ''}</b><span>${'☠'.repeat(m.stars)}</span><small>${!open(m) ? `wave ${m.unlock} opens it` : s.best[m.id] ? `best wave ${s.best[m.id]}` : 'not played yet'}</small></button>`).join('')}</div><div class="pk-po" id="pkPo"></div><div class="pk-side" id="pkSide"></div></div>`;
-    const side = () => {
-      const m = mapOf(pick), md = modeOf(s.mode), mb = s.mbest && s.mbest[md.id], lock = !open(m);
-      $('pkSide').innerHTML = `<p class="pk-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>${g ? '<p class="tip">The host picks the map and the rules.</p>' : `<h2>Rules</h2><div class="pk-modes">${SS.MODES.map((x) => `<button data-mode="${x.id}" class="${x === md ? 'on' : ''}${x.id === ton ? ' ton' : ''}">${x.name}${x.id === ton ? '<i>tonight</i>' : ''}</button>`).join('')}</div>
-        <p class="pk-md">${md.desc} <span>${md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}</span></p>
-        <button class="btn go pk-go" ${lock ? 'disabled' : ''}>${lock ? `Reach wave ${m.unlock} first` : room() ? 'Everybody in' : 'Start'}</button>`}`;
-      $('pkSide').querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { s.mode = b.dataset.mode; SS.Save.save(); const st = $('pkSide').querySelector('.pk-modes').scrollTop; show(); $('pkSide').querySelector('.pk-modes').scrollTop = st; }));
-      const go = $('pkSide').querySelector('.pk-go'); if (go) go.addEventListener('click', () => api.start(pick, { mode: s.mode }));
+    const s = sv(), g = guest(), ton = SS.modeTonight ? SS.modeTonight() : ''; if (!pick || !mapOf(pick)) pick = (s.last && mapOf(s.last.map) && s.last.map) || 'mansion'; const list = SS.MAPS.slice().sort((a, b) => (b.id === 'vesper') - (a.id === 'vesper')), md0 = modeOf(s.mode), card = (id) => (SS.Sky && SS.Sky.card(id)) || '';
+    body.innerHTML = `<div class="pk${lean.on && performance.now() - seen < 400 ? '' : ' in'}"><div class="pk-wash" aria-hidden="true"><i></i><i></i></div><div class="pk-list" role="listbox" aria-label="Maps"><i class="pk-cur" aria-hidden="true"></i>${list.map((m, i) => `<button role="option" data-map="${m.id}" class="pk-m${open(m) ? '' : ' lock'}" style="--i:${Math.min(i, 14)}"><i class="pk-th" style="background-image:url(${card(m.id)})"></i><b>${esc(m.name)}${s.eggs && s.eggs[m.id] ? '<i title="Secret found">✦</i>' : ''}</b><small>${!open(m) ? `wave ${m.unlock} opens it` : s.best[m.id] ? `best wave ${s.best[m.id]}` : 'not played yet'}</small></button>`).join('')}</div><div class="pk-po" id="pkPo"></div><div class="pk-side" id="pkSide">
+      <div class="pk-what"></div>${g ? '<p class="tip">The host picks the map and the rules.</p>' : `<h2>Rules</h2><div class="pk-modes">${SS.MODES.map((x) => `<button data-mode="${x.id}" class="${x === md0 ? 'on' : ''}${x.id === ton ? ' ton' : ''}"><span>${x.name}</span>${x.id === ton ? '<i>tonight</i>' : ''}</button>`).join('')}</div><p class="pk-md"></p><button class="btn go pk-go"></button>`}</div></div>`;
+    const pk = body.firstElementChild, pl = pk.querySelector('.pk-list'), box = $('pkPo'), cur = pl.querySelector('.pk-cur'), go = pk.querySelector('.pk-go'), wash = [...pk.querySelectorAll('.pk-wash i')]; let w = 0;
+    const mark = () => { const on = pl.querySelector('.pk-m.on'); if (on) cur.style.cssText = `transform:translate(${on.offsetLeft}px,${on.offsetTop}px);width:${on.offsetWidth}px;height:${on.offsetHeight}px`; };
+    // the rules: what they mean, and their name stamped across the poster
+    const rules = (first) => {
+      if (g) return; const md = modeOf(s.mode), mb = s.mbest && s.mbest[md.id], p = pk.querySelector('.pk-md'); pk.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === md.id); b.setAttribute('aria-pressed', b.dataset.mode === md.id); });
+      p.innerHTML = `${md.desc} <span>${md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}</span>`;
+      if (first) return; again(p, 'new'); const em = box.querySelector('.po:not(.rip) em'); if (em) { em.textContent = md.id === 'classic' ? '' : md.name; again(em, 'stamp'); }
     };
-    const show = () => {
-      body.querySelectorAll('[data-map]').forEach((b) => { const on = b.dataset.map === pick; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); const box = $('pkPo'), old = box.firstElementChild; if (!old || old.dataset.po !== pick || old.dataset.md !== s.mode) { box.innerHTML = poster(mapOf(pick), { mode: s.mode }); box.firstElementChild.dataset.md = s.mode; if (old && old.dataset.po === pick) box.firstElementChild.classList.add('still'); const im = box.querySelector('.po-me'); portrait(cast()[0].p, (u) => { if (im.isConnected) { im.src = u; im.classList.add('on'); } }); } side();
+    const show = (first) => {
+      const m = mapOf(pick), lock = !open(m), old = box.querySelector('.po:not(.rip)'), gun = wonderOf(pick), best = s.best[pick] || 0;
+      pl.querySelectorAll('[data-map]').forEach((b) => { const on = b.dataset.map === pick; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); mark();
+      // the old poster is torn off the wall, the next one is already under it
+      box.querySelectorAll('.rip').forEach((q) => q.remove()); if (old) { if (!calm) { old.classList.remove('blink'); for (const c of ['l', 'r']) { const q = old.cloneNode(true); q.className = 'po rip ' + c + (old.classList.contains('lock') ? ' lock' : ''); q.setAttribute('aria-hidden', 'true'); q.addEventListener('animationend', (e) => { if (e.target === q) q.remove(); }); box.appendChild(q); } } old.remove(); }
+      box.insertAdjacentHTML('afterbegin', poster(m, { mode: s.mode })); const po = box.firstElementChild; po.classList.toggle('under', !!old); setAir(po.querySelector('canvas'), pick);
+      const [im, sh] = po.querySelectorAll('.po-me'); portrait(cast()[0].p, (u, v) => { if (!im.isConnected) return; im.src = u; if (v) sh.src = v; po.querySelector('.po-who').classList.add('on'); });
+      w ^= 1; wash[w].style.backgroundImage = `url(${card(pick)})`; wash[w].classList.add('on'); wash[w ^ 1].classList.remove('on');
+      const what = pk.querySelector('.pk-what'); what.innerHTML = `<dl><div><dt>Danger</dt><dd class="sk"><b>${'☠'.repeat(m.stars)}</b>${HARD[m.stars] || ''}</dd></div><div><dt>Best wave</dt><dd><b>${best || '–'}</b></dd></div>${gun ? `<div><dt>Special weapon</dt><dd>${esc(gun.name)}</dd></div>` : ''}</dl><p class="pk-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>`; if (!first) again(what, 'new');
+      if (go) { go.disabled = lock; go.textContent = lock ? `Reach wave ${m.unlock} first` : room() ? 'Everybody in' : 'Start'; }
     };
-    body.querySelectorAll('[data-map]').forEach((b) => { b.addEventListener('click', () => { if (pick === b.dataset.map) return; pick = b.dataset.map; show(); }); b.addEventListener('dblclick', () => { if (!g && open(mapOf(b.dataset.map))) api.start(b.dataset.map, { mode: s.mode }); }); });
-    body.querySelector('.pk-list').addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const B = [...body.querySelectorAll('[data-map]')], i = B.indexOf(document.activeElement), b = B[(i + (e.key === 'ArrowDown' ? 1 : -1) + B.length) % B.length]; b.focus(); b.click(); });
-    show(); const on = body.querySelector('.pk-m.on'), pl = body.querySelector('.pk-list'); if (on) { pl.scrollTop = on.offsetTop - pl.clientHeight / 2; pl.scrollLeft = on.offsetLeft - pl.clientWidth / 2 + on.offsetWidth / 2; }
+    const see = (b) => { const o = pl.scrollWidth > pl.clientWidth + 4 ? { left: b.offsetLeft - pl.clientWidth / 2 + b.offsetWidth / 2 } : null; if (o) pl.scrollTo({ ...o, behavior: calm ? 'auto' : 'smooth' }); else { const t = b.offsetTop, h = b.offsetHeight; if (t < pl.scrollTop + h) pl.scrollTo({ top: t - h, behavior: calm ? 'auto' : 'smooth' }); else if (t + h > pl.scrollTop + pl.clientHeight - h) pl.scrollTo({ top: t + h * 2 - pl.clientHeight, behavior: calm ? 'auto' : 'smooth' }); } };
+    pl.querySelectorAll('[data-map]').forEach((b) => { b.addEventListener('click', () => { if (pick === b.dataset.map) return; pick = b.dataset.map; show(); see(b); }); b.addEventListener('dblclick', () => { if (!g && open(mapOf(b.dataset.map))) api.start(b.dataset.map, { mode: s.mode }); }); });
+    pk.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (s.mode === b.dataset.mode) return; s.mode = b.dataset.mode; SS.Save.save(); rules(); }));
+    if (go) go.addEventListener('click', () => api.start(pick, { mode: s.mode }));
+    pl.addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const B = [...pl.querySelectorAll('[data-map]')], i = B.indexOf(document.activeElement), b = B[(i + (e.key === 'ArrowDown' ? 1 : -1) + B.length) % B.length]; b.focus({ preventScroll: true }); b.click(); });
+    cur.classList.add('still'); show(true); rules(true); const on = pl.querySelector('.pk-m.on'); if (on) { pl.scrollTop = on.offsetTop - pl.clientHeight / 2; pl.scrollLeft = on.offsetLeft - pl.clientWidth / 2 + on.offsetWidth / 2; } void cur.offsetWidth; cur.classList.remove('still');
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!pl.isConnected) return; mark(); if (getComputedStyle(body).overflowY === 'hidden') body.scrollTop = 0; }).observe(pl); seen = performance.now(); if (!lean.on) { lean.on = 1; requestAnimationFrame(live); }
   }
 
   // ---------- now showing: the loading screen ----------

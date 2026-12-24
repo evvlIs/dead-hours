@@ -1763,7 +1763,7 @@
       case 'balaclava': { // a black knit balaclava: only the eyes show
         const knit = std(0x141414, SS.fabricTex(0x141414, 'plain', 0, 1), 0.95, { side: THREE.DoubleSide }), S = new THREE.SphereGeometry(1, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.44);
         add(S, knit, 0, 0.02, 0).scale.set(0.106, 0.128, 0.117);
-        add(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, Math.PI * 0.53, Math.PI * 0.42), knit, 0, 0.02, 0).scale.set(0.106, 0.128, 0.119);
+        add(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, Math.PI * 0.53, Math.PI * 0.42), knit, 0, 0.02, 0).scale.set(0.106, 0.128, 0.126);
         add(new THREE.SphereGeometry(1, 16, 4, Math.PI / 2 + 0.8, Math.PI * 2 - 1.6, Math.PI * 0.43, Math.PI * 0.11), knit, 0, 0.02, 0).scale.set(0.106, 0.128, 0.117); // the band round the back of the head
         for (let i = 0; i < 6; i++) add(new THREE.TorusGeometry(0.106, 0.0018, 4, 28, Math.PI), std(0x050505, null, 1), 0, 0.12 - i * 0.004, 0, Math.PI / 2).scale.set(1, 1.1, 1); // ribbing at the top
         break;
@@ -2456,9 +2456,10 @@
   // ---- hair ----
   // a shell that follows the skull at m times its size, open below a tilted line (rx tilts the hairline up at the front)
   const cap = (m, rx) => P(geo(`hairCap${m}_${rx}`, () => new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(rx).scale(0.097 * m, 0.119 * m, 0.108 * m).translate(0, 0.02, 0)));
-  const bangs = (n, len = 0.055) => { const p = []; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * 0.12; p.push(spike(x, 0.088, 0.088 - Math.abs(x) * 0.25, x * 1.6, -1, 0.42, len, 0.017)); } return p; };
+  const bangs = (n, len = 0.055) => { if (SS.softBangs) return SS.softBangs(n, len); const p = []; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * 0.12; p.push(spike(x, 0.088, 0.088 - Math.abs(x) * 0.25, x * 1.6, -1, 0.42, len, 0.017)); } return p; };
   // a heavy fringe: a shell over the forehead (a little out from the cap) ending straight across at y = low, with choppy tips hanging off its edge
   const fringe = (m, low, tips, w = 0.8) => {
+    if (SS.softFringe) return SS.softFringe(low, tips, w);
     const tTop = 0.3, tBot = Math.acos(Math.min(0.99, (low - 0.02) / (0.119 * m)));
     const p = [P(geo(`fringe${m}_${low}_${w}`, () => new THREE.SphereGeometry(1, 20, 8, Math.PI / 2 - w, w * 2, tTop, tBot - tTop).scale(0.097 * m, 0.119 * m, 0.108 * m).translate(0, 0.02, 0)))];
     const st = Math.sin(tBot), at = (ph) => [-Math.cos(ph) * st * 0.097 * m, Math.sin(ph) * st * 0.108 * m - 0.003];
@@ -2508,8 +2509,7 @@
     braid: () => { const p = [cap(1.1, -0.55), ...bangs(4, 0.05)]; for (let i = 0; i < 6; i++) p.push(E(0.032 - i * 0.002, 0.04, 0.03 - i * 0.002, 0, -0.04 - i * 0.065, -0.125 - i * 0.008, (i % 2 ? 0.2 : -0.2))); return p; },
     // emo: a long fringe swept across one eye, choppy layers sticking out at the back
     emofringe: () => {
-      const p = [cap(1.12, -0.5), E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
-        spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014), spike(-0.044, -0.004, 0.1, -0.15, -1, 0.1, 0.045, 0.013),
+      const p = [cap(1.12, -0.5), ...SS.swept('far'),
         ...both((s) => E(0.03, 0.085, 0.05, s * 0.096, -0.015, 0.0))];
       [[0.5, 0.1, -0.85], [-0.5, 0.1, -0.85], [0, -0.2, -1], [0.75, -0.35, -0.6], [-0.75, -0.35, -0.6], [0.3, 0.55, -0.8], [-0.3, 0.55, -0.8], [0, 0.3, -0.95]].forEach(([dx, dy, dz]) => {
         const d = new THREE.Vector3(dx, dy, dz).normalize(); p.push(spike(d.x * 0.09, 0.03 + d.y * 0.1, -0.01 + d.z * 0.095, dx, dy - 0.3, dz, 0.085, 0.03));
@@ -2517,12 +2517,12 @@
       return p;
     },
     // emo (long): long straight layers, the same heavy fringe over one eye
-    emoshag: () => [cap(1.12, -0.45), E(0.06, 0.055, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
-      spike(-0.063, 0.0, 0.096, -0.35, -1, 0.15, 0.055, 0.015), E(0.11, 0.22, 0.06, 0, -0.1, -0.08), ...both((s) => E(0.028, 0.16, 0.04, s * 0.095, -0.06, 0.012)),
+    emoshag: () => [cap(1.12, -0.45), ...SS.swept('far'),
+      E(0.11, 0.22, 0.06, 0, -0.1, -0.08), ...both((s) => E(0.028, 0.16, 0.04, s * 0.095, -0.06, 0.012)),
       ...[-0.06, -0.02, 0.02, 0.06].map((x) => spike(x, -0.28, -0.085, x * 2, -1, -0.1, 0.06, 0.022))],
     // scene: a teased-up crown, the side fringe, long choppy strands
     scene: () => {
-      const p = [cap(1.13, -0.5), E(0.1, 0.06, 0.1, 0, 0.12, -0.02), E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014),
+      const p = [cap(1.13, -0.5), E(0.1, 0.06, 0.1, 0, 0.12, -0.02), ...SS.swept('far'),
         ...both((s) => E(0.03, 0.12, 0.045, s * 0.095, -0.05, 0.005)), E(0.1, 0.14, 0.05, 0, -0.06, -0.085)];
       for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6; p.push(spike(Math.sin(a) * 0.1, 0.14, Math.cos(a) * 0.04 - 0.04, Math.sin(a), 0.8, -0.5, 0.07, 0.028)); }
       return p;
@@ -2557,8 +2557,8 @@
     bangbob: () => [cap(1.12, -0.45), ...fringe(1.16, 0.046, 15), E(0.085, 0.045, 0.085, 0, 0.11, -0.045), ...both((s) => E(0.036, 0.095, 0.07, s * 0.097, -0.03, -0.01)), E(0.113, 0.1, 0.065, 0, -0.03, -0.075),
       ...[-0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09].map((x) => spike(x, -0.11, -0.07 + Math.abs(x) * 0.6, x * 2, -1, -0.2, 0.04, 0.02))],
     // long straight hair, a soft fringe swept across the brow to one side (the eyes stay clear), long locks framing the face
-    sidebangs: () => [cap(1.12, -0.45), E(0.095, 0.045, 0.022, -0.022, 0.058, 0.095, 0.15, 0, 0.55), E(0.055, 0.034, 0.028, 0.035, 0.096, 0.08, 0.4, 0, 0.3),
-      spike(-0.066, 0.03, 0.094, -0.5, -1, 0.2, 0.1, 0.02), spike(-0.084, 0.01, 0.084, -0.3, -1, 0.15, 0.12, 0.018), spike(-0.045, 0.035, 0.1, -0.8, -1, 0.2, 0.07, 0.016),
+    sidebangs: () => [cap(1.12, -0.45), ...SS.swept('near'),
+      
       E(0.115, 0.28, 0.06, 0, -0.14, -0.08), ...both((s) => E(0.03, 0.2, 0.042, s * 0.095, -0.08, 0.014)),
       ...[-0.07, -0.035, 0, 0.035, 0.07].map((x) => spike(x, -0.36, -0.08, x * 1.5, -1, -0.05, 0.06, 0.022)), ...both((s) => spike(s * 0.096, -0.25, 0.03, s * 0.2, -1, 0.1, 0.05, 0.017))],
     hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...both((s) => E(0.03, 0.22, 0.035, s * 0.095, -0.1, 0.02)), // long black hair hanging over the face
@@ -2711,11 +2711,12 @@
     else if (o.belt && !CL) m(hips, beltGeo(), o.belt, 0, 0.06, 0);
     const chest = j(spine, 'chest', 0, 0.42, 0);
     const neck = j(chest, 'neck', 0, 0.07, 0); m(neck, fem ? SS.limb(0.043, 0.05, 0.09) : SS.limb(0.05, 0.056, 0.09), o.skin, 0, 0.09, 0);
-    const head = j(neck, 'head', 0, 0.14, 0); if (!o.anime && !o.dummy) head.scale.setScalar(0.94); // a real-sized head, not a doll's
+    const head = j(neck, 'head', 0, 0.14, 0); if (!o.anime && !o.dummy) head.scale.setScalar(0.98); // a real-sized head, not a doll's
     const zv = o.faceVar || 0;
     const grim = o.grim && (face === 'h' || face === 'f');
-    m(head, grim ? grimHead(face) : headGeo(face === 'z' ? 'z' + zv : face), grim ? o.grim : o.skin);
-    d(head, eyesGeo(face), o.eyeWhite).userData.eye = true;
+    const LF = face !== 'z' && SS.Face; // the living: js/faces.js
+    m(head, LF ? LF.head(face) : grim ? grimHead(face) : headGeo(face === 'z' ? 'z' + zv : face), (LF ? o.grim : grim) || o.skin);
+    if (!LF || o.dummy) d(head, eyesGeo(face), o.eyeWhite).userData.eye = true;
     if (face === 'z') {
       d(head, pupilGeo('z'), o.iris);
       d(head, cavityGeo(zv), o.mouth);
@@ -2724,7 +2725,8 @@
       m(jaw, G.jaw(), o.skin, 0, -0.033, 0.018);
       if (o.teeth) d(jaw, teethGeo('lo'), o.teeth);
       d(jaw, jawCavityGeo(), o.mouth);
-    } else if (!o.dummy) {
+    } else if (LF && !o.dummy) LF.add(head, face, o);
+    else if (!o.dummy) {
       d(head, irisGeo(face), o.iris).userData.eye = true;
       d(head, pupilGeo(face), F.pupil).userData.eye = true;
       d(head, shineGeo(face), F.shine).userData.eye = true;
@@ -2734,7 +2736,7 @@
       if (face === 'f') d(head, lashGeo(), F.line).userData.eye = true;
     }
 
-    const hs = o.hairStyle;
+    const hs = o.zombie && HAIR['z_' + o.hairStyle] ? 'z_' + o.hairStyle : o.hairStyle; // (the dead come in crowds: they keep the light hair)
     if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
     else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair).userData.hair = true;
     const ha = HAIR_ACC[hs]; // its clip, ribbon or flowers
@@ -2776,7 +2778,7 @@
     const legs = std(0xffffff, SS.fabricTex(grit(o.legs[0]), o.legs[1], 0, W), 0.9);
     const skinC = o.anime ? o.skin : new THREE.Color(o.skin).lerp(new THREE.Color(0xa8987f), 0.14).getHex(); // a little sallow: no sleep, no sun
     const doll = o.mask === 'porcelain'; // glazed white porcelain instead of skin
-    const skin = doll ? std(0xf4efe8, SS.porcelainTex(), 0.22) : std(skinC, SS.skinTex(0xffffff, false), o.anime ? 0.6 : 0.7), grim = o.anime || doll ? null : skin.clone(); if (grim) grim.vertexColors = true;
+    const skin = doll ? std(0xf4efe8, SS.porcelainTex(), 0.22) : std(skinC, SS.skinTex(0xffffff, false), o.anime ? 0.6 : 0.7), grim = doll ? null : skin.clone(); if (grim) grim.vertexColors = true;
     const hand = o.gloves ? std(o.gloves, null, 0.6) : skin, female = o.body === 'f';
     // sleeves: 'none' = bare arms (tank tops, vests), sleeveColor = two-tone jackets
     const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6) : top; // sleevePat: e.g. a striped long-sleeve under a tee
@@ -2789,7 +2791,7 @@
       shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1], hairAcc: o.hairAcc != null ? std(o.hairAcc, null, 0.5) : null,
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
-      anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
+      anime: !!o.anime, female, make: o.adorn, lips: o.lips, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
       skirt: skirtM, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
       belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' || o.top[1] === 'gravedigger' ? null : std(0x2a1e16, null, 0.5),
     });
@@ -2852,35 +2854,23 @@
       add(J.chest, geo('adFan', () => new THREE.CylinderGeometry(0.22, 0.09, 0.26, 20, 1, true, Math.PI / 2 - 0.15, Math.PI + 0.3)), fan, 0, 0.2, -0.03, -0.18);
     }
     // ---- emo pieces ----
-    const A = o.accent || 0xc0102a;
+    const A = o.accent || 0xc0102a, FK = o.anime ? 'a' : o.body === 'f' ? 'f' : 'h', FY = SS.Face.F[FK].mouth;
     if (kind === 'streak') { // a dyed streak through the fringe
       const m = std(A, SS.hairTex(), 0.7);
-      add(J.head, geo('adStreak', () => new THREE.SphereGeometry(1, 10, 8)), m, -0.03, 0.05, 0.103, 0.1, 0, 0.55).scale.set(0.05, 0.012, 0.009);
-      add(J.head, geo('adStreak2', () => new THREE.SphereGeometry(1, 10, 8)), m, 0.02, 0.1, 0.07, 0.6, 0, 0.3).scale.set(0.012, 0.03, 0.03);
+      add(J.head, SS.Face.streak(false), m);
     }
     if (kind === 'bangstreak') { // two dyed strands through the bangs
       const m = std(A, SS.hairTex(), 0.7);
-      const M = 1.175, tB = Math.acos((0.046 - 0.02) / (0.119 * M)), ph = Math.PI / 2 - 0.34, st = Math.sin(tB);
-      add(J.head, geo('adBangStreak', () => new THREE.SphereGeometry(1, 3, 8, ph - 0.09, 0.18, 0.42, tB - 0.42).scale(0.097 * M, 0.119 * M, 0.108 * M).translate(0, 0.02, 0)), m, 0, 0, 0);
-      for (const [d, len] of [[-0.05, 0.026], [0.05, 0.02]]) { const x = -Math.cos(ph + d) * st * 0.097 * M, z = Math.sin(ph + d) * st * 0.108 * M - 0.002; add(J.head, geo('adBangTip' + len, () => new THREE.ConeGeometry(0.0115, len, 6).rotateX(Math.PI).translate(0, -len / 2, 0)), m, x, 0.053, z, -0.12, 0, x * 0.8); }
+      add(J.head, SS.Face.streak(true), m);
     }
-    if (kind === 'eyeliner') { // heavy smudged liner, a little flick at the corner
-      const ink = std(0x060606, null, 0.6);
-      for (const s of [-1, 1]) {
-        add(J.head, geo('adLiner', () => new THREE.TorusGeometry(0.019, 0.0032, 6, 18)), ink, s * 0.037, 0.022, 0.096).scale.set(1.08, 0.92, 0.5);
-        add(J.head, geo('adFlick', () => new THREE.BoxGeometry(0.014, 0.003, 0.003)), ink, s * 0.058, 0.03, 0.09, 0, s * -0.5, s * 0.5);
-      }
-    }
-    if (kind === 'darklips') { // black-plum lipstick
-      add(J.head, geo('adDarkLips', () => new THREE.SphereGeometry(1, 12, 8)), std(o.lips || 0x1a0610, null, 0.25), 0, -0.052, 0.0925, 0, 0, 0, 0.0205, 0.0095, 0.0095);
-    }
+    // (eyeliner and lipstick are painted on: js/faces.js)
     if (kind === 'cross') { // a silver cross on a thin chain, resting on the chest
       const sil = std(0xd8dce2, null, 0.2, { metalness: 0.95 });
       add(J.chest, geo('adCrossChain', () => new THREE.TorusGeometry(0.075, 0.0016, 4, 28, Math.PI)), sil, 0, 0.06, 0.07, Math.PI / 2 + 0.55, 0, Math.PI);
       add(J.chest, geo('adCrossV', () => new THREE.BoxGeometry(0.012, 0.055, 0.006)), sil, 0, -0.035, 0.132);
       add(J.chest, geo('adCrossH', () => new THREE.BoxGeometry(0.034, 0.011, 0.006)), sil, 0, -0.024, 0.132);
     }
-    if (kind === 'lipring') { const ring = std(0xc8ccd4, null, 0.2, { metalness: 0.9 }); add(J.head, geo('adLipRing', () => new THREE.TorusGeometry(0.008, 0.0018, 6, 14)), ring, 0.012, -0.062, 0.093, 0.2, 0, 0); }
+    if (kind === 'lipring') { const ring = std(0xc8ccd4, null, 0.2, { metalness: 0.9 }); add(J.head, geo('adLipRing', () => new THREE.TorusGeometry(0.008, 0.0018, 6, 14)), ring, 0.0105, FY - 0.009, SS.Face.surf(FK, 0.0105, FY - 0.009) + 0.001, 0.2, 0, 0).scale.setScalar(0.72); }
     if (kind === 'choker') { // a black band round the throat with little silver spikes
       const band = std(0x0a0a0c, null, 0.5), stud = std(0xd0d4da, null, 0.2, { metalness: 0.9 });
       add(J.neck, geo('adChoker', () => new THREE.CylinderGeometry(0.056, 0.056, 0.02, 20, 1, true)), band, 0, 0.13, 0);
@@ -2904,14 +2894,12 @@
     }
     if (kind === 'bloodlips') { // lips dark with blood, a line of it running from the corner of the mouth down the chin
       const blood = std(0x4a0006, null, 0.18, { emissive: 0x100000 });
-      add(J.head, geo('adLips', () => new THREE.SphereGeometry(1, 12, 8)), blood, 0, -0.052, 0.0925, 0, 0, 0, 0.0215, 0.0105, 0.0105);
-      add(J.head, geo('adDrip', () => new THREE.CylinderGeometry(0.0018, 0.003, 0.045, 6).translate(0, -0.0225, 0)), blood, 0.017, -0.056, 0.091, -0.25, 0, 0.12);
-      add(J.head, geo('adDrop', () => new THREE.SphereGeometry(0.0036, 8, 6)), blood, 0.0115, -0.1, 0.082);
+      add(J.head, geo('adDrip' + FK, () => taperTube([[0.0165, FY + 0.001], [0.0185, FY - 0.009], [0.0178, FY - 0.02], [0.0172, FY - 0.031]].map(([x, y]) => [x, y, SS.Face.surf(FK, x, y) + 0.0004]), 0.0011, 0.0021, 14, 6)), blood, 0, 0, 0);
     }
     // ---- the Carnival and the seamstress ----
     if (kind === 'moustache') { // a waxed handlebar moustache, its ends curled up
       const m = std(o.hair[0], SS.hairTex(), 0.75);
-      for (const s of [-1, 1]) add(J.head, geo('adMoustache' + s, () => taperTube([[0, 0, 0], [s * 0.018, -0.006, -0.003], [s * 0.036, -0.004, -0.01], [s * 0.048, 0.006, -0.017], [s * 0.046, 0.016, -0.02], [s * 0.039, 0.016, -0.018]], 0.0075, 0.0018, 20, 8)), m, 0, -0.03, 0.104);
+      for (const s of [-1, 1]) add(J.head, geo('adMoustache' + s, /* over the lip */ () => taperTube([[0, 0, 0], [s * 0.018, -0.006, -0.003], [s * 0.036, -0.004, -0.01], [s * 0.048, 0.006, -0.017], [s * 0.046, 0.016, -0.02], [s * 0.039, 0.016, -0.018]], 0.0075, 0.0018, 20, 8)), m, 0, -0.0255, 0.1075);
     }
     if (kind === 'hoops') { // big gold hoop earrings
       const gold = std(0xd8b04a, null, 0.22, { metalness: 0.9 });

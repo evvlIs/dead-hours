@@ -11,7 +11,7 @@
   const tex0 = SS.tex; SS.tex = function (...a) { const t = tex0.apply(this, a); if (LOG) LOG.push(t); return t; };
   const wood = () => WOOD || (WOOD = new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 0.62 }));
   const within = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
-  const dummy = (root, keep) => root.traverse((o) => { if (o.isMesh && !within(o, keep)) { o.material = wood(); if (o.userData.hair || o.userData.eye || o.userData.mouth) o.visible = false; } });
+  const dummy = (root, keep) => root.traverse((o) => { if (o.isMesh && !within(o, keep)) { o.material = wood(); if (o.userData.hair || o.userData.eye || o.userData.brow || o.userData.mouth) o.visible = false; } });
   const box = (o) => { const b = new THREE.Box3(); let r = o; while (r.parent) r = r.parent; r.updateMatrixWorld(true); o.traverse((q) => { if (q.isMesh && q.visible) b.expandByObject(q); }); return b; };
   const frame = (b, pad) => [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2, b.max.x - b.min.x + pad, b.max.y - b.min.y + pad];
 
