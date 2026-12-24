@@ -192,7 +192,7 @@
   function setPreview(outfit, gear, back = sv().equip.back) {
     let h;
     try { h = SS.buildPlayer(outfit, gear, back); } catch (e) { console.error(e); return; } // keep the old one rather than nobody
-    if (menu.char) { menu.scene.remove(menu.char.root); if (menu.char.free) menu.char.free(); }
+    if (menu.char) { menu.whirl = 1.3; menu.whirlV = 0; /* new clothes: a half turn into them */ menu.scene.remove(menu.char.root); if (menu.char.free) menu.char.free(); }
     menu.char = h; menu.gunKey = null; syncGun();
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
@@ -312,8 +312,8 @@
     const t = menu.t, mir = mirrorOn(), gf = !titleUp && (mir || !(innerWidth < 820 && innerHeight > 500)) && gunFocus() && !!menu.gun;
     if (menu.char) {
       const J = menu.char.J, r = menu.char.root;
-      menu.turn = (menu.turn || 0) + ((menu.showBack ? Math.PI * 0.85 : 0) - (menu.turn || 0)) * Math.min(1, dt * 4); // turn round to show off what is on your back
-      r.rotation.set(0, 0.12 + Math.sin(t * 0.25) * 0.25 + menu.turn, 0); r.position.set(0, 0, 0); restBody(J);
+      SS.damp(menu, 'turn', menu.showBack ? Math.PI * 0.85 : 0, 7, dt); SS.damp(menu, 'whirl', 0, 6, dt); // turn round to show off what is on your back
+      r.rotation.set(0, 0.12 + Math.sin(t * 0.25) * 0.25 + menu.turn - (menu.whirl || 0), 0); r.position.set(0, 0, 0); restBody(J);
       J.spine.rotation.x = 0.06 + Math.sin(t * 1.6) * 0.015;
       J.head.rotation.y = Math.sin(t * 0.4) * 0.5; J.head.rotation.x = 0.1;
       J.shR.rotation.set(-0.25, 0, 0.1); J.elR.rotation.x = -0.75; J.handR.rotation.x = 0.4;
@@ -354,10 +354,10 @@
       gunW = len / (2 * d * Math.tan(THREE.MathUtils.degToRad(menu.cam.fov / 2)) * menu.cam.aspect); // the share of the screen's width the gun fills
     }
     menu.swoop = Math.max(0, menu.swoop - dt);
-    const k = 1 - Math.exp(-dt * (menu.swoop > 0 ? 1.5 : 2.4)), lean = titleUp ? 0.5 : gf ? 0.2 : 1;
+    const w = menu.swoop > 0 ? 3 : 4.6, lean = titleUp ? 0.5 : gf ? 0.2 : 1;
     const px = shot.p[0] + menu.mx * 0.35 * lean + (titleUp ? Math.sin(t * 0.17) * 0.25 : 0), py = shot.p[1] - menu.my * 0.16 * lean, pz = shot.p[2] + (titleUp ? Math.sin(t * 0.11) * 0.2 : 0);
-    menu.camP.x += (px - menu.camP.x) * k; menu.camP.y += (py - menu.camP.y) * k; menu.camP.z += (pz - menu.camP.z) * k;
-    menu.camL.x += (shot.l[0] + menu.mx * 0.12 - menu.camL.x) * k; menu.camL.y += (shot.l[1] - menu.my * 0.06 - menu.camL.y) * k; menu.camL.z += (shot.l[2] - menu.camL.z) * k;
+    SS.damp(menu.camP, 'x', px, w, dt); SS.damp(menu.camP, 'y', py, w, dt); SS.damp(menu.camP, 'z', pz, w, dt); // sets off softly, arrives softly
+    SS.damp(menu.camL, 'x', shot.l[0] + menu.mx * 0.12, w, dt); SS.damp(menu.camL, 'y', shot.l[1] - menu.my * 0.06, w, dt); SS.damp(menu.camL, 'z', shot.l[2], w, dt);
     if (!Number.isFinite(menu.camP.x + menu.camP.y + menu.camP.z)) menu.camP.set(...SHOTS.lobby.p); // (one bad number must never leave the camera lost for good)
     if (!Number.isFinite(menu.camL.x + menu.camL.y + menu.camL.z)) menu.camL.set(...SHOTS.lobby.l);
     menu.cam.position.copy(menu.camP); menu.cam.lookAt(menu.camL);

@@ -542,7 +542,12 @@
       return true;
     }
     // Body pose, then the creepy extras on top: jaw, twitches, limp
-    pose(dt = 0) {
+    pose(dt = 0) { // (whatever it was doing melts into what it does now: js/blend.js)
+      const J = this.J; if (!SS.Blend) return this.pose0(dt);
+      SS.Blend.pre(J); this.pose0(dt);
+      SS.Blend.post(J, this.root, this.state, (this.crawler ? 1 : 0) + (this.runGait ? 2 : 0) + (this.quad ? 4 : 0), this.gait === 'jerk' ? 0.08 : this.state === 'dead' ? 0.13 : this.state === 'attack' ? 0.16 : this.state === 'pounce' || this.state === 'charge' ? 0.12 : 0.28, dt);
+    }
+    pose0(dt) {
       if (this.basePose(dt) || this.state === 'dead') return;
       const g = this.g; if (g.life) g.life.overlay(this, this.J, dt); if (g.hap) g.hap.overlay(this, this.J, dt); if (g.emo) g.emo.overlay(this, this.J, dt);
     }
@@ -599,7 +604,7 @@
         else if (this.state === 'attack' || this.state === 'windup' || this.state === 'charge' || this.state === 'rise') open = Math.max(open, 0.5 + Math.sin(this.jawT * 30) * 0.05);
         else if (this.dist < 7) open += Math.max(0, Math.sin(this.jawT * 16)) * 0.3; // teeth snapping as it closes in
         else open += (Math.sin(this.jawT * 1.3) * 0.5 + 0.5) * 0.14;
-        J.jaw.rotation.x = open;
+        this.jawO = this.jawO === undefined || !dt ? open : lerp(this.jawO, open, 1 - Math.exp(-24 * dt)); J.jaw.rotation.x = this.jawO;
       }
       if (alive && this.state === 'getup') { this.g.nd.poseUp(this, J, dt); return; }
       if (!alive || this.crawler || this.quad || (this.kind && !this.kind.sew)) return;
@@ -713,7 +718,7 @@
       const stride = still ? 0 : run ? (this.state === 'charge' ? 1.15 : 0.95) : 0.42, knee = run ? 1.5 : 0.7;
       J.thL.rotation.x = -s * stride; J.thR.rotation.x = s * stride;
       J.knL.rotation.x = Math.max(0, c) * knee * (still ? 0 : 1) + 0.08; J.knR.rotation.x = Math.max(0, -c) * knee * (still ? 0 : 1) + 0.08;
-      J.hips.position.y = 0.95 - (run ? 0.07 : 0.03) + Math.abs(c) * 0.03;
+      J.hips.position.y = 0.95 - (run ? 0.07 : 0.03) + c * c * 0.03;
       J.hips.rotation.z = -c * 0.025; J.hips.rotation.y = -s * 0.04; J.hips.position.x = -c * 0.008; J.spine.rotation.y = s * 0.04; // weight over the planted leg, shoulders against the hips
       J.ftL.rotation.x = -s * stride * 0.7; J.ftR.rotation.x = s * stride * 0.7; // heel down, toes push off
       J.spine.rotation.x = (run ? 0.45 : 0.18) - (SS.ZAnim ? 0 : this.stag * 1.2); // (js/zanims.js poses the hit reactions)
@@ -1880,7 +1885,7 @@
       mesh.scale.set(1, len / 0.34, 1);
     }
     setView(v) {
-      this.view = v === 'first' ? 'first' : 'third';
+      this.view = v === 'first' ? 'first' : 'third'; if (this.view === 'third') this.camFx.dist = 0.5; else this.camFx.fovPunch += 9; // (the camera pulls back out of the head, or dives in)
       SS.settings().view = this.view; SS.Save.save();
       if (this.onViewChange) this.onViewChange();
     }
@@ -1893,17 +1898,17 @@
       this.vmHemi.intensity = this.hemi.intensity * 0.85; this.vmHemi.color.copy(this.hemi.color);
       const g = vm.gun, ads = this.ads, bob = set.bob ? C.amp : 0, ph = p.walkT;
       // weapon sway follows the mouse with a little lag
-      C.swayX = lerp(C.swayX, clamp(-C.lookDX * 0.0009, -0.05, 0.05), 1 - Math.exp(-12 * dt));
-      C.swayY = lerp(C.swayY, clamp(C.lookDY * 0.0009, -0.05, 0.05), 1 - Math.exp(-12 * dt));
+      { const f = 1 / Math.max(0.25, dt * 60), tx = clamp(-C.lookDX * 0.0009 * f, -0.05, 0.05), ty = clamp(C.lookDY * 0.0009 * f, -0.05, 0.05), n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; // it swings after the mouse on a soft spring and settles
+        for (let i = 0; i < n; i++) { C.swVX = (C.swVX || 0) + ((tx - C.swayX) * 190 - (C.swVX || 0) * 19) * h; C.swayX += C.swVX * h; C.swVY = (C.swVY || 0) + ((ty - C.swayY) * 190 - (C.swVY || 0) * 19) * h; C.swayY += C.swVY * h; } }
       C.lookDX = 0; C.lookDY = 0;
       C.vmKick *= Math.exp(-14 * dt); C.vmKickR *= Math.exp(-12 * dt);
       const pos = vm.hip.clone().lerp(vm.ads, ads);
       const rot = new V3(0, 0.03 * (1 - ads), 0);
       const k = 1 - ads * 0.85;
       pos.x += (Math.sin(ph) * 0.014 * bob + C.swayX) * k;
-      pos.y += (-Math.abs(Math.cos(ph)) * 0.012 * bob + C.swayY + Math.sin(this.clock * 1.6) * 0.0025) * k;
+      pos.y += (-Math.sqrt(Math.cos(ph) ** 2 + 0.05) * 0.012 * bob + C.swayY + Math.sin(this.clock * 1.6) * 0.0025) * k;
       rot.z += (Math.sin(ph) * 0.025 * bob - (this.strafeInput || 0) * 0.07) * k;
-      rot.y += C.swayX * 1.6 * k; rot.x += C.swayY * 1.6 * k;
+      rot.y += C.swayX * 1.6 * k; rot.x += C.swayY * 1.6 * k; rot.z += C.swayX * 1.1 * k; pos.x += Math.sin(this.clock * 0.83) * 0.0016 * k;
       pos.z += C.vmKick; rot.x += C.vmKickR;
       C.vmJump = lerp(C.vmJump, clamp(-(p.vy || 0) * 0.006, -0.026, 0.026), 1 - Math.exp(-10 * dt)); // the gun lags behind a jump
       pos.y += (C.vmJump + C.landY * 0.35) * k; rot.x -= C.vmJump * 1.4 * k;
@@ -1921,15 +1926,15 @@
         const m = clamp((t - 0.15) / 0.25, 0, 1) * (1 - clamp((t - 0.6) / 0.25, 0, 1)); // hand goes to the magazine and back
         handL = vm.foreGrip.clone().lerp(vm.magPt.clone().add(new V3(0, -0.06 - Math.sin(t * Math.PI * 2) * 0.04, 0)), m);
       }
-      if (p.switchT > 0 && !(A && A.L.draw)) { const e = p.switchT / 0.45; pos.y -= e * 0.25; rot.x -= e * 0.7; }
+      if (p.switchT > 0 && !(A && A.L.draw)) { let e = p.switchT / 0.45; e = e * e * (3 - 2 * e); pos.y -= e * 0.25; rot.x -= e * 0.7; }
       const dl = Math.max(this.perks ? this.perks.vmLower() : 0, this.forge ? this.forge.vmLower() : 0); // drinking a perk: the gun goes down out of sight
       if (dl > 0) { pos.y -= dl * 0.34; pos.x += dl * 0.05; rot.x -= dl * 0.9; rot.z -= dl * 0.3; }
       const dr = rot.clone(); if (A) A.pose(dt, pos, rot, dl); dr.subVectors(rot, dr); // how far its own moves turn it
       vm.knife.visible = p.knifeT > 0;
       if (p.knifeT > 0) {
         const t = 1 - p.knifeT / 0.35;
-        pos.y -= 0.12; rot.z += 0.4;
-        vm.knife.position.set(lerp(0.22, -0.18, t), lerp(-0.12, -0.04, Math.sin(t * Math.PI)), -0.34);
+        const kn = Math.min(1, t / 0.22) * Math.min(1, (1 - t) / 0.3), ke = kn * kn * (3 - 2 * kn); pos.y -= 0.12 * ke; rot.z += 0.4 * ke;
+        vm.knife.position.set(lerp(0.22, -0.18, t), lerp(-0.12, -0.04, Math.sin(t * Math.PI)) - 0.2 * (1 - ke), -0.34);
         vm.knife.rotation.set(0.2, lerp(0.9, -0.9, t), lerp(-0.6, 0.5, t));
       }
       if (vm.melee) { // first person: held up over the shoulder, then a wind-up and a diagonal chop across the view
@@ -2016,7 +2021,7 @@
     }
     applyRemoteState(id, s) {
       const r = this.addRemote(id); if (!r) return;
-      r.last = s; r.tx = s.x; r.tz = s.z; r.yaw = s.y; r.pitch = s.p; r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0; r.tsl = s.sl || 0;
+      r.last = s; r.tx = s.x; r.tz = s.z; r.ty = s.y; r.tp = s.p; if (!r.seen) { r.yaw = s.y; r.pitch = s.p; } r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0; r.tsl = s.sl || 0;
       r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
       r.dk = s.dk || 0; r.gh = !!s.gh; if (this.emo) this.emo.remote(r, s); // drinking a perk; faded with Phantom Phosphate; an emote
       r.wType = s.w; const wd = s.fg ? SS.wdef({ type: s.w, forged: true }) : SS.WEAPONS[s.w];
@@ -2056,7 +2061,7 @@
         const r = this.remotes[id], k = 1 - Math.exp(-14 * dt);
         if (Math.abs(r.tx - r.pos.x) + Math.abs(r.tz - r.pos.z) > 5) { r.pos.x = r.tx; r.pos.z = r.tz; } // they took the stairs: no sliding through walls
         const ox = r.pos.x, oz = r.pos.z;
-        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k; r.jy = lerp(r.jy || 0, r.tj || 0, k); r.cr = lerp(r.cr || 0, r.tcr || 0, k); r.sl = lerp(r.sl || 0, r.tsl || 0, k); r.tag.position.y = 2.05 - 0.55 * r.cr;
+        r.pos.x += (r.tx - r.pos.x) * k; r.pos.z += (r.tz - r.pos.z) * k; r.jy = lerp(r.jy || 0, r.tj || 0, k); r.cr = lerp(r.cr || 0, r.tcr || 0, k); r.sl = lerp(r.sl || 0, r.tsl || 0, k); if (r.ty !== undefined) { r.yaw = lerpAngle(r.yaw, r.ty, 1 - Math.exp(-18 * dt)); r.pitch = lerp(r.pitch, r.tp, 1 - Math.exp(-18 * dt)); } r.tag.position.y = 2.05 - 0.55 * r.cr;
         const mx = r.pos.x - ox, mz = r.pos.z - oz, moved = Math.hypot(mx, mz);
         r.walkT += moved * 2.3;
         r.dirSign = (mx * -Math.sin(r.yaw) + mz * -Math.cos(r.yaw)) < -0.001 ? -1 : 1;
@@ -3194,7 +3199,7 @@
           ix = this.stick.x; iz = this.stick.y; analog = Math.min(1, Math.hypot(ix, iz));
         }
       }
-      this.ads = lerp(this.ads, this.adsHeld && !this.isOut() && !p.sprint && !(p.drinkT > 0) && !(p.forgeT > 0) && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, Math.min(1, dt * 12)); // no aiming down a blade
+      SS.damp(this, 'ads', this.adsHeld && !this.isOut() && !p.sprint && !(p.drinkT > 0) && !(p.forgeT > 0) && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, 22, dt); // no aiming down a blade
       const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
@@ -3212,7 +3217,7 @@
       // crouching: hold Z (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
       if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
       const crouchT = !this.isOut() && !this.stair && (sliding || (!p.sprint && (this.crouchOn || crouchHeld))) ? 1 : 0;
-      p.cr += (crouchT - p.cr) * Math.min(1, dt * (sliding ? 16 : 11)); if (Math.abs(crouchT - p.cr) < 0.002) p.cr = crouchT;
+      SS.damp(p, 'cr', crouchT, sliding ? 26 : 17, dt);
       p.sl = lerp(p.sl || 0, sliding ? 1 : 0, Math.min(1, dt * (sliding ? 14 : 7))); if (p.sl < 0.002) p.sl = 0; // (the body's slide pose)
       if (sliding) this.updateSlide(dt, ix);
       else if (ml > 0) {
@@ -3223,7 +3228,7 @@
         p.walkT += dt * spd * 2.3;
         if (Math.floor(p.walkT / Math.PI) !== before) SS.Audio.step(p.sprint ? 0.14 : p.cr > 0.5 ? 0.035 : 0.08, this.surfaceAt(p.pos.x, p.pos.z));
       } else p.sprint = false;
-      this.strafeInput = lerp(this.strafeInput || 0, ix, Math.min(1, dt * 8));
+      SS.damp(this, 'strafeInput', ix, 13, dt);
       if (p.knock.lengthSq() > 0.01) { // shoved by a boss hit or an explosion
         this.moveCircle(p.pos, p.knock.x * dt, p.knock.z * dt, 0.3);
         p.knock.multiplyScalar(Math.exp(-6 * dt));
@@ -3246,7 +3251,7 @@
         }
       }
       p.dirSign = iz < 0 ? -1 : 1;
-      p.move = lerp(p.move, ml > 0 ? 1 : 0, Math.min(1, dt * 10));
+      SS.damp(p, 'move', ml > 0 ? 1 : 0, 17, dt);
       if (this.links) { // stairs and ladders: step onto one to go up, down or under the street
         if (this.stair) this.updateStairs(dt);
         else if (!this.isOut() && !this.over) { const i = Math.round(p.pos.z / S) * this.cols + Math.round(p.pos.x / S); if (this.links[i] !== undefined) this.useStairs(i); }
@@ -3404,6 +3409,21 @@
     }
     // Pose any player body (you or a teammate) from its movement/aim state
     poseAvatar(p, J, r, out, down) {
+      const dt = clamp(this.clock - (p._pc === undefined ? this.clock : p._pc), 0, 0.05); p._pc = this.clock; if (SS.Blend) SS.Blend.pre(J);
+      // which way the feet go: forwards, backwards or across. The hips turn into it and the chest stays on the target
+      if (dt > 0) {
+        const vx = (p.pos.x - (p._ox === undefined ? p.pos.x : p._ox)) / dt, vz = (p.pos.z - (p._oz === undefined ? p.pos.z : p._oz)) / dt, sp = Math.hypot(vx, vz), S = Math.sin(p.yaw), C = Math.cos(p.yaw);
+        if (sp > 0.5 && sp < 14) { const f = (-vx * S - vz * C) / sp, sd = (vx * C - vz * S) / sp; p._ds = f < (p._ds < 0 ? -0.15 : -0.45) ? -1 : 1; p._ha = -clamp(Math.atan2(sd * p._ds, Math.max(0.12, Math.abs(f))), -0.78, 0.78); } else if (sp <= 0.5) p._ha = 0;
+        if (p.dirK === undefined) p.dirK = 1; SS.damp(p, 'dirK', p._ds || 1, 15, dt); SS.damp(p, 'hipA', p._ha || 0, 13, dt); p._ox = p.pos.x; p._oz = p.pos.z;
+      }
+      this.poseAvatar0(p, J, r, out, down);
+      if (!out) { const a = (p.hipA || 0) * p.move * (1 - (p.sl || 0)); J.hips.rotation.y += a; J.spine.rotation.y -= a * 0.92; if (!(p.sl > 0)) J.hips.rotation.z += Math.sin(this.clock * 0.8) * 0.014 * (1 - p.move); }
+      if (SS.Blend) {
+        const held = this.tpGun(J), w = held ? held.id : 0;
+        SS.Blend.post(J, r, out ? (down ? 'down' : 'out') : p.knifeT > 0 ? 'knife' : p.drinkT > 0 ? 'drink' : p.sprint ? 'run' : p.switchT > 0 ? 'swap' : p.reloadT > 0 ? 'load' : 'hold', w, p.knifeT > 0 ? 0.09 : out ? 0.3 : 0.24, dt);
+      }
+    }
+    poseAvatar0(p, J, r, out, down) {
       r.position.set(p.pos.x, 0, p.pos.z);
       if (out) {
         const k = Math.min(1, p.deadT / 0.8);
@@ -3414,16 +3434,16 @@
         return;
       }
       r.rotation.y = p.yaw + Math.PI; r.rotation.x = 0;
-      const s = Math.sin(p.walkT), c = Math.cos(p.walkT), m = p.move;
-      const stride = (p.sprint ? 0.85 : 0.5) * m * p.dirSign;
+      const s = Math.sin(p.walkT), c = Math.cos(p.walkT), m = p.move, dir = p.dirK === undefined ? 1 : p.dirK;
+      const stride = (p.sprint ? 0.85 : 0.5) * m * dir;
       J.thL.rotation.x = -s * stride; J.thR.rotation.x = s * stride;
       J.knL.rotation.x = Math.max(0, c) * (p.sprint ? 1.3 : 0.7) * m + 0.05;
       J.knR.rotation.x = Math.max(0, -c) * (p.sprint ? 1.3 : 0.7) * m + 0.05;
       const air = Math.min(1, (p.jy || 0) * 5); // in the air: off the ground, knees pulled up
       if (air > 0) { r.position.y = p.jy; J.thL.rotation.x = lerp(J.thL.rotation.x, -0.55, air); J.thR.rotation.x = lerp(J.thR.rotation.x, -0.3, air); J.knL.rotation.x = lerp(J.knL.rotation.x, 1.0, air); J.knR.rotation.x = lerp(J.knR.rotation.x, 0.7, air); }
-      J.hips.position.y = 0.95 - 0.02 * m + Math.abs(c) * 0.025 * m;
+      J.hips.position.y = 0.95 - 0.02 * m + c * c * (p.sprint ? 0.05 : 0.025) * m;
       J.hips.rotation.y = s * 0.08 * m;
-      this.poseCrouch(J, (p.cr || 0) * (1 - air), s, c, m, p.dirSign);
+      this.poseCrouch(J, (p.cr || 0) * (1 - air), s, c, m, dir);
       if (J.hips.rotation.z) J.hips.rotation.z = 0; this.poseSlide(J, (p.sl || 0) * (1 - air)); // sliding
       const aim = p.pitch, breathe = Math.sin(this.clock * 1.6) * 0.015;
       J.head.rotation.set(-aim * 0.5 - 0.2 * (p.cr || 0) * (1 - (p.sl || 0)) + 0.42 * (p.sl || 0), 0, 0); // (sliding: the head stays level while the body leans back)
@@ -3444,9 +3464,9 @@
       this.handPose(J, 1, holding ? (mel ? 'fist' : shortGun ? 'cup' : 'support') : 'relax');
       if (wDef && wDef.melee && !p.sprint && !(p.switchT > 0)) { this.poseMelee(p, J, wType); return; }
       if (p.sprint) {
-        J.spine.rotation.x = 0.25;
-        J.shR.rotation.set(-0.75, 0, 0.3); J.elR.rotation.x = -0.9;
-        J.shL.rotation.set(-0.7, 0, -0.55); J.elL.rotation.x = -1.0;
+        J.spine.rotation.x = 0.25 + c * c * 0.03; J.spine.rotation.y = -s * 0.13; J.head.rotation.y = s * 0.09; // the shoulders work against the hips
+        J.shR.rotation.set(-0.75 + s * 0.16, 0, 0.3); J.elR.rotation.x = -0.9 - s * 0.08;
+        J.shL.rotation.set(-0.7 + s * 0.16, 0, -0.55); J.elL.rotation.x = -1.0 - s * 0.08;
       } else if (p.reloadT > 0 || p.switchT > 0) {
         const t = p.reloadT > 0 ? 1 - p.reloadT / p.reloadMax : 1 - p.switchT / 0.45;
         J.shR.rotation.set(-1.0, 0, 0.35); J.elR.rotation.x = -0.6; J.handR.rotation.z = Math.sin(t * Math.PI) * 0.6;
@@ -3526,12 +3546,12 @@
     updateCamera(dt = 1 / 60) {
       const p = this.player, cam = this.camera, out = this.isOut(), set = SS.settings(), C = this.camFx, fp = this.fp;
       const ease = (r) => 1 - Math.exp(-r * dt);
-      C.sprint = lerp(C.sprint, p.sprint ? 1 : 0, ease(p.sprint ? 6 : 3.5)); // smooth in and out of the sprint pose
-      C.slide = lerp(C.slide || 0, p.slideT > 0 ? 1 : 0, ease(p.slideT > 0 ? 9 : 5)); // sliding: the view tilts and widens
+      SS.damp(C, 'sprint', p.sprint ? 1 : 0, p.sprint ? 11 : 9, dt); // smooth in and out of the sprint pose
+      SS.damp(C, 'slide', p.slideT > 0 ? 1 : 0, p.slideT > 0 ? 17 : 10, dt); // sliding: the view tilts and widens
       const ampT = set.bob && !out ? p.move * (p.sprint ? 1.7 : this.ads > 0.5 ? 0.35 : 1) * (1 - 0.35 * p.cr) : 0;
       C.amp = lerp(C.amp, ampT, ease(6));
       const ph = p.walkT;
-      const bobY = (0.5 - Math.abs(Math.cos(ph))) * 0.05 * C.amp;    // dip on every footstep
+      const cph = Math.cos(ph), bobY = (0.5 - Math.sqrt(cph * cph + 0.05)) * 0.05 * C.amp;    // dip on every footstep
       const bobX = Math.sin(ph) * 0.028 * C.amp;                     // sway between feet
       const turn = clamp(-(p.yaw - C.lastYaw) / Math.max(dt, 1e-3) * 0.01, -0.045, 0.045); C.lastYaw = p.yaw;
       const rollT = set.bob && !out ? -(this.strafeInput || 0) * 0.022 + turn * (fp ? 1 : 0.4) + Math.sin(ph) * 0.007 * C.amp : 0;
@@ -3559,13 +3579,16 @@
         C.follow.lerp(p.pos, ease(out ? 3 : 13));
         head = new V3(C.follow.x, height, C.follow.z);
         const want = lerp(out ? 3.2 : 2.3, 1.1, this.ads) - C.sprint * 0.25;
-        let pivot = head.clone().addScaledVector(right, lerp(0.58, 0.48, this.ads)); pivot.y += 0.08 - C.sprint * 0.05;
-        if (this.camBlocked(pivot.x, pivot.z)) pivot = head.clone();
+        const side = lerp(0.58, 0.48, this.ads), wide = head.clone().addScaledVector(right, side), shut = this.camBlocked(wide.x, wide.z);
+        C.side = shut ? lerp(C.side === undefined ? 1 : C.side, 0, ease(24)) : lerp(C.side === undefined ? 1 : C.side, 1, ease(6)); // a wall at the shoulder: slip behind the head, and out again once there is room
+        let pivot = head.clone().addScaledVector(right, side * C.side); pivot.y += (0.08 - C.sprint * 0.05) * C.side;
+        if (this.camBlocked(pivot.x, pivot.z)) { pivot = head.clone(); C.side = 0; }
         dist = want;
         for (let d = 0.2; d <= want; d += 0.08) {
           const q = pivot.clone().addScaledVector(dir, -d);
           if (this.camBlocked(q.x, q.z) || q.y < 0.15 || (this.isRoofed(q.x, q.z) && q.y > WALL_H - 0.12)) { dist = Math.max(0.15, d - 0.25); break; }
         }
+        C.dist = C.dist === undefined || dist < C.dist ? dist : lerp(C.dist, dist, ease(7)); dist = C.dist; // in at once when something is in the way, back out gently
         cam.position.copy(pivot).addScaledVector(dir, -dist).addScaledVector(right, bobX * 0.4);
         cam.position.y += bobY * 0.5;
         this.pRoot.visible = dist > 0.45;
