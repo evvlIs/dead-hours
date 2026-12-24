@@ -102,13 +102,12 @@
     let c = cost(v); for (let n = 0; n < 60; n++) for (let i = 0; i < 4; i++) { let hit = false; for (const s of [1, -1]) { const w = v.slice(); w[i] = Math.max(lo[i], Math.min(hi[i], w[i] + s * step[i])); const k = cost(w); if (k < c - 1e-5) { c = k; v[i] = w[i]; hit = true; break; } } if (!hit) step[i] *= 0.6; } cost(v); return v;
   };
   // you (or somebody in your room), standing for the poster: from the knees up, the starting gun across the chest
-  // (twice: once with the eyes shut, so the poster can blink)
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PIC = {}, Q = []; let busy = 0;
   function sit(p) {
     const h = SS.buildPlayer(p.outfit, p.gear || 'none', p.back || 'none', { fold: true, res: 1.5 }), J = h.J, type = ['rifle', 'shotgun', 'battle', 'smg', 'sniper', 'lmg'][SS.Prog ? SS.Prog.hash(p.name + p.outfit) % 6 : 0], sk = SS.Skins ? SS.Skins.forType(p.ws || {}, type) : null, gun = SS.buildGun(type, 0, sk, 'menu'); gun.traverse((o) => { if (o.userData.skinAura) o.visible = false; });
     J.handR.add(gun); SS.seatGun(gun); J.shR.rotation.set(-0.34, 0.1, -0.1); J.elR.rotation.x = -1.3; J.handR.rotation.set(0.1, 0, 0.75); SS.reachFore(h, gun); J.head.rotation.set(0.1, 0.24, 0.03); J.spine.rotation.x = 0.04; h.root.rotation.y = -0.34;
     const shot = () => SS.portrait(h.root, { n: SS.mobile ? 384 : 640, up: -0.06, side: 0, fit: 1, box: [0, 1.32, 0, 0.98, 0.98] });
-    try { const u = shot(); J.head.children.forEach((c) => { if (c.userData.shutM) { c.material = c.userData.shutM(); c.onBeforeRender = () => {}; } }); return [u, calm ? '' : shot()]; } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
+    try { const u = shot(); return [u]; } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
   }
   const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(...PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
   function portrait(p, cb) { const k = [p.name, p.outfit, p.gear, p.back, JSON.stringify(p.ws || {})].join('|'); if (PIC[k]) { cb(...PIC[k]); return; } const ks = Object.keys(PIC); if (ks.length > 14) delete PIC[ks[0]]; Q.push([k, p, cb]); if (!busy) busy = setTimeout(pump, 30); }
@@ -117,7 +116,7 @@
   const letters = (t) => { let i = 0; return t.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i style="--i:${i++}">${esc(c)}</i>`).join('')}</span>`).join(' '); };
   function poster(def, o = {}) {
     const C = cast(), lock = !open(def), M = modeOf(o.mode);
-    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><div class="po-who"><img class="po-me" alt=""><img class="po-me shut" alt=""></div><div class="po-sh"></div><canvas class="po-air" width="270" height="400"></canvas><div class="po-gl"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
+    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><div class="po-who"><img class="po-me" alt=""></div><div class="po-sh"></div><canvas class="po-air" width="270" height="400"></canvas><div class="po-gl"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
       <div class="po-b"><p>${LINE[def.id] || ''}</p><h3 class="${def.name.length > 15 ? 'long' : ''}" aria-label="${esc(def.name)}">${letters(def.name)}</h3><em>${M.id !== 'classic' ? esc(M.name) : ''}</em><small>${bill(def, C)}</small></div>${lock ? `<div class="po-lock">Opens at wave ${def.unlock}</div>` : ''}</article>`;
   }
 
@@ -138,12 +137,11 @@
     }
     x.globalAlpha = 1;
   }
-  // the poster leans after the pointer, breathes and blinks. Runs only while the maps are on the screen
-  const lean = { x: 0, y: 0, tx: 0, ty: 0, on: 0, last: 0, blink: 3 };
+  // the poster leans after the pointer and breathes. Runs only while the maps are on the screen
+  const lean = { x: 0, y: 0, tx: 0, ty: 0, on: 0, last: 0 };
   function live(now) {
     const pk = document.querySelector('.pk'); if (!pk || !document.body.classList.contains('in-vault')) { lean.on = 0; return; } requestAnimationFrame(live); const dt = Math.min(0.05, (now - lean.last) / 1000 || 0.016); lean.last = now; if (document.hidden) return;
     const po = pk.querySelector('.pk-po > .po:not(.rip)'); if (!po) return; const k = 1 - Math.exp(-dt * 7); lean.x += (lean.tx - lean.x) * k; lean.y += (lean.ty - lean.y) * k; po.style.setProperty('--mx', lean.x.toFixed(3)); po.style.setProperty('--my', lean.y.toFixed(3)); drawAir(dt);
-    lean.blink -= dt; const shut = lean.blink < 0.13; if (lean.blink < 0) lean.blink = rnd(1.8, 5.5); po.classList.toggle('blink', shut);
   }
   addEventListener('pointermove', (e) => { if (!lean.on || e.pointerType === 'touch') return; lean.tx = (e.clientX / innerWidth) * 2 - 1; lean.ty = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
 
@@ -166,9 +164,9 @@
       const m = mapOf(pick), lock = !open(m), old = box.querySelector('.po:not(.rip)'), gun = wonderOf(pick), best = s.best[pick] || 0;
       pl.querySelectorAll('[data-map]').forEach((b) => { const on = b.dataset.map === pick; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); mark();
       // the old poster is torn off the wall, the next one is already under it
-      box.querySelectorAll('.rip').forEach((q) => q.remove()); if (old) { if (!calm) { old.classList.remove('blink'); for (const c of ['l', 'r']) { const q = old.cloneNode(true); q.className = 'po rip ' + c + (old.classList.contains('lock') ? ' lock' : ''); q.setAttribute('aria-hidden', 'true'); q.addEventListener('animationend', (e) => { if (e.target === q) q.remove(); }); box.appendChild(q); } } old.remove(); }
+      box.querySelectorAll('.rip').forEach((q) => q.remove()); if (old) { if (!calm) { for (const c of ['l', 'r']) { const q = old.cloneNode(true); q.className = 'po rip ' + c + (old.classList.contains('lock') ? ' lock' : ''); q.setAttribute('aria-hidden', 'true'); q.addEventListener('animationend', (e) => { if (e.target === q) q.remove(); }); box.appendChild(q); } } old.remove(); }
       box.insertAdjacentHTML('afterbegin', poster(m, { mode: s.mode })); const po = box.firstElementChild; po.classList.toggle('under', !!old); setAir(po.querySelector('canvas'), pick);
-      const [im, sh] = po.querySelectorAll('.po-me'); portrait(cast()[0].p, (u, v) => { if (!im.isConnected) return; im.src = u; if (v) sh.src = v; po.querySelector('.po-who').classList.add('on'); });
+      const im = po.querySelector('.po-me'); portrait(cast()[0].p, (u) => { if (!im.isConnected) return; im.src = u; po.querySelector('.po-who').classList.add('on'); });
       w ^= 1; wash[w].style.backgroundImage = `url(${card(pick)})`; wash[w].classList.add('on'); wash[w ^ 1].classList.remove('on');
       const what = pk.querySelector('.pk-what'); what.innerHTML = `<dl><div><dt>Danger</dt><dd class="sk"><b>${'☠'.repeat(m.stars)}</b>${HARD[m.stars] || ''}</dd></div><div><dt>Best wave</dt><dd><b>${best || '–'}</b></dd></div>${gun ? `<div><dt>Special weapon</dt><dd>${esc(gun.name)}</dd></div>` : ''}</dl><p class="pk-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>`; if (!first) again(what, 'new');
       if (go) { go.disabled = lock; go.textContent = lock ? `Reach wave ${m.unlock} first` : room() ? 'Everybody in' : 'Start'; }
