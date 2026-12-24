@@ -585,6 +585,7 @@
       const solid = (c, r) => SOLID.includes(g.tile(c, r));
       const busy = (c, r) => { // keep clear of the start, spawns, loot, lights, stairs, doors, the Mystery Box and the wall weapons
         for (const [dc, dr] of [[0, 0], ...DIR8]) { const ch = g.tile(c + dc, r + dr), j = idx(c + dc, r + dr); if ('PG?FHL^'.includes(ch) || doorAt.has(j) || crackAt.has(j)) return true; }
+        if (g.town && g.town.keep && g.town.keep(c, r)) return true; // the map wants this clear (a harvester drives here)
         if (g.boxSpots.some((s) => Math.abs(s.c - c) <= 2 && Math.abs(s.r - r) <= 2)) return true;
         if (g.wallbuys && g.wallbuys.list.some((w) => Math.abs(w.c - c) <= 2 && Math.abs(w.r - r) <= 2)) return true;
         return false;

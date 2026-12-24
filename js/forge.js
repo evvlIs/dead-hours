@@ -541,7 +541,7 @@
     if (g.wallbuys) for (const w of g.wallbuys.list) used.push([w.c, w.r, 2]);
     if (g.eggs) for (const e of g.eggs.list) if (e.x !== undefined) used.push([Math.round(e.x / S), Math.round(e.z / S), 2]);
     if (g.perks) for (const p of g.perks.list) used.push([p.c, p.r, 2.2]);
-    const free = (c, r, rad = 0.45) => !used.some(([uc, ur, dd]) => Math.hypot(uc - c, ur - r) < dd) && g.canStand(c * S, r * S, rad);
+    const free = (c, r, rad = 0.45) => !(g.town && g.town.keep && g.town.keep(c, r)) && !used.some(([uc, ur, dd]) => Math.hypot(uc - c, ur - r) < dd) && g.canStand(c * S, r * S, rad);
     return { idx, doorAt, crackAt, bfs, home, floor, wall, open, free };
   }
   // against a wall (a real one behind it), room in front and to both sides, about half way out into the map

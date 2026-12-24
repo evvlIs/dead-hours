@@ -1463,8 +1463,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'midnight' || th.style === 'meat' || th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'woods' || th.style === 'ward') { // outdoor maps with their own builders
-        this.town = th.style === 'midnight' ? SS.buildMidnight(this) : th.style === 'meat' ? SS.buildMeat(this) : th.style === 'manor' ? SS.buildManor(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'midnight' || th.style === 'meat' || th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'woods' || th.style === 'ward' || th.style === 'station') { // outdoor maps with their own builders
+        this.town = th.style === 'station' ? SS.buildStation(this) : th.style === 'midnight' ? SS.buildMidnight(this) : th.style === 'meat' ? SS.buildMeat(this) : th.style === 'manor' ? SS.buildManor(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -2481,6 +2481,7 @@
     }
     interact() {
       if (this.isOut() || this.reviveTarget || this.stair || this.player.forgeT > 0) return;
+      if (this.town && this.town.use && this.town.use.near()) { this.town.use.act(); return; } // something of the map's own: a bell, a valve
       if (this.hap && this.hap.can && this.hap.interact()) return; // a door that was not there before, a fiddler, somebody on the floor
       if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
       if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
@@ -3810,6 +3811,7 @@
       else if (p.down && p.selfRevT > 0) prompt = `<b style="color:#46d2ff">LAZARUS FIZZ</b> <span>getting back up in ${Math.ceil(p.selfRevT)}s</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
       else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
+      else if (this.town && this.town.use && !this.isOut() && this.town.use.near()) prompt = this.town.use.prompt();
       else if (this.hap && this.hap.can && !this.isOut()) prompt = this.hap.prompt();
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.area || this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();

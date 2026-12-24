@@ -408,6 +408,7 @@
       if (g.boxSpots.some(near) || g.doors.some(near) || (g.secrets || []).some(near)) return true;
       for (const L of [g.wallbuys && g.wallbuys.list, g.perks && g.perks.list, g.eggs && g.eggs.list]) if (L && L.some(near)) return true;
       if ((g.blockers || []).some((b) => b !== this.blk && Math.hypot(b.x - c * S, b.z - r * S) < (loose ? 1.9 : 2.6))) return true;
+      if (g.town && g.town.keep && g.town.keep(c, r)) return true; // (the map wants this clear)
       const av = AVOID[g.map.id]; return !!(av && av(c * S, r * S));
     }
     pickSpot() {

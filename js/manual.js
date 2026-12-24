@@ -1,8 +1,13 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-5'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-6'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Four maps, built again', "<b>Ashfall Acres</b>, <b>Sakura Shrine</b>, <b>Scarecrow Hollow</b> and <b>Hadal Station</b> have been pulled down and built from nothing. None of them is any bigger, and two are smaller. Real roofs, rooms you can walk through, and something in each one that wants you to play along."],
+    ['The test', "Ashfall Acres was built to be blown up. When the <b>siren</b> goes you have twenty seconds to get under a roof. The dead will not think of it."],
+    ['Four strokes', "The bell at Sakura Shrine is yours to ring: stand under it and press <kbd>E</kbd>. Everything near it that is dead lies down again. Ring it four times in one night and the altar opens."],
+    ['Harvest home', "The <b>harvester</b> in Scarecrow Hollow still runs. The key is in it. Call it down the lane with the dead behind you, and do not be on the lane yourself."],
+    ['Hull breach', "Hadal Station leaks. When the alarm goes, turn a <b>valve</b> (the pumps, or the cold store) before the water reaches your waist, and the pumps kill everything standing in it. Three times, and the diving bell comes back up."],
     ['A new way in', "One list, low on the left, and four of you standing in the chapel behind it. The arrow keys, <kbd>Enter</kbd> and <kbd>Esc</kbd> work everywhere. Every map has a film poster now, and you are on it. <b>Continue</b> goes straight back to the last map you played."],
     ['Weapon mastery', "Every weapon has ten levels and six camos of its own. You earn them by using it: kills, headshots, bosses. The last one, <b>The Dead Hour</b>, runs."],
     ['The chain', "Kill quickly and the kills link up. The longer the chain, the more each one pays, up to double. It breaks if you take too long. Clearing the wave does not break it: it is banked."],
