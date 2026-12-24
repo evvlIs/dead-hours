@@ -14,10 +14,10 @@ window.SS = window.SS || {};
   // ---------- Settings ----------
   // Quality presets: render resolution, flashlight shadows, lit lamps per map, max zombies on screen
   SS.QUALITY = {
-    low:    { res: 0.6,  shadows: false, shadowSize: 512,  lamps: 2, crowd: 0.7,  dprCap: 1.5 },
-    medium: { res: 0.8,  shadows: false, shadowSize: 1024, lamps: 3, crowd: 0.85, dprCap: 1.5 },
-    high:   { res: 1.0,  shadows: true,  shadowSize: 1024, lamps: 4, crowd: 1,    dprCap: 1.5 },
-    ultra:  { res: 1.0,  shadows: true,  shadowSize: 2048, lamps: 4, crowd: 1,    dprCap: 2 },
+    low:    { res: 0.6,  shadows: false, shadowSize: 512,  lamps: 2, crowd: 0.7,  dprCap: 1.5, aa: 'fast' },
+    medium: { res: 0.8,  shadows: false, shadowSize: 1024, lamps: 3, crowd: 0.85, dprCap: 1.5, aa: 'fast' },
+    high:   { res: 1.0,  shadows: true,  shadowSize: 1024, lamps: 4, crowd: 1,    dprCap: 1.5, aa: '4' },
+    ultra:  { res: 1.0,  shadows: true,  shadowSize: 2048, lamps: 4, crowd: 1,    dprCap: 2, aa: '8' },
   };
   SS.defaultSettings = () => {
     const q = SS.mobile ? 'low' : 'high';
@@ -27,7 +27,7 @@ window.SS = window.SS || {};
       gore: 'normal', shake: true, volume: 0.8, ambience: 0.8,
       view: 'third', blur: SS.mobile ? 'off' : 'low', bob: true,
       music: 0.6, soundtrack: 'original', gunSound: 'soft', zombieSounds: true, happenings: true, talk: 'on', slowmo: true,
-      fpsCap: 'off', autoRes: true, crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
+      fpsCap: 'off', autoRes: true, aa: 'auto', crowdCap: 'auto', lampsMax: 'auto', decals: SS.mobile ? 'low' : 'normal', menuFx: !SS.mobile,
       crosshair: 'classic', crossColor: 'white', crossSize: 1, vmFov: 54, crouch: 'hold', flashlight: true,
     };
   };

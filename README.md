@@ -38,7 +38,7 @@ When you are in an online room, a chat box shows in the lobby. In a match, press
 Open the **⚙** tab in the lobby, or **Settings** in the in-game menu (Esc / ☰). Changes apply right away and are saved in your browser.
 
 - **Graphics:** quality preset (Low, Medium, High, Ultra), resolution, flashlight shadows, brightness, film grain, FPS counter, frame-rate limit (Unlimited, 60, 30). The preset also sets how many lamps are lit, how many zombies can be on screen at once and how far small details are drawn (Ultra draws everything). Phones start on Low.
-- **Camera:** first or third person (also the **C** key, or 👁 on phones), motion blur (Off, Low, High), head bob and weapon sway, and the **weapon field of view** (how big your gun and hands look in first person).
+- **Camera:** first or third person (also the **C** key, or 👁 on phones), anti-aliasing (Auto, Off, Fast, 4×, 8×), motion blur (Off, Low, High), head bob and weapon sway, and the **weapon field of view** (how big your gun and hands look in first person).
 - **Crosshair:** 16 styles (Classic, Dot, Plus, T, X, Bold, Fine, Circle, Scope, Holo, Brackets, Chevron, Diamond, Skull, Heart, None), 8 colours and a size slider. Each style shows a preview.
 - **Controls:** mouse or touch sensitivity, aiming (ADS) sensitivity, field of view, invert look, aim assist (touch).
 - **Gore & sound:** blood level (Low, Normal, Extreme), screen shake, gun sounds (**Suppressed**: realistic shots through a suppressor, the default; or **Loud & real**: full muzzle blast, supersonic crack and the slap-back off the buildings), **Zombie sounds** on or off (turns off their groans, breathing, whispers, screeches, screams and boss roars; gunshots, hits and gore stay), volume, ambience.
@@ -195,7 +195,7 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - `js/skins.js`: the weapon skins (collections and rarities, the textures, charms, auras, kill effects and sounds, the chests' odds, the Shop pictures)
 - `js/skins3.js`: the third pack of weapon skins (Sir Barksalot, the Cosmic collection and Event Horizon) and their charms, models, kill effects and sounds
 - `js/skins2.js`: the second pack of weapon skins (the newer Gothic and Sinister skins and the Puppy Dog collection) and their charms, sprites, kill effects and sounds
-- `js/post.js`: camera motion blur (post-processing)
+- `js/post.js`: camera motion blur and anti-aliasing (post-processing)
 - `js/zbatch.js`: draws the dead in batches (one instanced mesh per body part and material, filled every frame)
 - `js/lod.js`: level of detail: far-off small things lose their shadow (and on lower settings are not drawn); dark lights skip their shadow pass
 - `js/turbo.js`: the same picture for less work: far or dark lamps are skipped, things that stand still are not worked out again, and the still parts of a map are drawn together

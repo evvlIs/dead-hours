@@ -8,7 +8,7 @@
   const canvas = $('c'), sv0 = SS.Save.data.settings;
   if (sv0.shadowsAuto && sv0.again !== 1) { sv0.shadows = true; sv0.shadowsAuto = false; } sv0.again = 1; // the game once took this player's shadows away because it was too slow: it is a good deal faster now, so they get another chance
   // Resolution and shadows come from Settings (phones default to the Low preset)
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SS.mobile && sv0.quality !== 'low', powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: SS.mobile || sv0.quality !== 'low', powerPreference: 'high-performance' });
   if (!SS.Save.known && !SS.mobile) { // the first time here: a small graphics chip starts on Medium, no graphics card at all on Low (Settings can change it)
     let n = ''; try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { /* it will not say */ }
     const q = /SwiftShader|llvmpipe|Basic Render|Software/i.test(n) ? 'low' : /Intel(?!.*Arc)|Mali|Adreno|PowerVR|Vega (3|6|7|8|9|10|11)\b|Radeon\(TM\) (Graphics|R\d)|GeForce (GT|MX|[6-9]\d\dM)\b/i.test(n) || (navigator.hardwareConcurrency || 8) <= 2 ? 'medium' : '';
@@ -19,7 +19,7 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   if (SS.turboSort) SS.turboSort(renderer); // (js/turbo.js)
-  const post = new SS.Post(renderer); // camera motion blur
+  const post = new SS.Post(renderer); // anti-aliasing and camera motion blur
   // ---- When something breaks ----
   // A frame that throws is reported once on screen (a screenshot of that line says exactly what broke) and the next frame runs anyway
   const oopsSeen = new Set();
@@ -507,6 +507,7 @@
       else if (AR.act === -1 && fps < AR.fps * 1.04 && ++AR.miss >= 2) { next = AR.from; AR.act = AR.miss = 0; AR.low = now + 60; AR.hold = now + 30; }
       else if (now > AR.low) { next = Math.min(dynRes, Math.max(fps < 42 ? 0.6 : 0.8, dynRes - (fps < 30 ? 0.15 : fps < 42 ? 0.1 : 0.05))); if (next < dynRes) { if (AR.act !== -1) { AR.from = dynRes; AR.miss = 0; } AR.act = -1; AR.fps = fps; } }
     } else AR.act = AR.miss = 0;
+    if (next < dynRes && next <= 0.81) SS.aaSlow = true; // (Auto anti-aliasing: the cheap kind from here on)
     if (Math.abs(next - dynRes) > 0.001) { dynRes = next; applySettings(); }
     slowT = (dynRes <= 0.61 || now < AR.low) && fps < 40 ? slowT + span : 0;
     if (slowT >= 10 && !s.shadows && !SS.lampCut && !game.over) { SS.lampCut = 2; slowT = 0; }
@@ -551,6 +552,7 @@
       ${card('Graphics', `
         ${seg('quality', 'Quality preset', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']])}
         ${slider('res', 'Resolution', 0.5, 1, 0.05)}
+        ${seg('aa', 'Anti-aliasing', [['auto', 'Auto'], ['off', 'Off'], ['fast', 'Fast'], ['4', '4×'], ['8', '8×']], 'Smooth edges. 4× and 8× look best, Fast costs almost nothing')}
         ${slider('brightness', 'Brightness', 0.6, 1.6, 0.05)}
         ${toggle('flashlight', 'Flashlight', 'L turns it on and off in a match')}
         ${toggle('shadows', 'Flashlight shadows')}
@@ -629,6 +631,7 @@
       if (k === 'quality') { s.res = SS.QUALITY[v].res; s.shadows = SS.QUALITY[v].shadows; }
       if (k === 'view' && game) game.setView(v);
       if (k === 'blur') post.reset();
+      if (k === 'aa' || k === 'quality') SS.aaSlow = false;
       if (k === 'soundtrack') { SS.Audio.init(); SS.Music.start(); }
       if (k === 'gunSound') { SS.Audio.init(); setTimeout(() => SS.Audio.shot('pistol', 0.8), 60); }
       applySettings(); SS.Save.save(); renderSettings(box);
@@ -1453,6 +1456,7 @@
   if (SS.Cloud) SS.Cloud.onChange = () => { refreshTop(); if (tab === 'account' || tab === 'wardrobe' || tab === 'shop' || tab === 'upgrades' || tab === 'play') { if (!document.activeElement || !document.activeElement.closest('#clForm')) renderTab(); } }; // a save pulled from the cloud shows at once
   SS.debug = {
     get game() { return game; }, startMatch, net: N, menu, SHOTS,
+    draw() { if (game) renderGame(game, 1 / 60); },
     step(n = 1) { for (let i = 0; i < n && game; i++) game.update(1 / 60); if (game) renderGame(game, 1 / 60); },
   };
 })(window.SS);

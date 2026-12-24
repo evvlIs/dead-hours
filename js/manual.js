@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-12'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-13'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Smooth edges', "Railings, roofs and branches no longer look like staircases. <b>Anti-aliasing</b> is in the Options under Graphics: Auto picks what your machine can take, <b>4×</b> and <b>8×</b> look best, <b>Fast</b> costs almost nothing."],
     ['Exit Liquidity', "A new collection for people who were going to be rich by Friday. Ten outfits (<b>the Guru</b>, <b>Laser Eyes</b>, <b>the Whale</b> in her long black coat, <b>the Bag Holder</b> in his barrel), headgear, a mining rig for your back, and ten weapon skins with <b>Bitcoin</b>, <b>Ethereum</b>, Litecoin, Monero and Dogecoin on them. The chart on <b>To the Moon</b> is live: it climbs while you keep shooting."],
     ['Six new companions', "<b>Penny</b> is a bitcoin with legs, <b>Gwei</b> is a floating ether, <b>Pump</b> and <b>Dump</b> are a golden calf and a bear in a tie, <b>Cold Wallet</b> is a frozen piggy bank and <b>Mister Big</b> is a very small whale. In the Shop under Pets."],
     ['Four new wonder weapons', "Every map has one now. <b>The Rookery</b> (Scarecrow Hollow) lets out crows, <b>the Last Train</b> (Tasogare Crossing) runs through whoever is standing there, <b>the Orrery</b> (Hoshikawa Academy) fires a small sun, and <b>the Undertow</b> (Gehenna) opens a pool with hands in it. In the Mystery Box."],
