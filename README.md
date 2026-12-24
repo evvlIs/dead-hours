@@ -240,6 +240,7 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - `manifest.webmanifest`, `icon-*.png`: "Add to Home Screen" app icon and fullscreen landscape mode
 - `js/net.js`: online rooms over PeerJS (create/join by code, host relays messages)
 - `js/game.js`: zombie AI and pathfinding, shooting and hitboxes, dismemberment, waves, loot, HUD, co-op sync (host runs the zombies; guests show them from snapshots)
+- `js/bangs.js`: bangs, side-swept fringes, the hair beside the face and dyed streaks, laid in overlapping strands
 - `js/mainmenu.js`, `menu.css`: the main menu list, the map posters, the loading poster, and the styles of the pages below.
 - `js/mastery.js`: weapon levels and the mastery camos. `js/chain.js`: the kill chain. `js/book.js`: the Book of the Dead and its items. `js/nightly.js`: the Nightly Run. `js/almost.js`: records and the results screen.
 - `js/main.js`: lobby scene, shop UI, input, main loop. `SS.debug.step(60)` in the browser console advances the game by one second, for testing.

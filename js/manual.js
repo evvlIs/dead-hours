@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-8'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-9'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Hair in the eyes', "Bangs, side-swept fringes and the hair that frames a face are made of real strands now, layered, uneven at the ends and lying close to the head. Dyed streaks run along them."],
     ['A good night\'s sleep', "The boys and girls look a little fresher: open eyes, smaller noses, softer brows. The dead do not."],
     ['Now showing', "The map posters are alive. They lean after your mouse, something drifts through the air on every one, and when you pick another map the old poster is <b>torn off the wall</b>. Beside it: how dangerous the map is, your best wave and its special weapon."],
     ['Four maps, built again', "<b>Ashfall Acres</b>, <b>Sakura Shrine</b>, <b>Scarecrow Hollow</b> and <b>Hadal Station</b> have been pulled down and built from nothing. None of them is any bigger, and two are smaller. Real roofs, rooms you can walk through, and something in each one that wants you to play along."],

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const K = SS.hairKit; if (!K) return;
-  const { HAIR, HAIR_ACC, cap, bangs, fringe, spike, E, P, both, geo, tube } = K;
+  const { HAIR, HAIR_ACC, cap, drape, bangs, fringe, spike, E, P, both, geo, tube } = K;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _m = new THREE.Matrix4(), UP = V(0, 1, 0), FWD = V(0, 0, 1);
   const dir = (x, y, z) => V(x, y, z).normalize();
@@ -93,6 +93,7 @@
   HAIR.chelsea = () => {
     const p = [cap(1.035, -0.78), ...fringe(1.1, 0.052, 13, 0.7)];
     for (const s of [-1, 1]) {
+      if (SS.Bangs && !SS.lean) { p.push(...SS.Bangs.side(s, 0.015, 0.11, 0.026, 0.097, -0.03, 0.05)); continue; }
       p.push(E(0.015, 0.085, 0.026, s * 0.097, -0.012, 0.05, 0.05, 0, s * -0.05));
       for (const [dz, len] of [[0.01, 0.075], [-0.01, 0.05]]) p.push(spike(s * 0.099, -0.088, 0.05 + dz, s * 0.1, -1, 0.1, len, 0.012));
     }
@@ -114,7 +115,7 @@
     return [cap(1.1, -0.48),
       ...both((s) => P(roll, s * 0.06, 0.112, 0.042, 0.42, s * 0.42, 0, 1, 1, 2.5)), // you look into each roll from the front
       P(geo('hd_vBack', () => new THREE.TorusGeometry(0.1, 0.027, 8, 28, Math.PI * 1.2).rotateX(-Math.PI / 2).rotateY(-Math.PI * 0.1).scale(1, 1, 1.08)), 0, -0.066, -0.01),
-      ...both((s) => E(0.03, 0.08, 0.06, s * 0.092, -0.01, -0.02))];
+      ...drape(0.03, 0.08, 0.06, 0.092, -0.01, -0.02)];
   };
   HAIR_ACC.victoryrolls = { col: 0xc0142a, rough: 0.45, parts: () => flower([0.094, 0.07, 0.03], dir(1, 0.3, 0.25), 0.021) }; // a flower over one ear
 
@@ -132,7 +133,7 @@
   };
   // the girl's: Victorian mourning ringlets, parted in the middle, smoothed over the ears into a low knot, corkscrew curls by the cheeks
   HAIR.ringlets = () => {
-    const p = [cap(1.09, -0.42), ...both((s) => E(0.055, 0.038, 0.1, s * 0.046, 0.117, 0.008)), ...both((s) => E(0.03, 0.07, 0.075, s * 0.092, 0.012, -0.004)),
+    const p = [cap(1.09, -0.42), ...both((s) => E(0.055, 0.038, 0.1, s * 0.046, 0.117, 0.008)), ...drape(0.03, 0.07, 0.075, 0.092, 0.012, -0.004),
       E(0.05, 0.04, 0.036, 0, -0.046, -0.118), M(0.036, 0.03, 0.028, 0, -0.05, -0.146)];
     for (const s of [-1, 1]) [[0.0, 0.045, 0.16, 0], [0.012, 0.012, 0.2, 1.5], [0.006, -0.022, 0.17, 3]].forEach(([dx, z, len, ph], i) => p.push(helix(`ringlet${s}_${i}`, s * (0.103 + dx), -0.005, z, len, 0.011, 4.2, 0.009, 0.0055, ph)));
     return p;
@@ -200,7 +201,7 @@
   // the girl's: a messy twist up the back of the head in a big claw clip, the ends fanning out above it, curtain bangs and loose strands
   HAIR.clawclip = () => [cap(1.1, -0.48),
     ...both((s) => E(0.048, 0.03, 0.016, s * 0.036, 0.072, 0.1, 0.25, 0, s * 0.55)),   // curtain bangs, parted in the middle
-    ...both((s) => E(0.014, 0.085, 0.022, s * 0.092, -0.035, 0.058, 0.1, 0, s * -0.08)), // loose strands by the face
+    ...drape(0.014, 0.085, 0.022, 0.092, -0.035, 0.058), // loose strands by the face
     E(0.038, 0.075, 0.036, 0, 0.03, -0.112, -0.15),                                        // the twist
     ...[[0, 1, -0.3, 0.07], [0.5, 0.8, -0.4, 0.06], [-0.5, 0.8, -0.3, 0.065], [0.25, 0.9, 0.2, 0.05], [-0.3, 0.85, 0.15, 0.055]].map(([dx, dy, dz, len]) => spike(dx * 0.02, 0.1, -0.12 + dz * 0.01, dx, dy, dz, len, 0.022))];
   HAIR_ACC.clawclip = { col: 0xc8883a, rough: 0.3, parts: () => {
@@ -229,7 +230,7 @@
   // the girl's: hair pinned up into two pointed cat ears on top, full bangs, the rest long and straight
   HAIR.catears = () => {
     const ear = geo('hd_catEar', () => new THREE.ConeGeometry(0.042, 0.075, 10).scale(1, 1, 0.55));
-    return [cap(1.11, -0.48), ...bangs(7, 0.048), E(0.112, 0.26, 0.06, 0, -0.13, -0.08), ...both((s) => E(0.026, 0.17, 0.035, s * 0.094, -0.07, 0.02)),
+    return [cap(1.11, -0.48), ...bangs(7, 0.048), E(0.112, 0.26, 0.06, 0, -0.13, -0.08), ...drape(0.026, 0.17, 0.035, 0.094, -0.07, 0.02),
       ...both((s) => P(ear, s * 0.06, 0.165, -0.005, -0.1, 0, s * -0.38))];
   };
   HAIR_ACC.catears = { col: 0xffc8dc, rough: 0.6, parts: () => { const inner = geo('hd_catEarIn', () => new THREE.ConeGeometry(0.024, 0.045, 8).scale(1, 1, 0.3)); return both((s) => P(inner, s * 0.057, 0.158, 0.014, -0.1, 0, s * -0.38)); } }; // the pink inside of each ear

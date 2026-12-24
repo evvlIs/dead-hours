@@ -1618,8 +1618,8 @@
     switch (id) {
       case 'cap': {
         const m = std(0x2a3550, SS.fabricTex(0x2a3550, 'plain'));
-        add(new THREE.SphereGeometry(0.118, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.95, 0.95, 1.05), m, 0, 0.035, 0);
-        add(new THREE.BoxGeometry(0.17, 0.012, 0.11), m, 0, 0.04, 0.115, 0.12);
+        add(new THREE.SphereGeometry(0.118, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.02, 1, 1.13), m, 0, 0.035, 0);
+        add(new THREE.BoxGeometry(0.17, 0.012, 0.11), m, 0, 0.04, 0.123, 0.12);
         break;
       }
       case 'beanie': {
@@ -2454,9 +2454,12 @@
   // ---- hair ----
   // a shell that follows the skull at m times its size, open below a tilted line (rx tilts the hairline up at the front)
   const cap = (m, rx) => P(geo(`hairCap${m}_${rx}`, () => new THREE.SphereGeometry(1, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.56).rotateX(rx).scale(0.097 * m, 0.119 * m, 0.108 * m).translate(0, 0.02, 0)));
-  const bangs = (n, len = 0.055) => { const p = []; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * 0.12; p.push(spike(x, 0.088, 0.088 - Math.abs(x) * 0.25, x * 1.6, -1, 0.42, len, 0.017)); } return p; };
+  const full = () => SS.Bangs && !SS.lean; // strands (js/bangs.js), or the light shapes for the dead
+  const drape = (...a) => [].concat(...both((s) => full() ? SS.Bangs.side(s, ...a) : [E(a[0], a[1], a[2], s * a[3], a[4], a[5])])); // the hair on both sides of the face
+  const bangs = (n, len = 0.055) => { if (full()) return SS.Bangs.bangs(n, len); const p = []; for (let i = 0; i < n; i++) { const x = (i / (n - 1) - 0.5) * 0.12; p.push(spike(x, 0.088, 0.088 - Math.abs(x) * 0.25, x * 1.6, -1, 0.42, len, 0.017)); } return p; };
   // a heavy fringe: a shell over the forehead (a little out from the cap) ending straight across at y = low, with choppy tips hanging off its edge
   const fringe = (m, low, tips, w = 0.8) => {
+    if (full()) return SS.Bangs.fringe(low, tips, w);
     const tTop = 0.3, tBot = Math.acos(Math.min(0.99, (low - 0.02) / (0.119 * m)));
     const p = [P(geo(`fringe${m}_${low}_${w}`, () => new THREE.SphereGeometry(1, 20, 8, Math.PI / 2 - w, w * 2, tTop, tBot - tTop).scale(0.097 * m, 0.119 * m, 0.108 * m).translate(0, 0.02, 0)))];
     const st = Math.sin(tBot), at = (ph) => [-Math.cos(ph) * st * 0.097 * m, Math.sin(ph) * st * 0.108 * m - 0.003];
@@ -2470,7 +2473,7 @@
   const HAIR = {
     buzz: () => [cap(1.05, -0.8)],
     short: () => [cap(1.09, -0.75), E(0.07, 0.03, 0.055, 0.008, 0.112, 0.05, 0.6, 0, -0.18), E(0.085, 0.035, 0.08, 0, 0.128, -0.01)],
-    long: () => [cap(1.1, -0.6), E(0.1, 0.17, 0.055, 0, -0.07, -0.075), E(0.028, 0.13, 0.05, -0.094, -0.035, -0.012), E(0.028, 0.13, 0.05, 0.094, -0.035, -0.012)],
+    long: () => [cap(1.1, -0.6), E(0.1, 0.17, 0.055, 0, -0.07, -0.075), ...drape(0.028, 0.13, 0.05, 0.094, -0.035, -0.012)],
     spiky: () => {
       const p = [cap(1.12, -0.5), ...bangs(4, 0.065)];
       [[0, 1, -0.2], [0.45, 0.85, -0.3], [-0.45, 0.85, -0.3], [0.25, 0.75, 0.45], [-0.25, 0.75, 0.45], [0.8, 0.45, -0.35], [-0.8, 0.45, -0.35],
@@ -2483,8 +2486,8 @@
     twintails: () => [cap(1.1, -0.5), ...bangs(5),
       ...both((s) => E(0.045, 0.19, 0.045, s * 0.15, -0.06, -0.04, 0, 0, s * 0.2)), ...both((s) => E(0.05, 0.05, 0.05, s * 0.122, 0.07, -0.035)),
       E(0.11, 0.09, 0.06, 0, -0.02, -0.09)],
-    ponytail: () => [cap(1.1, -0.55), ...bangs(4), E(0.028, 0.028, 0.028, 0, 0.06, -0.125), E(0.045, 0.17, 0.045, 0, -0.07, -0.175, 0.35), E(0.035, 0.1, 0.04, 0.09, -0.01, -0.02), E(0.035, 0.1, 0.04, -0.09, -0.01, -0.02)],
-    longstraight: () => [cap(1.11, -0.5), ...bangs(6, 0.05), E(0.115, 0.28, 0.06, 0, -0.14, -0.08), ...both((s) => E(0.026, 0.17, 0.035, s * 0.094, -0.07, 0.022))],
+    ponytail: () => [cap(1.1, -0.55), ...bangs(4), E(0.028, 0.028, 0.028, 0, 0.06, -0.125), E(0.045, 0.17, 0.045, 0, -0.07, -0.175, 0.35), ...drape(0.035, 0.1, 0.04, 0.09, -0.01, -0.02)],
+    longstraight: () => [cap(1.11, -0.5), ...bangs(6, 0.05), E(0.115, 0.28, 0.06, 0, -0.14, -0.08), ...drape(0.026, 0.17, 0.035, 0.094, -0.07, 0.022)],
     curly: () => { // tight curls over the whole top of the head
       const p = [cap(1.1, -0.65)];
       for (let i = 0; i < 28; i++) {
@@ -2501,41 +2504,41 @@
       return p;
     },
     slick: () => [cap(1.08, -0.7), E(0.09, 0.05, 0.11, 0, 0.112, -0.03, -0.25), E(0.07, 0.03, 0.06, 0, 0.12, 0.045, 0.4)],
-    bob: () => [cap(1.1, -0.45), ...bangs(6, 0.042), ...both((s) => E(0.034, 0.1, 0.075, s * 0.096, -0.025, -0.008)), E(0.112, 0.1, 0.06, 0, -0.025, -0.075)],
+    bob: () => [cap(1.1, -0.45), ...bangs(6, 0.042), ...drape(0.034, 0.1, 0.075, 0.096, -0.025, -0.008), E(0.112, 0.1, 0.06, 0, -0.025, -0.075)],
     bun: () => [cap(1.08, -0.62), E(0.055, 0.05, 0.055, 0, 0.128, -0.1), E(0.036, 0.012, 0.036, 0, 0.098, -0.098)],
     braid: () => { const p = [cap(1.1, -0.55), ...bangs(4, 0.05)]; for (let i = 0; i < 6; i++) p.push(E(0.032 - i * 0.002, 0.04, 0.03 - i * 0.002, 0, -0.04 - i * 0.065, -0.125 - i * 0.008, (i % 2 ? 0.2 : -0.2))); return p; },
     // emo: a long fringe swept across one eye, choppy layers sticking out at the back
     emofringe: () => {
-      const p = [cap(1.12, -0.5), E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
-        spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014), spike(-0.044, -0.004, 0.1, -0.15, -1, 0.1, 0.045, 0.013),
-        ...both((s) => E(0.03, 0.085, 0.05, s * 0.096, -0.015, 0.0))];
+      const p = [cap(1.12, -0.5), ...(full() ? SS.Bangs.swept('far') : [E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
+        spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014), spike(-0.044, -0.004, 0.1, -0.15, -1, 0.1, 0.045, 0.013)]),
+        ...drape(0.03, 0.085, 0.05, 0.096, -0.015, 0.0)];
       [[0.5, 0.1, -0.85], [-0.5, 0.1, -0.85], [0, -0.2, -1], [0.75, -0.35, -0.6], [-0.75, -0.35, -0.6], [0.3, 0.55, -0.8], [-0.3, 0.55, -0.8], [0, 0.3, -0.95]].forEach(([dx, dy, dz]) => {
         const d = new THREE.Vector3(dx, dy, dz).normalize(); p.push(spike(d.x * 0.09, 0.03 + d.y * 0.1, -0.01 + d.z * 0.095, dx, dy - 0.3, dz, 0.085, 0.03));
       });
       return p;
     },
     // emo (long): long straight layers, the same heavy fringe over one eye
-    emoshag: () => [cap(1.12, -0.45), E(0.06, 0.055, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
-      spike(-0.063, 0.0, 0.096, -0.35, -1, 0.15, 0.055, 0.015), E(0.11, 0.22, 0.06, 0, -0.1, -0.08), ...both((s) => E(0.028, 0.16, 0.04, s * 0.095, -0.06, 0.012)),
+    emoshag: () => [cap(1.12, -0.45), ...(full() ? SS.Bangs.swept('far') : [E(0.06, 0.055, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), E(0.04, 0.03, 0.03, 0.03, 0.095, 0.075, 0.5, 0, 0.3),
+      spike(-0.063, 0.0, 0.096, -0.35, -1, 0.15, 0.055, 0.015)]), E(0.11, 0.22, 0.06, 0, -0.1, -0.08), ...drape(0.028, 0.16, 0.04, 0.095, -0.06, 0.012),
       ...[-0.06, -0.02, 0.02, 0.06].map((x) => spike(x, -0.28, -0.085, x * 2, -1, -0.1, 0.06, 0.022))],
     // scene: a teased-up crown, the side fringe, long choppy strands
     scene: () => {
-      const p = [cap(1.13, -0.5), E(0.1, 0.06, 0.1, 0, 0.12, -0.02), E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014),
-        ...both((s) => E(0.03, 0.12, 0.045, s * 0.095, -0.05, 0.005)), E(0.1, 0.14, 0.05, 0, -0.06, -0.085)];
+      const p = [cap(1.13, -0.5), E(0.1, 0.06, 0.1, 0, 0.12, -0.02), ...(full() ? SS.Bangs.swept('far') : [E(0.058, 0.052, 0.018, -0.026, 0.04, 0.097, 0.1, 0, 0.55), spike(-0.062, 0.004, 0.096, -0.35, -1, 0.15, 0.05, 0.014)]),
+        ...drape(0.03, 0.12, 0.045, 0.095, -0.05, 0.005), E(0.1, 0.14, 0.05, 0, -0.06, -0.085)];
       for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6; p.push(spike(Math.sin(a) * 0.1, 0.14, Math.cos(a) * 0.04 - 0.04, Math.sin(a), 0.8, -0.5, 0.07, 0.028)); }
       return p;
     },
     // anime: the princess cut (blunt fringe, cheek-length side locks, very long straight back)
-    hime: () => [cap(1.11, -0.48), ...bangs(7, 0.044), E(0.118, 0.32, 0.06, 0, -0.16, -0.08), ...both((s) => E(0.024, 0.075, 0.03, s * 0.09, -0.02, 0.05)), ...both((s) => E(0.03, 0.2, 0.035, s * 0.095, -0.12, -0.02))],
+    hime: () => [cap(1.11, -0.48), ...bangs(7, 0.044), E(0.118, 0.32, 0.06, 0, -0.16, -0.08), ...drape(0.024, 0.075, 0.03, 0.09, -0.02, 0.05), ...drape(0.03, 0.2, 0.035, 0.095, -0.12, -0.02)],
     // cute: two round buns high on the head with little tails falling out of them, full bangs
     spacebuns: () => [cap(1.1, -0.5), ...bangs(6, 0.05), ...both((s) => E(0.046, 0.044, 0.046, s * 0.072, 0.135, -0.035)), ...both((s) => E(0.02, 0.09, 0.026, s * 0.095, 0.05, -0.065, 0.2, 0, s * 0.35)),
-      ...both((s) => E(0.024, 0.08, 0.03, s * 0.092, -0.01, 0.025)), E(0.1, 0.08, 0.055, 0, -0.01, -0.085)],
+      ...drape(0.024, 0.08, 0.03, 0.092, -0.01, 0.025), E(0.1, 0.08, 0.055, 0, -0.01, -0.085)],
     // a princess: long twin drill curls spiralling down at the sides, a neat fringe
     drills: () => { const p = [cap(1.11, -0.48), ...fringe(1.15, 0.046, 12), E(0.11, 0.12, 0.06, 0, -0.04, -0.085)];
       for (const s of [-1, 1]) { p.push(E(0.03, 0.03, 0.03, s * 0.1, 0.07, -0.05)); for (let i = 0; i < 6; i++) { const r = 0.04 - i * 0.004, a = i * 1.9; p.push(E(r, r * 0.75, r, s * (0.135 + Math.cos(a) * 0.012), 0.02 - i * 0.045, -0.05 + Math.sin(a) * 0.012)); } }
       return p; },
     // anime: a side ponytail tied high above one ear
-    sidetail: () => [cap(1.1, -0.5), ...bangs(5), E(0.03, 0.03, 0.03, 0.1, 0.075, -0.05), E(0.05, 0.17, 0.045, 0.15, -0.05, -0.07, 0.15, 0, 0.32), E(0.03, 0.08, 0.04, -0.092, -0.01, -0.012)],
+    sidetail: () => [cap(1.1, -0.5), ...bangs(5), E(0.03, 0.03, 0.03, 0.1, 0.075, -0.05), E(0.05, 0.17, 0.045, 0.15, -0.05, -0.07, 0.15, 0, 0.32), ...(full() ? SS.Bangs.side(-1, 0.03, 0.08, 0.04, 0.092, -0.01, -0.012) : [E(0.03, 0.08, 0.04, -0.092, -0.01, -0.012)])],
     // anime: a wild hero's mane, spikes everywhere and long ones streaming down the back
     wildmane: () => {
       const p = [cap(1.13, -0.5), ...bangs(5, 0.07)];
@@ -2546,20 +2549,20 @@
       return p;
     },
     // emo girls with real bangs: a thick fringe cut straight across at the brows, choppy at the tips
-    emobangs: () => [cap(1.12, -0.45), ...fringe(1.16, 0.044, 15), E(0.115, 0.27, 0.06, 0, -0.13, -0.08), ...both((s) => E(0.03, 0.18, 0.042, s * 0.094, -0.065, 0.016)),
-      ...[-0.07, -0.035, 0, 0.035, 0.07].map((x) => spike(x, -0.33, -0.08, x * 1.5, -1, -0.05, 0.06, 0.022)), ...both((s) => spike(s * 0.096, -0.21, 0.03, s * 0.2, -1, 0.1, 0.05, 0.017))],
+    emobangs: () => [cap(1.12, -0.45), ...fringe(1.16, 0.044, 15), E(0.115, 0.27, 0.06, 0, -0.13, -0.08), ...drape(0.03, 0.18, 0.042, 0.094, -0.065, 0.016),
+      ...[-0.07, -0.035, 0, 0.035, 0.07].map((x) => spike(x, -0.33, -0.08, x * 1.5, -1, -0.05, 0.06, 0.022)), ...(full() ? [] : both((s) => spike(s * 0.096, -0.21, 0.03, s * 0.2, -1, 0.1, 0.05, 0.017)))],
     // bangs, and two low pigtails tied at the nape with choppy ends
-    bangtails: () => [cap(1.11, -0.48), ...fringe(1.15, 0.046, 14), E(0.1, 0.09, 0.06, 0, -0.03, -0.085), ...both((s) => E(0.026, 0.09, 0.036, s * 0.093, -0.02, 0.02)),
+    bangtails: () => [cap(1.11, -0.48), ...fringe(1.15, 0.046, 14), E(0.1, 0.09, 0.06, 0, -0.03, -0.085), ...drape(0.026, 0.09, 0.036, 0.093, -0.02, 0.02),
       ...both((s) => E(0.028, 0.026, 0.028, s * 0.075, -0.075, -0.075)), ...both((s) => E(0.04, 0.15, 0.04, s * 0.1, -0.2, -0.07, 0.15, 0, s * 0.12)), ...both((s) => spike(s * 0.118, -0.33, -0.05, s * 0.3, -1, 0.1, 0.05, 0.026))],
     // a short choppy bob with full bangs and a teased-up crown
-    bangbob: () => [cap(1.12, -0.45), ...fringe(1.16, 0.046, 15), E(0.085, 0.045, 0.085, 0, 0.11, -0.045), ...both((s) => E(0.036, 0.095, 0.07, s * 0.097, -0.03, -0.01)), E(0.113, 0.1, 0.065, 0, -0.03, -0.075),
+    bangbob: () => [cap(1.12, -0.45), ...fringe(1.16, 0.046, 15), E(0.085, 0.045, 0.085, 0, 0.11, -0.045), ...drape(0.036, 0.095, 0.07, 0.097, -0.03, -0.01), E(0.113, 0.1, 0.065, 0, -0.03, -0.075),
       ...[-0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09].map((x) => spike(x, -0.11, -0.07 + Math.abs(x) * 0.6, x * 2, -1, -0.2, 0.04, 0.02))],
     // long straight hair, a soft fringe swept across the brow to one side (the eyes stay clear), long locks framing the face
-    sidebangs: () => [cap(1.12, -0.45), E(0.095, 0.045, 0.022, -0.022, 0.058, 0.095, 0.15, 0, 0.55), E(0.055, 0.034, 0.028, 0.035, 0.096, 0.08, 0.4, 0, 0.3),
-      spike(-0.066, 0.03, 0.094, -0.5, -1, 0.2, 0.1, 0.02), spike(-0.084, 0.01, 0.084, -0.3, -1, 0.15, 0.12, 0.018), spike(-0.045, 0.035, 0.1, -0.8, -1, 0.2, 0.07, 0.016),
-      E(0.115, 0.28, 0.06, 0, -0.14, -0.08), ...both((s) => E(0.03, 0.2, 0.042, s * 0.095, -0.08, 0.014)),
-      ...[-0.07, -0.035, 0, 0.035, 0.07].map((x) => spike(x, -0.36, -0.08, x * 1.5, -1, -0.05, 0.06, 0.022)), ...both((s) => spike(s * 0.096, -0.25, 0.03, s * 0.2, -1, 0.1, 0.05, 0.017))],
-    hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...both((s) => E(0.03, 0.22, 0.035, s * 0.095, -0.1, 0.02)), // long black hair hanging over the face
+    sidebangs: () => [cap(1.12, -0.45), ...(full() ? SS.Bangs.swept('near') : [E(0.095, 0.045, 0.022, -0.022, 0.058, 0.095, 0.15, 0, 0.55), E(0.055, 0.034, 0.028, 0.035, 0.096, 0.08, 0.4, 0, 0.3),
+      spike(-0.066, 0.03, 0.094, -0.5, -1, 0.2, 0.1, 0.02), spike(-0.084, 0.01, 0.084, -0.3, -1, 0.15, 0.12, 0.018), spike(-0.045, 0.035, 0.1, -0.8, -1, 0.2, 0.07, 0.016)]),
+      E(0.115, 0.28, 0.06, 0, -0.14, -0.08), ...drape(0.03, 0.2, 0.042, 0.095, -0.08, 0.014),
+      ...[-0.07, -0.035, 0, 0.035, 0.07].map((x) => spike(x, -0.36, -0.08, x * 1.5, -1, -0.05, 0.06, 0.022)), ...(full() ? [] : both((s) => spike(s * 0.096, -0.25, 0.03, s * 0.2, -1, 0.1, 0.05, 0.017)))],
+    hag: () => [cap(1.11, -0.4), E(0.12, 0.34, 0.06, 0, -0.17, -0.08), ...drape(0.03, 0.22, 0.035, 0.095, -0.1, 0.02), // long black hair hanging over the face
       ...both((s) => E(0.03, 0.15, 0.014, s * 0.026, -0.035, 0.118, 0.06)), E(0.022, 0.12, 0.012, -0.0, -0.02, 0.122)],
   };
   // a hairstyle's second part in a colour of its own (a clip, a ribbon, flowers), or 'skin' (a patch shaved to the scalp):
@@ -2567,7 +2570,7 @@
   const HAIR_ACC = {};
   // what js/hairdos.js builds its hairstyles from (forget: drop cached shapes whose key starts with a prefix)
   SS.trinketKit = { GEAR_X, BACK_X, geo, mergeParts, E, P, BOX }; // what js/trinkets.js builds with
-  SS.hairKit = { HAIR, HAIR_ACC, cap, bangs, fringe, spike, E, P, both, BOX, geo, tube: taperTube, forget: (pre) => { for (const k in GC) if (k.startsWith(pre)) delete GC[k]; } };
+  SS.hairKit = { HAIR, HAIR_ACC, mergeParts, cap, drape, bangs, fringe, spike, E, P, both, BOX, geo, tube: taperTube, forget: (pre) => { for (const k in GC) if (k.startsWith(pre)) delete GC[k]; } };
 
   // ---- body parts ----
   const torsoGeo = (f) => mergeParts(f ? 'torsoF' : 'torsoT', () => f
@@ -2734,7 +2737,7 @@
 
     const hs = o.hairStyle;
     if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
-    else if (HAIR[hs]) m(head, mergeParts('hair_' + hs, HAIR[hs]), o.hair).userData.hair = true;
+    else if (HAIR[hs]) { SS.lean = !!o.zombie; m(head, mergeParts((o.zombie ? 'hair_z_' : 'hair_') + hs, HAIR[hs]), o.hair).userData.hair = true; SS.lean = false; }
     const ha = HAIR_ACC[hs]; // its clip, ribbon or flowers
     if (ha) d(head, mergeParts('hairAcc_' + hs, ha.parts), ha.mat === 'skin' ? o.skin : o.hairAcc || std(ha.col, null, ha.rough || 0.5)).userData.hair = true;
     if (o.gear && o.gear !== 'none') { const hg = SS.buildGear(o.gear); head.add(hg); if (hg.userData.hideHead) head.children.forEach((c) => { if (c.isMesh) c.visible = false; }); } // a pumpkin hides the whole head
@@ -2793,6 +2796,7 @@
     });
     body.free = () => { for (const q of [top, sleeve, legs, skirtM]) if (q && q.map && q !== skin) q.map.dispose(); }; body.root.userData.free = body.free; // the cloth was drawn for this one body
     if (o.adorn) for (const a of o.adorn) SS.buildAdorn(a, body.J, o, grit);
+    if (SS.Bangs && SS.gearFits(o, gearId)) SS.Bangs.hat(body.J.head, gearId); // hair lies flat under a hat
     if (backId && backId !== 'none') SS.buildBack(backId, body.J, { fem: female, fold: opts && opts.fold });
     return body;
   };
@@ -2853,14 +2857,11 @@
     const A = o.accent || 0xc0102a;
     if (kind === 'streak') { // a dyed streak through the fringe
       const m = std(A, SS.hairTex(), 0.7);
-      add(J.head, geo('adStreak', () => new THREE.SphereGeometry(1, 10, 8)), m, -0.03, 0.05, 0.103, 0.1, 0, 0.55).scale.set(0.05, 0.012, 0.009);
-      add(J.head, geo('adStreak2', () => new THREE.SphereGeometry(1, 10, 8)), m, 0.02, 0.1, 0.07, 0.6, 0, 0.3).scale.set(0.012, 0.03, 0.03);
+      add(J.head, SS.Bangs.streak(false), m, 0, 0, 0).userData.hair = true;
     }
     if (kind === 'bangstreak') { // two dyed strands through the bangs
       const m = std(A, SS.hairTex(), 0.7);
-      const M = 1.175, tB = Math.acos((0.046 - 0.02) / (0.119 * M)), ph = Math.PI / 2 - 0.34, st = Math.sin(tB);
-      add(J.head, geo('adBangStreak', () => new THREE.SphereGeometry(1, 3, 8, ph - 0.09, 0.18, 0.42, tB - 0.42).scale(0.097 * M, 0.119 * M, 0.108 * M).translate(0, 0.02, 0)), m, 0, 0, 0);
-      for (const [d, len] of [[-0.05, 0.026], [0.05, 0.02]]) { const x = -Math.cos(ph + d) * st * 0.097 * M, z = Math.sin(ph + d) * st * 0.108 * M - 0.002; add(J.head, geo('adBangTip' + len, () => new THREE.ConeGeometry(0.0115, len, 6).rotateX(Math.PI).translate(0, -len / 2, 0)), m, x, 0.053, z, -0.12, 0, x * 0.8); }
+      add(J.head, SS.Bangs.streak(true), m, 0, 0, 0).userData.hair = true;
     }
     if (kind === 'eyeliner') { // heavy smudged liner, a little flick at the corner
       const ink = std(0x060606, null, 0.6);
