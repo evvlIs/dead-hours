@@ -1,0 +1,148 @@
+// DEAD HOURS — the main menu: one list, low on the left, with the four of you standing in the chapel behind it.
+// Items open a dialog over the running scene, or a short list of their own beside them. Arrow keys, Enter and Esc work everywhere.
+//   SS.MainMenu.init(api)         js/main.js hands over what the menu may do: { open(tab, arg), start(map, opts), closed(), sv, act }
+//   SS.MainMenu.refresh()         names, coins, the room and the dots on the list again
+//   SS.MainMenu.renderPlay(body)  the maps as film posters, with the mode beside them
+//   SS.MainMenu.loading(def, o)   the loading screen: the same film, now showing
+(function (SS) {
+  'use strict';
+  const $ = (id) => document.getElementById(id), fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const N = () => SS.Net, room = () => !!(N() && N().active), guest = () => room() && !N().isHost, sv = () => SS.Save.data;
+  const mapOf = (id) => SS.MAPS.find((m) => m.id === id), modeOf = (id) => SS.MODES.find((m) => m.id === id) || SS.MODES[0], open = (m) => (sv().bestWave || 0) >= m.unlock;
+  let api = null, root = null, cur = 0, sub = null, L = [];
+
+  // ====================================================================================================================
+  // The list
+  // ====================================================================================================================
+  function items() {
+    const s = sv(), out = [], last = s.last && mapOf(s.last.map), go = (t, a) => () => api.open(t, a);
+    if (guest()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, h: 'The host picks the map. You all go in together.', go: go('online') });
+    else {
+      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), h: room() ? 'The whole room goes back in: same map, same rules.' : 'Straight back in: same map, same rules.', go: () => api.start(last.id, { mode: m.id }) }); }
+      out.push({ t: room() ? 'Pick a map' : 'Play', h: room() ? 'You are the host. Your whole room goes in together.' : `${SS.MAPS.length} maps, ${SS.MODES.length} sets of rules.`, go: go('play') });
+      if (room()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, h: 'The code, the people, and the way out.', go: go('online') });
+    }
+    if (!room()) {
+      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); if (q) out.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, h: `Tonight: ${mapOf(q.map).name} with the ${SS.WEAPONS[q.type].name}. The same for everybody.`, go: go('nightly') });
+      out.push({ t: 'Play online', h: 'Up to four of you, free. One makes a room, the others type the code.', sub: [{ t: 'Create a room', h: 'You are the host. Send the code to up to three friends.', go: go('online', 'create') }, { t: 'Find a room', h: 'Public rooms that are open right now.', go: go('online', 'find') }, { t: 'Join with a code', h: 'Your friend has five letters for you.', go: go('online', 'join') }] });
+    }
+    const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];
+    out.push({ t: 'Progress', dot: news || pages > 0, h: 'Your rank, your weapons, and everything you have killed.', sub: [{ t: 'Contracts and rank', dot: news, h: 'Three contracts a day, one a week, and what the next rank pays.', go: go('contracts') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, h: 'Every weapon has levels and six camos of its own.', go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, h: pages ? `${pages} new page${pages > 1 ? 's' : ''} since you last looked.` : 'A page for everything that has tried to kill you.', go: go('book') }] });
+    out.push({ t: 'Wardrobe', h: 'Outfits, headgear, what is on your back, and what is on your guns.', go: go('wardrobe') });
+    out.push({ t: 'Shop', tag: SS.Prog && SS.Prog.keys() ? `${SS.Prog.keys()} free chest${SS.Prog.keys() > 1 ? 's' : ''}` : '', h: 'Chests, clothes, charms, sprays and small company.', go: go('shop') });
+    out.push({ t: 'Perks', h: 'Bought once, yours in every match.', go: go('upgrades') });
+    out.push({ t: 'Options', h: 'Picture, sound, crosshair and controls.', go: go('settings') });
+    const nw = SS.Manual && SS.Manual.unread(); out.push({ t: 'Extras', dot: nw, h: 'What is new, how to play, and your account.', sub: [{ t: nw ? 'What is new' : 'How to play', dot: nw, h: nw ? 'Something has changed since you were last here.' : 'Keys, rules, and how to stay alive.', go: go('help') }, { t: 'Account', h: 'Keep your save on every device.', go: go('account') }] });
+    return out;
+  }
+  const label = (x) => `<span>${esc(x.t)}${x.dot ? '<i class="mm-dot"></i>' : ''}</span>${x.tag ? `<small>${esc(x.tag)}</small>` : ''}`;
+  let sig = '';
+  function refresh() {
+    if (!root) return; L = items(); const s = sv(), key = JSON.stringify(L.map((x) => [x.t, x.tag, x.dot, x.sub && x.sub.map((y) => [y.t, y.tag, y.dot])]));
+    if (key !== sig) { sig = key; const was = sub; closeSub(true); $('mmList').innerHTML = L.map((x, i) => `<li style="--i:${i}"><button data-i="${i}"${x.sub ? ' aria-haspopup="true"' : ''} class="${x.sub ? 'has' : ''}">${label(x)}</button></li>`).join(''); cur = Math.min(cur, L.length - 1); if (was !== null && L[was] && L[was].sub) openSub(was); }
+    const P = SS.Prog && SS.Prog.data(), nm = N() ? N().me().name : 'Survivor';
+    $('mmProf').innerHTML = `${P ? SS.Prog.emblem(P.rank, P.circle, 46) : ''}<span class="mp-n"><b>${esc(nm)}</b><small>${P ? `${SS.Prog.rankName(P.rank)}, rank ${P.rank}` : ''}</small><u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u></span><span class="mp-c"><b>${fmt(s.coins)}</b><small>coins</small></span>${P && P.keys ? `<span class="mp-c"><b>${P.keys}</b><small>key${P.keys > 1 ? 's' : ''}</small></span>` : ''}`;
+    tonight();
+  }
+  // the card low on the right: tonight's run
+  let tk = '';
+  function tonight() {
+    const el = $('mmNight'); if (!SS.Nightly) return; el.classList.toggle('hidden', room()); const q = SS.Nightly.tonight(), S = SS.Nightly.state(), key = q.day + S.s + S.w + S.n; if (key === tk) return; const art = SS.Sky && SS.Sky.card(q.map); if (!art) return; tk = key;
+    const t = SS.MUTATORS.find((x) => x.id === q.twist); el.innerHTML = `<i style="background-image:url(${art})"></i><span><small>Tonight's run</small><b>${esc(mapOf(q.map).name)}</b><em>${esc(SS.WEAPONS[q.type].name)}, ${esc(t.name.toLowerCase())}</em></span>${SS.Nightly.medal(S.s, 40)}`;
+  }
+
+  const hint = (h) => { $('mmHint').textContent = h || ''; };
+  function mark(i, focus) { cur = i; root.querySelectorAll('#mmList > li > button').forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i && focus) b.focus({ preventScroll: true }); }); if (L[i]) hint(L[i].h); }
+  const inline = () => innerWidth < 821 && innerHeight > 500; // portrait phones: the short list opens under its item
+  function openSub(i, focus) {
+    closeSub(true); const x = L[i], b = root.querySelector(`[data-i="${i}"]`); if (!x || !x.sub || !b) return; sub = i; mark(i); const el = document.createElement('ul'); el.id = 'mmSub'; el.innerHTML = x.sub.map((y, k) => `<li style="--i:${k}"><button data-s="${k}">${label(y)}</button></li>`).join(''); b.setAttribute('aria-expanded', 'true'); b.classList.add('open');
+    if (inline()) b.parentNode.appendChild(el); else { $('mm').appendChild(el); const top = b.offsetTop + b.offsetHeight / 2 - el.offsetHeight / 2, max = $('mm').offsetHeight - el.offsetHeight; el.style.top = Math.max(0, Math.min(max, top)).toFixed(0) + 'px'; el.style.left = $('mmList').offsetWidth + 'px'; }
+    el.querySelectorAll('button').forEach((e) => { const y = x.sub[+e.dataset.s]; e.addEventListener('mouseenter', () => markSub(+e.dataset.s)); e.addEventListener('focus', () => { markSub(+e.dataset.s); }); e.addEventListener('click', () => run(y)); }); if (focus) { const f = el.querySelector('button'); f.focus({ preventScroll: true }); }
+  }
+  const markSub = (k) => { document.querySelectorAll('#mmSub button').forEach((b, i) => b.classList.toggle('on', i === k)); if (sub !== null && L[sub].sub[k]) hint(L[sub].sub[k].h); };
+  function closeSub(quiet) { const el = $('mmSub'); if (el) el.remove(); if (root) root.querySelectorAll('.open').forEach((b) => { b.classList.remove('open'); b.removeAttribute('aria-expanded'); }); const was = sub; sub = null; if (was !== null && !quiet) mark(was, true); return was !== null; }
+  function run(x) { SS.Audio.init(); x.go(); }
+
+  const free = () => api && api.closed();
+  function key(e) {
+    if (e.defaultPrevented || !free() || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; const k = e.key;
+    if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); const d = k === 'ArrowDown' ? 1 : -1; SS.Audio.uiHover && SS.Audio.uiHover(); if (sub !== null) { const B = [...document.querySelectorAll('#mmSub button')], i = B.indexOf(document.activeElement); B[(i + d + B.length) % B.length].focus({ preventScroll: true }); } else mark((cur + d + L.length) % L.length, true); }
+    else if (k === 'ArrowRight' && sub === null && L[cur] && L[cur].sub) { e.preventDefault(); SS.Audio.uiClick(); openSub(cur, true); }
+    else if ((k === 'ArrowLeft' || k === 'Escape') && sub !== null) { e.preventDefault(); e.stopImmediatePropagation(); SS.Audio.uiClick(); closeSub(); }
+    else if (k === 'Enter' && document.activeElement === document.body && L[cur]) { e.preventDefault(); if (L[cur].sub) openSub(cur, true); else run(L[cur]); }
+  }
+
+  function init(a) {
+    api = a; root = document.createElement('div'); root.id = 'mmRoot'; root.innerHTML = `<nav id="mm" aria-label="Main menu"><ul id="mmList"></ul></nav><button id="mmProf" title="Your rank and contracts"></button><button id="mmNight" title="The Nightly Run"></button>
+      <footer id="mmFoot"><p id="mmHint"></p><div class="mm-keys"><span><kbd>↑</kbd><kbd>↓</kbd>Move</span><span><kbd>Enter</kbd>Select</span><span class="k-esc"><kbd>Esc</kbd>Back</span></div></footer>`;
+    const m = $('menu'); m.insertBefore(root, $('vault')); m.appendChild($('mmFoot')); // (the footer stays over an open dialog)
+    $('mmList').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i, x = L[i]; mark(i); if (x.sub) { SS.Audio.init(); if (sub === i) closeSub(true); else openSub(i, e.detail === 0); } else run(x); });
+    let hv = 0; $('mmList').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (i === cur && b.classList.contains('on')) return; mark(i); clearTimeout(hv); if (!inline() && matchMedia('(hover: hover)').matches) hv = setTimeout(() => { if (cur !== i || !free()) return; if (L[i] && L[i].sub) { if (sub !== i) openSub(i); } else if (sub !== null) { closeSub(true); mark(i); } }, 110); });
+    $('mmList').addEventListener('focusin', (e) => { const b = e.target.closest('[data-i]'); if (b) mark(+b.dataset.i); });
+    $('mmProf').addEventListener('click', () => { SS.Audio.init(); api.open('contracts'); }); $('mmNight').addEventListener('click', () => { SS.Audio.init(); api.open('nightly'); });
+    addEventListener('keydown', key); addEventListener('resize', () => closeSub(true)); refresh(); mark(0); setTimeout(tonight, 2500);
+  }
+
+  // ====================================================================================================================
+  // The posters
+  // ====================================================================================================================
+  const LINE = { mansion: 'Seven bells. Nobody left to answer them.', school: 'Nobody is excused.', forest: 'Stay on the path. There is no path.', town: 'It was only a test.', sakura: 'The blossoms fall. The dead do not stay down.', harvest: 'What you sow.', gakuen: 'First day of term. Last day of everything.', tasogare: 'Make a wish. Make it quick.', carnival: 'The ride does not stop.',
+    abattoir: 'Clock in. Hang on.', asylum: 'Visiting hours are over.', hellmouth: 'It goes down further.', gehenna: 'This is further.', ravenmoor: 'Somebody is still at work under the street.', nattmark: 'Do not take the stairs.', kaltenberg: 'Nobody came home from mass.', hadal: 'Eleven kilometres from help.', bayou: 'Nobody is steering.', vesper: 'He left the lights on for you.' };
+  const CREW = ['Costumes by the dearly departed', 'Catering by the cellar', 'No understudies', 'Lighting by one candle', 'All stunts performed by the dead', 'Music by nobody you know', 'Sound recorded under the floor', 'Filmed where it happened', 'Nobody was asked'];
+  const FEAT = ['The Butcher', 'The Hollow Bride', 'The Screamer', 'The Pallbearer', 'The Puppeteer', 'The Bloater'];
+  const cast = () => { const me = N() ? N().me() : { name: 'Survivor', outfit: sv().equip.outfit }, L2 = room() ? Object.values(N().players).filter((p) => p && p.id !== N().myId) : []; return [me, ...L2].slice(0, 4).map((p) => ({ name: p.name || 'Survivor', role: (SS.OUTFITS.find((o) => o.id === p.outfit) || { name: 'Survivor' }).name, p })); };
+  const art = (id) => (SS.Sky && SS.Sky.card(id, 3)) || '';
+
+  // the left arm finds the front of a gun the right hand holds: a few hundred small tries, once per person. Returns [x, y, z, elbow]
+  SS.reachFore = function (h, gun) {
+    const J = h.J, f = gun.userData.fore; if (!f) return null; const p = new THREE.Vector3(), q = new THREE.Vector3(), v = [-0.7, 0, 0.1, -1.1], step = [0.4, 0.4, 0.4, 0.4], lo = [-2, -1.1, -0.9, -2.3], hi = [0.5, 1.1, 0.7, -0.1]; h.root.updateMatrixWorld(true);
+    if (f.isObject3D) f.getWorldPosition(p); else gun.localToWorld(p.copy(f)); p.y -= 0.03;
+    const cost = (a) => { J.shL.rotation.set(a[0], a[1], a[2]); J.elL.rotation.x = a[3]; J.shL.updateWorldMatrix(true, true); J.handL.localToWorld(q.set(0, -0.07, 0)); return q.distanceTo(p) + Math.abs(a[1]) * 0.006 + Math.abs(a[2]) * 0.006; };
+    let c = cost(v); for (let n = 0; n < 60; n++) for (let i = 0; i < 4; i++) { let hit = false; for (const s of [1, -1]) { const w = v.slice(); w[i] = Math.max(lo[i], Math.min(hi[i], w[i] + s * step[i])); const k = cost(w); if (k < c - 1e-5) { c = k; v[i] = w[i]; hit = true; break; } } if (!hit) step[i] *= 0.6; } cost(v); return v;
+  };
+  // you (or somebody in your room), standing for the poster: from the knees up, the starting gun across the chest
+  const PIC = {}, Q = []; let busy = 0;
+  function sit(p) {
+    const h = SS.buildPlayer(p.outfit, p.gear || 'none', p.back || 'none', { fold: true, res: 1.5 }), J = h.J, type = ['rifle', 'shotgun', 'battle', 'smg', 'sniper', 'lmg'][SS.Prog ? SS.Prog.hash(p.name + p.outfit) % 6 : 0], sk = SS.Skins ? SS.Skins.forType(p.ws || {}, type) : null, gun = SS.buildGun(type, 0, sk, 'menu'); gun.traverse((o) => { if (o.userData.skinAura) o.visible = false; });
+    J.handR.add(gun); SS.seatGun(gun); J.shR.rotation.set(-0.34, 0.1, -0.1); J.elR.rotation.x = -1.3; J.handR.rotation.set(0.1, 0, 0.75); SS.reachFore(h, gun); J.head.rotation.set(0.1, 0.24, 0.03); J.spine.rotation.x = 0.04; h.root.rotation.y = -0.34;
+    try { return SS.portrait(h.root, { n: SS.mobile ? 384 : 640, up: -0.06, side: 0, fit: 1, box: [0, 1.32, 0, 0.98, 0.98] }); } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
+  }
+  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
+  function portrait(p, cb) { const k = [p.name, p.outfit, p.gear, p.back, JSON.stringify(p.ws || {})].join('|'); if (PIC[k]) { cb(PIC[k]); return; } const ks = Object.keys(PIC); if (ks.length > 14) delete PIC[ks[0]]; Q.push([k, p, cb]); if (!busy) busy = setTimeout(pump, 30); }
+
+  function bill(def, C) { const h = SS.Prog ? SS.Prog.hash(def.id) : 0, a = CREW[h % CREW.length], b = CREW[(h >>> 4) % CREW.length === h % CREW.length ? (h + 1) % CREW.length : (h >>> 4) % CREW.length], f = FEAT[(h >>> 8) % FEAT.length]; return `Dead Hours presents <b>${esc(C[0].name)}</b> in <b>${esc(def.name)}</b> with <b>${f}</b> as itself · ${a} · ${b}`; }
+  function poster(def, o = {}) {
+    const C = cast(), lock = !open(def), M = modeOf(o.mode);
+    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><img class="po-me" alt=""><div class="po-sh"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
+      <div class="po-b"><p>${LINE[def.id] || ''}</p><h3 class="${def.name.length > 15 ? 'long' : ''}">${esc(def.name)}</h3>${M.id !== 'classic' ? `<em>${esc(M.name)}</em>` : ''}<small>${bill(def, C)}</small></div>${lock ? `<div class="po-lock">Opens at wave ${def.unlock}</div>` : ''}</article>`;
+  }
+
+  let pick = null;
+  function renderPlay(body) {
+    const s = sv(), g = guest(), ton = SS.modeTonight ? SS.modeTonight() : ''; if (!pick || !mapOf(pick)) pick = (s.last && mapOf(s.last.map) && s.last.map) || 'mansion'; const list = SS.MAPS.slice().sort((a, b) => (b.id === 'vesper') - (a.id === 'vesper'));
+    body.innerHTML = `<div class="pk"><div class="pk-list" role="listbox" aria-label="Maps">${list.map((m) => `<button role="option" data-map="${m.id}" class="pk-m${open(m) ? '' : ' lock'}"><b>${esc(m.name)}${s.eggs && s.eggs[m.id] ? '<i title="Secret found">✦</i>' : ''}</b><span>${'☠'.repeat(m.stars)}</span><small>${!open(m) ? `wave ${m.unlock} opens it` : s.best[m.id] ? `best wave ${s.best[m.id]}` : 'not played yet'}</small></button>`).join('')}</div><div class="pk-po" id="pkPo"></div><div class="pk-side" id="pkSide"></div></div>`;
+    const side = () => {
+      const m = mapOf(pick), md = modeOf(s.mode), mb = s.mbest && s.mbest[md.id], lock = !open(m);
+      $('pkSide').innerHTML = `<p class="pk-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>${g ? '<p class="tip">The host picks the map and the rules.</p>' : `<h2>Rules</h2><div class="pk-modes">${SS.MODES.map((x) => `<button data-mode="${x.id}" class="${x === md ? 'on' : ''}${x.id === ton ? ' ton' : ''}">${x.name}${x.id === ton ? '<i>tonight</i>' : ''}</button>`).join('')}</div>
+        <p class="pk-md">${md.desc} <span>${md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}</span></p>
+        <button class="btn go pk-go" ${lock ? 'disabled' : ''}>${lock ? `Reach wave ${m.unlock} first` : room() ? 'Everybody in' : 'Start'}</button>`}`;
+      $('pkSide').querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { s.mode = b.dataset.mode; SS.Save.save(); const st = $('pkSide').querySelector('.pk-modes').scrollTop; show(); $('pkSide').querySelector('.pk-modes').scrollTop = st; }));
+      const go = $('pkSide').querySelector('.pk-go'); if (go) go.addEventListener('click', () => api.start(pick, { mode: s.mode }));
+    };
+    const show = () => {
+      body.querySelectorAll('[data-map]').forEach((b) => { const on = b.dataset.map === pick; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); const box = $('pkPo'), old = box.firstElementChild; if (!old || old.dataset.po !== pick || old.dataset.md !== s.mode) { box.innerHTML = poster(mapOf(pick), { mode: s.mode }); box.firstElementChild.dataset.md = s.mode; if (old && old.dataset.po === pick) box.firstElementChild.classList.add('still'); const im = box.querySelector('.po-me'); portrait(cast()[0].p, (u) => { if (im.isConnected) { im.src = u; im.classList.add('on'); } }); } side();
+    };
+    body.querySelectorAll('[data-map]').forEach((b) => { b.addEventListener('click', () => { if (pick === b.dataset.map) return; pick = b.dataset.map; show(); }); b.addEventListener('dblclick', () => { if (!g && open(mapOf(b.dataset.map))) api.start(b.dataset.map, { mode: s.mode }); }); });
+    body.querySelector('.pk-list').addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const B = [...body.querySelectorAll('[data-map]')], i = B.indexOf(document.activeElement), b = B[(i + (e.key === 'ArrowDown' ? 1 : -1) + B.length) % B.length]; b.focus(); b.click(); });
+    show(); const on = body.querySelector('.pk-m.on'), pl = body.querySelector('.pk-list'); if (on) { pl.scrollTop = on.offsetTop - pl.clientHeight / 2; pl.scrollLeft = on.offsetLeft - pl.clientWidth / 2 + on.offsetWidth / 2; }
+  }
+
+  // ---------- now showing: the loading screen ----------
+  function loading(def, o = {}) {
+    const C = cast(), box = $('ldCast'); $('ldArt').style.backgroundImage = `url(${art(def.id)})`; $('ldLine').textContent = o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || ''; const M = o.mode === 'nightly' && SS.Nightly ? SS.Nightly.mode : modeOf(o.mode); $('ldMode').textContent = M.id === 'classic' ? '' : M.name; $('ldBill').innerHTML = bill(def, C);
+    $('ldNames').innerHTML = C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join(''); box.className = 'n' + C.length; box.innerHTML = C.map((c, i) => `<img alt="" style="--i:${i}">`).join(''); [...box.children].forEach((im, i) => portrait(C[i].p, (u) => { im.src = u; im.classList.add('on'); }));
+  }
+
+  SS.MainMenu = { init, refresh, renderPlay, loading, closeSub: () => closeSub(true), setPick(id) { pick = id; } };
+})(window.SS);

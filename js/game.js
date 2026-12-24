@@ -819,7 +819,7 @@
       this.marks = {}; this.spec = null; this.specT = 0; this._mk = new V3(); this._mk2 = new V3(); // co-op: revive markers, spectating
       this.wave = 0; this.phase = 'break'; this.phaseT = 7; this.toSpawn = 0; this.spawnT = 0; this.leftCount = 0;
       this.kills = 0; this.headshots = 0; this.points = 0;
-      this.mode = SS.MODES.find((x) => x.id === this.opts.mode) || SS.MODES[0]; this.mut = null; this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
+      this.mode = (this.opts.mode === 'nightly' && SS.Nightly && !this.net ? SS.Nightly.mode : SS.MODES.find((x) => x.id === this.opts.mode)) || SS.MODES[0]; this.mut = null; this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
       this.fury = 0; this.bounty = 0; this.frozen = 0; this.bottomless = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
       this.shake = 0; this.hurtFx = 0; this.paused = false; this.over = false; this.endT = 0; this.reported = false;
       this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0; this.screamFx = 0;
@@ -859,7 +859,9 @@
       this.message(map.name, (this.mode.id !== 'classic' ? this.mode.name.toUpperCase() + ' · ' : '') + (this.net ? `Co-op · ${Object.keys(this.net.players).length} players · stay together.` : 'Survive as long as you can.'));
       if (this.mode.id === 'gungame') this.gunGame(0);
       if (this.md) this.md.start();
+      if (SS.Almost) SS.Almost.start(this); // how your records stood before this match (js/almost.js)
       if (SS.Prog) SS.Prog.start(this); // rank, contracts and medals (js/progress.js)
+      if (SS.Mastery) SS.Mastery.start(this); if (SS.Chain) SS.Chain.start(this); // weapon levels and camos (js/mastery.js), the kill chain (js/chain.js)
       if (this.charm) { const k = SS.Market.charm(this.charm); setTimeout(() => { if (!this.over && k) this.toast(k.kanji + ' Omamori · ' + k.name + ': ' + k.desc); }, 4200); }
     }
     get players() { return this.net ? Math.max(1, Object.keys(this.net.players).length) : 1; }
@@ -2637,9 +2639,11 @@
       const C = this.cash, greedy = !z.boss && C && C.t > 0 && Math.hypot(z.pos.x - C.x, z.pos.z - C.z) < 2.2; // shot while it grabs for your money: it pays double
       const base = z.t.points * (head ? 1.5 : 1) * (greedy ? 2 : 1), km = this.pact ? this.pact.onKill(z, head) : 1; // Blood Pact: the combo and the pacts multiply it
       if (km !== 1) this.pact.bonus += Math.round(base * (km - 1));
-      this.addPoints(base * km, z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : greedy ? 'GREED' : '');
+      const cm = SS.Chain ? SS.Chain.mul(this) : 1; // the kill chain: what a kill is worth right now
+      this.addPoints(base * km * cm, z.boss ? 'BOSS KILL' : head ? 'HEADSHOT' : overkill ? 'GIBBED' : greedy ? 'GREED' : '');
       if (z.dist < 2.6) this.screenBlood(head || overkill ? 3 : 1);
       if (SS.Prog) SS.Prog.kill(this, z, head, overkill); // XP, medals, contracts
+      if (SS.Chain) SS.Chain.kill(this, z, head); if (SS.Mastery) SS.Mastery.kill(this, z, head); if (SS.Book) SS.Book.kill(this, z);
     }
 
     // ---------------- bosses ----------------
@@ -2996,7 +3000,8 @@
     startWave() {
       this.wave++;
       if (this.mode.id === 'chaos') { let m; do m = pick(SS.MUTATORS).id; while (m === this.mut); this.mut = m; } // a new curse every wave
-      const md = this.md; this.toSpawn = md && md.count ? md.count(this.wave) : this.waveCount(this.wave); this.phase = 'wave'; this.spawnT = 1.2;
+      const md = this.md; if (md && md.mutator) this.mut = md.mutator(this.wave); // (the Nightly Run: the same one all night)
+      this.toSpawn = md && md.count ? md.count(this.wave) : this.waveCount(this.wave); this.phase = 'wave'; this.spawnT = 1.2;
       this.forceBrute = this.wave % 5 === 0;
       // a mini-boss every 3 waves: Butcher, Screamer, Bloater, repeat
       this.bossPending = md && md.boss ? md.boss(this.wave) : this.wave % 3 === 0 ? this.nextBoss() : null;
@@ -3301,7 +3306,7 @@
 
       if (this.isHost && !this.over) this.updateWaves(dt);
       else if (!this.isHost && this.phase === 'break') this.phaseT = Math.max(0, this.phaseT - dt);
-      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt); if (this.lod) this.lod.update(); if (SS.Prog) SS.Prog.update(this, dt);
+      this.updateLoot(dt); if (SS.WorldFx) SS.WorldFx.update(this, dt); if (this.lod) this.lod.update(); if (SS.Prog) SS.Prog.update(this, dt); if (SS.Chain) SS.Chain.update(this, dt); if (SS.Mastery) SS.Mastery.update(this);
       if (this.box) this.box.update(dt);
       if (this.wallbuys) this.wallbuys.update(dt);
       if (this.eggs) this.eggs.update(dt);
@@ -3744,6 +3749,8 @@
         pacts: this.pact ? this.pact.names() : null, combo: this.pact ? this.pact.best : 0,
         won: this.won, row: this.md && this.md.row ? this.md.row() : null, tonight: this.tonight(),
         prog: SS.Prog ? SS.Prog.end(this) : null, // XP, ranks, medals and contracts of this match
+        night: this.md && this.md.result ? this.md.result() : null, // the Nightly Run (js/nightly.js)
+        almost: SS.Almost ? SS.Almost.end(this) : null, // records, and what you are closest to (js/almost.js)
       };
     }
 
@@ -3865,7 +3872,7 @@
       if (SS.Chainsaw) SS.Chainsaw.stop(); // (the engine with it)
       if (this.zbatch) this.zbatch.dispose(); // (first: its batches share the zombies' geometry, which must not be freed below)
       if (this.skinFx) this.skinFx.dispose();
-      if (this.pact) this.pact.dispose();
+      if (this.pact) this.pact.dispose(); if (SS.Chain) SS.Chain.dispose();
       if (this.md) this.md.dispose();
       if (this.nd && this.nd.dispose) this.nd.dispose();
       if (this.hap) this.hap.dispose(); if (this.life) this.life.dispose(); if (this.talk) this.talk.dispose(); if (this.pets) this.pets.dispose(); if (this.emo) this.emo.dispose();

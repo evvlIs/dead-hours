@@ -6,7 +6,7 @@
 (function (SS) {
   'use strict';
   if (!SS.portrait || !SS.buildPlayer) return;
-  const PIC = {}, Q = [], N = 232; let busy = 0, IO = null, LOG = null, WOOD = null;
+  const PIC = {}, Q = [], N = 232, PI = Math.PI; let busy = 0, IO = null, LOG = null, WOOD = null;
   // the fabrics of a portrait are drawn for it alone: they go again as soon as the picture is taken
   const tex0 = SS.tex; SS.tex = function (...a) { const t = tex0.apply(this, a); if (LOG) LOG.push(t); return t; };
   const wood = () => WOOD || (WOOD = new THREE.MeshStandardMaterial({ color: 0x4a3a30, roughness: 0.62 }));
@@ -23,6 +23,14 @@
     gear(id) {
       const h = SS.buildPlayer(SS.OUTFITS[0].id, id, 'none', { res: 1 }), g = h.J.head.children.find((c) => c.isGroup); h.root.rotation.y = -0.42; h.J.shR.rotation.z = -0.1; h.J.shL.rotation.z = 0.1; if (g) dummy(h.root, g);
       const b = box(h.J.head); b.min.y = Math.min(b.min.y, 1.46); return [h.root, { up: 0.1, side: 0, fit: 1.06, box: frame(b, 0.06) }];
+    },
+    gun(id) { // a weapon in a skin ("rifle|bone"), side on
+      const [t, sk] = id.split('|'), g = SS.buildGun(t, 0, sk && SS.WSKIN[sk] ? sk : null, 'menu'), r = new THREE.Group(); g.traverse((o) => { if (o.userData.skinAura) o.visible = false; }); r.add(g); r.rotation.set(0.12, -PI / 2 + 0.3, 0); const b = box(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()), w = Math.max(s.x, s.y * 1.7, 0.2);
+      return [r, { up: 0.04, side: 0, fit: 1.02, box: [c.x, c.y, c.z, w * 1.04, w * 1.04] }];
+    },
+    dead(id) { // one of the dead, for the Book (js/book.js)
+      const h = SS.buildZombie(id), r = h.root, J = h.J; if (J && J.shL && J.shR && id !== 'hand') { J.shL.rotation.x = -0.75; J.shR.rotation.x = -0.45; if (J.elL) J.elL.rotation.x = -0.5; if (J.elR) J.elR.rotation.x = -0.35; if (J.head) J.head.rotation.set(0.06, 0.12, 0.1); } r.rotation.y = -0.42;
+      const g = new THREE.Group(); g.add(r); const b = box(g), top = b.max.y, tall = top - b.min.y, lo = tall > 1.2 ? b.min.y + tall * 0.34 : b.min.y; return [g, { up: 0.05, side: 0, fit: 1.05, box: [(b.min.x + b.max.x) / 2, (top + lo) / 2 + 0.02, 0, Math.min(b.max.x - b.min.x, (top - lo) * 1.05), top - lo + 0.1] }];
     },
     back(id) {
       const h = SS.buildPlayer(SS.OUTFITS[0].id, 'none', id, { fold: false, res: 1 }), g = h.J.chest.children.find((c) => c.name === 'backItem'); h.root.rotation.y = Math.PI + 0.42; h.J.shR.rotation.z = -0.1; h.J.shL.rotation.z = 0.1; if (g) dummy(h.root, g);

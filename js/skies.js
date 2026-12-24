@@ -1042,14 +1042,14 @@
   };
   const cards = {};
   const keep = [];
-  SS.Sky.card = function (id) {
-    if (cards[id] !== undefined) return cards[id];
-    const c = CFG[id]; if (!c) return (cards[id] = null);
+  SS.Sky.card = function (id, k = 1) { // (k: how many times sharper than a card, for the posters)
+    const key = k === 1 ? id : id + '@' + k; if (cards[key] !== undefined) return cards[key];
+    const c = CFG[id]; if (!c) return (cards[key] = null);
     try {
       const W = 480, H = 240, b = c.body, az = c.cardAz != null ? c.cardAz : b && typeof b.az === 'number' ? b.az : 0.6;
       const bAz = b ? (typeof b.az === 'number' ? b.az : az - 0.5) : az, bEl = b ? (b.cardEl != null ? b.cardEl : b.el) : 0;
-      const cv = canvas(W, H, (x) => {
-        const V = view(x, W, H, az - 0.95, az + 0.95, -0.1, 0.85, hash(id)), r = rng(hash(id) + 99);
+      const cv = canvas(W * k, H * k, (x) => {
+        x.scale(k, k); const V = view(x, W, H, az - 0.95, az + 0.95, -0.1, 0.85, hash(id)), r = rng(hash(id) + 99);
         c.paint(V);
         const add = (f) => { x.save(); x.globalCompositeOperation = 'lighter'; f(); x.restore(); };
         if (c.stars) { const n = Math.round((1 - c.stars[0]) * 3200 * c.stars[1]); for (let i = 0; i < n; i++) { x.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.7})`; const s = r() < 0.08 ? 1.6 : 0.9; x.fillRect(r() * W, r() * V.Y(0.08), s, s); } }
@@ -1078,8 +1078,8 @@
         (SIL[c.sil] || (() => {}))(x, W, H);
         const v = x.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
       });
-      cards[id] = cv.toDataURL('image/jpeg', 0.86); const im = new Image(); im.src = cards[id]; if (im.decode) im.decode().catch(() => {}); keep.push(im); return cards[id]; // decoded now, not mid-scroll
-    } catch (e) { console.error('sky card', id, e); return (cards[id] = null); }
+      cards[key] = cv.toDataURL('image/jpeg', 0.86); if (k > 1) return cards[key]; const im = new Image(); im.src = cards[key]; if (im.decode) im.decode().catch(() => {}); keep.push(im); return cards[key]; // decoded now, not mid-scroll
+    } catch (e) { console.error('sky card', id, e); return (cards[key] = null); }
   };
   // paint the cards a little after the page is up, one at a time, so the Deploy page opens without a stall
   addEventListener('load', () => { const ids = Object.keys(CFG); let i = 0; const next = () => { if (i < ids.length) { SS.Sky.card(ids[i++]); setTimeout(next, 60); } }; setTimeout(next, 1500); });

@@ -77,7 +77,7 @@
     const sc = menu.scene, D = SS.makeDecals(), M = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; sc.add(o); return o; };
     sc.background = new THREE.Color(0x030204);
     sc.fog = new THREE.FogExp2(0x07050a, 0.075);
-    sc.add(new THREE.HemisphereLight(0x2a2440, 0x050303, 0.4));
+    sc.add(new THREE.HemisphereLight(0x4a4258, 0x120b0a, 0.95));
     // worn flagstones, every slab its own grey, moss and old blood in the joints
     const flag = SS.tex(512, 512, (x, s) => {
       x.fillStyle = '#121014'; x.fillRect(0, 0, s, s);
@@ -160,7 +160,8 @@
     const spot = new THREE.SpotLight(0xffa860, 3.0, 12, 0.75, 0.6, 1.4); spot.position.copy(bulb.position); spot.target.position.set(0.3, 0, 0.2);
     spot.castShadow = SS.settings().shadows; spot.shadow.mapSize.setScalar(SS.qual().shadowSize); spot.shadow.bias = -0.002; sc.add(spot, spot.target);
     menu.spot = spot; menu.bulb = bulb;
-    const front = new THREE.SpotLight(0xc8b0c0, 2.0, 9, 0.35, 0.8, 1); front.position.set(1.4, 2.2, 3.2); front.target.position.set(0, 1.2, 0); sc.add(front, front.target);
+    const front = new THREE.SpotLight(0xe4ccba, 3.7, 12, 0.56, 0.9, 1); front.position.set(1.6, 2.5, 4.2); front.target.position.set(0, 1.1, -0.3); sc.add(front, front.target);
+    const rim = new THREE.SpotLight(0x8aa4e0, 4.2, 12, 0.62, 0.8, 1); rim.position.set(-2.5, 3.4, -3.4); rim.target.position.set(0.2, 1.0, 0.1); sc.add(rim, rim.target); // moonlight from behind, along everybody's shoulders
     const red = new THREE.PointLight(0xff1a10, 1.2, 6, 2); red.position.set(3.2, 1.6, -2.2); sc.add(red); menu.red = red;
 
     // the altar, a shrouded body laid out on it
@@ -180,6 +181,7 @@
     for (let x = 1.6; x <= 5.0; x += 0.17) { M(new THREE.CylinderGeometry(0.014, 0.014, 2.6, 6), bars, x, 1.3, -1.6); M(new THREE.ConeGeometry(0.03, 0.12, 6), bars, x, 2.66, -1.6); }
     for (const y of [0.25, 1.4, 2.4]) M(new THREE.BoxGeometry(3.5, 0.05, 0.04), bars, 3.3, y, -1.6);
     const z = SS.buildZombie('walker'); z.root.position.set(3.0, 0, -2.2); z.root.rotation.y = -0.3; sc.add(z.root); menu.zombie = z;
+    menu.gate = SS.mobile ? [] : [['runner', 2.1, -2.35, 0.25], ['walker', 3.75, -2.05, -0.5], ['spitter', 4.5, -2.5, -0.55]].map(([k, x, q, r], i) => { const o = SS.buildZombie(k); o.root.position.set(x, 0, q); o.root.rotation.y = r; sc.add(o.root); return { J: o.J, root: o.root, x, ph: i * 2.1 + 1 }; });
     // fog creeping over the floor
     const fogT = SS.tex(128, 128, (x, s) => { const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
     for (let i = 0; i < 14; i++) {
@@ -226,7 +228,7 @@
   const skinOn = (type, map = sv().equip.wskins) => (SS.Skins ? SS.Skins.forType(map, type) : null);
   const previewType = (t) => (t === 'all' ? startType() : t === 'melee' ? 'katana' : t);
   const skinView = () => tab === 'wardrobe' && menu.wslot === 'skins';
-  const wantGun = () => { const t = skinView() ? previewType(menu.wtarget || 'all') : startType(); return [t, skinOn(t)]; };
+  const wantGun = () => { if (tab === 'mastery') { const m = menu.mtype && SS.WEAPONS[menu.mtype] ? menu.mtype : 'pistol'; return [m, skinOn(m)]; } const t = skinView() ? previewType(menu.wtarget || 'all') : startType(); return [t, skinOn(t)]; };
   function setPreviewGun(type, skin) {
     const key = type + '|' + skin;
     if (!menu.char || (menu.gun && menu.gunKey === key && menu.gunChar === menu.char)) return;
@@ -244,7 +246,7 @@
   }
   const syncGun = () => setPreviewGun(...wantGun());
   // the camera moves in close on the gun while you look at weapon skins
-  const gunFocus = () => chestOpen || (!$('menu').classList.contains('closed') && (skinView() || (tab === 'shop' && (menu.shopTab || 'chests') === 'chests'))); // (back in the chapel you hold it again)
+  const gunFocus = () => chestOpen || (!$('menu').classList.contains('closed') && (tab === 'mastery' || skinView() || (tab === 'shop' && (menu.shopTab || 'chests') === 'chests'))); // (back in the chapel you hold it again)
   const GP = new THREE.Vector3();
 
   // ================= The people in your room stand next to you in the safe room =================
@@ -305,13 +307,34 @@
       doAct(c, J, c.root, dt, c.gun); if (c.pet) c.pet.update(dt, 0);
     }
   }
+  // ---- alone in the menu you still stand with three others: whoever is left tonight (your own room takes their place) ----
+  const pals = [], PAL_GUNS = [['shotgun', 'rifle', 'battle', 'lmg'], ['axe', 'bat', 'sledge', 'katana'], ['sniper', 'rifle', 'smg', 'lmg']];
+  const PAL_SPOTS = [[-0.84, -0.42, 0.34], [1.06, -0.4, -0.36], [0.68, -1.35, -0.12]], PAL_SPOTS_NARROW = [[-0.66, -0.75, 0.3], [0.7, -0.8, -0.3], [0.28, -1.7, 0]];
+  function makePals(i = 0) {
+    if (i >= (SS.mobile ? 2 : 3) || pals.length > i) return; if (mode !== 'menu' || N.active) { menu.palT = 4; return; }
+    try {
+      const used = new Set([sv().equip.outfit, ...pals.map((p) => p.id)]), cols = new Set(pals.map((p) => p.col)), L = SS.OUTFITS.filter((o) => !o.variantOf && !used.has(o.id) && !cols.has(SS.colOf(o)) && (i !== 1 || o.body !== (pals[0] && pals[0].body))), o = L[(Math.random() * L.length) | 0], h = SS.buildPlayer(o.id, 'none', 'none'), type = PAL_GUNS[i][(Math.random() * PAL_GUNS[i].length) | 0], gun = SS.buildGun(type, 0, null, 'menu');
+      SS.seatGun(gun); h.J.handR.add(gun); menu.scene.add(h.root); pals.push({ id: o.id, col: SS.colOf(o), body: o.body, root: h.root, J: h.J, gun, i, h, ph: rand(0, 6.28) });
+    } catch (e) { console.error(e); }
+    setTimeout(() => makePals(i + 1), 220);
+  }
+  function posePals(t, dt, show) {
+    if (menu.palT > 0 && (menu.palT -= dt) <= 0) makePals(pals.length);
+    const spots = innerWidth < 820 || innerHeight <= 500 ? PAL_SPOTS_NARROW : PAL_SPOTS;
+    for (const c of pals) {
+      c.root.visible = show; if (!show) continue; const J = c.J, s = spots[c.i], ph = c.ph, br = Math.sin(t * 1.45 + ph); c.root.position.set(s[0], 0, s[1]); c.root.rotation.set(0, s[2] + Math.sin(t * 0.19 + ph) * 0.07, 0); restBody(J);
+      J.spine.rotation.x = 0.04 + br * 0.014; J.head.rotation.y = Math.sin(t * 0.31 + ph) * 0.4 - s[2] * 0.5; J.head.rotation.x = 0.05 + Math.sin(t * 0.47 + ph) * 0.04; J.thL.rotation.set(-0.06, 0, 0.07); J.thR.rotation.set(0.07, 0, -0.07); J.knL.rotation.x = J.knR.rotation.x = 0.06;
+      if (c.i === 1) { J.shR.rotation.set(-0.55, 0, -0.05); J.elR.rotation.x = -2.05; J.handR.rotation.set(-0.35, 0, 0); J.shL.rotation.set(0.05, 0, -0.16); J.elL.rotation.x = -0.3 + br * 0.02; J.hips.rotation.z = 0.03; } // over the shoulder
+      else { J.shR.rotation.set(-0.32 + br * 0.012, 0.1, -0.06); J.elR.rotation.x = -1.18; J.handR.rotation.set(0.25, 0, 0.62); if (c.arm === undefined) c.arm = SS.reachFore(c.h, c.gun); const a = c.arm; if (a) { J.shL.rotation.set(a[0] + br * 0.012, a[1], a[2]); J.elL.rotation.x = a[3]; } } // across the chest, both hands
+    }
+  }
   const restBody = (J) => { J.hips.position.y = 0.95; for (const j of [J.spine, J.head, J.thL, J.thR, J.knL, J.knR, J.elL, J.elR, J.handL, J.handR, J.ftL, J.ftR]) j.rotation.set(0, 0, 0); }; // (an emote may have moved any of them)
 
   function updateMenu(dt) {
     menu.t = Number.isFinite(menu.t + dt) ? menu.t + dt : 0;
     const t = menu.t, mir = mirrorOn(), gf = !titleUp && (mir || !(innerWidth < 820 && innerHeight > 500)) && gunFocus() && !!menu.gun;
     if (menu.char) {
-      const J = menu.char.J, r = menu.char.root;
+      const J = menu.char.J, r = menu.char.root; r.visible = !(gf && mir && !chestOpen); // (a weapon on show has the room to itself)
       SS.damp(menu, 'turn', menu.showBack ? Math.PI * 0.85 : 0, 7, dt); SS.damp(menu, 'whirl', 0, 6, dt); // turn round to show off what is on your back
       r.rotation.set(0, 0.12 + Math.sin(t * 0.25) * 0.25 + menu.turn - (menu.whirl || 0), 0); r.position.set(0, 0, 0); restBody(J);
       J.spine.rotation.x = 0.06 + Math.sin(t * 1.6) * 0.015;
@@ -323,14 +346,15 @@
       doAct(menu, J, r, dt, menu.gun && menu.gun.parent === J.handR ? menu.gun : null);
     }
     if (menu.pet) { const sp = petSpots(mir); if (menu.pet.spots !== sp) menu.pet.move(sp, mir); menu.pet.m.root.visible = !gf; menu.pet.update(dt, 0); }
-    poseCrew(t, dt);
+    poseCrew(t, dt); posePals(t, dt, !mir && !gf && !titleUp && !N.active && !chestOpen);
     for (const f of menu.anim) f(t);
     const Z = menu.zombie.J, a = t * 2.4, s = Math.sin(a);
     Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
     Z.head.rotation.z = 0.35 + s * 0.08; Z.spine.rotation.x = 0.15 + Math.abs(s) * 0.08;
     Z.thL.rotation.x = s * 0.15; Z.thR.rotation.x = -s * 0.15;
     if (Z.jaw) Z.jaw.rotation.x = 0.12 + Math.max(0, Math.sin(t * 6.5)) * 0.32; // teeth snapping behind the fence
-    menu.zombie.root.position.x = 3.0 + Math.sin(t * 0.3) * 0.6;
+    menu.zombie.root.position.x = 3.0 + Math.sin(t * 0.3) * 0.35;
+    for (const o of menu.gate) { const J = o.J, w = Math.sin(t * 2.1 + o.ph), v = Math.sin(t * 2.9 + o.ph * 2); J.shL.rotation.set(-1.35 + v * 0.16, 0, -0.12); J.shR.rotation.set(-1.5 - v * 0.14, 0, 0.12); J.head.rotation.set(0.05, 0, w * 0.22); J.spine.rotation.x = 0.12 + Math.abs(w) * 0.1; if (J.jaw) J.jaw.rotation.x = 0.1 + Math.max(0, Math.sin(t * 5.7 + o.ph)) * 0.34; o.root.position.x = o.x + Math.sin(t * 0.37 + o.ph) * 0.14; }
     // every so often the lights die, the screen stutters and something screams far away
     menu.scare -= dt; menu.dark = Math.max(0, menu.dark - dt);
     if (menu.scare <= 0) {
@@ -343,8 +367,7 @@
     menu.red.intensity = (0.8 + Math.sin(t * 2) * 0.4) * (titleUp ? 2.6 : 1);
     // the camera glides between shots (title, lobby, close on your character in the wardrobe) and leans with the mouse
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
-    const squad = Object.keys(crew).length > 0; // people in your room: pull back so the whole group fits
-    let shot = titleUp ? SHOTS.title : mir ? SHOTS.mirror : narrow ? (squad ? SHOTS.narrowSquad : SHOTS.narrow) : (tab === 'wardrobe' || tab === 'shop') && !$('menu').classList.contains('closed') ? SHOTS.wardrobe : squad ? (innerHeight <= 500 ? SHOTS.shortSquad : SHOTS.squad) : SHOTS.lobby;
+    let shot = titleUp ? SHOTS.title : mir ? SHOTS.mirror : narrow ? SHOTS.narrow : (tab === 'wardrobe' || tab === 'shop') && !$('menu').classList.contains('closed') ? SHOTS.wardrobe : innerHeight <= 500 ? SHOTS.short : SHOTS.lobby;
     holdGun(gf);
     let gunW = 0;
     if (gf) { // close on the stand: far enough back for the whole gun (in the mirror it sits in the middle of the glass)
@@ -355,7 +378,7 @@
     }
     menu.swoop = Math.max(0, menu.swoop - dt);
     const w = menu.swoop > 0 ? 3 : 4.6, lean = titleUp ? 0.5 : gf ? 0.2 : 1;
-    const px = shot.p[0] + menu.mx * 0.35 * lean + (titleUp ? Math.sin(t * 0.17) * 0.25 : 0), py = shot.p[1] - menu.my * 0.16 * lean, pz = shot.p[2] + (titleUp ? Math.sin(t * 0.11) * 0.2 : 0);
+    const idle = titleUp || gf || mir ? 0 : 1, px = shot.p[0] + menu.mx * 0.35 * lean + (titleUp ? Math.sin(t * 0.17) * 0.25 : idle * Math.sin(t * 0.13) * 0.3), py = shot.p[1] - menu.my * 0.16 * lean + idle * Math.sin(t * 0.21) * 0.05, pz = shot.p[2] + (titleUp ? Math.sin(t * 0.11) * 0.2 : idle * Math.sin(t * 0.09) * 0.18); // (never quite still)
     SS.damp(menu.camP, 'x', px, w, dt); SS.damp(menu.camP, 'y', py, w, dt); SS.damp(menu.camP, 'z', pz, w, dt); // sets off softly, arrives softly
     SS.damp(menu.camL, 'x', shot.l[0] + menu.mx * 0.12, w, dt); SS.damp(menu.camL, 'y', shot.l[1] - menu.my * 0.06, w, dt); SS.damp(menu.camL, 'z', shot.l[2], w, dt);
     if (!Number.isFinite(menu.camP.x + menu.camP.y + menu.camP.z)) menu.camP.set(...SHOTS.lobby.p); // (one bad number must never leave the camera lost for good)
@@ -368,7 +391,7 @@
   // In the vault the room is only seen through the mirror (the Wardrobe and the Shop): the whole picture is shrunk and
   // moved into the glass with a view offset, so the camera shots themselves stay as they are
   const mirRect = { cx: 0, cy: 0, w: 0, h: 0 };
-  function mirrorOn() { return mode === 'menu' && !titleUp && !chestOpen && !$('menu').classList.contains('closed') && (tab === 'wardrobe' || tab === 'shop'); } // (a chest opens on the whole room)
+  function mirrorOn() { return mode === 'menu' && !titleUp && !chestOpen && !$('menu').classList.contains('closed') && (tab === 'wardrobe' || tab === 'shop' || tab === 'mastery'); } // (a chest opens on the whole room)
   function mirrorView(dt, mir, gunW) {
     const cam = menu.cam, W = innerWidth, H = innerHeight;
     menu.mirK = (menu.mirK || 0) + ((mir && mirRect.h > 0 ? 1 : 0) - (menu.mirK || 0)) * (1 - Math.exp(-dt * 7));
@@ -402,13 +425,11 @@
   })();
   const SHOTS = {
     title: { p: [1.6, 1.55, 2.9], l: [1.4, 1.35, -2.2] },   // low and close on the zombie rattling the fence
-    lobby: { p: [0.1, 1.5, 3.9], l: [0.22, 1.05, 0] },  // your character a little right of the list of rooms
+    lobby: { p: [-0.62, 1.22, 4.75], l: [-0.72, 1.12, -0.2] },  // the four of you, right of the list, seen from a little below
+    short: { p: [-0.75, 1.25, 5.0], l: [-0.95, 1.08, -0.2] },    // landscape phones
     wardrobe: { p: [0.22, 1.32, 2.8], l: [0.34, 0.98, 0] }, // closer on your character
     mirror: { p: [0.04, 1.22, 3.05], l: [0, 0.94, 0] },     // the vault's mirror: you, head to toe, in the middle of the glass
-    narrow: { p: [0, 2.0, 6.2], l: [0.2, 0.7, 0] },
-    squad: { p: [0.25, 1.62, 5.1], l: [0.5, 1.0, -0.4] },   // you and your room, side by side
-    narrowSquad: { p: [0, 2.0, 7.6], l: [0.05, 1.18, -0.4] },  // portrait phones: the group sits between the tabs and the panel
-    shortSquad: { p: [1.45, 1.75, 5.2], l: [1.45, 1.05, -0.7] }, // landscape phones: the group stands left of the big panel
+    narrow: { p: [0, 1.5, 7.4], l: [0.02, -0.12, 0] },      // portrait phones: the group over the list
   };
   Object.assign(menu, { camP: new THREE.Vector3(...SHOTS.title.p), camL: new THREE.Vector3(...SHOTS.title.l), mx: 0, my: 0, swoop: 0, scare: rand(12, 20), dark: 0 });
   addEventListener('mousemove', (e) => { if (mode === 'menu' && innerWidth > 0 && innerHeight > 0) { menu.mx = e.clientX / innerWidth - 0.5; menu.my = e.clientY / innerHeight - 0.5; } });
@@ -619,6 +640,7 @@
     if (N.active) rp.innerHTML = `Room <b>${N.code}</b> · ${N.count()}/4`;
     countTo($('vCoins'), sv().coins); // the vault's top bar
     const vr = $('vRoom'); vr.classList.toggle('hidden', !N.active); if (N.active) vr.innerHTML = rp.innerHTML;
+    if (SS.MainMenu) SS.MainMenu.refresh();
   }
   function pgNews() { // a red dot on Contracts while today's contracts have not been looked at
     if (SS.Manual) SS.Manual.dot();
@@ -627,9 +649,10 @@
   }
   // the section header: the tab's name and one plain line about what is in it; the page rises in when the section changes
   const TAB_INFO = {
-    play: ['Play', 'Pick a game mode, then a map.'], contracts: ['Contracts', 'Your rank, today\'s contracts and the medals you have earned.'], online: ['Online', 'Play with up to 3 friends, free.'],
+    play: ['Pick a map', ''], contracts: ['Contracts and rank', 'Your rank, today\'s contracts and the medals you have earned.'], online: ['Play online', 'With up to three friends, free.'],
     wardrobe: ['Wardrobe', 'Wear what you own: outfits, headgear, back pieces and weapon skins.'], shop: ['Shop', 'Spend your coins on chests, outfits, charms and spray tags.'], upgrades: ['Perks', 'Upgrades that stay with you from run to run.'],
-    settings: ['Settings', 'Graphics, sound, crosshair and controls.'], account: ['Account', 'Keep your save on every device.'], help: ['Help', 'How to play, and how to stay alive.'],
+    nightly: ['Nightly Run', 'One match a night, the same for everybody.'], mastery: ['Weapon mastery', 'Use a weapon and it gets better at being yours.'], book: ['Book of the Dead', 'A page for everything that has tried to kill you.'],
+    settings: ['Options', 'Picture, sound, crosshair and controls.'], account: ['Account', 'Keep your save on every device.'], help: ['How to play', 'And what is new.'],
   };
   let headTab = null;
   function setHead(t, force) {
@@ -643,29 +666,15 @@
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab && !$('menu').classList.contains('closed')));
     document.querySelectorAll('.v-tab').forEach((b) => b.classList.toggle('active', b.dataset.go === tab));
     moveInd();
-    const vlt = $('vault'); vlt.dataset.sec = tab; vlt.classList.toggle('mirror', tab === 'wardrobe' || tab === 'shop'); // the Wardrobe and the Shop show you in the mirror
+    const vlt = $('vault'); vlt.dataset.sec = tab; vlt.classList.toggle('mirror', tab === 'wardrobe' || tab === 'shop' || tab === 'mastery'); // the Wardrobe and the Shop show you in the mirror
     setHead(tab);
     const s = sv(), body = $('tabBody');
-    if (tab === 'play') {
-      const guest = N.active && !N.isHost;
-      const md = SS.MODES.find((x) => x.id === s.mode) || SS.MODES[0], tonight = SS.modeTonight ? SS.modeTonight() : '', mb = s.mbest && s.mbest[md.id];
-      const modes = guest ? `<p class="tip">The host picks the mode and the map.</p>` : `<h2>Game mode</h2><div class="modes">${SS.MODES.map((x) => `<button class="mode ${x === md ? 'on' : ''}${x.id === tonight ? ' tonight' : ''}" data-mode="${x.id}"><i>${x.icon}</i><b>${x.name}</b><small>${x.coins > 1 ? `×${x.id === tonight ? Math.round(x.coins * 150) / 100 : x.coins} ¢` : 'the usual'}</small>${x.id === tonight ? '<em class="mode-new">Tonight</em>' : x.isNew ? '<em class="mode-new">New</em>' : ''}</button>`).join('')}</div><p class="tip mode-desc">${md.desc}${md.id === tonight ? ' <b>Tonight it pays half as much again.</b>' : ''}${mb ? ` <span>Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.</span>` : ''}</p>`;
-      const art = (id) => { const u = SS.Sky && SS.Sky.card(id); return u ? `<i class="art" style="background-image:url(${u})"></i>` : ''; }; // the map's own sky
-      body.innerHTML = (SS.Prog ? SS.Prog.strip() : '') + modes + `<h2>${N.active ? (guest ? 'The host picks the map' : 'Pick a map — your whole room deploys') : 'Choose where to die'}</h2><div class="maps">` + SS.MAPS.slice().sort((a, b) => (b.id === 'vesper') - (a.id === 'vesper')).map((m) => { // (the newest first)
-        const locked = s.bestWave < m.unlock;
-        const label = locked ? `Reach wave ${m.unlock}` : guest ? 'Host picks' : N.active ? 'Deploy squad' : 'Deploy';
-        return `<div class="map-card ${locked ? 'locked' : ''}" data-map="${m.id}">
-          <div class="thumb ${m.id}">${art(m.id)}</div>
-          <div class="info"><h3>${m.name}${s.eggs && s.eggs[m.id] ? '<span class="egg" title="Secret found">✦</span>' : ''}</h3><p>${m.desc}</p>
-            <div class="meta"><span class="stars">${'☠'.repeat(m.stars)}<i>${'☠'.repeat(3 - m.stars)}</i></span><span>Best wave ${s.best[m.id] || 0}</span></div>
-          </div>
-          <button class="btn ${locked || guest ? '' : 'go'}" ${locked || guest ? 'disabled' : ''}>${label}</button>
-        </div>`;
-      }).join('') + '</div>';
-      body.querySelectorAll('.map-card:not(.locked) .btn:not([disabled])').forEach((b) => b.addEventListener('click', (e) => startMatch(e.target.closest('.map-card').dataset.map)));
-      body.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); s.mode = b.dataset.mode; SS.Save.save(); const st = body.scrollTop; renderTab(); body.scrollTop = st; }));
-      body.querySelectorAll('[data-pgo]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); tab = 'contracts'; renderTab(); body.scrollTop = 0; }));
-    } else if (tab === 'online') {
+    const keepAt = () => { const st = body.scrollTop; renderTab(); body.scrollTop = st; };
+    if (tab === 'play') SS.MainMenu.renderPlay(body); // the maps as film posters, and the rules (js/mainmenu.js)
+    else if (tab === 'nightly') SS.Nightly.render(body, { play: (id) => startMatch(id, false, null, { mode: 'nightly' }) });
+    else if (tab === 'book') { SS.Book.render(body, { ch: menu.bch, pg: menu.bpg, pick: (c, p) => { if (c !== menu.bch) body.scrollTop = 0; menu.bch = c; menu.bpg = p; keepAt(); } }); if (SS.MainMenu) SS.MainMenu.refresh(); }
+    else if (tab === 'mastery') SS.Mastery.render(body, { sel: menu.mtype || startType(), pick: (t) => { menu.mtype = t; const l = body.querySelector('.mt-list'), st = l ? l.scrollTop : 0; keepAt(); const m = body.querySelector('.mt-list'); if (m) m.scrollTop = st; }, show: (t, sk) => setPreviewGun(t, sk), changed: () => { N.updateMe(); keepAt(); } });
+    else if (tab === 'online') {
       if (!N.active) {
         body.innerHTML = `<h2>Play online with friends — free</h2>
           <label class="fld">Your name <input id="pname" maxlength="14" placeholder="Survivor" value="${esc(s.name)}"></label>
@@ -786,13 +795,17 @@
         <p><b>Perk drinks:</b> every map has old vending machines against its walls. Walk up, press <kbd>E</kbd> and pay points for a drink: <b>Lazarus Fizz</b> (solo: get back up when you die), <b>Ironhide Stout</b> (more health), <b>Quicksilver Soda</b> (fast reloads), <b>Hammerfall Ale</b> (faster fire), <b>Jackrabbit Juice</b> (faster, longer sprint), <b>Third Hand Tonic</b> (a third weapon), <b>Bloodwine</b> (kills heal you), <b>Phantom Phosphate</b> (at low health the dead lose you for a moment) and <b>Lucky Seven Sarsaparilla</b> (every 7th shot is free and hits three times as hard). You can hold four, and you lose them when you go down.</p>
         <p><b>Midway of the Damned</b> (reworked and bigger): buy your way through the pier gate by gate, past the turnstiles and the carousel into the funhouse, the arcade, the big top, the ghost train, the wheel dock and out to the end of the pier. Mind the gaps in the boards, and the coffins on the ghost train. Madame Vesna reads your fortune for 500 points, and the strongman's bell has not rung in forty years: something on this pier has to be shot first.</p>
         <p><b>Every map has its own dead:</b> devils in Hellmouth, the flayed damned in Gehenna, shrine spirits at the Sakura Shrine, draugr in Nattmark, frozen carollers in Kaltenberg, patients in Ward 13 and more. <b>Rarer guns look it:</b> Rusty guns are rusted through, Wicked ones glow with purple filigree, and Bloodforged ones are engraved in gold with bone grips and veins of fire.</p>
-        <p><b>Game modes:</b> pick one above the maps. <b>Chaos</b> rolls a new curse every wave (sprinters, giants, big heads, low gravity, exploding corpses, gun roulette...). <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
+        <p><b>Kill chain:</b> every kill within a few seconds of the last adds a link. From 3 links on kills pay more, up to double at 70, and the window gets shorter as the chain grows. Take too long, or go down, and it breaks; clear the wave and it is banked. Your longest one is kept.</p>
+        <p><b>Nightly Run:</b> one special match a night with a set map, weapon and curse, the same for everybody, played alone. Your weapon never runs dry and comes back stronger every second wave. Reach wave 4, 8 and 12 for the bronze, silver and gold seal. Go in as often as you like: the best run counts.</p>
+        <p><b>Weapon mastery:</b> (menu, Progress) kills level the weapon you made them with, up to level X, and unlock six camos for that weapon: 25 kills, 75 kills, 40 headshot kills, 160 kills, 3 boss kills, and the last one for all of them and level X.</p>
+        <p><b>Book of the Dead:</b> (menu, Progress) 34 pages in four chapters. A page fills as you kill that kind, or when you find the secret of that map. A full chapter pays coins and an item you can get nowhere else.</p>
+        <p><b>Game modes:</b> pick one beside the poster of the map. <b>Chaos</b> rolls a new curse every wave (sprinters, giants, big heads, low gravity, exploding corpses, gun roulette...). <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
         <p><b>Account</b> (optional): create an account with an email and a password and your save is kept in the cloud. Log in with it on your phone, in the browser or in the desktop app and you play on with the same coins, outfits, perks and records. If a device already has other progress, the game asks which save to keep. Without an account everything stays on this device as before.</p>
         <p><b>Wardrobe:</b> everything you own: Outfits (filter Boys / Girls), Headgear, Back (packs, banners, a raven, wings) and Weapon skins. Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
         <p><b>Shop:</b> everything you do not own yet. Buy something and you wear it at once, and it moves to the Wardrobe. Every outfit also comes in two other colourways: pick one with the dots under its card.</p>
         <p><b>✦ Weapon skins:</b> the Shop's nine chests (Gothic, Sinister, Cute, Spectral, Neon, Toxic, Frostbite, Infernal, Midway) cost 1000 ¢ each and hold one skin from that collection you do not have yet: <span style="color:#4a9cff">Rare</span> 69%, <span style="color:#b45aff">Epic</span> 24%, <span style="color:#ffb02a">Legendary</span> 6% or <span style="color:#ff3048">Mythic</span> 1.5%. Every collection has one Mythic skin, and it builds a whole model of its own round the gun (an organ with a rose window, a living maw with an eye, fairy wings, a ghost lantern, hologram rings, toxic canisters, an ice wyrm's skull, a demon's skull, a Ferris wheel) that moves and answers every shot, leaves a trail along every shot and has its own kill effect and sounds. A skin repaints the whole gun, down to the grip panels, pads, trim and slots, and gives it a swinging charm, an aura, its own muzzle flash and tracers, sounds on every shot, kill and equip, and an effect on every kill. In the Wardrobe's Weapon skins slot, wear one on every weapon or give each weapon its own (melee weapons share one). Wonder weapons keep their look. Your teammates see and hear your skins.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for the Shop and for perks.</p>
-        <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Online → Create room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Online</b> and join with the code. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
+        <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Play online → Create a room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Play online → Join with a code</b>. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
         <button class="btn small" id="resetSave">Reset save data</button></div>`;
       $('resetSave').addEventListener('click', () => { if (confirm('Erase all coins, items and progress?')) { SS.Save.reset(); resetPreview(); refreshTop(); renderTab(); } });
       if (SS.Manual) SS.Manual.render(body); // sorted into chapters (js/manual.js)
@@ -807,7 +820,7 @@
     const fams = {}; // a look -> its colourways
     SS.OUTFITS.forEach((o) => { if (o.variantOf) (fams[o.variantOf] = fams[o.variantOf] || []).push(o); });
     const SLOT = { outfits: 'outfit', gear: 'gear', back: 'back' };
-    const has = (k, id) => s.owned[k].includes(id), here = (k, id) => has(k, id) !== shop; // belongs on this page
+    const has = (k, id) => s.owned[k].includes(id), earned = new Set([...SS.GEAR, ...SS.BACK].filter((x) => x.earned).map((x) => x.id)), here = (k, id) => has(k, id) !== shop && !(shop && earned.has(id)); // belongs on this page (what the Book of the Dead gives is never sold)
     const state = (k, v) => (s.equip[SLOT[k]] === v.id ? 'Equipped' : has(k, v.id) ? 'Owned' : `${v.price} ¢`);
     const stCls = (t) => (t === 'Equipped' ? 'eq' : t === 'Owned' ? 'own' : 'buy');
     const swatch = (o) => `<i style="background:${hexs(o.hair[0])}"></i><i style="background:${hexs(o.top[0])}"></i><i style="background:${hexs(o.skirt || o.legs[0])}"></i>`;
@@ -882,15 +895,15 @@
   const W_SHORT = { all: 'All weapons', pistol: 'Pistol', revolver: 'Revolver', smg: 'SMG', shotgun: 'Shotgun', rifle: 'Rifle', lmg: 'LMG', dbarrel: 'Double barrel', sniper: 'Marksman', battle: 'Battle rifle', melee: 'Melee' };
   const wName = (t) => W_SHORT[t] || SS.WEAPONS[t].name;
   function skinCard(k, on) {
-    const R = SS.SKIN_RARITY[k.rar], C = SS.SKIN_CATS.find((c) => c.id === k.cat);
+    const R = SS.SKIN_RARITY[k.rar], C = SS.SKIN_CATS.find((c) => c.id === k.cat) || { icon: '', name: SS.WEAPONS[k.mastery].name, color: '#d8b468' };
     return `<div class="item skin r-${k.rar} own ${on ? 'eq' : ''}" data-skin="${k.id}" style="--rc:${R.css};--cc:${C.color}"><img class="sk-ic" data-ic="${k.id}" alt="">
       <div class="nm">${k.name}</div><div class="cwn">${C.icon} ${C.name} · <b>${R.name}</b></div><div class="pr" data-st="${on ? 'eq' : 'own'}">${on ? 'Equipped' : 'Equip'}</div></div>`;
   }
   function renderSkins(body, s, head) {
-    const map = s.equip.wskins, tg = (menu.wtarget = menu.wtarget || 'all'), mine = SS.WSKINS.filter((k) => s.owned.wskins.includes(k.id));
+    const map = s.equip.wskins, tg = (menu.wtarget = menu.wtarget || 'all'), mine = SS.WSKINS.filter((k) => s.owned.wskins.includes(k.id)), M = SS.Mastery, camo = tg === 'all' ? [] : Object.keys(SS.WEAPONS).filter((t) => (tg === 'melee' ? SS.WEAPONS[t].melee : t === tg)).flatMap((t) => M.camos(t).filter((c) => c.done).map((c) => SS.WSKIN[c.sk]));
     const pt = previewType(tg), set = map[tg], nameOf = (v) => (SS.WSKIN[v] ? SS.WSKIN[v].name : 'no skin');
     let html = head;
-    if (!mine.length) {
+    if (!mine.length && !Object.keys(SS.WEAPONS).some((t) => M.camos(t).some((c) => c.done))) {
       body.innerHTML = html + `<div class="empty"><p>You have no weapon skins yet.</p><p class="tip">Every chest in the Shop costs ${SS.SKIN_PRICE} ¢ and holds one Rare, Epic, Legendary or (if you are lucky) Mythic skin: its own look, glow, charm, aura, muzzle flash, tracers, sounds and kill effect.</p><button class="btn go" data-goshop="chests">Open the Shop</button></div>`;
       return;
     }
@@ -903,6 +916,7 @@
         <div class="item own ${set === 'none' || plainAll ? 'eq' : ''}" data-skin="none"><div class="emoji">∅</div><div class="nm">No skin</div><div class="cwn">the plain gun</div><div class="pr">${set === 'none' || plainAll ? 'Equipped' : 'Equip'}</div></div>
         ${tg === 'all' ? '' : `<div class="item own ${set === undefined ? 'eq' : ''}" data-skin="inherit"><div class="emoji">↺</div><div class="nm">Same as all</div><div class="cwn">${nameOf(inherited)}</div><div class="pr">${set === undefined ? 'Equipped' : 'Equip'}</div></div>`}
       </div>`;
+    if (camo.length) html += `<h2 class="sk-h" style="--cc:#d8b468">Mastery</h2><div class="grid skins">${camo.map((k) => skinCard(k, map[k.mastery] === k.id)).join('')}</div>`; // (js/mastery.js)
     for (const C of SS.SKIN_CATS) {
       const l = mine.filter((k) => k.cat === C.id); if (!l.length) continue;
       html += `<h2 class="sk-h" style="--cc:${C.color}">${C.icon} ${C.name}</h2><div class="grid skins">${l.map((k) => skinCard(k, set === k.id)).join('')}</div>`;
@@ -916,11 +930,11 @@
     const desc = $('skDesc'), desc0 = desc.innerHTML;
     body.querySelectorAll('[data-skin]').forEach((el) => {
       const v = el.dataset.skin, k = SS.WSKIN[v];
-      el.addEventListener('mouseenter', () => { setPreviewGun(pt, as(v)); if (k) desc.innerHTML = `<b style="color:${SS.SKIN_RARITY[k.rar].css}">${k.name}</b> — ${k.desc}`; });
+      el.addEventListener('mouseenter', () => { setPreviewGun(k && k.mastery ? k.mastery : pt, as(v)); if (k) desc.innerHTML = `<b style="color:${SS.SKIN_RARITY[k.rar].css}">${k.name}</b> — ${k.desc}`; });
       el.addEventListener('mouseleave', () => { syncGun(); desc.innerHTML = desc0; });
       el.addEventListener('click', () => {
         SS.Audio.init(); SS.Audio.uiClick();
-        if (v === 'inherit') delete map[tg]; else map[tg] = v;
+        if (k && k.mastery) map[k.mastery] = v; else { if (v === 'inherit') delete map[tg]; else map[tg] = v; if (tg === 'melee') for (const t in SS.WEAPONS) if (SS.WEAPONS[t].melee) delete map[t]; } // (a camo is one weapon's own)
         SS.Save.save(); N.updateMe();
         if (k) SS.Skins.equipSound(v, 0.6);
         const st = body.scrollTop; renderTab(); body.scrollTop = st;
@@ -1079,7 +1093,7 @@
     const open = mode === 'menu' && !titleUp && !$('menu').classList.contains('closed');
     menu.vaultT = open ? (menu.vaultT || 0) + dt : 0;
     vault.classList.toggle('hush', open && chestOpen); // a chest opens on the room itself
-    menu.veiled = open && menu.vaultT > 0.95 && !mirrorOn() && !chestOpen && menu.dark <= 0; // nothing of the room shows: do not draw it
+    menu.veiled = open && !mirrorOn() && !chestOpen && (menu.half = !menu.half); // a dialog lies over most of the room: every other frame is enough
   }
   function setPanel(open, from) {
     const m = $('menu'), was = !m.classList.contains('closed');
@@ -1133,22 +1147,24 @@
       for (const o of hid) o.visible = false;
     } catch (e) { console.warn('shader warm-up', e); }
   }
-  function startMatch(mapId, fromNet, netMode) {
+  function startMatch(mapId, fromNet, netMode, o = {}) { // o: { mode, quick } (the Nightly Run, Continue, Play again)
     if (starting || mode === 'game' || mode === 'loading') return;
     if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
     SS.Audio.init();
     const def = SS.MAPS.find((m) => m.id === mapId);
+    const md = fromNet ? netMode : o.mode || sv().mode || 'classic'; if (md === 'nightly' && N.active) return; // (that one is played alone)
+    if (!fromNet && md !== 'nightly') { sv().last = { map: mapId, mode: md }; SS.Save.save(); } // Continue
     starting = true; queue = [];
-    if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: sv().mode || 'classic' }); } // the public listing shows the map being played
+    if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: md }); } // the public listing shows the map being played
     if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
     // the loading screen covers everything for about 5 seconds while the world is built behind it
     const t0 = performance.now();
-    showLoading(def);
+    showLoading(def, md, o.quick);
     SS.Music.setMode('off'); SS.Audio.stopAmbient();
     setTimeout(() => {
       $('menu').classList.add('hidden'); $('result').classList.add('hidden');
       document.body.classList.add('ingame');
-      game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: fromNet ? netMode : sv().mode });
+      game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: md });
       game.onViewChange = () => post.reset();
       post.reset(); warmShaders(game); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
       mode = 'loading';
@@ -1161,7 +1177,7 @@
         if (fromNet || (!SS.Touch.enabled && !locked() && !freeMouse())) setPaused(true); // a click is needed to grab the mouse
         setTimeout(() => SS.Audio.startAmbient('game'), 300);
         SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell', map: def.id });
-      }, Math.max(300, 5000 - (performance.now() - t0)));
+      }, Math.max(300, (o.quick ? 2300 : 5000) - (performance.now() - t0)));
     }, 650);
   }
   // ================= Loading screen =================
@@ -1180,13 +1196,13 @@
     $('ldStar').setAttribute('d', d + 'Z');
   })();
   let ldTimer = 0;
-  function showLoading(def) {
+  function showLoading(def, md, quick) {
     const L = $('loading');
-    $('ldArt').className = 'ld-art thumb ' + def.id;
+    SS.MainMenu.loading(def, { mode: md }); L.classList.toggle('quick', !!quick);
     $('ldMap').textContent = def.name.toUpperCase(); $('ldMap').dataset.text = def.name.toUpperCase();
     $('ldTip').textContent = 'TIP: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
     L.classList.remove('hidden', 'out', 'in'); void L.offsetWidth; L.classList.add('in');
-    SS.Audio.loadingSting(5);
+    SS.Audio.loadingSting(quick ? 2.2 : 5);
     const desc = def.desc; let k = 0, st = 0;
     clearInterval(ldTimer);
     ldTimer = setInterval(() => { // type the description and cycle the status line
@@ -1224,32 +1240,32 @@
       SS.Music.setMode('lobby');
       if (document.pointerLockElement) document.exitPointerLock();
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
-      resetPreview(); refreshTop(); tab = N.active ? 'online' : 'play'; setPanel(true); renderTab();
-      { const mm = $('menu'); mm.classList.remove('enter'); void mm.offsetWidth; mm.classList.add('enter'); setTimeout(() => mm.classList.remove('enter'), 2200); setHead(tab, true); } // the menu builds itself in again
+      resetPreview(); refreshTop(); setPanel(false);
+      { const mm = $('menu'); mm.classList.remove('enter'); void mm.offsetWidth; mm.classList.add('enter'); setTimeout(() => mm.classList.remove('enter'), 2200); } // the menu builds itself in again
       showResult(result);
     });
   }
+  // What you did, what fell, what you are closest to, and straight back in if you like (js/almost.js)
+  let again = null;
   function showResult(r) {
-    const el = $('result'), card = el.querySelector('.card');
-    card.classList.toggle('pgw', !!(SS.Prog && r.prog)); card.classList.toggle('won', !!r.won);
-    card.innerHTML = `
-      <div class="rt">${r.won ? r.won[0] : r.coop ? 'Squad wiped' : 'You died'}</div>
-      <div class="rs">${r.map}${r.coop ? ' · co-op' : ''}${r.newBest ? ' · <b>New best!</b>' : ''}</div>
-      <div class="rows">
-        <div><span>${r.row ? r.row[0] : 'Wave reached'}</span><b>${r.row ? r.row[1] : r.wave}</b></div>
-        <div><span>Kills</span><b>${r.kills}</b></div>
-        <div><span>Headshots</span><b>${r.headshots}</b></div>
-        <div><span>Points</span><b>${r.points}</b></div>
-        <div class="tot"><span>Coins earned${r.won ? ' · 500 for winning' : ''}${r.tonight ? " · tonight's mode" : ''}</span><b>+${r.coins} ¢</b></div>
-      </div>
-      ${r.pacts ? `<div class="pacts-res"><span>Pacts signed</span><b>${r.pacts.length ? r.pacts.join('') : '—'}</b><span>Best combo</span><b>${r.combo} kills</b></div>` : ''}
-      ${r.unlocked.length ? `<div class="unlock">New map unlocked: <b>${r.unlocked.join(', ')}</b></div>` : ''}
-      ${SS.Prog && r.prog ? SS.Prog.resultHTML(r.prog) : ''}
-      <button class="btn go" id="resOk">Back to the safe room</button>`;
-    el.classList.remove('hidden');
+    const el = $('result'), card = el.querySelector('.card'), A = r.almost || {}, guest = N.active && !N.isHost; again = null;
+    card.className = 'card rs' + (r.won ? ' won' : ''); card.innerHTML = SS.Almost.html(r); card.scrollTop = 0; el.classList.remove('hidden');
     if (SS.Prog && r.prog) SS.Prog.animateResult(card.querySelector('.pg-res'), r.prog);
-    $('resOk').addEventListener('click', () => { el.classList.add('hidden'); });
-    setTimeout(() => SS.Audio.coin(), 300);
+    setTimeout(() => { card.querySelectorAll('.so-b s').forEach((x) => (x.style.width = x.dataset.k + '%')); if (SS.Audio.ctx && Object.keys(A.recs || {}).some((k) => A.recs[k] > 0)) SS.Audio.pgContract(); else SS.Audio.coin(); }, 420);
+    const b = $('resAgain'), close = () => { again = null; el.classList.add('hidden'); if (mode === 'menu') refreshTop(); }, go = () => { if (!again) return; const f = again; again = null; SS.Audio.init(); f(); };
+    const ready = performance.now() + 900; // (whoever dies is still hammering the keyboard)
+    b.textContent = 'Play again'; b.classList.toggle('hidden', guest || !A.mapId); $('resHint').textContent = guest ? 'The host decides what comes next.' : N.active ? 'Your whole room goes in with you.' : '';
+    if (!guest && A.mapId) again = () => startMatch(A.mapId, false, null, { mode: A.modeId, quick: true });
+    b.addEventListener('click', () => { if (performance.now() > ready) go(); }); $('resOk').addEventListener('click', close);
+    if (SS.Pics) SS.Pics.fill(card);
+    card.querySelectorAll('[data-so]').forEach((x) => x.addEventListener('click', () => { close(); openTab(x.dataset.so, x.dataset.arg); }));
+    showResult.key = (e) => { if (e.repeat || performance.now() < ready) return; if (e.key === 'Enter' && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); go(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
+  }
+  addEventListener('keydown', (e) => { if (mode === 'menu' && !starting && !$('result').classList.contains('hidden') && showResult.key) showResult.key(e); });
+  // open a section from the list, from the results, from anywhere. arg: which weapon, which chapter, what to do in the online room
+  function openTab(t, arg) {
+    if (mode !== 'menu') return; SS.Audio.init(); tab = t; if (t === 'mastery' && arg) menu.mtype = arg; if (t === 'book' && arg) { menu.bch = arg; menu.bpg = null; } if (SS.MainMenu) SS.MainMenu.closeSub();
+    setPanel(true); renderTab(); $('tabBody').scrollTop = 0; if (t !== 'online' || !arg || N.active) return; if (arg === 'find') $('findRooms').click(); else { const e = $(arg === 'join' ? 'jcode' : 'mkRoom'); if (e && !SS.Touch.enabled) e.focus(); }
   }
 
   // ================= Pause =================
@@ -1406,7 +1422,8 @@
     else if (mode === 'loading') { /* the loading screen covers everything */ }
     else { try { updateMenu(dt); } catch (e) { oops(e); menu.veiled = false; } if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
   }
-  applySettings(); resetPreview(); refreshTop(); renderTab();
+  SS.MainMenu.init({ sv, open: openTab, start: (id, o) => startMatch(id, false, null, o), closed: () => mode === 'menu' && !starting && !titleUp && !chestOpen && $('menu').classList.contains('closed') && $('result').classList.contains('hidden') && $('settingsModal').classList.contains('hidden') }); // js/mainmenu.js
+  applySettings(); resetPreview(); refreshTop(); renderTab(); menu.palT = 1.2;
   SS.Music.loadTracks().then(() => { SS.Music.refresh(); if (tab === 'settings') renderTab(); }); // your own music, saved on this device
   requestAnimationFrame(loop);
   // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it

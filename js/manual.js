@@ -1,8 +1,14 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-4'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-5'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['A new way in', "One list, low on the left, and four of you standing in the chapel behind it. The arrow keys, <kbd>Enter</kbd> and <kbd>Esc</kbd> work everywhere. Every map has a film poster now, and you are on it. <b>Continue</b> goes straight back to the last map you played."],
+    ['Weapon mastery', "Every weapon has ten levels and six camos of its own. You earn them by using it: kills, headshots, bosses. The last one, <b>The Dead Hour</b>, runs."],
+    ['The chain', "Kill quickly and the kills link up. The longer the chain, the more each one pays, up to double. It breaks if you take too long. Clearing the wave does not break it: it is banked."],
+    ['The Book of the Dead', "A page for each of the dead, each boss and each secret. Kill enough of them and the page tells you how to deal with it. Full chapters pay coins and something no shop sells."],
+    ['The Nightly Run', "One match a night: the same map, weapon and curse for everybody. Waves 4, 8 and 12 are the bronze, silver and gold seal. Miss a night and you lose nothing."],
+    ['So close', "When it is over you see which records fell and the three things you are nearest to. <b>Play again</b> has you back in within seconds."],
     ['Smoother in every joint', "Nobody snaps from one pose to the next any more: running, aiming, reloading, biting and getting up all flow into each other. Your hips turn when you step sideways, the gun swings after the mouse and settles, and the third-person camera slides out from walls instead of jumping."],
     ['Dressed for it', "Every outfit in the Wardrobe has been cut and sewn again. Collars, lapels, hoods, pockets, zips, buttons, belts and cuffs are really there now, cloth folds at the elbow and the knee, coats swing open below the waist, and wool, denim, leather and silk each look like themselves up close."],
     ['Fewer doors', "Hollow Manor, Midnight School, Whispering Woods, Slaughterhouse 9, Ward 13 and Saint Vesper are smaller and simpler. You buy an <b>area</b>, not a door: pay once and every way into it opens. Three to seven purchases a map, and no more getting lost in the cellar."],
@@ -18,14 +24,14 @@
   ];
   // [title, one line, test for the first words of a paragraph]
   const CH = [
-    ['new', "What's new", 'The city, and what you can throw at it.'],
+    ['new', "What's new", 'What has changed since you were last here.'],
     ['keys', 'Controls', 'What your hands do.', /^Phone/],
-    ['night', 'The night', 'Waves, points and how to stay up.', /^(Zombies come|Headshots|Zombies no longer|Shockwave|When you die|Secrets|Game modes)/],
+    ['night', 'The night', 'Waves, points and how to stay up.', /^(Zombies come|Headshots|Kill chain|Zombies no longer|Shockwave|When you die|Secrets|Game modes|Nightly Run)/],
     ['arms', 'Arms', 'What to hold, and where to get it.', /^(Mystery Box|Wonder weapons|Melee)/],
     ['dead', 'The dead', 'Who is coming.', /^(New zombies|Every map has)/],
     ['places', 'Places', 'What each map does to you.', /^(Midnight School|Hollow Manor|Hellmouth|Gehenna|Nattmark|Midway)/],
     ['spend', 'Spending', 'Points in the night, coins in the morning.', /^(The Night Peddler|Omamori|Perk drinks|Wardrobe|Shop|Weapon skins)/],
-    ['you', 'You', 'Rank, contracts, your save.', /^(Rank|Account)/],
+    ['you', 'You', 'Rank, contracts, your save.', /^(Rank|Weapon mastery|Book of the Dead|Account)/],
     ['together', 'Together', 'Two to four of you.', /^Online/],
   ];
   let cur = null;

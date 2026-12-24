@@ -105,6 +105,7 @@
     medals: { goal: [15, 40, 90], text: (c) => `Earn ${c.goal} medals`, on: (e) => (e.k === 'medal' ? 1 : 0) },
     multi: { goal: [3, 8, 15], text: (c) => `Get ${c.goal} Triple Kills`, on: (e) => (isMedal(e, 'triple') ? 1 : 0) },
     heads5: { goal: [1, 3, 6], text: (c) => (c.goal === 1 ? 'Earn a Sharpshooter medal (5 headshot kills in a row)' : `Earn ${c.goal} Sharpshooter medals (5 headshot kills in a row)`), on: (e) => (isMedal(e, 'sharp') ? 1 : 0) },
+    chain: { max: true, goal: [10, 20, 35], text: (c) => `Build a kill chain of ${c.goal}`, on: (e) => (e.k === 'chain' ? e.n : 0) },
     clean: { goal: [1, 3, 6], text: (c) => (c.goal === 1 ? 'Clear a wave without being hit (wave 3 or later)' : `Clear ${c.goal} waves without being hit (wave 3 or later)`), on: (e) => (isMedal(e, 'untouched') ? 1 : 0) },
     rampage: { goal: [null, 1, 3], text: (c) => (c.goal === 1 ? 'Kill 25 in a row without being hit' : `Kill 25 in a row without being hit, ${c.goal} times`), on: (e) => (isMedal(e, 'rampage') ? 1 : 0) },
     doors: { goal: [3, 6, 12], text: (c) => `Buy ${c.goal} doors open`, on: (e) => (e.k === 'door' ? 1 : 0) },
@@ -293,6 +294,7 @@
 
   const Prog = {
     data, ensure, emblem, medalSVG, seal, rankName, need, MEDALS, MAX_RANK,
+    feat, dayKey, toMidnight, left, hash, seeded, fmt, rankCoins, rankKeys, conText, isMax: (c) => !!(def(c) || {}).max, // (for js/mastery.js, js/book.js, js/nightly.js, js/almost.js)
     // a match begins
     start(g) {
       const P = ensure(), d = dayKey();

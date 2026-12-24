@@ -633,7 +633,7 @@
     // the big message for whoever found it (for everyone when it touches everyone), the chime, and the whole team gets the ✦ on the map card
     found(e, big, sub, mine = true, by = null, team = false) {
       const g = this.g, d = SS.Save.data; d.eggs = d.eggs || {};
-      if (!d.eggs[e.id]) { d.eggs[e.id] = 1; SS.Save.save(); }
+      if (!d.eggs[e.id]) { d.eggs[e.id] = 1; if (SS.Book) { const p = SS.Book.CH.find((c) => c.eggs).pages.find((q) => q[0] === e.id); if (p) { const b = d.book = d.book || {}; b.nw = (b.nw || 0) + 1; SS.Prog.feat('book', '<i class="ft-bk"></i>', 'NEW PAGE', p[1], 'The Book of the Dead · Things Found'); } SS.Book.check(g); } SS.Save.save(); }
       const n = Object.keys(d.eggs).filter((k) => EGGS[k]).length, of = Object.keys(EGGS).length;
       if (mine && SS.Prog) SS.Prog.ev(g, { k: 'secret' }); // XP
       if (mine || team) g.message(big, sub, true);
