@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-10'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-11'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Meaner posters', "The map screen has been roughed up: you are seen from below with the gun across your chest, that map's own dead come up behind you, and the sheets are torn, creased and bled on."],
     ['Both hands on it', "On the map posters and in the lobby everybody holds their weapon properly: a hand on the grip, a hand under the barrel. And Grandmother's Nightcap comes in black and in gray, in the Shop under Headgear."],
     ['Hair in the eyes', "Bangs, side-swept fringes and the hair that frames a face are made of real strands now, layered, uneven at the ends and lying close to the head. Dyed streaks run along them."],
     ['A good night\'s sleep', "The boys and girls look a little fresher: open eyes, smaller noses, softer brows. The dead do not."],

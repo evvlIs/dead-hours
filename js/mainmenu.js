@@ -94,23 +94,35 @@
   const cast = () => { const me = N() ? N().me() : { name: 'Survivor', outfit: sv().equip.outfit }, L2 = room() ? Object.values(N().players).filter((p) => p && p.id !== N().myId) : []; return [me, ...L2].slice(0, 4).map((p) => ({ name: p.name || 'Survivor', role: (SS.OUTFITS.find((o) => o.id === p.outfit) || { name: 'Survivor' }).name, p })); };
   const art = (id) => (SS.Sky && SS.Sky.card(id, 3)) || '';
 
-  // you (or somebody in your room), standing for the poster: from the knees up, the starting gun across the chest
+  // you (or somebody in your room), standing for the poster: seen from below through a wide lens, the head down, the barrel coming out of the picture
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PIC = {}, Q = []; let busy = 0;
+  const POSE = { G: new THREE.Vector3(-0.13, -0.19, 0.2), d: new THREE.Vector3(0.8, 0.13, 0.52).normalize() }, HARSH = [{ c: 0xffe2bc, i: 2.5, p: [2.2, 2.1, 1.5] }, { c: 0xff1c14, i: 4.2, p: [-2.6, 0.9, -1.1] }, { c: 0x5a6078, i: 0.3 }];
+  // that map's own dead, coming up behind you: black against a red light, only their eyes
+  const DEAD = {}, GLOOM = [{ c: 0x8a5a4a, i: 0.22, p: [0.6, 2, 2.4] }, { c: 0xff2a1a, i: 5.5, p: [-1.4, 1.8, -1.3] }, { c: 0x6a3a38, i: 0.7 }];
+  function horde(id) {
+    if (DEAD[id]) return DEAD[id]; const g = new THREE.Group(), n = SS.mobile ? 4 : 6;
+    for (let i = 0; i < n; i++) { const h = SS.buildZombie('walker', false, id), J = h.J, t = n > 1 ? (i / (n - 1)) * 2 - 1 : 0, w = (i * 0.618) % 1, up = i % 2 ? 1 : 0; h.root.position.set(t * 1.05, up * 0.1 - 0.05 * w, -0.25 - (1 - Math.abs(t)) * 0.7); h.root.rotation.set(0, -t * 0.35 + (w - 0.5) * 0.4, (w - 0.5) * 0.16); if (J && J.shL && J.shR) { J.shL.rotation.set(-1.5 - w * 1.0, 0, -0.1 + w * 0.3); J.shR.rotation.set(-1.2 - (1 - w) * 1.1, 0, 0.1 - w * 0.2); if (J.elL) J.elL.rotation.x = -0.3 - w * 0.5; if (J.elR) J.elR.rotation.x = -0.6 + w * 0.3; if (J.head) J.head.rotation.set(0.05, 0, (w - 0.5) * 0.8); if (J.jaw) J.jaw.rotation.x = 0.4; } g.add(h.root); }
+    return (DEAD[id] = SS.portrait(g, { n: SS.mobile ? 384 : 640, up: -0.16, side: 0, fit: 1, fov: 34, box: [0, 1.28, 0, 2.3, 2.3], lamps: GLOOM }));
+  }
   function sit(p) {
     const h = SS.buildPlayer(p.outfit, p.gear || 'none', p.back || 'none', { fold: true, res: 1.5 }), J = h.J, type = ['rifle', 'shotgun', 'battle', 'smg', 'sniper', 'lmg'][SS.Prog ? SS.Prog.hash(p.name + p.outfit) % 6 : 0], sk = SS.Skins ? SS.Skins.forType(p.ws || {}, type) : null, gun = SS.buildGun(type, 0, sk, 'menu'); gun.traverse((o) => { if (o.userData.skinAura) o.visible = false; });
-    J.handR.add(gun); SS.seatGun(gun); SS.holdLow(J, gun); J.head.rotation.set(0.1, 0.24, 0.03); J.spine.rotation.x = 0.04; h.root.rotation.y = -0.34;
-    const shot = () => SS.portrait(h.root, { n: SS.mobile ? 384 : 640, up: -0.06, side: 0, fit: 1, box: [0, 1.32, 0, 0.98, 0.98] });
+    J.handR.add(gun); SS.seatGun(gun); J.spine.rotation.set(0.1, 0.1, 0); SS.holdLow(J, gun, POSE); J.head.rotation.set(0.2, 0.2, 0.07); h.root.rotation.y = -0.3;
+    const shot = () => SS.portrait(h.root, { n: SS.mobile ? 384 : 768, up: -0.3, side: 0.08, fit: 1, fov: 42, box: [0.05, 1.37, 0.05, 0.98, 0.98], lamps: HARSH });
     try { const u = shot(); return [u]; } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
   }
-  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(...PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
+  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (typeof p === 'string') { try { cb(horde(p)); } catch (e) { DEAD[p] = ''; console.error('poster horde', e); } if (Q.length) busy = setTimeout(pump, 16); return; } if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(...PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
   function portrait(p, cb) { const k = [p.name, p.outfit, p.gear, p.back, JSON.stringify(p.ws || {})].join('|'); if (PIC[k]) { cb(...PIC[k]); return; } const ks = Object.keys(PIC); if (ks.length > 14) delete PIC[ks[0]]; Q.push([k, p, cb]); if (!busy) busy = setTimeout(pump, 30); }
+
+  const behind = (id, cb) => { if (DEAD[id] !== undefined) { cb(DEAD[id]); return; } for (let i = Q.length; i--;) if (typeof Q[i][1] === 'string') Q.splice(i, 1); Q.push(['', id, cb]); if (!busy) busy = setTimeout(pump, 60); }; // (only the poster on the wall)
+  // the title as big as it goes: its longest word fills the sheet
+  const big = (t) => { const L = Math.max(...t.split(' ').map((w) => w.length)); return Math.min(t.length > 15 ? 16.5 : 22, 176 / L).toFixed(1); };
 
   function bill(def, C) { const h = SS.Prog ? SS.Prog.hash(def.id) : 0, a = CREW[h % CREW.length], b = CREW[(h >>> 4) % CREW.length === h % CREW.length ? (h + 1) % CREW.length : (h >>> 4) % CREW.length], f = FEAT[(h >>> 8) % FEAT.length]; return `Dead Hours presents <b>${esc(C[0].name)}</b> in <b>${esc(def.name)}</b> with <b>${f}</b> as itself · ${a} · ${b}`; }
   const letters = (t) => { let i = 0; return t.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i style="--i:${i++}">${esc(c)}</i>`).join('')}</span>`).join(' '); };
   function poster(def, o = {}) {
     const C = cast(), lock = !open(def), M = modeOf(o.mode);
-    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><div class="po-who"><img class="po-me" alt=""></div><div class="po-sh"></div><canvas class="po-air" width="270" height="400"></canvas><div class="po-gl"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
-      <div class="po-b"><p>${LINE[def.id] || ''}</p><h3 class="${def.name.length > 15 ? 'long' : ''}" aria-label="${esc(def.name)}">${letters(def.name)}</h3><em>${M.id !== 'classic' ? esc(M.name) : ''}</em><small>${bill(def, C)}</small></div>${lock ? `<div class="po-lock">Opens at wave ${def.unlock}</div>` : ''}</article>`;
+    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><img class="po-dead" alt=""><div class="po-who"><img class="po-me" alt=""></div><div class="po-sh"></div><canvas class="po-air" width="270" height="400"></canvas><div class="po-gr" aria-hidden="true"></div><div class="po-gl"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
+      <div class="po-b"><p>${LINE[def.id] || ''}</p><h3 style="font-size:${big(def.name)}cqw" aria-label="${esc(def.name)}">${letters(def.name)}</h3><em>${M.id !== 'classic' ? esc(M.name) : ''}</em><small>${bill(def, C)}</small></div>${lock ? `<div class="po-lock">Opens at wave ${def.unlock}</div>` : ''}</article>`;
   }
 
   // what is in the air on each map's poster
@@ -160,6 +172,7 @@
       box.querySelectorAll('.rip').forEach((q) => q.remove()); if (old) { if (!calm) { for (const c of ['l', 'r']) { const q = old.cloneNode(true); q.className = 'po rip ' + c + (old.classList.contains('lock') ? ' lock' : ''); q.setAttribute('aria-hidden', 'true'); q.addEventListener('animationend', (e) => { if (e.target === q) q.remove(); }); box.appendChild(q); } } old.remove(); }
       box.insertAdjacentHTML('afterbegin', poster(m, { mode: s.mode })); const po = box.firstElementChild; po.classList.toggle('under', !!old); setAir(po.querySelector('canvas'), pick);
       const im = po.querySelector('.po-me'); portrait(cast()[0].p, (u) => { if (!im.isConnected) return; im.src = u; po.querySelector('.po-who').classList.add('on'); });
+      const zd = po.querySelector('.po-dead'), at = pick; if (!lock) behind(at, (u) => { if (!u || !zd.isConnected) return; zd.src = u; zd.classList.add('on'); });
       w ^= 1; wash[w].style.backgroundImage = `url(${card(pick)})`; wash[w].classList.add('on'); wash[w ^ 1].classList.remove('on');
       const what = pk.querySelector('.pk-what'); what.innerHTML = `<dl><div><dt>Danger</dt><dd class="sk"><b>${'☠'.repeat(m.stars)}</b>${HARD[m.stars] || ''}</dd></div><div><dt>Best wave</dt><dd><b>${best || '–'}</b></dd></div>${gun ? `<div><dt>Special weapon</dt><dd>${esc(gun.name)}</dd></div>` : ''}</dl><p class="pk-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>`; if (!first) again(what, 'new');
       if (go) { go.disabled = lock; go.textContent = lock ? `Reach wave ${m.unlock} first` : room() ? 'Everybody in' : 'Start'; }
