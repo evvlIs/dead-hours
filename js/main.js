@@ -42,7 +42,7 @@
   // Draw one game frame: world (through motion blur), then the first-person arms + gun on top
   function renderGame(g, dt) {
     post.render(g.scene, g.camera, BLUR[SS.settings().blur] || 0, dt);
-    if (g.fp && !g.deathCam && !g.spec) { // (no arms during the death slideshow or while watching a teammate)
+    if (g.fp && !g.deathCam && !g.spec && !(g.quest && g.quest.cam)) { // (no arms during the death slideshow or while watching a teammate)
       renderer.autoClear = false; renderer.clearDepth();
       renderer.render(g.vmScene, g.vmCam);
       renderer.autoClear = true;
@@ -920,7 +920,7 @@
   const W_SHORT = { all: 'All weapons', pistol: 'Pistol', revolver: 'Revolver', smg: 'SMG', shotgun: 'Shotgun', rifle: 'Rifle', lmg: 'LMG', dbarrel: 'Double barrel', sniper: 'Marksman', battle: 'Battle rifle', melee: 'Melee' };
   const wName = (t) => W_SHORT[t] || SS.WEAPONS[t].name;
   function skinCard(k, on) {
-    const R = SS.SKIN_RARITY[k.rar], C = SS.SKIN_CATS.find((c) => c.id === k.cat) || (k.prestige ? { icon: '', name: 'Prestige ' + SS.Prestige.ROMAN[k.prestige], color: '#e8b850' } : 0) || { icon: '', name: SS.WEAPONS[k.mastery].name, color: '#d8b468' };
+    const R = SS.SKIN_RARITY[k.rar], C = SS.SKIN_CATS.find((c) => c.id === k.cat) || (k.prestige ? { icon: '', name: 'Prestige ' + SS.Prestige.ROMAN[k.prestige], color: '#e8b850' } : k.way ? { icon: '', name: 'The Way Out', color: '#ffe0a8' } : 0) || { icon: '', name: SS.WEAPONS[k.mastery].name, color: '#d8b468' };
     return `<div class="item skin r-${k.rar} own ${on ? 'eq' : ''}" data-skin="${k.id}" style="--rc:${R.css};--cc:${C.color}"><img class="sk-ic" data-ic="${k.id}" alt="">
       <div class="nm">${k.name}</div><div class="cwn">${C.icon} ${C.name} · <b>${R.name}</b></div><div class="pr" data-st="${on ? 'eq' : 'own'}">${on ? 'Equipped' : 'Equip'}</div></div>`;
   }
@@ -928,8 +928,8 @@
     const map = s.equip.wskins, tg = (menu.wtarget = menu.wtarget || 'all'), mine = SS.WSKINS.filter((k) => s.owned.wskins.includes(k.id)), M = SS.Mastery, camo = tg === 'all' ? [] : Object.keys(SS.WEAPONS).filter((t) => (tg === 'melee' ? SS.WEAPONS[t].melee : t === tg)).flatMap((t) => M.camos(t).filter((c) => c.done).map((c) => SS.WSKIN[c.sk]));
     const pt = previewType(tg), set = map[tg], nameOf = (v) => (SS.WSKIN[v] ? SS.WSKIN[v].name : 'no skin');
     let html = head;
-    const prs = SS.Prestige ? SS.Prestige.skins() : [];
-    if (!mine.length && !prs.length && !Object.keys(SS.WEAPONS).some((t) => M.camos(t).some((c) => c.done))) {
+    const prs = SS.Prestige ? SS.Prestige.skins() : [], wys = SS.Ways && SS.Ways.skins ? SS.Ways.skins() : [];
+    if (!mine.length && !prs.length && !wys.length && !Object.keys(SS.WEAPONS).some((t) => M.camos(t).some((c) => c.done))) {
       body.innerHTML = html + `<div class="empty"><p>You have no weapon skins yet.</p><p class="tip">Every chest in the Shop costs ${SS.SKIN_PRICE} ¢ and holds one Rare, Epic, Legendary or (if you are lucky) Mythic skin: its own look, glow, charm, aura, muzzle flash, tracers, sounds and kill effect.</p><button class="btn go" data-goshop="chests">Open the Shop</button></div>`;
       return;
     }
@@ -943,6 +943,7 @@
         ${tg === 'all' ? '' : `<div class="item own ${set === undefined ? 'eq' : ''}" data-skin="inherit"><div class="emoji">↺</div><div class="nm">Same as all</div><div class="cwn">${nameOf(inherited)}</div><div class="pr">${set === undefined ? 'Equipped' : 'Equip'}</div></div>`}
       </div>`;
     if (prs.length) html += `<h2 class="sk-h" style="--cc:#e8b850">Prestige</h2><div class="grid skins">${prs.map((k) => skinCard(k, set === k.id)).join('')}</div>`; // (js/prestige.js)
+    if (wys.length) html += `<h2 class="sk-h" style="--cc:#ffe0a8">The Way Out</h2><div class="grid skins">${wys.map((k) => skinCard(k, set === k.id)).join('')}</div>`; // (js/waygifts.js)
     if (camo.length) html += `<h2 class="sk-h" style="--cc:#d8b468">Mastery</h2><div class="grid skins">${camo.map((k) => skinCard(k, map[k.mastery] === k.id)).join('')}</div>`; // (js/mastery.js)
     for (const C of SS.SKIN_CATS) {
       const l = mine.filter((k) => k.cat === C.id); if (!l.length) continue;

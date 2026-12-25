@@ -755,3 +755,41 @@ body.touch .mn-keys { display: none; }
 
 /* the NEW tag of a chest sits on its edge, never on its name */
 .chest .ch-new { top: -8px; right: 12px; background: #12090b !important; z-index: 2; }
+
+/* ---------- The Way Out (js/quest.js): one line over the Witching Hour's card, and only while there is something to say ---------- */
+#way { position: absolute; left: 26px; bottom: calc(50% + 64px); width: 292px; padding: 10px 14px 12px; background: linear-gradient(90deg, rgba(7, 6, 6, .74), rgba(7, 6, 6, 0)); border-left: 1px solid #e8d2a4; opacity: 0; translate: -10px 0; transition: opacity .5s, translate .5s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
+#way.on { opacity: 1; translate: 0 0; }
+#way b { display: flex; justify-content: space-between; gap: 12px; font: 400 11px/1.3 var(--q-label); letter-spacing: .24em; text-transform: uppercase; color: #e8d2a4; }
+#way b s { text-decoration: none; color: var(--q-dim); letter-spacing: .1em; white-space: nowrap; }
+#way p { margin: 5px 0 0; font: 400 15px/1.35 var(--q-serif); color: rgba(228, 221, 208, .92); }
+#way p u { text-decoration: none; font: 400 13px/1 var(--q-label); letter-spacing: .06em; color: #fff; white-space: nowrap; }
+#way p em { font-style: normal; color: #ff6a58; }
+#way .qb { position: relative; height: 1px; margin-top: 9px; background: var(--q-hair-2); }
+#way .qb i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #e8d2a4; box-shadow: 0 0 8px rgba(255, 214, 140, .6); transition: width .25s; }
+#quest { transition: opacity .5s; }
+#quest.quiet { opacity: 0; }
+.wm.way b { color: #ffe6b8; font-size: 13px; } .wm.way i { color: #ffe6b8; }
+body.touch #quest.under { top: 224px; }
+body.touch #way { left: calc(14px + env(safe-area-inset-left)); top: 148px; bottom: auto; width: 206px; padding: 6px 10px 8px; }
+body.touch #way b { font-size: 9.5px; letter-spacing: .16em; }
+body.touch #way p { font-size: 12.5px; line-height: 1.28; }
+body.touch #way p u { font-size: 11.5px; }
+
+/* the ending: black bars, three lines, a card */
+body.ending #hud, body.ending #touch, body.ending #marks { opacity: 0 !important; pointer-events: none !important; }
+#wayEnd { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+#wayEnd > i { position: absolute; left: 0; right: 0; height: 12.5%; background: #000; animation: wayBar 1.1s cubic-bezier(.2, .7, .2, 1) both; }
+#wayEnd > i.t { top: 0; --from: -100%; } #wayEnd > i.b { bottom: 0; --from: 100%; }
+@keyframes wayBar { from { transform: translateY(var(--from)); } }
+#wayEnd > u { position: absolute; inset: 0; background: #000; opacity: 0; }
+#wayEnd > p { position: absolute; z-index: 1; left: 50%; bottom: 15.5%; width: min(880px, 86vw); margin: 0; transform: translateX(-50%); text-align: center; font: 400 clamp(18px, 2.5vw, 31px)/1.35 var(--q-serif); color: #f3ead9; text-shadow: 0 0 18px #000, 0 1px 4px #000; opacity: 0; text-wrap: balance; }
+#wayEnd > p.on { animation: wayLine 4.3s ease both; }
+@keyframes wayLine { 0% { opacity: 0; filter: blur(5px); } 18%, 82% { opacity: 1; filter: none; } 100% { opacity: 0; } }
+#wayEnd .card { position: absolute; z-index: 2; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; background: none; border: 0; box-shadow: none; opacity: 0; transition: opacity 1.1s; }
+#wayEnd .card.on { opacity: 1; }
+#wayEnd .card small { font: 400 13px/1 var(--q-label); letter-spacing: .34em; text-transform: uppercase; color: var(--q-dim); }
+#wayEnd .card h2 { margin: 4px 0 10px; font: 400 clamp(34px, 6.4vw, 84px)/1 var(--q-serif); color: #f3e2bd; letter-spacing: 0; text-transform: none; text-shadow: 0 0 60px rgba(255, 196, 110, .34); text-wrap: balance; }
+#wayEnd .card span { font: 400 16px/1.4 var(--q-serif); color: rgba(228, 221, 208, .82); }
+#wayEnd .card em { margin-top: 8px; font: 400 14px/1.4 var(--q-label); letter-spacing: .1em; color: #f2c46a; }
+@media (prefers-reduced-motion: reduce) { #wayEnd > i, #wayEnd > p.on { animation-duration: .01s, 4.3s; } }
+@media (max-height: 620px) { body:not(.touch) #way { bottom: auto; top: 150px; width: 236px; padding: 6px 12px 8px; } body:not(.touch) #way p { font-size: 13px; line-height: 1.3; } }

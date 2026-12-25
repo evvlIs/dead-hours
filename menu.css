@@ -354,3 +354,7 @@ i.ft-bk::before, i.ft-bk::after { content: ''; position: absolute; top: 7px; wid
 /* ---------- your own safe room (js/saferoom.js): nothing to count down here ---------- */
 body.home #hud .wave, body.home .scorebox, body.home #powerups, body.home .vitals, body.home #ability, body.home #bossBar, body.home .hint { display: none !important; }
 body.home #wReserve, body.home .ammo .sep { display: none; }
+
+/* maps you have walked out of: a door left open, with the light on */
+.pk-m b i.wy { display: inline-block; width: 8px; height: 13px; margin-left: 8px; vertical-align: -1px; background: linear-gradient(90deg, #2a1c12 0 38%, #ffe6b0 38%); box-shadow: 0 0 7px rgba(255, 214, 140, .75); outline: 1px solid #8a6a40; }
+.pk-what .pk-wy dd { color: #9d8f80; } .pk-what .pk-wy.on dd { color: #ffe0a4; }

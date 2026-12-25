@@ -52,6 +52,7 @@
           ${A.free ? `<div class="tot free"><span>${A.rules ? `These rules: <b>${esc(A.rules)}</b>` : 'This one does not count'}</span></div>` : ''}<div class="tot${A.free ? ' hidden' : ''}"><span>Coins${r.won ? ', 500 for winning' : ''}${r.tonight ? ", tonight's mode" : ''}</span><b>+${fmt(r.coins)} ¢</b></div></div>
           ${N ? `<div class="rs-night">${SS.Nightly.medal(N.s, 54)}<p><b>${N.best ? (N.old.w ? 'Your best run tonight' : 'Your first run tonight') : `Your best tonight is wave ${N.w}`}</b>${N.next ? `Wave ${N.next.wave} is the ${N.next.name.toLowerCase()} seal.` : 'You have the gold seal. Tomorrow there is another one.'}</p></div>` : ''}
           ${r.board ? '<div class="rs-bd" id="rsBoard"></div>' : ''}
+          ${r.way ? `<div class="pacts-res way-res"><span>The way out</span><b>${esc(r.way.name)}</b><span>Endings</span><b>${r.way.n} of ${r.way.of}</b></div>` : ''}
           ${r.pacts ? `<div class="pacts-res"><span>Pacts signed</span><b>${r.pacts.length ? r.pacts.join('') : 'None'}</b><span>Best combo</span><b>${r.combo} kills</b></div>` : ''}
           ${got.length ? `<ul class="rs-got">${got.join('')}</ul>` : ''}</div>
         <div class="rs-r"><h4>So close</h4><div class="rs-near">${A.near.map((n, i) => `<button class="so ${n.kind}" data-so="${n.go}" data-arg="${n.arg || ''}" style="--d:${i}"><span class="so-i">${n.icon}</span><span class="so-t"><b>${n.title}</b><small>${n.sub}</small><i class="so-b"><s data-k="${(n.k * 100).toFixed(1)}"></s></i></span><em>${n.left}</em></button>`).join('')}</div>

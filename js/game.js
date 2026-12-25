@@ -92,7 +92,7 @@
   // =========================== Zombie ===========================
   class Zombie {
     constructor(g, type, pos, wave, o = {}) {
-      this.g = g; this.type = type; this.t = SS.ZOMBIES[type]; const KD = this.kind = (SS.ZKIND && SS.ZKIND[type]) || null; // (its own look and habits: js/newdead.js)
+      this.g = g; this.type = type; this.t = SS.ZOMBIES[type]; if (o.q && SS.Quest) { this.q = o.q; this.t = SS.Quest.body(g, type, o.q) || this.t; } const KD = this.kind = (SS.ZKIND && SS.ZKIND[type]) || null; // (its own look and habits: js/newdead.js)
       this.id = o.id; this.puppet = !!o.puppet; this.boss = !!this.t.boss;
       const mu = g.mut, small = !this.t.boss; // Chaos curses change the dead as they rise
       const CU = g.cu; this.maxHp = this.hp = Math.max(1, Math.round(g.zombieHp(wave) * this.t.hp * (small && mu === 'giants' ? 2.2 : small && mu === 'tiny' ? 0.5 : 1) * (CU ? CU.hp : 1)));
@@ -141,6 +141,7 @@
       else if (type === 'runner' && Math.random() < 0.7) SS.Audio.shriek(0.35 * clamp(1 - pos.distanceTo(g.player.pos) / 26, 0.1, 1), { x: pos.x, y: 1.5, z: pos.z });
       else if (Math.random() < 0.5 && !(KD && KD.mute)) SS.Audio.groan(0.25 * clamp(1 - pos.distanceTo(g.player.pos) / 22, 0, 1), { x: pos.x, y: 1.5, z: pos.z }, 0.9);
       if (KD && KD.init) KD.init(this, o);
+      if (this.q && SS.Quest) SS.Quest.dress(this); // whoever stands in the door at the end of the Way Out (js/quest.js)
       if (g.zbatch) g.zbatch.add(this); // drawn with the rest of the horde from now on
     }
     set(s) { this.state = s; this.st = 0; }
@@ -239,6 +240,7 @@
       const g = this.g, fx = g.fx, J = this.J;
       this.was = this.state; this.set('dead'); if (this.hit.length) this.hitWas = this.hit; this.hit = []; this.hpPct = 0; this.capSt = null;
       if (g.forge) g.forge.zdied(this); // The Witching Hour hungers for souls (js/forge.js)
+      if (g.quest) g.quest.died(this);
       if (this.wfx && this.wfx.freeze > 0 && g.wonder) { g.wonder.shatter(this); this.wfx.freeze = 0; } // killed while frozen: it shatters
       if (this.type === 'bride') this.root.visible = true;
       this.fallDir = Math.random() < 0.6 ? -1 : 1; if (SS.ZAnim) SS.ZAnim.pickDeath(this, head, dir); // which way it goes down (js/zanims.js)
@@ -836,6 +838,7 @@
       this.eggs = SS.Eggs ? new SS.Eggs(this) : null; // one small secret hidden on every map (js/eggs.js)
       this.perks = SS.Perks ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
       this.forge = SS.Forge ? new SS.Forge(this) : null; // The Witching Hour: every map's quest, and the machine that forges weapons once it is done (js/forge.js)
+      this.quest = SS.Quest ? new SS.Quest(this) : null; // the Way Out: every map's long quest, its boss and its ending (js/quest.js, js/ways.js)
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
       this.charm = SS.Market && !this.mode.unranked ? SS.Market.takeCharm() : null; // the omamori you carry is used up now (js/market.js)
       if (this.charm === 'choju') { this.player.maxHp += 50; this.player.hp += 50; }
@@ -2249,10 +2252,11 @@
           const c = new V3(); best.z.J.chest.getWorldPosition(c);
           this.dealDamage(best.z, 150 * (1 + 0.5 * (this.upg.edge || 0)) * (this.fury > 0 ? 2 : 1), 'body', c, fwd, best.d); // Butcher's Edge: +50% a level
           this.hitmark(false);
-        } else if (this.secrets.length || (this.eggs && this.eggs.shootable) || (this.forge && this.forge.shootable)) { // a stab at a cracked wall (or at a secret, or a ghost clock)
+        } else if (this.secrets.length || (this.eggs && this.eggs.shootable) || (this.forge && this.forge.shootable) || (this.quest && this.quest.shootable)) { // a stab at a cracked wall (or at a secret, or a ghost clock)
           const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, 2.2);
           if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
           if (this.forge && this.forge.shootable) this.forge.shot(this.camera.position, f3, w.dist);
+          if (this.quest && this.quest.shootable) this.quest.shot(this.camera.position, f3, w.dist);
           if (this.secrets.length && w.hit && w.normal) { this.fx.spark(w.point, w.normal); this.hitWall(w.point, w.normal, 90); }
         }
       }, 120);
@@ -2303,6 +2307,7 @@
         if (!(this.sawSnd > t)) { this.sawSnd = t + 0.22; SS.Audio.meleeHit(killed ? 'm_heavy' : 'm_blade', 0.4, 0); }
       } else { // nothing alive in reach: into a wall?
         const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, d.reach + 0.4);
+        if (this.quest && this.quest.shootable) this.quest.shot(this.camera.position, f3, w.dist);
         if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
         if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); p.sawLoad = Math.max(p.sawLoad || 0, 0.5); if (!(this.sawSnd > t)) { this.sawSnd = t + 0.16; SS.Audio.meleeWall(0.35, 0); } }
       }
@@ -2335,6 +2340,7 @@
         this.shake = Math.max(this.shake, d.heavy ? 0.4 : 0.18); this.camFx.kickP += d.heavy ? 0.03 : 0.015;
       } else { // nothing alive in reach: maybe it hit a wall
         const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, d.reach + 0.6);
+        if (this.quest && this.quest.shootable) this.quest.shot(this.camera.position, f3, w.dist);
         if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
         if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); SS.Audio.meleeWall(0.7, 0); if (w.normal) this.hitWall(w.point, w.normal, d.dmg); }
       }
@@ -2492,6 +2498,7 @@
       if (this.hap && this.hap.can && this.hap.interact()) return; // a door that was not there before, a fiddler, somebody on the floor
       if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
       if (this.wallbuys && this.wallbuys.near && this.wallbuys.interact()) return; // a melee weapon on the wall
+      if (this.quest && this.quest.near && this.quest.interact()) return; // the Way Out
       if (this.eggs && this.eggs.near && this.eggs.interact()) return; // a secret
       if (this.forge && this.forge.near && this.forge.interact()) return; // The Witching Hour: its quest, or forging a weapon
       if (this.perks && this.perks.near && this.perks.interact()) return; // a perk machine
@@ -2514,7 +2521,7 @@
       if (!(this.bottomless > 0) && !lucky) w.mag--; // Bottomless Mag: the magazine never empties
       p.fireCd = 60 / d.rpm / (this.perk('hammer') ? 1.33 : 1) / (this.pact ? this.pact.rate() : 1); p.sprint = false; p.sprintLock = 0.35; // Hammerfall Ale: a third faster
       if (this.anim && this.anim.w === w) this.anim.shot(w, p.fireCd); // the slide, the pump, the bolt, the hammer (js/anims.js)
-      SS.Audio.shot(d.sound); this.lastShot = this.clock; if (this.hap) this.hap.shot(); if (this.life) this.life.bang();
+      SS.Audio.shot(d.sound); this.lastShot = this.clock; if (this.hap) this.hap.shot(); if (this.life) this.life.bang(); if (this.quest) this.quest.fired();
       const sk = d.wonder ? null : this.curSkin, fcol = sk ? SS.Skins.flash(sk) : w.forged && !d.wonder ? SS.FORGE_COLOR : undefined; // a weapon skin: its own flash, tracer and shot layer
       if (sk) { SS.Skins.fireSound(sk, 0.75); const T = performance.now(); if (this.vm && this.vm.gun) this.vm.gun.userData.shotT = T; if (this.gunMesh) this.gunMesh.userData.shotT = T; } // (Mythic models answer the shot)
       this.pRoot.updateMatrixWorld(true);
@@ -2546,6 +2553,7 @@
         const dir = fwd.clone().add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(spread)).normalize();
         const wall = this.rayWall(cam.position, dir, d.range);
         if (this.eggs && this.eggs.shootable) this.eggs.shot(cam.position, dir, wall.dist);
+        if (this.quest && this.quest.shootable) this.quest.shot(cam.position, dir, wall.dist);
         if (this.forge && this.forge.shootable) this.forge.shot(cam.position, dir, wall.dist); // The Witching Hour's ghost clocks
         this.rc.set(cam.position, dir); this.rc.far = wall.dist;
         const ints = this.rc.intersectObjects(hitboxes, false);
@@ -2658,8 +2666,8 @@
     bossIntro(z) {
       const n = z.t.name.toUpperCase();
       const sub = { butcher: 'It charges, and from further away it hooks you and drags you in. Sidestep the charge, shoot it while it is stunned.', screamer: 'Its scream hurts, slows you and calls the horde.', bloater: 'It spits bile from afar, then bursts when it dies. Keep moving.',
-        abom: 'It smashes the ground and leaps at you from far away. Keep your distance, then shoot it while it recovers.', bride: 'She appears right behind you, and her wail drains your life. Keep turning, keep away.' }[z.type] || z.t.sub || '';
-      this.message(n, sub, true);
+        abom: 'It smashes the ground and leaps at you from far away. Keep your distance, then shoot it while it recovers.', bride: 'She appears right behind you, and her wail drains your life. Keep turning, keep away.' }[z.q ? '' : z.type] || z.t.sub || '';
+      if (z.q !== 2) this.message(n, sub, true);
       SS.Audio.bossRoar(1, this.sp(z));
       this.shake = Math.max(this.shake, 0.5); if (this.talk) this.talk.ev('boss');
     }
@@ -3048,7 +3056,7 @@
       if (this.pets && !this.over) this.pets.cleared(); // your companion is glad, and goes to look for something
     }
     // Spawn the next zombie of the wave (or an extra one of a given type at a given spot)
-    spawnZombie(forceType, at) {
+    spawnZombie(forceType, at, o) {
       let pos = at, type = forceType;
       if (!pos) {
         const tg = this.targets(), pts = tg.length ? tg.map((t) => t.pos) : [this.player.pos];
@@ -3070,12 +3078,13 @@
       }
       const KD = SS.ZKIND && SS.ZKIND[type]; if (KD && KD.place && !at) pos = KD.place(this) || pos; // (some of them choose where you find them)
       if (type === 'hand' && !forceType && !at) for (let i = 0; i < 3; i++) { const q = new V3(pos.x + rand(-0.7, 0.7), 0, pos.z + rand(-0.7, 0.7)); if (this.canStand(q.x, q.z, 0.16)) this.spawnZombie('hand', q); } // hands come in packs
-      const z = new Zombie(this, type, pos, this.md && this.md.scale ? this.md.scale() : this.wave, { id: this.zid++ });
+      const z = new Zombie(this, type, pos, this.md && this.md.scale ? this.md.scale() : this.wave, Object.assign({ id: this.zid++ }, o));
       this.zombies.push(z); this.zmap[z.id] = z;
-      if (this.net) this.net.send({ t: 'zn', id: z.id, ty: type, x: r2(pos.x), z: r2(pos.z), sc: r2(z.scale), au: z.armsUp, tl: r2(z.tilt), f: r2(z.face) });
+      if (this.net) this.net.send({ t: 'zn', id: z.id, ty: type, x: r2(pos.x), z: r2(pos.z), sc: r2(z.scale), au: z.armsUp, tl: r2(z.tilt), f: r2(z.face), q: z.q });
       return z;
     }
     updateWaves(dt) {
+      if (this.quest && this.quest.waves(dt)) return; // (the end of the Way Out: its boss brings his own)
       if (this.md && this.md.waves && this.md.waves(dt)) return; // (Till Dawn keeps its own time)
       if (this.phase === 'break') {
         if (!(this.pact && this.pact.open && !this.net)) this.phaseT -= dt; // solo: the break waits while you sign
@@ -3127,7 +3136,7 @@
         case 'q': if (this.forge) this.forge.onNet(m, from); break; // The Witching Hour: a teammate asks the host for a quest step, or the host says what happened
         // --- host → guests ---
         case 'pl': for (const id in m.a) if (id !== this.myId) this.applyRemoteState(id, m.a[id]); break;
-        case 'zn': if (!this.zmap[m.id]) { const z = new Zombie(this, m.ty, new V3(m.x, 0, m.z), this.wave, { id: m.id, puppet: true, sc: m.sc, au: m.au, tl: m.tl, f: m.f }); this.zombies.push(z); this.zmap[m.id] = z; } break;
+        case 'zn': if (!this.zmap[m.id]) { const z = new Zombie(this, m.ty, new V3(m.x, 0, m.z), this.wave, { id: m.id, puppet: true, sc: m.sc, au: m.au, tl: m.tl, f: m.f, q: m.q }); this.zombies.push(z); this.zmap[m.id] = z; } break;
         case 'zs':
           for (const [id, x, z, f, s, hp] of m.a) {
             const zb = this.zmap[id]; if (!zb || zb.state === 'dead') continue;
@@ -3152,6 +3161,7 @@
         case 'say': if (host) this.net.sendExcept(from, m); if (this.talk && m.by !== this.myId) this.talk.onNet(m); break; // a teammate says something (js/chatter.js)
         case 'zup': case 'zgone': case 'grab': case 'bury': if (this.nd) this.nd.onNet(m); break; // (js/newdead.js)
         case 'em': if (this.emo) { if (m.k === 'rile') { if (host && this.remotes[from]) this.emo.rile(this.remotes[from].pos); } else if (!host) this.emo.onNet(m); } break; // an emote that does something, or one of the dead copying it
+        case 'way': if (this.quest) this.quest.onNet(m, from); break; // the Way Out (js/quest.js)
         case 'mx': if (this.md) this.md.onNet(m); break; // the host's clock, the last boss... (js/modes.js)
         case 'over': this.endMatch(); break;
         default: break;
@@ -3227,7 +3237,7 @@
       if (crouchPress && p.sprint && ml > 0 && p.jy <= 0 && p.vy <= 0 && !(p.slideT > 0) && p.slideCd <= 0 && !this.isOut() && !this.stair && !this.paused) this.startSlide(mv.x / ml, mv.z / ml);
       if (p.slideT > 0 && (this.isOut() || this.stair)) this.endSlide();
       const sliding = p.slideT > 0;
-      p.sprint = !sliding && !crouchHeld && !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying); // (no running with the witch-flame)
+      p.sprint = !sliding && !crouchHeld && !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying) && !(this.quest && this.quest.carrying); // (no running with the witch-flame)
       // crouching: hold Z (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
       if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
       const crouchT = !this.isOut() && !this.stair && (sliding || (!p.sprint && (this.crouchOn || crouchHeld))) ? 1 : 0;
@@ -3322,6 +3332,7 @@
       if (this.perks) this.perks.update(dt);
       if (this.market) this.market.update(dt);
       if (this.forge) this.forge.update(dt);
+      if (this.quest) this.quest.update(dt);
       if (this.pact) this.pact.update(dt);
       if (this.horde) this.horde.update(dt);
       if (this.nd) this.nd.update(dt);
@@ -3335,7 +3346,7 @@
       if (this.pets) this.pets.update(dt);
       if (this.emo) this.emo.update(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down); if (this.emo && !this.isOut()) this.emo.body(p, this.pJ, this.pRoot, null, dt);
-      if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else if (!(this.emo && this.emo.on && this.emo.camera(dt))) this.updateCamera(dt);
+      if (this.quest && this.quest.cam) this.quest.camera(dt); else if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else if (!(this.emo && this.emo.on && this.emo.camera(dt))) this.updateCamera(dt);
       this.updateViewmodel(dt);
       if (this.vm && this.vm.gun) this.vm.gun.userData.adsFade = 1 - (this.ads || 0) * 0.85; // a skin's aura thins out while you aim
       if (this.town) this.town.update(dt);
@@ -3762,6 +3773,7 @@
         pacts: this.pact ? this.pact.names() : null, combo: this.pact ? this.pact.best : 0,
         won: this.won, row: this.md && this.md.row ? this.md.row() : null, tonight: this.tonight(),
         prog: SS.Prog && ranked ? SS.Prog.end(this) : null, // XP, ranks, medals and contracts of this match
+        way: this.quest ? this.quest.result() : null, // an ending (js/quest.js)
         night: this.md && this.md.result ? this.md.result() : null, // the Nightly Run (js/nightly.js)
         board: SS.Boards ? SS.Boards.end(this) : null, // where this puts you on the leaderboards (js/boards.js)
         almost: SS.Almost ? SS.Almost.end(this) : null, // records, and what you are closest to (js/almost.js)
@@ -3828,6 +3840,7 @@
       else if (this.hap && this.hap.can && !this.isOut()) prompt = this.hap.prompt();
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.area || this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
       else if (this.wallbuys && this.wallbuys.near && !this.isOut()) prompt = this.wallbuys.prompt();
+      else if (this.quest && this.quest.near && !this.isOut()) prompt = this.quest.prompt();
       else if (this.eggs && this.eggs.near && !this.isOut()) prompt = this.eggs.prompt();
       else if (this.forge && this.forge.near && !this.isOut() && this.forge.prompt()) prompt = this.forge.prompt();
       else if (this.perks && this.perks.near && !this.isOut() && this.perks.prompt()) prompt = this.perks.prompt();
@@ -3889,7 +3902,7 @@
       if (this.zbatch) this.zbatch.dispose(); // (first: its batches share the zombies' geometry, which must not be freed below)
       if (this.skinFx) this.skinFx.dispose();
       if (this.pact) this.pact.dispose(); if (SS.Chain) SS.Chain.dispose();
-      if (this.md) this.md.dispose();
+      if (this.md) this.md.dispose(); if (this.quest) this.quest.dispose();
       if (this.nd && this.nd.dispose) this.nd.dispose();
       if (this.hap) this.hap.dispose(); if (this.life) this.life.dispose(); if (this.talk) this.talk.dispose(); if (this.pets) this.pets.dispose(); if (this.emo) this.emo.dispose();
       // Body/gun geometries are shared caches; free only the per-match textures and instanced meshes.

@@ -1242,7 +1242,7 @@
       }
     }
   }
-  SS.Forge = Forge;
+  SS.Forge = Forge; SS.relicModel = relicModel; // (js/ways.js puts some of them on the ground)
 
   // ======================= sounds =======================
   const env = (gn, t, a, v, d) => { gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a); gn.gain.exponentialRampToValueAtTime(0.0001, t + d); };
