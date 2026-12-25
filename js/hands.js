@@ -695,7 +695,7 @@
       }
       tube(G, rings, NA, mat);
     } else if (w.kind === 'beads') {
-      const u0 = 0.017, rb = 0.0029, NU = tp ? 6 : 12, NV = tp ? 4 : 8, M = 256, pts = [];
+      const u0 = w.at || 0.017, rb = 0.0029, NU = tp ? 6 : 12, NV = tp ? 4 : 8, M = 256, pts = [];
       for (let j = 0; j <= M; j++) pts.push(at(u0, (j / M) * TAU));
       let per = 0; for (let j = 0; j < M; j++) per += Math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]);
       const nb = Math.max(8, Math.round(per / (rb * 2.06)));
@@ -714,6 +714,17 @@
         }
         run += Math.hypot(pts[j + 1][0] - pts[j][0], pts[j + 1][1] - pts[j][1]);
       }
+    } else if (w.kind === 'fluff') { // a cuff of long fur in two stripes, and her beads below it. c: [fur, fur, ...beads]
+      const NA = tp ? 20 : 44, NR = tp ? 6 : 11, ua = 0.03, ub = 0.088, rnd = rng(11), th = 0.004, NT = tp ? 20 : 48, body = [];
+      for (let q = 0; q <= 8; q++) { const v = q / 8, u = lerp(ua, ub, v), x = new Float64Array(NT), z = new Float64Array(NT), C = cols[Math.floor(v * 3.99) % 2]; for (let j = 0; j < NT; j++) { const p = at(u, (j / NT) * TAU), o = q % 8 ? th : -0.001; x[j] = p[0] + p[2] * o; z[j] = p[1] + p[3] * o; } body.push({ y: -u * ky, x, z, v, c: () => [C[0] * 0.62, C[1] * 0.62, C[2] * 0.62] }); }
+      tube(G, body, NT, mat); const start = G.idx.length;
+      for (let r = 0; r < NR; r++) for (let i = 0; i < NA; i++) {
+        const v = r / (NR - 1), a = ((i + (r % 2) * 0.5 + rnd() * 0.4) / NA) * TAU, u = lerp(ua + 0.003, ub - 0.002, v), [bx, bz, nx, nz] = at(u, a), C = cols[Math.floor(v * 3.99) % 2], len = 0.012 + rnd() * 0.009, w0 = tp ? 0.0046 : 0.0026, dn = 0.55 + rnd() * 0.7, sw = (rnd() - 0.5) * 0.6, n = Math.hypot(1, dn, sw), tx = -nz, tz = nx, base = G.pos.length / 3;
+        for (let k = 0; k < 4; k++) { const g = (k / 4) * TAU, ct = Math.cos(g) * w0, cy = Math.sin(g) * w0; G.pos.push(bx + nx * th * 0.6 + tx * ct, -u * ky + cy * ky, bz + nz * th * 0.6 + tz * ct); G.nor.push(nx * 0.8 + tx * Math.cos(g) * 0.6, Math.sin(g) * 0.6, nz * 0.8 + tz * Math.cos(g) * 0.6); G.col.push(C[0] * 0.7, C[1] * 0.7, C[2] * 0.7); G.uv.push(0, 0); G.gl.push(0); }
+        G.pos.push(bx + (nx + tx * sw) * len / n, (-u + dn * len / n) * ky, bz + (nz + tz * sw) * len / n); G.nor.push(nx, 0.3, nz); G.col.push(...C); G.uv.push(0, 1); G.gl.push(0);
+        for (let k = 0; k < 4; k++) { const p = base + k, q = base + (k + 1) % 4, t = base + 4; G.idx.push(p, t, q); }
+      }
+      G.groups.push([start, G.idx.length - start, mat]); if (w.c.length > 2) wristBits(G, { kind: 'beads', c: w.c.slice(2), at: 0.016 }, fem, tp, mat);
     } else if (w.kind === 'warmers') { // from the wrist halfway up the forearm, ribbed, in stripes, a rolled edge at each end
       const ua = 0.006, ub = 0.165, th = 0.0017, NT = tp ? 24 : 72, A = cols[0], K = cols[1] || [0.04, 0.04, 0.045];
       const ring = (u, off, part) => {
@@ -871,13 +882,13 @@ vec2 dHdxy_tri() { vec3 w = triW(); float h0 = triH(vLP, w); return ARM_K * bump
     festival: { n: 0xe85a8a, a: 0xf6e8f0 }, kitty: { n: 0xf6a8cc, a: 0xc8b0f4 }, doll: { n: 0xc87a8a }, crowmother: { n: 0x0e0e10, r: SILVER },
     sister: { n: null }, banshee: { n: null }, countess: { n: 0x6a0a16, r: GOLD }, drowned: { n: null }, mothqueen: { n: 0x7a6a58 },
     medium: { n: 0x3a1a2c, r: GOLD }, lamb: { n: 0xf6d0d6 }, nightlight: { n: 0x121014, a: 0xc0102a }, velvetcrush: { n: 0x121014, a: 0xe8407a },
-    paperhearts: { n: 0xe85a96, a: 0x121014 },
+    paperhearts: { n: 0xe85a96, a: 0x121014 }, goplus: { n: 0xff4fae, a: 0xfaf2f6, w: ['f', 0xff78be, 0xfff2f8, 0xff5ab4, 0xfff2f8, 0xffe27a, 0x86e4dc, 0xc49aff] },
     heartbreak: { n: 0x121014 }, // (the emo boys paint theirs black)
     belle: { n: 0x5a0614, a: 0x0c0c0e, w: ['s', 0x0c0c0e], r: SILVER }, seamstress: { n: 0x121014, w: ['t', 0xe8c840] }, mannequin: { n: null },
     babysitter: { n: 0xf6b8c8, w: ['s', 0x8a6aa8] }, archer: { n: 0xe8d8d0, w: ['t', 0x1a1e3a] }, fortune: { n: 0x5a1a6a, a: 0xd8b04a, w: ['b', 0xd8b04a, 0x5a1a6a, 0xd8b04a], r: GOLD },
     trapeze: { n: 0xe02a6a, a: 0xe8c860, w: ['s', 0xe8c860] }, ticket: { n: 0xc81a2a, a: 0xfaf6f0, w: ['s', 0xfaf6f0] },
   };
-  const KIND = { s: 'scrunchie', t: 'tie', b: 'beads' };
+  const KIND = { s: 'scrunchie', t: 'tie', b: 'beads', f: 'fluff' };
   function look(o) {
     const L = LOOK[o.id] || (o.body === 'f' ? { n: o.accent !== undefined ? o.accent : 0xe8889c } : {});
     return {
