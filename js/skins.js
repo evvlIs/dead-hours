@@ -889,7 +889,7 @@
     const M = skinMats(id), swap = new Map();
     g.updateMatrixWorld(true);
     const meshes = []; g.traverse((o) => { if (o.isMesh) meshes.push(o); });
-    if (g.userData.melee) { const MM = SS.meleeMats ? SS.meleeMats() : {}; for (const n in MM) if (MSLOT[n]) swap.set(MM[n], M[MSLOT[n]]); }
+    if (g.userData.melee) { const MM = SS.meleeMats ? SS.meleeMats() : {}; for (const n in MM) if (MSLOT[n]) swap.set(MM[n], M[MSLOT[n]]); if (SS.ODDMELEE && SS.WEAPONS[g.userData.type] && SS.WEAPONS[g.userData.type].odd) for (const [m, n] of SS.ODDMELEE.painted()) swap.set(m, M[MSLOT[n]]); }
     else {
       // the slide or receiver wears the skin's main pattern: on most guns that is the steel, but on the rifles the
       // parkerized receiver is the bigger part, so there it goes on that too and the trim keeps to the small bits

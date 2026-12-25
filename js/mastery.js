@@ -16,7 +16,7 @@
 
   // the colour of every weapon
   const HUE = { pistol: '#c22a22', revolver: '#d08a2c', smg: '#2a9c8a', shotgun: '#c0561e', rifle: '#6a9a3a', lmg: '#8c46c0', dbarrel: '#d8ae48', sniper: '#3f80d0', battle: '#a8b434',
-    machete: '#3cab6c', bat: '#d86a90', crowbar: '#cc2c5c', pipe: '#58b4c6', cleaver: '#e04040', axe: '#e8702a', katana: '#a060e8', sledge: '#8496b0', scythe: '#b4d0f0', chainsaw: '#ecc428' };
+    machete: '#3cab6c', bat: '#d86a90', crowbar: '#cc2c5c', pipe: '#58b4c6', cleaver: '#e04040', axe: '#e8702a', katana: '#a060e8', sledge: '#8496b0', scythe: '#b4d0f0', chainsaw: '#ecc428', yoyo: '#ff5a4a', carousel: '#e8b85a', encore: '#ff7a3a', shears: '#e87a90', stopsign: '#e02a24' };
   const hex = (c) => parseInt(c.slice(1), 16);
   const rgb = (c, a) => `rgba(${(hex(c) >> 16) & 255},${(hex(c) >> 8) & 255},${hex(c) & 255},${a})`;
   const types = () => Object.keys(SS.WEAPONS), hasCamo = (t) => !SS.WEAPONS[t].wonder;

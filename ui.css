@@ -874,3 +874,33 @@ body.redsky.ingame #hud :is(.wl, .scorebox span, #xpRank, #xpRank b, #zLeft, #mo
 body.redsky.ingame #waveNum { filter: brightness(2.6) saturate(.35); }
 body.redsky.ingame #msg .big { color: #fff0e6 !important; text-shadow: 0 0 34px rgba(30, 0, 0, .95), 0 5px 0 rgba(30, 0, 0, .8) !important; }
 body.redsky.ingame #msg .sub { color: #ffe2d4 !important; text-shadow: 0 0 10px rgba(20, 0, 0, .95), 0 1px 2px #1a0000 !important; }
+
+/* ===== the odd guns: a word beside the crosshair, and Dead Beat's ring that closes on every beat ===== */
+#oddTag { position: absolute; left: calc(50% + 58px); top: calc(50% + 26px); opacity: 0; pointer-events: none; text-align: left; white-space: nowrap; --c: #e8dcc8; }
+#oddTag b { display: block; font: 700 26px/1 Oswald, sans-serif; letter-spacing: .05em; color: var(--c); text-shadow: 0 0 14px rgba(0,0,0,.9), 0 2px 0 rgba(0,0,0,.7); }
+#oddTag small { display: block; margin-top: 5px; font: 500 13px/1.2 Oswald, sans-serif; letter-spacing: .06em; color: rgba(236,228,214,.82); text-shadow: 0 1px 6px #000; }
+#oddTag.on { animation: oddtag 1.45s cubic-bezier(.2,.9,.25,1) both; }
+@keyframes oddtag { 0% { opacity: 0; transform: translateX(-14px) scale(1.18); } 9% { opacity: 1; transform: none; } 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(8px); } }
+#beat { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; transition: opacity .2s; pointer-events: none; --c: #b8c0d0; }
+#beat.on { opacity: 1; }
+#beat i, #beat u { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; box-sizing: border-box; border-radius: 50%; will-change: transform; }
+#beat i { border: 1.5px solid var(--c); } #beat u { border: 2.5px solid var(--c); }
+#beat b { position: absolute; left: -40px; top: 34px; width: 80px; text-align: center; font: 700 17px/1 Oswald, sans-serif; color: var(--c); text-shadow: 0 0 8px #000; }
+body.touch #oddTag { left: calc(50% + 40px); top: calc(50% + 18px); } body.touch #oddTag b { font-size: 20px; } body.touch #oddTag small { font-size: 11px; }
+body.touch #beat b { font-size: 14px; }
+#beat.yo i { border-style: dashed; }
+
+/* ===== Do Us Part: the chain between you, how tight it is and how hot (js/chained.js) ===== */
+#tie { position: absolute; left: 50%; bottom: 7.2%; transform: translateX(-50%); opacity: 0; transition: opacity .4s; pointer-events: none; text-align: center; --t: 0; }
+#tie.on { opacity: 1; }
+#tie .ti-c { display: flex; justify-content: center; }
+#tie i { width: 17px; height: 9px; box-sizing: border-box; border: 2px solid #b9b2a6; border-radius: 5px; margin: 0 calc(-2.6px + var(--t) * 1.6px); filter: drop-shadow(0 1px 2px #000); transition: border-color .25s; transform: translateY(calc((1 - var(--t)) * var(--s, 0px))); }
+#tie i:nth-child(even) { height: 5px; margin-top: 2px; border-width: 2px; }
+#tie i:nth-child(2), #tie i:nth-child(10) { --s: 3px; } #tie i:nth-child(3), #tie i:nth-child(9) { --s: 6px; } #tie i:nth-child(4), #tie i:nth-child(8) { --s: 8px; } #tie i:nth-child(5), #tie i:nth-child(7) { --s: 9.5px; } #tie i:nth-child(6) { --s: 10px; }
+#tie i.h { border-color: #ff5a24; filter: drop-shadow(0 0 5px rgba(255, 90, 30, .9)); }
+#tie.white i { border-color: #fff3d8; filter: drop-shadow(0 0 7px #ffb050); }
+#tie p { margin: 15px 0 0; font: 400 12px/1 var(--q-label); letter-spacing: .1em; color: #efe4d2; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+#tie.tight p { color: #ffb38a; } #tie.white p { color: #fff3d8; }
+.wm.tied b, .wm.tied i { color: #d8d2c6; } .wm.tied.help b, .wm.tied.help i { color: #ff6a58; }
+body.touch #tie { bottom: 5px; } body.touch #tie i { width: 13px; height: 7px; border-width: 1.5px; } body.touch #tie i:nth-child(even) { height: 4px; } body.touch #tie p { margin-top: 11px; font-size: 10px; }
+body.pale.ingame #tie p { color: #17181a; text-shadow: 0 0 6px #fff; } body.pale.ingame #tie i:not(.h) { border-color: #34383b; }

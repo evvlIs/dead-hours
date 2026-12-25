@@ -41,7 +41,7 @@
 
   const LIGHTS = [['Amber', 0xffffff], ['Green', 0x74e8a0], ['Violet', 0xb088ff], ['Ice', 0x8cc8ff], ['Blood', 0xff5a4a]], RADIO = [['The old song', 'lobby'], ['Something calmer', 'game'], ['Off', 'off']];
   const BOSS = ['butcher', 'screamer', 'bloater', 'abom', 'bride', 'bearer', 'puppeteer'], KEEP = ['walker', 'runner', 'brute', 'spitter', 'stalker', 'bomber', 'riot'];
-  const GUNS = ['pistol', 'revolver', 'smg', 'shotgun', 'dbarrel', 'rifle', 'battle', 'lmg', 'sniper'], MELEE = ['machete', 'bat', 'crowbar', 'pipe', 'cleaver', 'axe', 'katana', 'sledge', 'scythe', 'chainsaw'];
+  const GUNS = ['pistol', 'revolver', 'smg', 'shotgun', 'dbarrel', 'rifle', 'battle', 'lmg', 'sniper'], MELEE = ['machete', 'bat', 'crowbar', 'pipe', 'cleaver', 'axe', 'katana', 'sledge', 'scythe', 'chainsaw', 'yoyo', 'carousel', 'encore', 'shears', 'stopsign'];
 
   const WALLS = {
     den: () => K.brick([84, 50, 38], '#241c18', 0.4),
@@ -157,15 +157,15 @@
     }
     { // blades on the south wall, standing
       const g = grp(root, 47.6, 0, 24.98, PI); box(g, 10.2, 1.9, 0.05, T.felt, 0, 1.6, 0); for (const y of [0.98, 2.2]) box(g, 10.2, 0.07, 0.09, m.wood, 0, y, 0.05);
-      MELEE.forEach((k, i) => { const x = 52.1 - i * 1.0; hang(k, x, 1.62, 24.93, PI, 0.92, 1.5, true); things.push({ p: new V3(x, 1.6, 24.9), n: new V3(0, 0, -1), gun: k, text: () => `<kbd>E</kbd> Take the <b>${SS.WEAPONS[k].name}</b>`, act: take(k) }); });
+      MELEE.forEach((k, i) => { const x = 52.22 - i * 0.66; hang(k, x, 1.62, 24.93, PI, 0.64, 1.5, true); things.push({ p: new V3(x, 1.6, 24.9), n: new V3(0, 0, -1), gun: k, text: () => `<kbd>E</kbd> Take the <b>${SS.WEAPONS[k].name}</b>`, act: take(k) }); });
     }
     { // what the Mystery Box gives: only what you have had in your hands, the rest in chalk
-      const W = Object.keys(SS.WEAPONS).filter((k) => SS.WEAPONS[k].wonder), mast = D.mast || {}, per = 10, cw = 512, chh = 640;
+      const W = Object.keys(SS.WEAPONS).filter((k) => SS.WEAPONS[k].wonder), mast = D.mast || {}, per = 15, cw = 768, chh = 640;
       [[17, 0], [23, 1]].forEach(([z, s]) => {
-        const L = W.slice(s * per, (s + 1) * per), pos = (i) => [z + (i % 2 ? 0.98 : -0.98) * -1, 2.78 - ((i / 2) | 0) * 0.5], had = (k) => mast[k] && mast[k].k > 0;
-        const b = words(cw, chh, (x, w, h) => { x.fillStyle = '#1a1512'; x.fillRect(0, 0, w, h); noise(x, w, h, 7000, 0.12, 0.3); for (let i = 0; i < 9; i++) blot(x, rand(0, w), rand(0, h), rand(30, 90), '90,70,50', 0.12); L.forEach((k, i) => { const cx = i % 2 ? w * 0.75 : w * 0.25, cy = 62 + ((i / 2) | 0) * 128, d = SS.WEAPONS[k], M = SS.MAPS.find((q) => q.id === (d.map || d.quest)); x.strokeStyle = 'rgba(226,216,198,.42)'; x.lineWidth = 2.5; x.setLineDash([8, 6]); x.strokeRect(cx - 112, cy - 48, 224, 92); x.setLineDash([]); x.textAlign = 'center'; if (!had(k)) { x.fillStyle = 'rgba(226,216,198,.5)'; x.font = `46px ${SCRIPT}`; x.fillText('?', cx, cy + 8); x.font = "17px 'Special Elite', monospace"; x.fillText(M ? M.name : 'somewhere', cx, cy + 33); } }); }, { transparent: false, depthWrite: true, roughness: 0.95 }); bright(b, 0.3);
+        const L = W.slice(s * per, (s + 1) * per), pos = (i) => [z - ((i % 3) - 1) * 1.307, 2.78 - ((i / 3) | 0) * 0.5], had = (k) => mast[k] && mast[k].k > 0;
+        const b = words(cw, chh, (x, w, h) => { x.fillStyle = '#1a1512'; x.fillRect(0, 0, w, h); noise(x, w, h, 7000, 0.12, 0.3); for (let i = 0; i < 9; i++) blot(x, rand(0, w), rand(0, h), rand(30, 90), '90,70,50', 0.12); L.forEach((k, i) => { const cx = (w * ((i % 3) + 0.5)) / 3, cy = 62 + ((i / 3) | 0) * 128, d = SS.WEAPONS[k], M = SS.MAPS.find((q) => q.id === (d.map || d.quest)); x.strokeStyle = 'rgba(226,216,198,.42)'; x.lineWidth = 2.5; x.setLineDash([8, 6]); x.strokeRect(cx - 112, cy - 48, 224, 92); x.setLineDash([]); x.textAlign = 'center'; if (!had(k)) { x.fillStyle = 'rgba(226,216,198,.5)'; x.font = `46px ${SCRIPT}`; x.fillText('?', cx, cy + 8); x.font = "17px 'Special Elite', monospace"; x.fillText(M ? M.name : d.odd ? 'any Mystery Box' : 'somewhere', cx, cy + 33, 210); } }); }, { transparent: false, depthWrite: true, roughness: 0.95 }); bright(b, 0.3);
         const g = grp(loose, 41.02, 1.78, z, PI / 2); box(g, 4.0, 2.7, 0.04, m.woodD, 0, 0, 0); plane(g, 3.92, 2.62, b, 0, 0, 0.022);
-        L.forEach((k, i) => { const [zz, y] = pos(i), d = SS.WEAPONS[k], M = SS.MAPS.find((q) => q.id === (d.map || d.quest)); if (had(k)) hang(k, 41.05, y, zz, PI / 2, 1.6, 0.46); things.push({ p: new V3(41.1, y, zz), n: new V3(1, 0, 0), text: () => (had(k) ? `<kbd>E</kbd> Take <b>${d.name.replace(/^The /, 'the ')}</b> <span>${fmt(mast[k].k)} kills</span>` : `<b>?</b> <span>${M ? `there is one in ${M.name}` : 'somebody has one'}</span>`), act: had(k) ? take(k) : null }); });
+        L.forEach((k, i) => { const [zz, y] = pos(i), d = SS.WEAPONS[k], M = SS.MAPS.find((q) => q.id === (d.map || d.quest)); if (had(k)) hang(k, 41.05, y, zz, PI / 2, 1.14, 0.46); things.push({ p: new V3(41.1, y, zz), n: new V3(1, 0, 0), text: () => (had(k) ? `<kbd>E</kbd> Take <b>${d.name.replace(/^The /, 'the ')}</b> <span>${fmt(mast[k].k)} kills</span>` : `<b>?</b> <span>${M ? `there is one in ${M.name}` : d.odd ? 'any Mystery Box might have it' : 'somebody has one'}</span>`), act: had(k) ? take(k) : null }); });
       });
     }
     { // the workbench

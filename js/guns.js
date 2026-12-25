@@ -481,6 +481,7 @@
       if (MM.boneT) map.set(MM.boneT, F.bone);
       if (emb) map.set(emb, new THREE.MeshStandardMaterial({ color: 0x06201e, roughness: 0.4, metalness: 0.6, emissive: TEAL, emissiveIntensity: 2.2, emissiveMap: emb.emissiveMap || null }));
     }
+    if (SS.ODDMELEE && !F.odd) { F.odd = true; for (const [m, n] of SS.ODDMELEE.painted()) { const q = F.melee.get(MM[n]); if (q) F.melee.set(m, q); } }
     g.traverse((o) => { if (!o.isMesh) return; if (Array.isArray(o.material)) o.material = o.material.map((mm) => F.melee.get(mm) || mm); else { const n = F.melee.get(o.material); if (n) o.material = n; } });
     const first = g.children.length, K = forgeKit(g), hs = g.userData.hands || [0, 0.2], hi = Math.max(hs[0], hs[1]), lo = Math.min(hs[0], hs[1]);
     for (const z of [hi + 0.075, lo - 0.06]) K.band(0, 0, z, 0.0175);

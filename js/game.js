@@ -363,7 +363,7 @@
         if (!this.puppet) g.moveCircle(this.pos, this.kb.x * dt, this.kb.z * dt, 0.25);
         this.kb.multiplyScalar(Math.exp(-5 * dt));
       }
-      const frozen = this.wfx && this.wfx.freeze > 0; // frozen in ice: the body stops dead in its pose
+      const frozen = this.wfx && (this.wfx.freeze > 0 || (this.wfx.pose > 0 && this.state !== 'dead')); // frozen in ice: the body stops dead in its pose
       if (!this.gone && !frozen) this.pose(dt);
       if (!this.gone && (this.state !== 'dead' || this.deadT < 6) && SS.settings().gore !== 'low') { // wounds and stumps drip as it walks: a trail of blood behind it
         const src = this.bleeders.length + (this.wounds ? this.wounds.length * 0.5 : 0);
@@ -1951,6 +1951,7 @@
       if (vm.melee) { // first person: held up over the shoulder, then a wind-up and a diagonal chop across the view
         rot.x += MELEE_POSE.pitch; rot.z += MELEE_POSE.roll; let lean = MELEE_POSE.lean; // rolled half a turn: blades and edges face away from you
         if (vm.saw && SS.Chainsaw) { const o = SS.Chainsaw.vmPose(p); rot.x += o.rx; lean += o.lean; pos.x += o.x; pos.y += o.y; pos.z += o.z; } // the chainsaw: brought down and juddering while revved
+        else if (SS.ODDMELEE) { const o = SS.ODDMELEE.vmPose(this); if (o) { rot.x += o.rx; lean += o.lean; pos.x += o.x; pos.y += o.y; pos.z += o.z; } }
         else if ((p.swingT || 0) > 0 && !(A && A.L.fire && A.L.fire.kind === 'swing')) { // (a weapon with its own swings: js/anims2.js)
           const t = 1 - p.swingT / p.swingMax, sm = (a, b, x) => { const kk = clamp((x - a) / (b - a), 0, 1); return kk * kk * (3 - 2 * kk); };
           const up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)), strike = sm(0.22, 0.42, t) * (1 - sm(0.58, 1, t));
@@ -2269,12 +2270,13 @@
     swing(d) {
       const p = this.player;
       if ((p.swingT || 0) > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0 || p.forgeT > 0) return;
-      p.swingT = p.swingMax = d.swing; p.fireCd = d.swing; p.sprint = false; p.sprintLock = 0.3;
+      const om = d.odd ? SS.ODDMELEE.of(this.weapon) : null, sw = om && om.speed ? d.swing / om.speed(SS.ODDMELEE.state(this.weapon)) : d.swing; // (Snip Snap gets quicker: js/oddmelee.js)
+      p.swingT = p.swingMax = sw; p.fireCd = sw; p.sprint = false; p.sprintLock = 0.3;
       SS.Audio.swing(d.heavy, 0.8, 0);
       if (this.anim && this.anim.w === this.weapon) this.anim.swing(); // its own swing (js/anims2.js)
       if (this.curSkin) SS.Skins.fireSound(this.curSkin, 0.7);
       this.camFx.kickY += (Math.random() < 0.5 ? -1 : 1) * 0.015;
-      setTimeout(() => { if (!this.over && !this.isOut() && SS.wdef(this.weapon) === d) this.meleeHit(d); }, d.swing * 330); // the blow lands mid-swing
+      setTimeout(() => { if (!this.over && !this.isOut() && SS.wdef(this.weapon) === d) this.meleeHit(d); }, sw * 330); // the blow lands mid-swing
     }
     // the chainsaw: hold fire to rev it; once it is up to speed every tick cuts whatever is in front of it (a few at once),
     // holds them while it bites, or throws sparks off a wall
@@ -2317,6 +2319,7 @@
       }
     }
     meleeHit(d) {
+      const om = d.odd ? SS.ODDMELEE.of(this.weapon) : null, ost = om ? SS.ODDMELEE.state(this.weapon) : null, OL = [], cutL = []; // the odd ones' own tricks (js/oddmelee.js)
       const p = this.player, fwd = new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
       const mult = (1 + 0.12 * Math.max(0, this.wave - 1)) * (this.fury > 0 ? 2 : 1) * (this.pact ? this.pact.dmg() : 1), cands = [];
       for (const z of this.zombies) {
@@ -2333,8 +2336,9 @@
         if (p.pitch > 0.2 || r < d.head) { part = 'head'; pm = 1.6; z.J.head.getWorldPosition(c); }
         else { z.J.chest.getWorldPosition(c); if (d.limbs && r < d.head + d.limbs) part = pick(['armL', 'armR', 'legL', 'legR']); }
         const dir = new V3(z.pos.x - p.pos.x, 0.25, z.pos.z - p.pos.z).normalize();
-        const md = d.dmg * mult * pm * (n ? 0.8 : 1);
-        this.dealDamage(z, Math.round(this.pact ? this.pact.execute(z, md) : md), part, c, dir, d.heavy ? 1 : 2.5, d.stun ? 'stun' : null);
+        let md = d.dmg * mult * pm * (n ? 0.8 : 1); if (this.pact) md = this.pact.execute(z, md);
+        if (om) { const b = om.blow && om.blow(this, z, ost); if (b && b.kill) { md = 1e5; part = 'head'; z.J.head.getWorldPosition(c); cutL.push(z); } if (om.dmg) md = om.dmg(z, md, ost); OL.push(z); }
+        this.dealDamage(z, Math.round(md), part, c, dir, d.heavy ? 1 : 2.5, om && om.flag ? om.flag() : d.stun ? 'stun' : null);
         if (this.isHost && d.kb && !z.boss && z.state !== 'dead') z.kb.add(new V3(dir.x, 0, dir.z).multiplyScalar(d.kb));
         if (z.state === 'dead') killed = true;
         this.addPoints(10); n++;
@@ -2348,12 +2352,14 @@
         if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
         if (w.hit && w.dist > 0.3) { this.fx.spark(w.point, w.normal || UP); SS.Audio.meleeWall(0.7, 0); if (w.normal) this.hitWall(w.point, w.normal, d.dmg); }
       }
+      if (om && om.hit) om.hit(this, d, { n, killed, L: OL, cuts: cutL.length, cutL }, ost);
     }
     poseMelee(p, J, type) { // third person: carried low, raised over the shoulder, then brought down across the body
       const one = false; // every melee weapon is held with both hands now
       const sm = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
       let up = 0, strike = 0;
       if (type === 'chainsaw') strike = p.sawRev || 0; // (revved: down at the hip, pointing ahead)
+      else if (p.whirl > 0) up = Math.min(1, p.whirl); // The Carousel, going round over your head
       else if ((p.swingT || 0) > 0) { const t = 1 - p.swingT / (p.swingMax || 0.5); up = sm(0, 0.22, t) * (1 - sm(0.22, 0.42, t)); strike = sm(0.22, 0.42, t) * (1 - sm(0.6, 1, t)); }
       const L = (a, b, c) => a + (b - a) * up + (c - a) * strike; // idle → wind-up → strike
       const g = this.tpGun(J);
@@ -2475,7 +2481,8 @@
     }
     applyWfx(z, f, by) { // host: the effect itself, plus its visuals on every client
       if (!z || z.state === 'dead') return;
-      if (f === 'slow') z.slowT = 3.5;
+      if (SS.ODD && SS.ODD.host(z, f)) { /* the odd guns' own (js/oddguns.js) */ }
+      else if (f === 'slow') z.slowT = 3.5;
       else if (f === 'stun') { if (!z.boss) { z.stag = Math.max(z.stag, 0.9); if (z.state === 'attack') z.set('chase'); } }
       else if (f === 'daze') { z.stag = Math.max(z.stag, z.boss ? 0.6 : 3.5); if (z.state === 'attack') z.set('chase'); } // rung like a bell (melee specials)
       else if (f === 'burn') { z.burnT = 4; z.burnBy = by; }
@@ -2516,6 +2523,7 @@
     fire() {
       const p = this.player, w = this.weapon, d = SS.wdef(w);
       if (d.saw) { this.sawCut(d); return; } // the chainsaw: held down, it cuts
+      if (d.odd && d.melee) { const om = SS.ODDMELEE.of(w); if (om && om.fire) { om.fire(this, d, SS.ODDMELEE.state(w)); return; } } // thrown or whirled, not swung (js/oddmelee.js)
       if (d.melee) { this.swing(d); return; } // a melee weapon swings instead of firing
       if (p.reloadT > 0 || p.switchT > 0 || p.fireCd > 0 || this.isOut() || p.knifeT > 0 || p.drinkT > 0 || p.forgeT > 0) return;
       if (!d.auto && !this.triggerFresh) return;
@@ -2532,7 +2540,7 @@
       let mz = new V3();
       if (this.fp) { // first person: flash on the viewmodel, tracers start where the barrel appears
         this.vm.root.updateMatrixWorld(true);
-        mz = this.vmMuzzleWorld(); this.vm.flashT = 0.05; this.vm.flash.material.rotation = rand(0, 6.28);
+        mz = this.vmMuzzleWorld(); this.vm.flashT = d.wonder && SS.WKIND.quiet[d.wonder] ? 0 : 0.05; this.vm.flash.material.rotation = rand(0, 6.28);
         if (sk) { this.vm.flash.material.color.setHex(fcol); this.vmMuzzleLight.color.setHex(fcol); }
         this.fx.flashLight.color.setHex(d.wonder ? d.color : fcol !== undefined ? fcol : 0xffb060);
         this.fx.flashLight.position.copy(mz); this.fx.flashLight.intensity = 3.5; this.fx.flashT = 0.05;
@@ -3120,6 +3128,7 @@
         case 'take': if (host) this.takeLoot(m.id, from); break;
         case 'box': if (host) this.net.sendExcept(from, m); if (this.box) this.box.onNet(m); break;
         case 'msp': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.specials) this.specials.play(m, false); break; // a melee special
+        case 'om': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && SS.ODDMELEE) SS.ODDMELEE.net(this, m); break; // an odd melee weapon's trick (js/oddmelee.js)
         case 'mkb': if (host) { const z = this.zmap[m.id]; if (z && z.state !== 'dead') z.kb.add(new V3(m.x, 0, m.z)); } break;
         case 'ped': case 'pbuy': case 'zally': case 'zmark': case 'snp': case 'spr': if (this.market) this.market.onNet(m, from); break; // the Night Peddler, spray tags (js/market.js)
         case 'thr': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId && this.thr && m.k) this.thr.start(m); break; // something thrown
@@ -3858,7 +3867,7 @@
       else if (this.box && this.box.near && this.box.prompt() && (!this.nearLoot || this.box.state !== 'idle')) prompt = this.box.prompt();
       else if (this.nearLoot && !this.isOut()) {
         const l = this.nearLoot, lf = !!(l.state && l.state.forged), ld = SS.wdef({ type: l.type, forged: lf });
-        prompt = `<kbd>E</kbd> Take <b style="color:${SS.css(SS.wcolor(l.type, l.rar, lf))}">${lf ? "✠ " : ld.wonder ? "✦ " : ""}${SS.wname(l.type, l.rar, lf)}</b> <span>${ld.wonder ? "WONDER WEAPON" : "DMG " + Math.round(ld.dmg * SS.RARITY[l.rar].mult) + (ld.pellets > 1 ? "×" + ld.pellets : "")}</span>`;
+        prompt = `<kbd>E</kbd> Take <b style="color:${SS.css(SS.wcolor(l.type, l.rar, lf))}">${lf ? "✠ " : ld.wonder ? "✦ " : ""}${SS.wname(l.type, l.rar, lf)}</b> <span>${ld.odd ? "ONE OF A KIND" : ld.wonder ? "WONDER WEAPON" : "DMG " + Math.round(ld.dmg * SS.RARITY[l.rar].mult) + (ld.pellets > 1 ? "×" + ld.pellets : "")}</span>`;
       }
       else if (this.pets && this.pets.near && !this.isOut()) prompt = this.pets.prompt();
       if (this.over || (this.emo && (this.emo.on || this.emo.open))) prompt = '';
@@ -3908,6 +3917,7 @@
 
     dispose() {
       if (SS.Chainsaw) SS.Chainsaw.stop(); // (the engine with it)
+      if (SS.ODD) SS.ODD.quit(); if (SS.ODDMELEE) SS.ODDMELEE.quit();
       if (this.fuse) this.fuse.dispose();
       if (this.zbatch) this.zbatch.dispose(); // (first: its batches share the zombies' geometry, which must not be freed below)
       if (this.skinFx) this.skinFx.dispose();

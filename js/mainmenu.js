@@ -156,13 +156,14 @@
       <section class="pm-l" aria-live="polite"></section>
       <aside class="pm-r">${g ? '<div class="pm-card no"><img src="img/cards/back.webp" alt=""></div><div class="pm-md"><p>The host picks the map and the rules.</p></div>' : '<button class="pm-card" data-snd="uiCard" data-deal title="Choose a game mode"><img alt=""><span>Change</span></button><div class="pm-md"></div><button class="btn go pm-go" data-snd="uiGo"></button>'}</aside>
       <div class="pm-strip" role="listbox" aria-label="Maps" aria-orientation="horizontal">${list.map((m, i) => `<button role="option" data-map="${m.id}" data-snd="uiPick" class="pm-s${open(m) ? '' : ' lock'}" style="--i:${i}" aria-label="${esc(m.name)}"><i style="background-image:${thumb(m.id)}"></i><b>${esc(m.name)}</b>${(s.eggs && s.eggs[m.id]) || (SS.Ways && SS.Ways.done(m.id)) ? `<em>${s.eggs && s.eggs[m.id] ? '<u title="Secret found">✦</u>' : ''}${SS.Ways && SS.Ways.done(m.id) ? '<u class="wy" title="You found the way out"></u>' : ''}</em>` : ''}</button>`).join('')}</div>${g ? '' : `
-      <div class="pm-deck" aria-hidden="true"><div class="pm-dt">Choose a game mode</div><div class="pm-cards">${SS.MODES.map((x, i) => `<button data-mode="${x.id}" data-snd="uiCard" tabindex="-1" style="--i:${i};--r:${(((i * 7919) % 11) - 5) * 0.42}deg" aria-label="${esc(x.name)}"><img data-src="img/cards/${x.id}.webp" alt="">${x.id === ton ? '<span>Tonight</span>' : ''}</button>`).join('')}</div><p class="pm-say"></p></div>`}</div>`;
+      <div class="pm-deck" aria-hidden="true"><div class="pm-dt">Choose a game mode</div><div class="pm-cards">${SS.MODES.map((x, i) => `<button data-mode="${x.id}" data-snd="uiCard" tabindex="-1" style="--i:${i};--r:${(((i * 7919) % 11) - 5) * 0.42}deg" aria-label="${esc(x.name)}"><img data-src="img/cards/${x.id}.webp" alt="">${x.id === ton ? '<span>Tonight</span>' : x.online ? '<span class="ol">Online</span>' : ''}</button>`).join('')}</div><p class="pm-say"></p></div>`}</div>`;
     const pm = body.firstElementChild, st = pm.querySelector('.pm-strip'), bg = pm.querySelector('.pm-bg'), left = pm.querySelector('.pm-l'), go = pm.querySelector('.pm-go'), card = pm.querySelector('.pm-card'), deck = pm.querySelector('.pm-deck'), cv = pm.querySelector('.pm-air');
     const slides = () => getComputedStyle(st).overflowX !== 'visible'; // (on a touch screen the strip is pushed along with a finger)
     const words = (md) => { const mb = s.mbest && s.mbest[md.id], pay = md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''; return { d: md.custom && SS.Custom ? `${esc(SS.Custom.mode(SS.Custom.current()).name)}: ${esc(SS.Custom.words(SS.Custom.decode(SS.Custom.current())))}` : md.desc, x: `${pay}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}`.trim() }; };
     // the card on the table
     const rules = (first) => {
       if (g) return; const md = modeOf(s.mode), w = words(md), im = card.querySelector('img'), src = `img/cards/${md.id}.webp`, p = pm.querySelector('.pm-md'); card.setAttribute('aria-label', `Game mode: ${md.name}. Choose another`);
+      if (go && !first) { const m = mapOf(pick); if (open(m)) go.textContent = SS.needsMates && SS.needsMates(s.mode) ? 'Find somebody first' : room() ? 'Everybody in' : 'Start'; }
       if (first || calm) im.src = src; else { again(card, 'turn'); setTimeout(() => { im.src = src; }, 190); }
       p.innerHTML = `<p>${w.d}${md.custom && SS.Custom ? ' <a href="#" data-rules>Change the rules</a>' : ''}</p>${w.x ? `<small>${w.x}</small>` : ''}`; const ru = p.querySelector('[data-rules]'); if (ru) ru.addEventListener('click', (e) => { e.preventDefault(); SS.Audio.uiClick(); api.open('custom'); }); if (!first) again(p, 'new');
       deck.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === md.id); b.setAttribute('aria-pressed', b.dataset.mode === md.id); });
@@ -181,7 +182,7 @@
       [...st.children].forEach((q, k) => { q.classList.toggle('on', k === i); q.setAttribute('aria-selected', k === i); q.tabIndex = k === i ? 0 : -1; });
       reveal(first ? null : b); setAir(cv, pick); pm.classList.toggle('lock', lock);
       left.innerHTML = `<small class="pm-n"><b>${i + 1}</b> / ${list.length}</small><p class="pm-li">${LINE[pick] || ''}</p>${title(m.name)}<dl><div><dt>Danger</dt><dd class="sk"><u style="--c:${m.stars}"></u><s style="--c:${Math.max(0, 5 - m.stars)}"></s>${HARD[m.stars] || ''}</dd></div><div><dt>Best wave</dt><dd>${best || '–'}</dd></div>${gun ? `<div><dt>Special weapon</dt><dd>${esc(gun.name)}</dd></div>` : ''}${W ? `<div class="wo${SS.Ways.done(pick) ? ' on' : ''}"><dt>The way out</dt><dd>${SS.Ways.done(pick) ? esc(SS.WAYS[pick].name) : 'Not found yet'}</dd></div>` : ''}</dl><p class="pm-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>`; if (!first) again(left, 'new');
-      if (go) { go.disabled = lock; go.textContent = lock ? `Reach wave ${m.unlock} first` : room() ? 'Everybody in' : 'Start'; }
+      if (go) { go.disabled = lock; go.textContent = lock ? `Reach wave ${m.unlock} first` : SS.needsMates && SS.needsMates(s.mode) ? 'Find somebody first' : room() ? 'Everybody in' : 'Start'; }
       if (slides()) st.scrollTo({ left: b.offsetLeft - st.clientWidth / 2 + b.offsetWidth / 2, behavior: first || calm ? 'auto' : 'smooth' });
       for (const d of [1, -1]) { const q = list[(i + d + list.length) % list.length]; new Image().src = `img/maps/${q.id}.webp`; } // (the ones next to it are ready before you ask)
     };
@@ -191,9 +192,9 @@
     pm.addEventListener('wheel', (e) => { if (pm.classList.contains('dealt') || Math.abs(e.deltaY) < 8 || performance.now() < wh || slides()) return; wh = performance.now() + 170; step(e.deltaY > 0 ? 1 : -1); }, { passive: true });
     if (!g) {
       card.addEventListener('click', () => deal(true)); deck.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { const ch = s.mode !== b.dataset.mode; s.mode = b.dataset.mode; if (ch) SS.Save.save(); deal(false); if (ch) rules(); } else if (!e.target.closest('.pm-say')) { SS.Audio.uiBack(); deal(false); } });
-      for (const ev of ['mouseover', 'focusin']) deck.addEventListener(ev, (e) => { const b = e.target.closest('[data-mode]'); if (b) say(b.dataset.mode); }); go.addEventListener('click', () => api.start(pick, { mode: s.mode }));
+      for (const ev of ['mouseover', 'focusin']) deck.addEventListener(ev, (e) => { const b = e.target.closest('[data-mode]'); if (b) say(b.dataset.mode); }); go.addEventListener('click', () => (SS.needsMates && SS.needsMates(s.mode) ? api.open('online') : api.start(pick, { mode: s.mode })));
     }
-    PMK.step = step; PMK.deal = deal; PMK.cols = () => { const c = deck && deck.querySelector('.pm-cards'); return c ? getComputedStyle(c).gridTemplateColumns.split(' ').length : 1; };
+    PMK.step = step; PMK.deal = deal; PMK.cols = () => { const c = deck && deck.querySelector('.pm-cards'); return c ? +getComputedStyle(c).getPropertyValue('--nc') || 1 : 1; };
     show(true); rules(true); if (window.ResizeObserver) new ResizeObserver(() => { if (pm.isConnected) setAir(cv, pick); }).observe(pm); seen = performance.now(); if (!lean.on) { lean.on = 1; lean.last = seen; requestAnimationFrame(live); }
   }
 

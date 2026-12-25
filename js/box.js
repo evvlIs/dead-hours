@@ -372,7 +372,7 @@
       if (this.state === 'idle') return g.points >= cost ? `<kbd>E</kbd> Mystery Box <b>${cost}</b> <span>points — random weapon</span>` : `Mystery Box <b style="color:#ff5a5a">${cost}</b> <span>points needed · you have ${g.points}</span>`;
       if (this.state === 'ready' && this.owner === g.myId) {
         const r = this.res, d = SS.WEAPONS[r.w], rar = SS.RARITY[r.r];
-        if (d.wonder) return `<kbd>E</kbd> Take <b style="color:${SS.css(d.color)}">✦ ${d.name} ✦</b> <span>WONDER WEAPON · ${Math.ceil(READY - this.t)}s</span>`;
+        if (d.wonder) return `<kbd>E</kbd> Take <b style="color:${SS.css(d.color)}">✦ ${d.name} ✦</b> <span>${d.odd ? 'ONE OF A KIND' : 'WONDER WEAPON'} · ${Math.ceil(READY - this.t)}s</span>`;
         return `<kbd>E</kbd> Take <b style="color:${SS.css(rar.color)}">${rar.name} ${d.name}</b> <span>DMG ${Math.round(d.dmg * rar.mult)}${d.pellets > 1 ? '×' + d.pellets : ''} · ${Math.ceil(READY - this.t)}s</span>`;
       }
       if (this.state === 'open') return '<span>The box is choosing…</span>';
@@ -446,7 +446,7 @@
       if (wd.wonder) { // the jackpot: a choir, a burst of its color, and everyone hears about it
         if (SS.Audio.wonderReveal) SS.Audio.wonderReveal(this.sound());
         if (g.wonder) g.wonder.burst(new V3(this.pos.x, this.disp.position.y + 0.2, this.pos.z), wd.color, 50, 3.5, 0.3, 1.1);
-        g.message('✦ WONDER WEAPON ✦', m.by === g.myId ? `${wd.name} — ${wd.desc}` : `Someone found the ${wd.name}`, true);
+        g.message(wd.odd ? '✦ ONE OF A KIND ✦' : '✦ WONDER WEAPON ✦', m.by === g.myId ? `${wd.name} — ${wd.desc}` : `Someone found the ${wd.name}`, true);
       }
       for (let i = 0; i < 14; i++) g.fx.sparks.emit(new V3(this.pos.x, this.disp.position.y + 0.1, this.pos.z), new V3(rand(-2, 2), rand(1, 3.5), rand(-2, 2)), rand(0.3, 0.7), 0.02, 0.4);
     }

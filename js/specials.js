@@ -136,7 +136,7 @@
     unleash(t) {
       const g = this.g, p = g.player, d = SS.WEAPONS[t];
       this.kills[t] = 0; this.busy = 1;
-      this.quiet = { machete: 2.6, bat: 1.8, crowbar: 5, pipe: 2.4, cleaver: 3, axe: 7, katana: 2, sledge: 3.6, scythe: 8.3 }[t] || 2;
+      this.quiet = { machete: 2.6, bat: 1.8, crowbar: 5, pipe: 2.4, cleaver: 3, axe: 7, katana: 2, sledge: 3.6, scythe: 8.3 }[t] || SS.SPECIALS[t].quiet || 2;
       p.swingT = p.swingMax = d.swing; p.fireCd = Math.max(p.fireCd || 0, 0.5); p.sprint = false;
       const m = { t: 'msp', k: t, x: r2(p.pos.x), z: r2(p.pos.z), y: Math.round(p.yaw * 1000) / 1000, by: g.myId };
       if (t === 'katana') m.ids = this.katanaTargets().map((z) => z.id);

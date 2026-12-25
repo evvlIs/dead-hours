@@ -42,6 +42,7 @@
   // Draw one game frame: world (through motion blur), then the first-person arms + gun on top
   function renderGame(g, dt) {
     post.render(g.scene, g.camera, BLUR[SS.settings().blur] || 0, dt);
+    if (SS.ODD && SS.ODD.wantSnap) SS.ODD.snap(renderer, g); // Say Cheese takes its picture off the screen (js/oddguns.js)
     if (g.fp && !g.deathCam && !g.spec && !(g.quest && g.quest.cam)) { // (no arms during the death slideshow or while watching a teammate)
       renderer.autoClear = false; renderer.clearDepth();
       renderer.render(g.vmScene, g.vmCam);
@@ -822,6 +823,8 @@
         <p><b>Mystery Box:</b> every map has a glowing box, dressed for its map (a circus trunk on the pier, a gift box in Kaltenberg, a horned box in Hellmouth...). Walk up and press <kbd>E</kbd> to spend <b>950 points</b> on a random weapon (you earn points for every hit and kill). Take it before it sinks back. If a grinning doll pops out, you get your points back and the box moves somewhere else.</p>
         <p><b>✦ Wonder weapons:</b> every map hides one in its Mystery Box, and you can only get it there: the Wraith Lantern (Hollow Manor), Detention Coil (Midnight School), Thornmother (Whispering Woods), Atomizer X-9 (Ashfall Acres), Kitsune Fan (Sakura Shrine), The Ripper (Slaughterhouse 9), Shock Therapy (Ward 13), the Hellfire Skull (Hellmouth and Gehenna), the Cryo Lance (Ravenmoor), Dead Air (Nattmark), Silent Night (Kaltenberg), the Party Crasher (Midway of the Damned) and the Glassblower (Saint Vesper). Each one shoots something different. One more is not in any box: it is the prize for a secret.</p>
         <p><b>Melee on the walls:</b> every map has two melee weapons hanging on its walls (Machete, Nail Bat, Crowbar, Lead Pipe, Butcher's Cleaver, Fire Axe, Katana, Sledgehammer, Reaper Scythe), and a <b>Chainsaw</b> (1500): it pull-starts when you take it out, and holding fire revs it and cuts through everything in front of you. Walk up, press <kbd>E</kbd> and pay with points. Hold it like a gun: fire swings it through several zombies at once, aim high for heads.</p>
+        <p><b>✦ One of a kind:</b> any Mystery Box, on any map, can also give you something nobody should be able to shoot with. <b>The Jackpot</b>: what the reels stop on is what comes out next, and three sevens pay out to the whole room. <b>Say Cheese</b>: whoever is in the picture holds still, and when it is developed they are finished. <b>Dead Beat</b>: shoot on the beat, when the ring closes. <b>The Claw</b>: takes them up, drops them, and sometimes drops you a prize. <b>Dear John</b>: every bullet types a letter; the end of a line sweeps the room and the end of the letter clears it. <b>Catch of the Day</b>: reel one in through all the others and weigh it.</p>
+        <p><b>✦ Odd things on the walls:</b> most maps have a fourth plaque. <b>Walk the Dog</b> (900): press fire again just as the yo-yo comes back. <b>Snip Snap</b> (1100): cut along the dotted line. <b>The Encore</b> (1200): eight hits without a break are the solo. <b>Full Stop</b> (1300): every third swing sends them flying, and it measures how far. <b>The Carousel</b> (1400): hold fire to whirl it, let go to throw it.</p>
         <p><b>Melee specials:</b> kills you make with a melee weapon fill the meter above its name. When it glows, hold <kbd>RMB</kbd> (the aim button on a phone) to unleash it: the Machete's <i>Red Mile</i> blinks you through the horde, the Nail Bat's <i>Grand Slam</i> sends them flying into each other, the Crowbar's <i>Pry the Gate</i> opens the floor under them, the Lead Pipe's <i>Death Knell</i> rings out and dazes them, the Cleaver's <i>Return to Sender</i> flies out and back, the Fire Axe's <i>Backdraft</i> rolls a wall of fire, the Katana's <i>Quiet Moon</i> cuts everything in sight at once, the Sledgehammer's <i>Meteor</i> crashes down in a ring of rock spikes, and the Reaper Scythe's <i>Danse Macabre</i> circles you with ghost scythes that heal you as they reap.</p>
         <p><b>✦ Rank and contracts:</b> everything you do in a match earns XP, and XP raises your rank (50 ranks, each with its own emblem; every rank pays coins, every fifth a chest key that opens any chest in the Shop for free). Medals pop up for multi-kills, headshot runs, long shots, close calls and waves without a scratch. Every day brings three new contracts (and every week one more): finish them for coins and XP, and finish one every day to build a streak that makes them pay more. Your first match of the day earns double XP.</p>
         <p><b>✦ Secrets:</b> every map hides one small secret somewhere off the beaten path. Some want to be used, some want to be shot, and one only wants you to stand still for a while. Find one and its map card gets a ✦.</p>
@@ -1172,9 +1175,12 @@
       const fw = g.fuse ? g.fuse.warm() : null; if (fw) g.scene.add(fw); // and the ones for what js/turbo.js will bake
       const wt = SS.wonderFor(g.map.id), ww = wt && g.wonder && g.wonder.warm ? [g.wonder.warm(wt), SS.buildGun(wt), g.vmScene ? SS.buildGun(wt) : null] : null; // this map's wonder weapon and its shot
       if (ww) { for (const o of ww) if (o) o.position.copy(g.camera.position); g.scene.add(ww[0], ww[1]); if (ww[2]) g.vmScene.add(ww[2]); }
+      const od = SS.ODD && g.wonder ? [SS.ODD.warm(g.wonder), SS.ODDMELEE.warm(g.wonder), ...Object.values(SS.ODD.guns).map((f) => f())] : []; // the odd ones: what they throw about, and in your hands
+      od.forEach((o, i) => { o.position.copy(g.camera.position); (i > 1 && g.vmScene ? g.vmScene : g.scene).add(o); });
       renderer.compile(g.scene, g.camera); if (g.vmScene) renderer.compile(g.vmScene, g.vmCam);
       if (g.zbatch) g.zbatch.warm(); // the batched dead, and every shadow, drawn once now
       if (SS.Gpu) { SS.Gpu.warm(renderer, g.scene, g.camera); if (g.vmScene) SS.Gpu.warm(renderer, g.vmScene, g.vmCam); } // every picture and shape onto the graphics card now, not when you first look at it
+      for (const o of od) if (o.parent) o.parent.remove(o);
       if (extra) g.scene.remove(extra); if (fw) g.scene.remove(fw); if (ww) { g.scene.remove(ww[0], ww[1]); if (ww[2]) g.vmScene.remove(ww[2]); }
       if (sw) { g.scene.remove(sw[0]); if (sw[1]) g.vmScene.remove(sw[1]); }
       if (ids.length) SS.Skins.prebake(ids);
@@ -1187,6 +1193,7 @@
     SS.Audio.init();
     const def = SS.mapDef(mapId); if (!def || (def.home && N.active)) return; // (your own safe room: js/saferoom.js)
     const md = fromNet ? netMode : o.mode || sv().mode || 'classic'; if (md === 'nightly' && N.active) return; // (that one is played alone)
+    if (!fromNet && SS.needsMates && SS.needsMates(md)) { $('result').classList.add('hidden'); netMsg = `${SS.MODES.find((m) => m.id === md).name} needs at least two of you. Open a room or find one, then start it from Play.`; openTab('online'); return; }
     const rules = md === 'custom' && SS.Custom ? o.rules || SS.Custom.current() : md === 'grave' && SS.Grave ? (fromNet ? o.rules : SS.Grave.draw(N.active ? N : null)) : undefined; if (!fromNet && md !== 'nightly' && !o.once) { sv().last = { map: mapId, mode: md }; if (rules && md === 'custom') sv().last.rules = rules; SS.Save.save(); } // Continue
     starting = true; queue = [];
     if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: md, ru: rules }); } // the public listing shows the map being played
@@ -1216,7 +1223,7 @@
     }, 650);
   }
   // ================= Loading screen =================
-  const TIPS = ['Headshots deal 2.5× damage and pop heads clean off.', 'Shoot their legs off and they have to crawl.', 'The Mystery Box costs 950 points. Every hit earns 10.',
+  const TIPS = ['Do Us Part: run away from each other. The chain does the rest.', 'A yo-yo always comes back. Press fire when it does.', 'Dead Beat keeps time. So should you.', 'Three sevens pay out to everybody in the room.', 'Headshots deal 2.5× damage and pop heads clean off.', 'Shoot their legs off and they have to crawl.', 'The Mystery Box costs 950 points. Every hit earns 10.',
     'Every map hides its own wonder weapon in the Mystery Box.', 'The Last Train stops for nobody. Be on the right side of the crossing.', 'The crows of the Rookery always find somebody else to eat.', 'When your stamina runs out you can only walk until the bar is full again.', 'Bosses come every 3 waves. Listen for them.',
     'Shockwave (perk) throws back everything around you. Press G.', 'Press B to throw 300 points of money on the floor: the dead go down on their knees for it, and kills on them pay double.', 'After every wave the Night Peddler sets up his lantern cart somewhere new. Follow the light.', 'Carry an omamori from the Shop into a match: each one blesses one match.', 'Buy a spray tag in the Shop and press T to paint it on the wall.', 'In co-op, hold E on a downed friend to bring them back.', 'If a grinning doll comes out of the box, it is leaving.',
     'Press X to throw. N picks what.', 'The dead always answer a dinner bell. Be somewhere else when it stops.', 'Grave Salt holds everything but a boss. Use it to reload.', 'Saint Vesper has seven signs that want lighting.', 'When every sign in Saint Vesper turns red, stop exploring.', 'Plant the Glassblower\'s tubes across a doorway, then stand behind them.', 'Some doors knock back.',

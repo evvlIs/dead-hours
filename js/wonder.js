@@ -101,6 +101,7 @@
 
   // ======================= the guns =======================
   SS.buildWonder = function (type) {
+    if (SS.ODD && SS.ODD.guns[type]) return SS.ODD.guns[type](); // js/oddguns.js
     const g = new THREE.Group(), k = SS.gunKit(g), W = wmats();
     const { box, cyl, cylY, cylX, sph, guard } = k;
     const anim = [];
@@ -854,6 +855,8 @@
     pool: { speed: 18, grav: 0.6, life: 2.4, r: 0.22, color: 0xd01020, dmg: 90 },
   };
   const COLORS = { crow: 0xffa838, train: 0xff4a30, sun: 0xffd890, pool: 0xd01020, tube: 0xff4a8a, orb: 0x7affd4, chain: 0x8fd0ff, thorn: 0x9dff5a, ray: 0x6aff4a, petal: 0xff8fc8, saw: 0xffb070, field: 0x6ab8ff, skull: 0xff6a1a, frost: 0x9fe8ff, wave: 0xe8dcb8, steam: 0xe8f4ee, balloon: 0xff5aa8, note: 0xffd040 };
+  Object.defineProperty(KIND, 'quiet', { value: { hook: 1, claw: 1, photo: 1 } }); // (no muzzle flash)
+  SS.WKIND = KIND; SS.WCOLORS = COLORS; // (js/oddguns.js adds its own)
   const PARTY = [0xff4a8a, 0x4ad0ff, 0xffd040, 0x7aff5a, 0xb070ff, 0xff8a3a];
   const neonMats = {}, neonMat = (c) => neonMats[c] || (neonMats[c] = new THREE.MeshBasicMaterial({ color: c, fog: false })), NEONS = [0xff2a6a, 0x3ac0ff, 0xb050ff, 0xffa030, 0x40ffa0, 0xff4030];
   const balloonMats = {}, balloonMat = (c) => balloonMats[c] || (balloonMats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.22, metalness: 0.05, emissive: c, emissiveIntensity: 0.3 }));
@@ -1004,8 +1007,9 @@
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), true, i);
       else if (kind === 'crow') this.crows(mz, dir, true);
       else if (kind === 'train') x = this.crossing(cam.position, fwd);
+      else if (SS.ODD && SS.ODD.kinds[kind]) x = SS.ODD.kinds[kind].fire(this, mz, dir, fwd); // the odd guns (js/oddguns.js)
       else this.spawn(kind, mz, dir, true);
-      this.muzzle(mz, dir, COLORS[kind]);
+      if (!KIND.quiet[kind]) this.muzzle(mz, dir, COLORS[kind]);
       if (g.net) g.net.send({ t: 'wf', by: g.myId, k: kind, m: arr(mz), d: arr(dir), x });
     }
     remote(m) { // another player's shot: same visuals, no damage
@@ -1017,8 +1021,9 @@
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), false, i);
       else if (kind === 'crow') this.crows(mz, dir, false);
       else if (kind === 'train') { if (m.x) this.train(m.x, false); }
+      else if (SS.ODD && SS.ODD.kinds[kind]) SS.ODD.kinds[kind].remote(this, mz, dir, m);
       else if (KIND[kind]) { const p = this.spawn(kind, mz, dir, false); if (p) p.by = m.by; }
-      this.muzzle(mz, dir, COLORS[kind] || 0xffffff);
+      if (!KIND.quiet[kind]) this.muzzle(mz, dir, COLORS[kind] || 0xffffff);
     }
     muzzle(mz, dir, hex) {
       this.flash(mz, hex, 3.5, 0.06);
@@ -1268,7 +1273,7 @@
       this.proj.push(p); return p;
     }
     makeMesh(kind) {
-      const P = pgeo(), W = P.W, g = new THREE.Group();
+      const P = pgeo(), W = P.W, g = new THREE.Group(); if (KIND[kind] && KIND[kind].odd) { const o = KIND[kind].odd.mesh(this); g.add(o, halo(KIND[kind].color, 0.6, 0.35)); return g; }
       switch (kind) {
         case 'tube': { const c = NEONS[this.nT = ((this.nT || 0) + 1) % NEONS.length], t = new THREE.Mesh(SS.geo('wTubeS', () => new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8).rotateX(PI / 2)), neonMat(c)); g.add(t, halo(c, 0.7, 0.7)); g.userData.col = c; break; }
         case 'orb': g.add(new THREE.Mesh(P.orb, P.orbMat), new THREE.Mesh(P.orbIn, P.orbAdd), halo(KIND.orb.color, 0.9, 0.7)); break;
@@ -1323,7 +1328,7 @@
       if (p.kind === 'crow') return this.crowStep(p, dt);
       const g = this.g, C = p.C; p.t += dt;
       if (C.home && p.t > 0.1) { // homing turns harder the closer it gets
-        const z = this.target(p);
+        const z = p.tg && p.tg.state !== 'dead' && !p.tg.hidden ? p.tg : this.target(p);
         if (z) { const to = this.center(z).sub(p.pos), L = to.length(); p.vel.lerp(to.normalize().multiplyScalar(C.speed), clamp(C.home * dt * (1 + 5 / Math.max(0.8, L)), 0, 1)).setLength(C.speed); }
       }
       if (C.grav) p.vel.y -= 9.8 * C.grav * dt;
@@ -1350,7 +1355,7 @@
       this.visual(p, dt, dir);
     }
     visual(p, dt, dir) {
-      const m = p.mesh, G = this.glow, pos = p.pos; m.position.copy(pos);
+      const m = p.mesh, G = this.glow, pos = p.pos; m.position.copy(pos); if (p.C.odd) { p.C.odd.vis(this, p, dt, dir); return; }
       switch (p.kind) {
         case 'sun': for (let i = 0; i < 2; i++) G.emit(pos, rndDir().multiplyScalar(0.5), rand(0.3, 0.6), rand(0.08, 0.2), pick([0xffe8b0, 0xffb840, 0xa8b8ff]), { drag: 1.5 }); break;
         case 'pool': m.children[0].scale.set(1 + Math.sin(p.t * 22) * 0.16, 1 - Math.sin(p.t * 22) * 0.16, 1.25); m.lookAt(pos.clone().add(p.vel)); if (Math.random() < 0.8) this.g.fx.blood.emit(pos, rndDir().multiplyScalar(0.5), 0.7, rand(0.012, 0.03)); break;
@@ -1399,7 +1404,7 @@
       }
     }
     onZombie(p, z, pt, dir) {
-      const C = p.C, mul = this.mul(), g = this.g;
+      const C = p.C, mul = this.mul(), g = this.g; if (C.odd) return C.odd.zombie(this, p, z, pt, dir);
       switch (p.kind) {
         case 'tube': if (p.mine) this.hit(z, C.dmg * mul, pt, dir, 'burn', null, 2); this.plant(new V3(z.pos.x, 0, z.pos.z), p); return 'stop';
         case 'orb': case 'frost': this.blast(p.kind, pt, p.mine); return 'stop';
@@ -1431,7 +1436,7 @@
       return 'stop';
     }
     onWall(p, w, dir) {
-      const g = this.g, pt = w.point, n = w.normal || UP;
+      const g = this.g, pt = w.point, n = w.normal || UP; if (p.C.odd) return p.C.odd.wall(this, p, w, dir);
       switch (p.kind) {
         case 'tube': { const q = pt.clone().addScaledVector(n, 0.3); q.y = 0; this.plant(q, p); return 'stop'; }
         case 'orb': case 'skull': case 'frost': this.blast(p.kind, pt.clone().addScaledVector(n, 0.15), p.mine); return 'stop';
@@ -1453,6 +1458,7 @@
       return 'stop';
     }
     expire(p) {
+      if (p.C.odd) { if (p.C.odd.end) p.C.odd.end(this, p); return; }
       if (p.kind === 'tube') { this.plant(new V3(p.pos.x, 0, p.pos.z), p); return; }
       if (p.kind === 'sun') { this.orrery(p.pos, p.mine); return; } if (p.kind === 'pool') { this.under(p.pos, p.mine); return; }
       if (p.kind === 'orb' || p.kind === 'skull' || p.kind === 'frost') this.blast(p.kind, p.pos, p.mine);
@@ -1570,6 +1576,7 @@
       else if (f === 'lift') { if (z.state !== 'dead' && !(w.lift > 0)) { w.lift = w.liftMax = z.boss ? 0.9 : 2.4; this.tie(z); } }
       else if (f === 'dance') w.dance = z.boss ? 0.8 : 3.5;
       else if (f === 'drown') w.drown = 0.6;
+      else if (SS.ODD && (f === 'pose' || f === 'halt' || f === 'halt6')) SS.ODD.mark(this, z, f, w);
       else if (f === 'slow') { if (w.slow <= 0) this.roots(z.pos, 0.45, 5, 3.4); w.slow = 3.5; }
       else if (f === 'freeze') { // frozen solid inside a shell of ice
         w.freeze = z.boss ? 1.2 : 3;
@@ -1613,7 +1620,8 @@
       for (const p of [...this.proj]) this.step(p, dt);
       { const L = this.proj.filter((p) => p.kind === 'crow'); if (L.length && !this.flock) this.flock = new Flock(g.scene); if (this.flock && (L.length || this.flock.b.count)) this.flock.draw(L); if (L.length && (this.cawT = (this.cawT || 0) - dt) <= 0) { this.cawT = rand(0.35, 0.8); const p = pick(L); SS.Audio.wBoom('caw', this.vol(p.pos) * 0.75, { x: p.pos.x, y: p.pos.y, z: p.pos.z }); } }
       this.tubeStep(dt);
-      this.fx = this.fx.filter((e) => e.update(dt) !== false);
+      { const F = this.fx; this.fx = []; const L = F.filter((e) => e.update(dt) !== false); this.fx = L.concat(this.fx); } // (an effect may start others while it runs)
+      if (SS.ODD) SS.ODD.update(this, dt);
       for (const z of g.zombies) {
         if (z.under > 0 && z.state === 'dead') { z.under += dt; z.root.position.y = -2.3 * Math.min(1, (z.under - 0.2) / 1.5) ** 2; } // taken down into the blood
         const w = z.wfx; if (!w) continue;
@@ -1640,12 +1648,13 @@
         if (w.shock > 0) { w.shock -= dt; if (Math.random() < 0.5) this.glow.emit(new V3(z.pos.x + rand(-0.25, 0.25) * s, rand(0.3, 1.8) * s, z.pos.z + rand(-0.25, 0.25) * s), rndDir().multiplyScalar(2), 0.12, rand(0.06, 0.14), pick([0x8fd0ff, 0xffffff])); }
         if (w.steam > 0) { w.steam -= dt; if (Math.random() < 0.5) this.glow.emit(new V3(z.pos.x + rand(-0.25, 0.25) * s, rand(0.4, 1.8) * s, z.pos.z + rand(-0.25, 0.25) * s), new V3(rand(-0.2, 0.2), rand(0.5, 1.1), rand(-0.2, 0.2)), rand(0.5, 0.8), rand(0.1, 0.18), 0xe8f4ee, { drag: 1, s1: 0.35, a: 0.3 }); } // still steaming
         if (w.slow > 0) w.slow -= dt;
+        if (w.pose > 0) SS.ODD.wfx(this, z, w, dt);
         if (w.freeze > 0) {
           w.freeze -= dt;
           if (z.ice) { z.ice.material = w.freeze < 0.6 ? pgeo().iceThaw : pgeo().iceMat; if (Math.random() < 0.15) this.glow.emit(new V3(z.pos.x + rand(-0.3, 0.3) * s, rand(0.2, 1.8) * s, z.pos.z + rand(-0.3, 0.3) * s), new V3(0, rand(-0.3, 0.1), 0), 0.8, 0.06, 0xe8fbff); }
           if (w.freeze <= 0 && z.ice) { this.iceShards(this.center(z), 12, 2); z.root.remove(z.ice); z.ice = null; } // thawed: the shell cracks off
         }
-        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0 && !(w.freeze > 0) && !(w.lift > 0) && !(w.dance > 0) && !(w.steam > 0) && (w.drown === undefined || z.state === 'dead')) z.wfx = null;
+        if (w.burn <= 0 && w.shock <= 0 && w.slow <= 0 && !(w.freeze > 0) && !(w.lift > 0) && !(w.dance > 0) && !(w.steam > 0) && !(w.pose > 0) && (w.drown === undefined || z.state === 'dead')) z.wfx = null;
       }
       // the guns themselves are alive: spinning blades, flickering arcs, breathing pods
       const t = g.clock;
@@ -1673,7 +1682,7 @@
     wobble(o, rate, depth, dur) { const c = this.ctx, l = c.createOscillator(), lg = c.createGain(); l.frequency.value = rate; lg.gain.value = depth; l.connect(lg); lg.connect(o.frequency); l.start(); l.stop(c.currentTime + dur); },
     dirty(out, amount = 30, level = 0.5) { const d = this.distort(amount), g = this.ctx.createGain(); g.gain.value = level; d.connect(g); g.connect(out); return d; },
     wShot(kind, vol = 1, pan = 0) {
-      if (!this.ctx) return;
+      if (!this.ctx) return; if (this.oddShot && this.oddShot(kind, vol, pan)) return;
       const out = this.bus(pan, 0.45), O = (...a) => this.wosc(...a);
       switch (kind) {
         case 'tube': // the torch coughs, and a tube rings out of it
@@ -1781,7 +1790,7 @@
       bp.type = 'bandpass'; bp.frequency.value = 1350; bp.Q.value = 1.6; bp2.type = 'peaking'; bp2.frequency.value = 2600; bp2.gain.value = 8; bp2.Q.value = 2; o.connect(m); m.connect(bp); bp.connect(bp2); bp2.connect(g); g.connect(out); this.noise(d * 0.9, 0.05 * vol, 1900, 'bandpass', delay, out, 1.5, 1200); for (const x of [o, am]) { x.start(t); x.stop(t + d + 0.03); }
     },
     wBoom(kind, vol, pos) {
-      if (!this.ctx) return;
+      if (!this.ctx) return; if (this.oddBoom && this.oddBoom(kind, vol, pos)) return;
       const out = this.bus(pos, 0.6), O = (...a) => this.wosc(...a);
       switch (kind) {
         case 'caw': this.caw(vol, 0, out); if (Math.random() < 0.45) this.caw(vol * 0.8, rand(0.2, 0.28), out); break;
