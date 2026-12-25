@@ -13,13 +13,12 @@
   let api = null, root = null, cur = 0, sub = null, L = [];
 
   // ====================================================================================================================
-  // The bar. at: 'l' left of PLAY, 'm' the plate in the middle, 'r' right of it, 'u' hanging under the plate
+  // The bar. at: 'l' left of PLAY, 'm' the plate in the middle, 'r' right of it
   // ====================================================================================================================
   function items() {
-    const s = sv(), out = [], last = s.last && mapOf(s.last.map), go = (t, a) => () => api.open(t, a);
+    const out = [], go = (t, a) => () => api.open(t, a);
     if (guest()) out.push({ at: 'm', t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
     else {
-      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ at: 'u', t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), fs: 1, snd: 'uiGo', go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
       out.push({ at: 'm', t: 'Play', fs: 1, go: go('play') });
       if (room()) out.push({ at: 'l', t: `Room ${N().code}`, n: N().count(), go: go('online') });
       if (room()) out.push({ at: 'l', t: 'Custom game', go: go('custom') });
@@ -39,13 +38,13 @@
     out.push({ at: 'r', t: 'Shop', go: go('shop') });
     out.push({ at: 'r', t: 'Perks', go: go('upgrades') });
     out.push({ at: 'r', t: 'Options', dot: SS.Manual && SS.Manual.unread(), go: go('settings') }); // (what is new, how to play and the account are pages in there)
-    return ['l', 'm', 'r', 'u'].flatMap((a) => out.filter((x) => x.at === a));
+    return ['l', 'm', 'r'].flatMap((a) => out.filter((x) => x.at === a));
   }
   const label = (x) => `<span>${esc(x.t)}${x.dot ? '<i class="mm-dot"></i>' : ''}${x.n ? `<i class="mm-n">${x.n}</i>` : ''}</span>${x.tag ? `<small>${esc(x.tag)}</small>` : ''}`;
   let sig = '';
   function refresh() {
     if (!root) return; L = items(); $('menu').classList.toggle('inroom', room()); const s = sv(), key = JSON.stringify(L.map((x) => [x.t, x.tag, x.dot, x.n, x.sub && x.sub.map((y) => [y.t, y.tag, y.dot])]));
-    if (key !== sig) { sig = key; const was = sub; closeSub(true); const mid = main(), B = (a) => L.map((x, i) => (x.at === a ? `<li style="--i:${Math.abs(i - mid)}"><button data-i="${i}"${x.snd ? ` data-snd="${x.snd}"` : ''}${x.sub ? ' aria-haspopup="true"' : ''} class="mm-b${a === 'm' ? ' mm-go' : a === 'u' ? ' mm-un' : ''}${x.sub ? ' has' : ''}">${label(x)}</button></li>` : '')).join(''); $('mmList').innerHTML = `<ul class="mm-l">${B('l')}</ul><ul class="mm-c">${B('m')}${B('u')}</ul><ul class="mm-r">${B('r')}</ul>`; if (cur < 0 || cur >= L.length) cur = mid; mark(cur); if (was !== null && L[was] && L[was].sub) openSub(was); }
+    if (key !== sig) { sig = key; const was = sub; closeSub(true); const mid = main(), B = (a) => L.map((x, i) => (x.at === a ? `<li style="--i:${Math.abs(i - mid)}"><button data-i="${i}"${x.snd ? ` data-snd="${x.snd}"` : ''}${x.sub ? ' aria-haspopup="true"' : ''} class="mm-b${a === 'm' ? ' mm-go' : ''}${x.sub ? ' has' : ''}">${label(x)}</button></li>` : '')).join(''); $('mmList').innerHTML = `<ul class="mm-l">${B('l')}</ul><ul class="mm-c">${B('m')}</ul><ul class="mm-r">${B('r')}</ul>`; if (cur < 0 || cur >= L.length) cur = mid; mark(cur); if (was !== null && L[was] && L[was].sub) openSub(was); }
     const P = SS.Prog && SS.Prog.data(), nm = N() ? N().me().name : 'Survivor';
     const lv = SS.Prestige ? SS.Prestige.level() : 0; $('mmProf').innerHTML = `${P ? SS.Prog.emblem(P.rank, P.circle, 104) : ''}<span class="mp-l"><b>${SS.Prestige ? SS.Prestige.name(nm, lv) : esc(nm)}</b>${P ? `<em>Rank <strong>${P.rank}</strong><i></i><span>${lv ? `Prestige ${SS.Prestige.ROMAN[lv]}` : SS.Prog.rankName(P.rank)}</span></em>` : ''}</span><u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u>`;
     $('mmCoins').innerHTML = `<em title="Coins"><q>¢</q><strong>${fmt(s.coins)}</strong></em>${P && P.keys ? `<em title="Free chests"><svg viewBox="0 0 26 12" aria-hidden="true"><path d="M6 .8a5.2 5.2 0 1 0 5 6.7h6.2v3h3v-3h2.2v2.3h2.8V4.5H11A5.2 5.2 0 0 0 6 .8Zm0 3.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" fill="currentColor"/></svg><strong>${P.keys}</strong></em>` : ''}`;
@@ -73,11 +72,11 @@
   function key(e) {
     if (e.defaultPrevented || !free() || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; const k = e.key;
     const snd = () => SS.Audio.uiHover && SS.Audio.uiHover();
-    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); snd(); closeSub(true); const n = L.filter((x) => x.at !== 'u').length, at = cur >= n ? main() : cur; mark((at + (k === 'ArrowRight' ? 1 : -1) + n) % n, true); }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); snd(); closeSub(true); const n = L.length; mark((cur + (k === 'ArrowRight' ? 1 : -1) + n) % n, true); }
     else if (k === 'ArrowDown' || k === 'ArrowUp') {
-      e.preventDefault(); snd(); const d = k === 'ArrowDown' ? 1 : -1, un = L.findIndex((x) => x.at === 'u');
+      e.preventDefault(); snd(); const d = k === 'ArrowDown' ? 1 : -1;
       if (sub !== null) { const B = [...document.querySelectorAll('#mmSub button')], i = B.indexOf(document.activeElement); if (d < 0 && i <= 0) closeSub(); else B[Math.min(B.length - 1, i + d)].focus({ preventScroll: true }); }
-      else if (d > 0 && L[cur] && L[cur].sub) openSub(cur, true); else if (d > 0 && cur === main() && un >= 0) mark(un, true); else if (d < 0 && cur === un) mark(main(), true);
+      else if (d > 0 && L[cur] && L[cur].sub) openSub(cur, true);
     }
     else if (k === 'Escape' && sub !== null) { e.preventDefault(); e.stopImmediatePropagation(); SS.Audio.uiClick(); closeSub(); }
     else if (k === 'Enter' && document.activeElement === document.body && L[cur]) { e.preventDefault(); if (L[cur].sub) openSub(cur, true); else run(L[cur]); }

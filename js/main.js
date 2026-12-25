@@ -1192,7 +1192,7 @@
       for (const o of hid) o.visible = false;
     } catch (e) { console.warn('shader warm-up', e); }
   }
-  function startMatch(mapId, fromNet, netMode, o = {}) { // o: { mode, quick } (the Nightly Run, Continue, Play again)
+  function startMatch(mapId, fromNet, netMode, o = {}) { // o: { mode, quick } (the Nightly Run, Play again)
     if (starting || mode === 'game' || mode === 'loading') return;
     if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
     SS.Audio.init();
