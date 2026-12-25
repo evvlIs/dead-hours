@@ -517,6 +517,12 @@
           if (notes && bar % 4 >= 2 && chance(0.5)) for (const [n] of notes) this.musicBox(n - 12 - 0.4, t + rand(0, 0.03), 0.02, dst); // a music box under water, out of tune
           if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.06 : 0.09, dst, 0.55);
           break;
+        case 'nowhere': // wind, and under it one low note that never quite stops. Now and then somebody very far away remembers three notes of something
+          if (s === 0 && bar % 4 === 0) this.pad([28, 35], t, sd * 62, 0.026, dst, 240);
+          if (s === 0 && bar % 8 === 5) this.pad([71, 76], t, sd * 46, 0.006, dst, 1500);
+          if (bar % 12 === 7 && (s === 0 || s === 5 || s === 11)) this.piano(s === 0 ? 64 : s === 5 ? 62 : 57, t + rand(0, 0.04), 0.04, dst);
+          if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.045 : 0.07, dst, 0.6);
+          break;
         case 'vesper': { // after hours: a walking bass under a far-off horn, a brush on a cymbal, chords left hanging on a piano, a church bell across the roofs
           const R = [36, 41, 32, 43][bar % 4], WB = [0, 7, 12, 11];
           if (s % 4 === 0) this.bass(R + WB[s / 4], t, sd * 3.4, wave ? 0.05 : 0.036, dst);

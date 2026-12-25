@@ -3988,6 +3988,11 @@
         hair: hairCol([0x0a0606]), styles: ['bald'], eye: glowEye(0xf0f0ff), voidEye: true,
         iron: std(0x2a2624, null, 0.45, { metalness: 0.8 }), ember: std(0xff4a10, null, 0.4, { emissive: 0xff2a00, emissiveIntensity: 1.2 }), gearP: [['thorns', 0.2], ['barbed', 0.15]],
       }; break;
+      case 'nowhere': K = { // whoever walked in here and did not walk out: coats and jumpers bleached to nothing, snow lying on them
+        skins: [0x868c90, 0x777e82, 0x969b9e].map((c) => zskin(c, 0.4)), tops: [fab(0x74797d, 'windbreaker'), fab(0x8a8e91, 'peacoat'), fab(0x5c6164, 'trench'), fab(0x9a9ea1, 'plain', 1.4)],
+        legs: [fab(0x565b5f, 'plain'), fab(0x6c7175, 'jeans')], skirtP: 0.12, skirts: [fab(0x7c8184, 'plain', 1, true)], skirtLen: [0.45, 0.6],
+        hair: hairCol([0x3a3d40, 0x6a6e71, 0xb0b4b6]), styles: ['short', 'long', 'bob', 'hag', 'buzz'], eye: null, snow: std(0xe8ecee, null, 1),
+      }; break;
       case 'vesper': K = { // the night shift of a neon city, 1947: evening suits, trench coats and cocktail dresses, glass tubing grown through them and still lit
         skins: [0x8a8090, 0x76707e, 0x948a86].map((c) => zskin(c, 0.35)), tops: [fab(0x1c1c24, 'suit'), fab(0x5a4a3a, 'trench'), fab(0x3a2430, 'suit'), fab(0x2a3040, 'suit'), fab(0x4a1420, 'peacoat')],
         legs: [fab(0x1a1a22, 'plain'), fab(0x3a3430, 'plain')], skirtP: 0.38, skirts: [fab(0x6a0f24, 'plain', 1, true), fab(0x1a2a5a, 'plain', 1, true), fab(0x14141a, 'plain', 1, true)], skirtLen: [0.42, 0.6],
@@ -4173,6 +4178,9 @@
         add(J.neck, geo('zCollar', () => new THREE.TorusGeometry(0.075, 0.016, 6, 16)), K.iron, 0, 0.06, 0, Math.PI / 2).castShadow = true;
         if (chance(0.6)) { const parts = []; chainParts(parts, [0, 0.02, 0.07], [rand(-0.15, 0.15), -0.5, 0.12], 0.012); J.neck.add(new THREE.Mesh(mergeParts('zChain' + Math.floor(rand(0, 3)), () => parts), K.iron)); }
         for (let i = 0, n = special ? 2 : 4; i < n; i++) { const sp = add(pick([J.chest, J.spine, J.shL, J.shR]), geo('zSpike', () => new THREE.ConeGeometry(0.012, 0.16, 6)), K.iron, rand(-0.1, 0.1), rand(-0.05, 0.12), rand(-0.05, 0.05), rand(-1.6, 1.6), 0, rand(-1.6, 1.6)); sp.position.multiplyScalar(1); }
+        break;
+      case 'nowhere':
+        both((s, n) => add(J['sh' + n], geo('zNwSh', () => new THREE.SphereGeometry(0.078, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.4).scale(1.05, 0.8, 1.05)), K.snow, 0, 0.016, 0)); // snow on their shoulders
         break;
       case 'vesper': {
         const T2 = K.tube[Math.floor(rand(0, K.tube.length))]; for (let i = 0, n = special ? 2 : 3; i < n; i++) add(i ? J.chest : J['sh' + (chance(0.5) ? 'L' : 'R')], geo('zNeon', () => new THREE.TorusGeometry(0.075, 0.009, 5, 12, 4.1)), T2, i ? rand(-0.1, 0.1) : 0, rand(-0.02, 0.1), i ? 0.1 : 0.02, rand(-0.4, 0.4), rand(-0.6, 0.6), rand(0, 6)); // the glass that grew in

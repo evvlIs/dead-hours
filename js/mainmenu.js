@@ -94,7 +94,7 @@
   // The posters
   // ====================================================================================================================
   const LINE = { mansion: 'Seven bells. Nobody left to answer them.', school: 'Nobody is excused.', forest: 'Stay on the path. There is no path.', town: 'It was only a test.', sakura: 'The blossoms fall. The dead do not stay down.', harvest: 'What you sow.', gakuen: 'First day of term. Last day of everything.', tasogare: 'Make a wish. Make it quick.', carnival: 'The ride does not stop.',
-    abattoir: 'Clock in. Hang on.', asylum: 'Visiting hours are over.', hellmouth: 'It goes down further.', gehenna: 'This is further.', ravenmoor: 'Somebody is still at work under the street.', nattmark: 'Do not take the stairs.', kaltenberg: 'Nobody came home from mass.', hadal: 'Eleven kilometres from help.', bayou: 'Nobody is steering.', vesper: 'He left the lights on for you.' };
+    abattoir: 'Clock in. Hang on.', asylum: 'Visiting hours are over.', hellmouth: 'It goes down further.', gehenna: 'This is further.', ravenmoor: 'Somebody is still at work under the street.', nattmark: 'Do not take the stairs.', kaltenberg: 'Nobody came home from mass.', hadal: 'Eleven kilometres from help.', bayou: 'Nobody is steering.', vesper: 'He left the lights on for you.', nowhere: 'Keep walking. It does not end.' };
   const CREW = ['Costumes by the dearly departed', 'Catering by the cellar', 'No understudies', 'Lighting by one candle', 'All stunts performed by the dead', 'Music by nobody you know', 'Sound recorded under the floor', 'Filmed where it happened', 'Nobody was asked'];
   const FEAT = ['The Butcher', 'The Hollow Bride', 'The Screamer', 'The Pallbearer', 'The Puppeteer', 'The Bloater'];
   const cast = () => { const me = N() ? N().me() : { name: 'Survivor', outfit: sv().equip.outfit }, L2 = room() ? Object.values(N().players).filter((p) => p && p.id !== N().myId) : []; return [me, ...L2].slice(0, 4).map((p) => ({ name: p.name || 'Survivor', role: (SS.OUTFITS.find((o) => o.id === p.outfit) || { name: 'Survivor' }).name, p })); };
@@ -132,7 +132,7 @@
   }
 
   // what is in the air on each map's poster
-  const AIR = { sakura: 'petal', gakuen: 'petal', tasogare: 'petal', kaltenberg: 'snow', nattmark: 'snow', hadal: 'bubble', forest: 'fly', bayou: 'fly', harvest: 'fly', ravenmoor: 'rain', vesper: 'rain', town: 'ash', asylum: 'ash', mansion: 'ash', school: 'ash' };
+  const AIR = { nowhere: 'snow', sakura: 'petal', gakuen: 'petal', tasogare: 'petal', kaltenberg: 'snow', nattmark: 'snow', hadal: 'bubble', forest: 'fly', bayou: 'fly', harvest: 'fly', ravenmoor: 'rain', vesper: 'rain', town: 'ash', asylum: 'ash', mansion: 'ash', school: 'ash' };
   const air = { cv: null, x: null, kind: '', P: [], t: 0 }, rnd = (a, b) => a + Math.random() * (b - a);
   const born = (k, first) => { const up = k === 'bubble' || k === 'ember'; return { x: rnd(0, 270), y: first ? rnd(0, 400) : up ? 408 : -8, v: k === 'rain' ? rnd(330, 460) : k === 'fly' ? rnd(-5, 5) : up ? -rnd(16, 46) : rnd(12, 34), r: k === 'petal' ? rnd(2, 4) : k === 'bubble' ? rnd(0.8, 3) : k === 'fly' ? rnd(1, 1.8) : rnd(0.7, 2), p: rnd(0, 7), w: rnd(0.6, 2), a: rnd(0.35, 0.95) }; };
   const setAir = (cv, id) => { const k = AIR[id] || 'ember'; air.cv = cv; air.x = cv.getContext('2d'); if (air.kind !== k || !air.P.length) air.P = Array.from({ length: SS.mobile ? 18 : k === 'rain' ? 46 : 34 }, () => born(k, true)); air.kind = k; };

@@ -196,7 +196,7 @@
       const h = Math.floor(this.T / HOUR); if (h > this.h) { if (h >= HOURS) { this.dawn(); this.send('dawn'); return true; } this.hour(h); this.send('h', { h }); }
       if ((this.syncT -= dt) <= 0) { this.syncT = 4; this.send('T', { v: Math.round(this.T * 10) / 10 }); }
       g.toSpawn = 0; const here = !g.net || this.mine || !!g.remotes[this.who];
-      this.blood = Math.min(FULL, this.blood + dt * [2.9, 3.4, 3.9, 4.5, 5.2, 6][this.h] * TUNE.blood * (0.58 + 0.14 * this.heads)); for (const k in this.cd) this.cd[k] -= dt; this.ownCd -= dt;
+      this.blood = Math.min(FULL, this.blood + dt * [2.9, 3.4, 3.9, 4.5, 5.2, 6][this.h] * TUNE.blood * (this.g.map.bare ? 1.2 : 1) * (0.58 + 0.14 * this.heads)); for (const k in this.cd) this.cd[k] -= dt; this.ownCd -= dt;
       if ((this.trickT -= dt) <= 0) { this.trickT = 7; if (this.alive() < 3) g.spawnZombie(this.h > 2 && Math.random() < 0.4 ? 'runner' : 'walker'); } // a few always come on their own
       if ((!here || this.auto) && (this.autoT -= dt) <= 0) { this.autoT = rand(1, 2.4); this.play(); } // the dead has left the room: the night goes on without them
       this.trapTick(dt); if (this.own) this.ownTick(dt); this.camps(dt);
@@ -378,7 +378,7 @@
       const end = (e) => { e.preventDefault(); for (const t of e.changedTouches) { const o = P[t.identifier]; delete P[t.identifier]; if (o && moved < 12 && !Object.keys(P).length && e.type === 'touchend') { this.cx = t.clientX; this.cy = t.clientY; this.point(); this.act(this.hov && Math.hypot(this.hov.pos.x - this.gx, this.hov.pos.z - this.gz) < 1.3 ? 2 : 0); } } }; el.addEventListener('touchend', end, { passive: false }); el.addEventListener('touchcancel', end, { passive: false });
     }
     perPx() { return (2 * this.H * Math.tan((50 * PI) / 360) * 1.08) / innerHeight; }
-    pan(x, z) { const g = this.g; this.Ft.x = clamp(this.Ft.x + x, 0, (g.cols - 1) * S); this.Ft.z = clamp(this.Ft.z + z, 0, (g.rows - 1) * S); this.follow = null; }
+    pan(x, z) { const g = this.g; if (g.map.bare) { const c = this.center(), X = this.Ft.x + x - c.x, Z = this.Ft.z + z - c.z, k = Math.min(1, 46 / (Math.hypot(X, Z) || 1)); this.Ft.x = c.x + X * k; this.Ft.z = c.z + Z * k; this.follow = null; return; } /* (no edges: stay near them) */ this.Ft.x = clamp(this.Ft.x + x, 0, (g.cols - 1) * S); this.Ft.z = clamp(this.Ft.z + z, 0, (g.rows - 1) * S); this.follow = null; }
     choose(i) { if (this.in) return; this.sel = i; SS.Audio.uiClick(); if (CARDS[i].now && SS.Touch.enabled) this.act(0); }
     // from js/main.js: the mouse, the keys, the wheel (true: it was ours)
     look(dx, dy) { if (!this.mine) return false; const s = SS.settings(); if (this.in) { const k = 0.0021 * s.mouseSens; this.yaw -= dx * k; this.pit = clamp(this.pit - dy * k * (s.invertY ? -1 : 1), -0.75, 0.5); } else { this.cx = clamp(this.cx + dx, 0, innerWidth - 1); this.cy = clamp(this.cy + dy, 0, innerHeight - 1); } return true; }
@@ -424,7 +424,7 @@
       }
       this.H += (this.Ht - this.H) * (1 - Math.exp(-9 * dt));
       // light: the cold of the grave, and one red eye where you look
-      const up = !this.in, th = g.map.theme; g.hemi.intensity = Math.max(g.hemi.intensity, 0.32) * (up ? 1.75 : 1.4); g.scene.fog.far = up ? this.H + 46 : Math.max(26, th.fogFar); if (g.scene.fog.near !== undefined) { if (this.fn === undefined) this.fn = g.scene.fog.near; g.scene.fog.near = up ? this.H + 12 : this.fn; } g.flashlight.color.setHex(up ? 0xffb8a0 : 0xff6a50);
+      const up = !this.in, th = g.map.theme; g.hemi.intensity = Math.max(g.hemi.intensity, 0.32) * (g.map.bare ? (up ? 0.62 : 0.85) : up ? 1.75 : 1.4); /* (Nowhere is white and bright enough as it is) */ g.scene.fog.far = up ? this.H + 46 : Math.max(26, th.fogFar); if (g.scene.fog.near !== undefined) { if (this.fn === undefined) this.fn = g.scene.fog.near; g.scene.fog.near = up ? this.H + 12 : this.fn; } g.flashlight.color.setHex(up ? 0xffb8a0 : 0xff6a50);
       this.paint(dt);
     }
     // host, when a guest is the dead: how much blood is left (called from tick below)

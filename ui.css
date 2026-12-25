@@ -858,3 +858,14 @@ body.touch.gv-in #gvOut { display: block; }
   #gvOwn { bottom: 16px; width: 240px; } #gvOwn b { font-size: 24px; margin-bottom: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { #gv.gv-bk::after { animation: none; } .gv-c button, #gvBar, #gvOwn { transition: none; } }
+
+/* ---------- Nowhere: everything is light grey there, so the edges stay light and what is written on the screen is dark ---------- */
+body.pale.ingame:not(.deathcam) #vignette { opacity: .26; }
+body.pale.ingame #hud :is(.wave, .scorebox, .vitals, .wbox, .hint) { text-shadow: 0 0 7px rgba(236, 240, 242, .75); }
+body.pale.ingame #hud :is(.wave, .scorebox, .vitals, .wbox, .hint) * { text-shadow: inherit; }
+body.pale.ingame #hud :is(#score, #kills, #wAmmo, #hpText) { color: #17181a !important; }
+body.pale.ingame #hud :is(#wReserve, .sep, #zLeft, #modeTag, #wName, #xpRank, .slots > div, .hint, .wbox b:not(#wAmmo)) { color: #34383b !important; }
+body.pale.ingame #hud :is(.wl, .scorebox span, #xpRank b) { color: #8e0a0e !important; font-weight: 700 !important; }
+body.pale.ingame #thr :is(span, kbd) { color: #26292b !important; opacity: .75; }
+body.pale.ingame #hud .hpbar { background: rgba(20, 10, 10, .45) !important; }
+body.pale.ingame #cross i { background-color: #111 !important; box-shadow: 0 0 2px rgba(255, 255, 255, .8) !important; }

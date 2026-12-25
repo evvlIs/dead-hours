@@ -16,7 +16,7 @@
   // The rules: [key, group, name, room for how many values, [what it says, what it is, how the summary puts it]...]
   // ====================================================================================================================
   const GUNS = ['pistol', 'revolver', 'smg', 'shotgun', 'dbarrel', 'rifle', 'battle', 'lmg', 'sniper'];
-  const MAPS = ['mansion', 'school', 'forest', 'town', 'sakura', 'harvest', 'gakuen', 'tasogare', 'carnival', 'abattoir', 'asylum', 'hellmouth', 'gehenna', 'ravenmoor', 'nattmark', 'kaltenberg', 'hadal', 'bayou', 'vesper'];
+  const MAPS = ['mansion', 'school', 'forest', 'town', 'sakura', 'harvest', 'gakuen', 'tasogare', 'carnival', 'abattoir', 'asylum', 'hellmouth', 'gehenna', 'ravenmoor', 'nattmark', 'kaltenberg', 'hadal', 'bayou', 'vesper', 'nowhere'];
   const CURSE = ['sprint', 'giants', 'tiny', 'bigheads', 'vampire', 'fury', 'roulette', 'blackout', 'volatile', 'lowgrav', 'lootrain'], low = (s) => s.charAt(0) + s.slice(1).toLowerCase();
   const OPTS = [
     ['map', '', 'Map', 32, [['Any map', ''], ...MAPS.map((id) => [id, id])]],

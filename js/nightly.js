@@ -16,7 +16,7 @@
   // every map (and weapon, and curse) once before any comes back
   const nth = (list, n, salt) => { const L = list.length, r = P.seeded(P.hash(`dead-hours/nightly/${salt}/${Math.floor(n / L)}`)), a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a[n % L]; };
   function night(day = P.dayKey()) {
-    const [y, m, d] = day.split('-').map(Number), n = Math.round(Date.UTC(y, m - 1, d) / DAY), map = nth(SS.MAPS.map((x) => x.id), n, 'map'); let type = nth(GUNS, n, 'gun'); if (type === 'wonder') type = SS.wonderFor(map) || 'lmg';
+    const [y, m, d] = day.split('-').map(Number), n = Math.round(Date.UTC(y, m - 1, d) / DAY), map = nth(SS.MAPS.filter((x) => !x.bare).map((x) => x.id), n, 'map'); let type = nth(GUNS, n, 'gun'); if (type === 'wonder') type = SS.wonderFor(map) || 'lmg';
     return { day, map, type, twist: nth(SS.MUTATORS.filter((x) => x.id !== 'roulette').map((x) => x.id), n, 'curse') };
   }
   const state = () => { const s = SS.Save.data, d = P.dayKey(); if (!s.nightly || typeof s.nightly !== 'object') s.nightly = { tot: [0, 0, 0] }; const N = s.nightly; if (!Array.isArray(N.tot)) N.tot = [0, 0, 0]; if (N.day !== d) Object.assign(N, { day: d, w: 0, p: 0, k: 0, s: 0, n: 0 }); return N; };

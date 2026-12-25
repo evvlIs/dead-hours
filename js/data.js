@@ -2001,6 +2001,14 @@ window.SS = window.SS || {};
       perkSpots: [[24,18],[44,25],[38,10],[10,5],[4,28],[17,33],[15,42],[59,18],[74,28],[49,54],[30,54],[64,43]],
       low: { A: [2.6, 0.85], I: [3.2, 0.42], K: [2.2, null], Z: [2.3, 0.6], r: [0.85, 0.4], b: [0.6, 0.6], t: [1.0, null], N: [1.1, null], d: [0.75, 0.55], s: [2, null], z: [0.95, null], C: [3.2, 0.5], W: [2.1, null], X: [1.2, 0.8], Y: [2.0, 0.85], E: [0.95, 0.7], U: [1.2, 0.9], y: [0.7, null], M: [3.0, null], R: [3.0, 1.3] },
     },
+    {
+      // Flat ground, snow, fog and trees, for ever: no walls, no houses, no props, nothing for sale (bare: js/game.js leaves all of that out).
+      // The little grid is only where you start; everything past it is worked out as you walk (js/nowhere.js).
+      id: 'nowhere', name: 'Nowhere', stars: 2, unlock: 0, hpMul: 1, bare: true,
+      desc: 'Snow, fog and trees. No houses, no walls, no edge: walk as far as you like. There is nothing to buy, but after every wave something is lying in the snow.',
+      theme: { style: 'nowhere', wall: 'forest', floor: 'grass', fog: 0xbabec1, fogNear: 0.5, fogFar: 31, sky: 0xe6eaee, ambient: 1.1, lamp: 0xffffff },
+      grid: ['.........', '.........', '.........', '.........', '....P....', '.........', '.........', '.........', '.........'],
+    },
   ];
 
   // ---------- Save file ----------

@@ -835,22 +835,22 @@
       this.lod = SS.Lod ? new SS.Lod(this, pre) : null; // far-off small things: no shadow, and on lower settings not drawn (js/lod.js)
       this.amb = SS.Ambience ? new SS.Ambience(this) : null; // small touches on every map, in the air and on the floor (js/ambience.js)
       this.box = this.boxSpots.length && SS.MysteryBox && !this.mode.noBox ? new SS.MysteryBox(this) : null; // the Mystery Box
-      this.wallbuys = SS.WallBuys && !this.mode.noWall ? new SS.WallBuys(this) : null; // melee weapons on the walls
-      this.eggs = SS.Eggs ? new SS.Eggs(this) : null; // one small secret hidden on every map (js/eggs.js)
-      this.perks = SS.Perks ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
-      this.forge = SS.Forge ? new SS.Forge(this) : null; // The Witching Hour: every map's quest, and the machine that forges weapons once it is done (js/forge.js)
-      this.quest = SS.Quest ? new SS.Quest(this) : null; // the Way Out: every map's long quest, its boss and its ending (js/quest.js, js/ways.js)
+      const BARE = !!map.bare; /* (Nowhere: nothing is sold there, hidden there or walks about there: js/nowhere.js) */ this.wallbuys = SS.WallBuys && !this.mode.noWall && !BARE ? new SS.WallBuys(this) : null; // melee weapons on the walls
+      this.eggs = SS.Eggs && !BARE ? new SS.Eggs(this) : null; // one small secret hidden on every map (js/eggs.js)
+      this.perks = SS.Perks && !BARE ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
+      this.forge = SS.Forge && !BARE ? new SS.Forge(this) : null; // The Witching Hour: every map's quest, and the machine that forges weapons once it is done (js/forge.js)
+      this.quest = SS.Quest && !BARE ? new SS.Quest(this) : null; // the Way Out: every map's long quest, its boss and its ending (js/quest.js, js/ways.js)
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
       this.charm = SS.Market && !this.mode.unranked ? SS.Market.takeCharm() : null; // the omamori you carry is used up now (js/market.js)
       if (this.charm === 'choju') { this.player.maxHp += 50; this.player.hp += 50; }
-      this.market = SS.MatchMarket ? new SS.MatchMarket(this) : null; // the Night Peddler, his wares, spray tags (js/market.js)
+      this.market = SS.MatchMarket && !BARE ? new SS.MatchMarket(this) : null; // the Night Peddler, his wares, spray tags (js/market.js)
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
       this.nd = SS.NewDead ? new SS.NewDead(this) : null; // bodies that get up again, strings, wards, coffins (js/newdead.js)
       this.pact = this.mode.id === 'pact' && SS.Pacts ? new SS.Pacts(this) : null; // Blood Pact mode: pacts and the kill combo (js/pacts.js)
       this.sky = SS.Sky ? SS.Sky.build(this) : null; // every map's own sky, and windows onto it indoors (js/skies.js; after the wall weapons and perks, so windows keep clear of them)
       this.md = SS.ModeRun ? SS.ModeRun.make(this) : null; // Till Dawn, Followed, One Bullet... modes with rules of their own (js/modes.js)
-      this.hap = SS.Happen ? new SS.Happen(this) : null; // doors, funerals, a fiddler, somebody who calls for help (js/happenings.js)
-      this.life = SS.Life ? new SS.Life(this) : null; // rats, crows, flies, and the bad habits of the dead (js/life.js)
+      this.hap = SS.Happen && !BARE ? new SS.Happen(this) : null; // doors, funerals, a fiddler, somebody who calls for help (js/happenings.js)
+      this.life = SS.Life && !BARE ? new SS.Life(this) : null; // rats, crows, flies, and the bad habits of the dead (js/life.js)
       this.thr = SS.Throw ? new SS.Throw(this) : null; // what you throw (js/throw.js)
       this.talk = SS.Talk ? new SS.Talk(this) : null; // what you say, and how you sound (js/chatter.js)
       this.pets = SS.Pets ? new SS.Pets(this) : null; // whoever follows you around (js/pets.js)
@@ -1470,8 +1470,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'midnight' || th.style === 'meat' || th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'home' || th.style === 'woods' || th.style === 'ward' || th.style === 'station') { // outdoor maps with their own builders
-        this.town = th.style === 'station' ? SS.buildStation(this) : th.style === 'midnight' ? SS.buildMidnight(this) : th.style === 'meat' ? SS.buildMeat(this) : th.style === 'manor' ? SS.buildManor(this) : th.style === 'home' ? SS.buildHome(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'nowhere' || th.style === 'midnight' || th.style === 'meat' || th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'home' || th.style === 'woods' || th.style === 'ward' || th.style === 'station') { // outdoor maps with their own builders
+        this.town = th.style === 'nowhere' ? SS.buildNowhere(this) : th.style === 'station' ? SS.buildStation(this) : th.style === 'midnight' ? SS.buildMidnight(this) : th.style === 'meat' ? SS.buildMeat(this) : th.style === 'manor' ? SS.buildManor(this) : th.style === 'home' ? SS.buildHome(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -1522,6 +1522,7 @@
       this.flashlight = fl; this.flashTarget = new THREE.Object3D(); fl.target = this.flashTarget;
       sc.add(fl, this.flashTarget);
       this.fill = new THREE.PointLight(0x9aa0c0, 0.9, 6, 1.5); sc.add(this.fill);
+      if (this.map.bare) { fl.intensity = 0.9; this.fill.intensity = 0.35; } // (white ground in daylight: a torch hardly shows)
       this.applyFlash();
     }
     // Settings / L: the flashlight on or off (the light stays in the scene, only dark: no shader rebuilds)
@@ -1646,7 +1647,7 @@
     bareAt(c, r) { return !!(this.town && this.town.bare && this.town.bare(c, r)); }
     bareHit(p, n) { return Math.abs(n.y) < 0.5 && this.bareAt(Math.round((p.x + n.x * 0.3) / S), Math.round((p.z + n.z * 0.3) / S)); }
     buildDecor() {
-      if (this.map.home) return; // (your own safe room: nobody has bled in here)
+      if (this.map.home || this.map.bare) return; // (your own safe room: nobody has bled in here. And Nowhere: snow, and nothing on it)
       const fx = this.fx, faces = [];
       for (const it of this.items) {
         if (!SOLID.includes(it.ch) || (this.town && it.ch === '#') || (this.indoor && it.ch !== '#')) continue; // blood goes on house walls, not the town's outer fence
