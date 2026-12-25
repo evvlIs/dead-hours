@@ -4,7 +4,7 @@
   const EDITION = '1961-29'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
     ['The window', "The game starts at a <b>frozen window</b> now. Somebody writes on it. You can wipe the ice away with the mouse or a finger, but look at who is standing there first, because <b>when you wipe, he is gone</b>. Then press a key."],
-    ['On top', "The menu is a bar along the top, with <b>PLAY</b> in the middle of it. The girls have new eyes."],
+    ['On top', "The menu is a bar along the top, with <b>PLAY</b> in the middle of it."],
     ['Repaired', "The paper boy's bag in <b>Juniper Court</b> could walk into a wall and stay there, and it froze whenever the dead came near. It finds its way now, and lights on the ground show where it is going. Gunshots and other sounds <b>no longer cut out</b> in the middle of a fight."],
     ['Do Us Part', "A mode you <b>cannot play alone</b>. Two to four of you are chained together at the wrist, and the chain is the weapon. Pull it tight and walk it through them. Run apart and <b>it cracks like a whip</b>. Kills heat it until it glows white and nothing gets through. If somebody goes down, drag them out by it. Every wave it is a link shorter. Open a room under <b>Play online</b>, then pick the card."],
     ['One of a kind', "Eleven weapons nobody should have built. In any Mystery Box: <b>a slot machine, a camera, a record player, a claw machine, a typewriter and a fishing rod</b>. On the walls: <b>a sawblade yo-yo, a carousel horse on a chain, an electric guitar, a pair of scissors as tall as you and a stop sign</b>. Every one has a trick to it, and the tricks are worth learning: on the beat, along the dotted line, just as it comes back."],
