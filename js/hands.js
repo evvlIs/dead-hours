@@ -553,7 +553,7 @@
   const FA = spline([[0, 0.0272], [0.03, 0.0282], [0.08, 0.0312], [0.15, 0.0368], [0.22, 0.0418], [0.28, 0.043], [0.34, 0.0405]]);
   const FB = spline([[0, 0.0186], [0.03, 0.0201], [0.08, 0.0236], [0.15, 0.029], [0.22, 0.0342], [0.28, 0.0358], [0.34, 0.035]]);
   const FN = spline([[0, 2.7], [0.06, 2.45], [0.14, 2.1], [0.3, 2.0]]); // flat-sided at the wrist, round toward the elbow
-  const RIB = ['hoodie', 'track', 'varsity', 'windbreaker', 'knit', 'sweater', 'fleece', 'jersey', 'cathoodie', 'xmas'];
+  const RIB = ['hoodie', 'track', 'varsity', 'windbreaker', 'knit', 'sweater', 'fleece', 'jersey', 'cathoodie', 'xmas', 'tale_hdplain', 'tale_hdclock', 'tale_hdbolt', 'tale_hdgrin', 'tale_hdcat', 'tale_hdzip', 'tale_gohood', 'tale_goknit', 'tale_crhoodie', 'tale_crvoid'];
   // bare skin: the flat oval wrist, the knob of the ulna, the muscles toward the elbow (a girl's narrower at the wrist, the
   // muscles and the wrist bone softer)
   const scA = (fem, u) => (fem ? 0.85 + 0.05 * sstep(0, 0.14, u) : 1);

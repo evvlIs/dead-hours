@@ -79,7 +79,7 @@
         case 'emotee': { // a washed-out black tee: a cracked heart stitched back together, little stars, a scratchy line of print
           const A = acc || '#c0102a';
           for (let i = 0; i < 14; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); }
-          const cx = s * 0.5, cy = s * 0.5, R = s * 0.15, heart = (dx) => { x.beginPath(); x.moveTo(cx + dx, cy + R * 1.1); x.bezierCurveTo(cx + dx - R * 1.6, cy, cx + dx - R * 1.1, cy - R * 1.3, cx + dx, cy - R * 0.45); x.bezierCurveTo(cx + dx + R * 1.1, cy - R * 1.3, cx + dx + R * 1.6, cy, cx + dx, cy + R * 1.1); };
+          const cx = s * 0.5, cy = s * 0.58, R = s * 0.15, heart = (dx) => { x.beginPath(); x.moveTo(cx + dx, cy + R * 1.1); x.bezierCurveTo(cx + dx - R * 1.6, cy, cx + dx - R * 1.1, cy - R * 1.3, cx + dx, cy - R * 0.45); x.bezierCurveTo(cx + dx + R * 1.1, cy - R * 1.3, cx + dx + R * 1.6, cy, cx + dx, cy + R * 1.1); };
           x.save(); x.beginPath(); x.rect(0, 0, cx - 1, s); x.clip(); x.fillStyle = A; heart(-3); x.fill(); x.restore();
           x.save(); x.beginPath(); x.rect(cx + 1, 0, s, s); x.clip(); x.fillStyle = A; heart(3); x.fill(); x.restore();
           x.strokeStyle = css(color); x.lineWidth = 3; x.beginPath(); x.moveTo(cx, cy - R * 0.5); for (let i = 1; i <= 6; i++) x.lineTo(cx + (i % 2 ? -4 : 4), cy - R * 0.5 + (i / 6) * R * 1.6); x.stroke();
@@ -92,7 +92,7 @@
         }
         // ---- emo tees, round two: each print is drawn at the back and rolled round to the chest, like the others ----
         case 'recordtee': case 'ghosttee': case 'bulbtee': case 'skulltee': case 'cassettetee': case 'webtee': case 'grintee': case 'eyetee': case 'barbtee': case 'rosetee': case 'bunnytee': {
-          const A = acc || '#c0102a', ink = 'rgba(232,226,216,0.92)', cx = s * 0.5, cy = s * 0.46;
+          const A = acc || '#c0102a', ink = 'rgba(232,226,216,0.92)', cx = s * 0.5, cy = s * (pat === 'grintee' ? 0.5 : 0.575); // (under the neckline)
           for (let i = 0; i < 14; i++) { x.strokeStyle = `rgba(255,255,255,${rand(0.02, 0.05)})`; x.lineWidth = rand(1, 2); x.beginPath(); const y = rand(0, s); x.moveTo(0, y); x.bezierCurveTo(s * 0.3, y + rand(-6, 6), s * 0.7, y + rand(-6, 6), s, y + rand(-4, 4)); x.stroke(); } // creases
           x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(0, 0, s, 5); x.fillStyle = 'rgba(255,255,255,0.07)'; x.fillRect(0, 5, s, 1); // the ribbed neckband
           const heart = (hx, hy, R) => { x.beginPath(); x.moveTo(hx, hy + R * 1.1); x.bezierCurveTo(hx - R * 1.6, hy, hx - R * 1.1, hy - R * 1.3, hx, hy - R * 0.45); x.bezierCurveTo(hx + R * 1.1, hy - R * 1.3, hx + R * 1.6, hy, hx, hy + R * 1.1); };
@@ -1213,6 +1213,7 @@
         }
         default: break;
       }
+      rollHalf(x); // (the dirt runs on round the chest: its seam ends up on the back)
       if (wear > 0) { // lived in for days: creases, sweat and dirt toward the hem, smudges, pilling and scuffs, a few dried spots
         x.globalAlpha = wear;
         for (let i = 0; i < 9; i++) {
@@ -1223,7 +1224,7 @@
         const d = x.createLinearGradient(0, s * 0.5, 0, s); d.addColorStop(0, 'rgba(32,26,16,0)'); d.addColorStop(1, 'rgba(32,26,16,0.32)'); x.fillStyle = d; x.fillRect(0, 0, s, s);
         grime(x, s, s, 6, '34,27,17', 0.22);
         for (let i = 0; i < 50; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},0.1)`; x.fillRect(rand(0, s), rand(0, s), rand(1, 3), 1); }
-        for (let i = 0; i < 4; i++) { x.fillStyle = `rgba(${rand(55, 80) | 0},6,6,0.6)`; x.beginPath(); x.arc(rand(0, s), rand(0, s), rand(0.8, 2.4), 0, 7); x.fill(); }
+        for (let i = 0; i < 3; i++) { const X = rand(4, s - 4), Y = rand(s * 0.3, s - 4), n = 4 + Math.random() * 5 | 0; x.fillStyle = `rgba(${rand(55, 80) | 0},6,6,0.45)`; for (let k = 0; k < n; k++) { const a = rand(0, 7), d = k ? rand(1, 5) : 0, r = k ? rand(0.12, 0.45) : rand(0.4, 0.85); x.beginPath(); x.ellipse(X + Math.cos(a) * d, Y + Math.sin(a) * d * 1.4, r * 0.8, r * rand(1, 1.6), a * 0.2, 0, 7); x.fill(); } } // (a fine spatter, not dots)
         x.globalAlpha = 1;
       }
       const anime = ['sailor', 'gakuran', 'ninja', 'idol', 'kimono', 'pleats', 'maid', 'maidskirt', 'neon', 'magical', 'stars', 'blazer', 'plugsuit', 'butler', 'banchou', 'ofuda', 'blossom', 'furisode', 'cathoodie', 'knight', 'mail', 'skypirate', 'kyudo'].includes(pat);
@@ -1238,6 +1239,7 @@
           x.fill();
         }
       }
+      rollHalf(x);
     });
   };
 
@@ -2784,7 +2786,7 @@
     const sleeve = o.sleeves === 'none' ? skin : o.plainSleeves ? std(0xffffff, SS.fabricTex(grit(o.top[0]), o.plainSleeves === true ? 'plain' : o.plainSleeves, 0, W), 0.8) : o.sleeveColor ? std(0xffffff, SS.fabricTex(grit(o.sleeveColor), o.sleevePat || 'plain', 0, W), o.sleevePat ? 0.85 : 0.6) : top; // sleevePat: e.g. a striped long-sleeve under a tee
     const sp = o.skirtPat || 'pleats', hem = (t) => { t.wrapT = THREE.ClampToEdgeWrapping; return t; }; // (a torn hem shows no thread of the waistband below it)
     const skirtM = o.skirt ? std(0xffffff, hem(SS.fabricTex(grit(o.skirt), sp, sp === 'gown' ? 1.4 : 0, W)), sp === 'gown' ? 0.4 : 0.85, ['rags', 'widowskirt', 'robeskirt', 'drownedskirt', 'mothskirt', 'tutu', 'belleskirt', 'wardskirt'].includes(sp) || sp.slice(0, 5) === 'tale_' ? { side: THREE.DoubleSide, alphaTest: 0.5 } : { side: THREE.DoubleSide }) : null;
-    SS.clothRes = 1; const cloth = SS.dress ? SS.dress(o, { top, sleeve, legs, skirt: skirtM }, grit) : null;
+    SS.clothRes = 1; const cloth = SS.dress ? SS.dress(o, { top, sleeve, legs, skirt: skirtM, skin }, grit) : null;
     const body = SS.buildHuman({
       cloth, skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
       wrist: SS.Hands ? SS.Hands.look(o).wrist : null,

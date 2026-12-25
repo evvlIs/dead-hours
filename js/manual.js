@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-25'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-26'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['New necklines', "Shirts no longer go up to the chin. Every T-shirt has <b>a round, open neckline</b> now, with a throat and collarbones in it, and the sleeves end higher on the arm. The hoodies have been thrown out and sewn again: <b>a real hood</b> lying on the back, heavy plain cloth, a pocket, and one small thing stitched on the chest."],
     ['Out in the snow', "The menu has left the chapel. The four of you stand in a <b>snowed-in forest</b> now, with a trail of blood going off between the trees. The lamp that flickered and the hum that came with it are gone. Would you rather stand somewhere else? <b>Options, Menu background</b>: a red moon, pink trees, a harvest field, a wet street, the old chapel, or <b>a picture of your own</b>."],
     ['Pick a map, all over again', "Every map is <b>a photograph taken inside it</b> now, and it fills the whole page. Pull another slice out of the strip at the bottom and it opens up over everything. The game modes are <b>a deck of cards</b>: click yours and all sixteen are dealt out. The arrow keys and the mouse wheel work too. The game goes <b>full screen</b> when you press Play, unless you switch that off in Options."],
     ['Five more with the long hair', "Smile Wider is not the only one with that haircut any more. In the Shop, under Gothic: <b>Low Battery</b> (one percent left, charger hanging out), <b>Cherry Bomb</b> (the fuse in her hair is lit), <b>Porch Light</b> (moths follow her lantern), <b>Say Hello</b> (the pointer on her shirt moves, and nobody is touching it) and <b>Type O</b> (she brought her lunch). The first three wear the fur."],
