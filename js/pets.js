@@ -310,7 +310,7 @@
   // all of them in one match: yours and your teammates'
   SS.Pets = class {
     constructor(g) { this.g = g; this.all = {}; this.mine = null; const id = SS.Save.data.equip.pet; if (id && id !== 'none' && MAKE[id]) this.mine = this.all.me = new Pet(g, id); this.near = false; this.ct = 0; }
-    crew() { const g = this.g; for (const id in g.remotes) { const w = g.net && g.net.players[id], p = w && w.pet; if (!this.all[id] && p && MAKE[p]) this.all[id] = new Pet(g, p, id); } for (const id in this.all) if (id !== 'me' && !g.remotes[id]) { this.all[id].dispose(); delete this.all[id]; } }
+    crew() { const g = this.g; for (const id in g.remotes) { if (g.md && g.md.hide && g.md.hide(id)) continue; const w = g.net && g.net.players[id], p = w && w.pet; if (!this.all[id] && p && MAKE[p]) this.all[id] = new Pet(g, p, id); } for (const id in this.all) if (id !== 'me' && !g.remotes[id]) { this.all[id].dispose(); delete this.all[id]; } }
     update(dt) { if ((this.ct -= dt) <= 0) { this.ct = 1; this.crew(); } for (const k in this.all) { try { this.all[k].update(dt); } catch (e) { if (!this.bad) { this.bad = 1; console.error(e); } } } this.near = !!(this.mine && this.mine.can); }
     interact() { return !!(this.mine && this.mine.interact()); }
     prompt() { return this.near ? this.mine.prompt() : ''; }

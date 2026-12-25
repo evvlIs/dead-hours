@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-16'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-17'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Be the Dead', "One of you is <b>the dead</b> tonight. You look down on the map with the roofs off, spend <b>blood</b> on what crawls out and where, lay jaws and gas, put the lights out, and <b>climb into a body</b> to finish it by hand. The others have to live until six in the morning. Everybody in the room gets a turn. No friends around? Then you are the dead, against three who want to see the sun. Under More ways to play."],
     ['The way out', "Every map but the Academy has <b>a story of its own</b> now, and an ending. Find what stands in the middle of it, do the four things it asks for, and then face whoever is standing in the door: <b>eighteen new bosses</b>, each with tricks you have not seen. Put them down and the door opens. You can stay and keep fighting, or you can walk out. <b>Leaving counts as a win</b>, and the endings add up: there is something for three, for nine and for all of them. Works alone and online."],
     ['Your own safe room', "A cellar of your own, on the menu. The <b>heads</b> of the Named hang in the hall, one for each you have killed. Your guns are on the wall in the skins they wear: take one down and try it on the plates in the lane, or pull the lever and <b>let one in</b>. Your pets are by the fire, there is a picture of every map to walk through, and a radio. Something knocks, now and then."],
     ['Prestige', "Rank 50 is no longer the end. Give the rank back and start again, up to <b>ten times</b>: a new black and gold emblem, your name in black and gold for everybody to see, and each time something you cannot buy. Five weapon skins, two outfits, a halo, a crown and a grandfather clock. It is under Progress, Contracts and rank."],
@@ -38,7 +39,7 @@
     ['Saint Vesper', "A neon city in 1947. Seven districts over and under the street, an elevated train, a theatre with nobody in the seats. Now and then the <b>Red Hour</b> comes: every sign turns red, and so do they. Somewhere in the city are <b>seven signs</b> that want lighting."],
     ['Things you throw', "<kbd>X</kbd> throws, <kbd>N</kbd> picks (on a phone: tap the bottle, or hold it). Fire in a bottle, a dinner bell that calls them to a table that is about to explode, and a circle of salt they cannot cross."],
     ['The Glassblower', "Saint Vesper's wonder weapon. Plant glass tubes where you like: neon burns between each one and the next, and nothing walks through it whole."],
-    ['Ways to play', '<b>Till Dawn</b>, <b>Boss Parade</b>, <b>Followed</b>, <b>One Bullet</b>, <b>Borrowed Time</b>, <b>Candlelight</b> and <b>Butchery</b>. Each has rules of its own.'],
+    ['Ways to play', '<b>Till Dawn</b>, <b>Boss Parade</b>, <b>Followed</b>, <b>One Bullet</b>, <b>Borrowed Time</b>, <b>Candlelight</b> and <b>Butchery</b>. Each has rules of its own. In <b>Be the Dead</b> one of you plays the horde.'],
     ['Company', "Something can follow you round now: look for the companions in the Shop. Hold <kbd>H</kbd> for emotes. Two of them can save your life, and it is better to find out which before you need them."],
     ['Once upon a time', 'Fourteen people out of the darker fairy tales, and a chest of weapons to go with them.'],
   ];

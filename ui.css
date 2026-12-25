@@ -793,3 +793,68 @@ body.ending #hud, body.ending #touch, body.ending #marks { opacity: 0 !important
 #wayEnd .card em { margin-top: 8px; font: 400 14px/1.4 var(--q-label); letter-spacing: .1em; color: #f2c46a; }
 @media (prefers-reduced-motion: reduce) { #wayEnd > i, #wayEnd > p.on { animation-duration: .01s, 4.3s; } }
 @media (max-height: 620px) { body:not(.touch) #way { bottom: auto; top: 150px; width: 236px; padding: 6px 12px 8px; } body:not(.touch) #way p { font-size: 13px; line-height: 1.3; } }
+
+/* ---------- Be the Dead (js/grave.js): the view from above, the hand of cards, the ride in a body ---------- */
+#gv { position: absolute; inset: 0; pointer-events: none; font-family: var(--q-label); }
+#gv::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, transparent 42%, rgba(20, 0, 2, .5) 78%, rgba(8, 0, 1, .88)); }
+#gv::after { content: ''; position: absolute; inset: 0; background: #0a0001; opacity: 0; }
+#gv.gv-bk::after { animation: gvBk .5s ease-out; }
+@keyframes gvBk { 0% { opacity: 1; background: #5a0308; } 35% { opacity: .85; background: #0a0001; } 100% { opacity: 0; } }
+#gvPad { display: none; position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+body.touch.gv:not(.gv-in) #gvPad { display: block; }
+#hud.gvh .scorebox, #hud.gvh .vitals, #hud.gvh .wbox, #hud.gvh #cross, #hud.gvh #hitmark, #hud.gvh .hint, #hud.gvh #ability, #hud.gvh #thr, #hud.gvh #powerups, #hud.gvh #screenBlood, #hud.gvh #hurt, #hud.gvh #perkFlash, #hud.gvh #spec, #hud.gvh #marks, #hud.gvh #prompt { display: none !important; }
+#hud.gvh #touchLayer .tb:not(.menu) { display: none; }
+body.gv-in #hud.gvh #touchLayer .tb.fire, body.gv-in #hud.gvh #touchLayer .tb.aim { display: grid; }
+body.gv:not(.gv-in) #touchLayer { pointer-events: none; } body.gv:not(.gv-in) #touchLayer .tb.menu { pointer-events: auto; }
+#gvBar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+body.gv-in #gvBar { transform: translate(-50%, 130%); opacity: 0; }
+.gv-b { display: flex; align-items: flex-end; gap: 9px; margin-bottom: 19px; }
+.gv-b b { font: 400 46px/.86 var(--b-head); color: #d3161d; min-width: 58px; text-align: right; text-shadow: 0 2px 12px #000; }
+.gv-b span { font-size: 13px; letter-spacing: .14em; color: var(--b-dim); padding-bottom: 1px; }
+.gv-b i { flex: 1; height: 5px; background: rgba(230, 220, 203, .13); margin-bottom: 4px; }
+.gv-b i s { display: block; height: 100%; width: 35%; background: linear-gradient(90deg, #6a0508, #d3161d); transition: width .25s; }
+.gv-c { display: flex; gap: 5px; align-items: flex-end; }
+.gv-c button { position: relative; width: 80px; height: 104px; padding: 0; border: 0; border-radius: 0; overflow: hidden; background: linear-gradient(#1a0c0c, #0b0606); color: var(--b-bone); font-family: inherit; pointer-events: auto; cursor: pointer; box-shadow: inset 0 -2px 0 rgba(230, 220, 203, .14); transition: transform .18s cubic-bezier(.2, 1.3, .4, 1), background .15s, opacity .2s; }
+.gv-c button.tr { background: linear-gradient(#15110d, #0a0806); }
+.gv-c button.tr:nth-child(8) { margin-left: 12px; }
+.gv-c button.on { transform: translateY(-12px); background: linear-gradient(#8e0a0b, #3a0405); box-shadow: inset 0 -3px 0 var(--b-bone), 0 10px 22px rgba(0, 0, 0, .7); }
+.gv-c kbd { position: absolute; left: 6px; top: 4px; z-index: 2; font: 400 14px/1 var(--b-head); background: none; border: 0; padding: 0; color: rgba(230, 220, 203, .75); box-shadow: none; }
+.gv-p { position: absolute; inset: 4px 0 22px; display: grid; place-items: center; overflow: hidden; }
+.gv-p img { position: absolute; left: 50%; top: 6px; margin-left: -58px; width: 116px; height: 116px; object-fit: contain; object-position: 50% 0; opacity: 0; transition: opacity .3s; filter: contrast(1.1) brightness(1.15); }
+.gv-p img.on { opacity: 1; }
+.gv-p svg { width: 46px; height: 46px; fill: #cbbfa9; color: #cbbfa9; }
+.gv-c button b { position: absolute; left: 0; right: 0; bottom: 6px; z-index: 2; font: 500 13px/1 var(--q-label); text-align: center; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+.gv-c small { position: absolute; right: 6px; top: 4px; z-index: 2; font: 400 14px/1 var(--b-head); color: #ff5a4e; }
+.gv-c button.on small { color: #fff; }
+.gv-c u { position: absolute; inset: 0; z-index: 1; background: rgba(4, 1, 1, .78); transform: scaleY(var(--k, 0)); transform-origin: 50% 0; }
+.gv-c button.poor .gv-p, .gv-c button.late .gv-p { filter: grayscale(1) brightness(.45); }
+.gv-c button.poor b, .gv-c button.late b, .gv-c button.late small { opacity: .5; }
+#gvTip { position: absolute; right: 26px; bottom: 22px; display: flex; flex-direction: column; gap: 5px; align-items: flex-end; font-size: 13px; color: var(--b-dim); text-shadow: 0 1px 4px #000; }
+#gvTip b { font-weight: 500; color: var(--b-bone); margin-right: 8px; }
+#gvCur { position: absolute; left: 0; top: 0; will-change: transform; }
+#gvCur i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .7), 0 0 10px #ff2a1a; }
+#gvCur span { position: absolute; left: 18px; top: 10px; white-space: nowrap; font-size: 15px; color: #fff; text-shadow: 0 0 6px #000, 0 1px 2px #000; }
+#gvCur.l span { left: auto; right: 18px; }
+#gvLb { position: absolute; inset: 0; }
+.gv-n { position: absolute; left: 0; top: 0; }
+.gv-n b { position: absolute; left: 0; bottom: 9px; transform: translateX(-50%); font: 500 14px/1 var(--q-label); letter-spacing: .03em; white-space: nowrap; color: #fff; text-shadow: 0 0 6px #000, 0 1px 2px #000; }
+.gv-n i { position: absolute; left: -24px; bottom: 0; width: 48px; height: 4px; background: rgba(0, 0, 0, .6); }
+.gv-n i s { display: block; height: 100%; background: #e6dccb; transition: width .2s; }
+.gv-n.dn b { color: #ff4a3a; } .gv-n.dn b::after { content: ' is down'; }
+.gv-n u { display: none; position: absolute; left: -5px; top: 6px; width: 10px; height: 10px; background: #e6dccb; transform: rotate(45deg); }
+.gv-n.off u { display: block; }
+#gvOwn { position: absolute; left: 50%; bottom: 34px; width: 320px; transform: translate(-50%, 160%); opacity: 0; transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .3s; text-align: center; }
+body.gv-in #gvOwn { transform: translate(-50%, 0); opacity: 1; }
+#gvOwn b { display: block; font: 400 38px/1 var(--b-head); text-transform: uppercase; color: var(--b-bone); text-shadow: 0 2px 14px #000; margin-bottom: 8px; }
+#gvOwn i { display: block; height: 4px; background: rgba(230, 220, 203, .14); margin-bottom: 4px; } #gvOwn i s { display: block; height: 100%; width: 100%; } #gvOwn .t s { background: #e6dccb; } #gvOwn .h s { background: #b3121a; }
+#gvOwn span { display: flex; justify-content: center; gap: 7px; margin-top: 9px; font-size: 14px; color: var(--b-dim); text-shadow: 0 1px 4px #000; align-items: center; }
+#gvOwn span kbd:not(:first-child) { margin-left: 12px; } #gvOwn.wait span kbd:nth-of-type(2) { opacity: .35; }
+#gvOut { display: none; position: absolute; z-index: 40; left: 50%; top: calc(58px + env(safe-area-inset-top)); transform: translateX(-50%); pointer-events: auto; background: rgba(10, 5, 5, .7); border: 1px solid rgba(230, 220, 203, .3); color: var(--b-bone); font: 500 15px/1 var(--q-label); padding: 11px 18px; }
+body.touch.gv-in #gvOut { display: block; }
+@media (max-width: 1240px) { #gvTip { display: none; } }
+@media (max-width: 1000px), (max-height: 620px) {
+  .gv-c button { width: 58px; height: 68px; } .gv-c button b { display: none; } .gv-p { inset: 2px 0 0; } .gv-p img { width: 84px; height: 84px; margin-left: -42px; top: 4px; } .gv-p svg { width: 34px; height: 34px; margin-top: 10px; } .gv-c kbd { display: none; } .gv-c small { right: 5px; top: 5px; }
+  #gvBar { bottom: calc(8px + env(safe-area-inset-bottom)); } .gv-b { margin-bottom: 11px; } .gv-b b { font-size: 30px; min-width: 38px; } .gv-c { gap: 4px; } .gv-c button.on { transform: translateY(-7px); }
+  #gvOwn { bottom: 16px; width: 240px; } #gvOwn b { font-size: 24px; margin-bottom: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { #gv.gv-bk::after { animation: none; } .gv-c button, #gvBar, #gvOwn { transition: none; } }

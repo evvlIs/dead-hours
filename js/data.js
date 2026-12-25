@@ -680,6 +680,7 @@ window.SS = window.SS || {};
     { id: 'borrowed', name: 'Borrowed Time', icon: '⏳', coins: 1.4, isNew: true, desc: 'You have sixty seconds to live. Kills add to them, headshots add more, and every wound takes some away.' },
     { id: 'candle',   name: 'Candlelight', icon: '🕯', coins: 1.6,  isNew: true, desc: 'No lamps, no moon: one candle, and it burns down. Every kill feeds it. Do not find out what happens when it goes out.' },
     { id: 'butchery', name: 'Butchery',    icon: '🔪', coins: 1.35, isNew: true, noBox: true, noWall: true, noForge: true, desc: 'No guns at all. Every wave puts another blade into your hands, and every kill closes your wounds a little.' },
+    { id: 'grave',    name: 'Be the Dead', icon: '⚰', coins: 0, isNew: true, unranked: true, grave: true, noForge: true, desc: 'One of you is the dead and sends the horde from above. The others have to live until six. Alone, you are the dead, against three.' }, // (js/grave.js)
     { id: 'custom',   name: 'Custom',      icon: '✎', coins: 0, custom: true, unranked: true, desc: 'Your own rules: how fast they are, how many, how heavy you are, what you hold.' }, // (js/custom.js)
   ];
   // Chaos curses: one rolls at the start of every wave

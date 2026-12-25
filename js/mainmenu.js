@@ -22,12 +22,14 @@
       if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), h: room() ? 'The whole room goes back in: same map, same rules.' : 'Straight back in: same map, same rules.', go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
       out.push({ t: room() ? 'Pick a map' : 'Play', h: room() ? 'You are the host. Your whole room goes in together.' : `${SS.MAPS.length} maps, ${SS.MODES.length - 1} sets of rules, and your own.`, go: go('play') });
       if (room()) out.push({ t: 'Custom game', h: 'Your own rules, for the whole room.', go: go('custom') });
+      if (room() && SS.Grave) out.push({ t: 'Be the Dead', h: 'One of you is the horde tonight. Everybody gets a turn.', go: () => { sv().mode = 'grave'; api.open('play'); } });
       if (room()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, h: 'The code, the people, and the way out.', go: go('online') });
     }
     if (!room()) {
       const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, h: `Tonight: ${mapOf(q.map).name} with the ${SS.WEAPONS[q.type].name}. The same for everybody.`, go: go('nightly') });
       if (SS.Custom) alt.push({ t: 'Custom game', h: 'Your own rules, and a code that carries them to anybody.', go: go('custom') });
-      out.push({ t: 'More ways to play', dot: !!q && !S.n, h: 'Tonight\'s run, and games with your own rules.', sub: alt });
+      if (SS.Grave) alt.push({ t: 'Be the Dead', h: 'You are the horde. Three people want to see the morning.', go: () => { sv().mode = 'grave'; api.open('play'); } });
+      out.push({ t: 'More ways to play', dot: !!q && !S.n, h: 'Tonight\'s run, your own rules, or the other side of it.', sub: alt });
       out.push({ t: 'Play online', h: 'Up to four of you, free. One makes a room, the others type the code.', sub: [{ t: 'Create a room', h: 'You are the host. Send the code to up to three friends.', go: go('online', 'create') }, { t: 'Find a room', h: 'Public rooms that are open right now.', go: go('online', 'find') }, { t: 'Join with a code', h: 'Your friend has five letters for you.', go: go('online', 'join') }] });
     }
     const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];

@@ -442,7 +442,7 @@
       const c = this.cur; if (c) { c.T += dt; c.d.update && c.d.update(this, c, dt); if (g.isHost && this.cur === c && c.d.host) c.d.host(this, c, dt); if (this.cur === c && c.T >= c.len && (g.isHost || c.T > c.len + 6)) this.stop(); }
       else if (g.isHost && this.on && g.phase === 'wave' && g.wave >= 1 && !this.busy()) { this.t -= dt; if (this.t <= 0) { const n = this.pickNext(); if (n) this.begin(n[0], n[1]); else this.t = 12; } }
       this.can = !!(this.cur && this.cur.d.near && !g.isOut() && this.cur.d.near(this, this.cur, p.pos));
-      if (SS.settings().happenings !== false) { if (this.tch) { if (!this.tch.tick(dt)) this.endTouch(); } else if (g.wave >= 1 && !g.isOut() && !g.deathCam && (this.tT -= dt) <= 0) { this.tT = rand(17, 34); this.touch(); } }
+      if (SS.settings().happenings !== false) { if (this.tch) { if (!this.tch.tick(dt)) this.endTouch(); } else if (g.wave >= 1 && !g.mode.grave && !g.isOut() && !g.deathCam && (this.tT -= dt) <= 0) { this.tT = rand(17, 34); this.touch(); } }
     }
     busy() { for (const z of this.g.zombies) if (z.boss && z.state !== 'dead') return true; return false; }
     touch(id) { this.endTouch(); if (!this.tbag.length) this.tbag = TKEYS.slice().sort(() => Math.random() - 0.5); const k = id || this.tbag.pop(); this.tch = TOUCH[k](this); this.tk = this.tch ? k : null; return this.tch; }

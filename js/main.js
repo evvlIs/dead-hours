@@ -1185,7 +1185,7 @@
     SS.Audio.init();
     const def = SS.mapDef(mapId); if (!def || (def.home && N.active)) return; // (your own safe room: js/saferoom.js)
     const md = fromNet ? netMode : o.mode || sv().mode || 'classic'; if (md === 'nightly' && N.active) return; // (that one is played alone)
-    const rules = md === 'custom' && SS.Custom ? o.rules || SS.Custom.current() : undefined; if (!fromNet && md !== 'nightly' && !o.once) { sv().last = { map: mapId, mode: md }; if (rules) sv().last.rules = rules; SS.Save.save(); } // Continue
+    const rules = md === 'custom' && SS.Custom ? o.rules || SS.Custom.current() : md === 'grave' && SS.Grave ? (fromNet ? o.rules : SS.Grave.draw(N.active ? N : null)) : undefined; if (!fromNet && md !== 'nightly' && !o.once) { sv().last = { map: mapId, mode: md }; if (rules && md === 'custom') sv().last.rules = rules; SS.Save.save(); } // Continue
     starting = true; queue = [];
     if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: md, ru: rules }); } // the public listing shows the map being played
     if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
@@ -1258,7 +1258,7 @@
   N.onLobby = () => { refreshTop(); syncCrew(); if (mode === 'menu' && (tab === 'online' || tab === 'play')) renderTab(); };
   N.onStatus = (text, kicked) => {
     netMsg = text;
-    if (kicked && game && !game.over) { game.message('HOST LEFT', 'The room was closed.', true); game.endMatch(); }
+    if (kicked && game && !game.over) { game.message('HOST LEFT', 'The room was closed.', true); game.hostLeft = true; game.endMatch(); }
     refreshTop();
     if (mode === 'menu') { tab = 'online'; renderTab(); }
   };
@@ -1303,8 +1303,10 @@
   }
 
   // ================= Pause =================
+  const pauseKeys = document.querySelector('#pause .pkeys'), pauseKeys0 = pauseKeys.innerHTML;
   function setPaused(p) {
     if (!game || game.over) return;
+    if (p) pauseKeys.innerHTML = game.grave ? game.md.keys : pauseKeys0; // (whoever is the dead has other keys)
     game.paused = p; $('pause').classList.toggle('hidden', !p);
     if (p) { game.keys = {}; game.firing = false; game.adsHeld = false; }
     $('pauseTitle').textContent = game.net ? 'Menu' : 'Paused';
@@ -1333,6 +1335,7 @@
     if (game.pact && game.pact.open && /^Digit[1-3]$/.test(e.code)) { if (!e.repeat) game.pact.choose(+e.code.slice(5) - 1); return; } // Blood Pact: sign with 1 2 3
     game.keys[e.code] = true;
     if (e.repeat) return;
+    if (game.grave) { game.md.key(e.code); return; } // Be the Dead (js/grave.js)
     if (e.code === 'KeyR') game.reload();
     if (e.code === 'KeyI') game.inspect(); // turn your weapon over and look at it
     if (e.code === 'KeyE') game.interact();
@@ -1362,10 +1365,11 @@
       lockPointer();            // a click grabs the mouse...
       if (!freeMouse()) return; // ...and only fires too while grabbing it keeps failing
     }
+    if (game.grave && !locked()) { game.md.cx = e.clientX; game.md.cy = e.clientY; game.md.point(); }
     if (game.pact && game.pact.open) { if (e.button === 0) game.pact.choose(game.pact.sel); return; } // Blood Pact: a click signs the highlighted pact
     if (game.emo && game.emo.open) { game.emo.close(e.button === 0); return; }
     if (e.button === 0) game.setTrigger(true);
-    if (e.button === 2) { if (game.spec) game.pickSpec(-1); else game.adsHeld = true; }
+    if (e.button === 2) { if (game.grave) game.md.alt(); else if (game.spec) game.pickSpec(-1); else game.adsHeld = true; }
   });
   addEventListener('mouseup', (e) => {
     if (!game) return;
@@ -1374,6 +1378,7 @@
   });
   let wheelT = 0; // Firefox scrolls in lines (deltaMode 1), the others in pixels; a touchpad sends a burst, one swap per flick
   addEventListener('wheel', (e) => {
+    if (mode === 'game' && game && game.grave && !game.paused) { game.md.wheel(e.deltaY); return; }
     if (mode !== 'game' || !game || game.paused || Math.abs(e.deltaY) * (e.deltaMode ? 30 : 1) < 10 || performance.now() - wheelT < 220) return;
     wheelT = performance.now(); game.switchWeapon();
   });
@@ -1382,6 +1387,7 @@
     const mx = e.movementX || 0, my = e.movementY || 0;
     if (Math.abs(mx) > 600 || Math.abs(my) > 600) return; // a jump some browsers report the moment the lock starts
     if (game.pact && game.pact.open && !game.paused) { if (locked()) game.pact.nudge(mx); return; } // the mouse walks along the pacts
+    if (game.grave && !game.md.in && !locked()) { game.md.cx = e.clientX; game.md.cy = e.clientY; return; }
     if (locked() || freeMouse()) game.look(mx, my);
   });
   document.addEventListener('pointerlockchange', () => {

@@ -376,6 +376,7 @@
 
     // Zombie AI (solo / host only)
     think(dt) {
+      if (this.drv && this.g.md && this.g.md.drive(this, dt)) return; // somebody is in there (Be the Dead, js/grave.js)
       if (this.ally && this.g.market) { this.g.market.allyThink(this, dt); return; } // bribed by the Night Peddler's coin: it fights on your side (js/market.js)
       const g = this.g, tg = g.targetFor(this.pos);
       if (!tg) { this.anim += dt; if (this.state !== 'chase' && this.st > 1.2) this.set('chase'); return; }
@@ -870,7 +871,7 @@
       if (SS.Mastery && ranked) SS.Mastery.start(this); if (SS.Chain) SS.Chain.start(this); // weapon levels and camos (js/mastery.js), the kill chain (js/chain.js)
       if (this.charm) { const k = SS.Market.charm(this.charm); setTimeout(() => { if (!this.over && k) this.toast(k.kanji + ' Omamori · ' + k.name + ': ' + k.desc); }, 4200); }
     }
-    get players() { return this.net ? Math.max(1, Object.keys(this.net.players).length) : 1; }
+    get players() { return this.md && this.md.heads ? this.md.heads : this.net ? Math.max(1, Object.keys(this.net.players).length) : 1; }
 
     // ---------------- grid helpers ----------------
     parse() {
@@ -1996,7 +1997,7 @@
 
     addRemote(id) {
       if (this.remotes[id] || id === this.myId) return this.remotes[id];
-      const info = (this.net && this.net.players[id]) || { name: 'Survivor', outfit: 'survivor', gear: 'none', back: 'none' };
+      const info = (this.net && this.net.players[id]) || (this.md && this.md.info && this.md.info(id)) || { name: 'Survivor', outfit: 'survivor', gear: 'none', back: 'none' };
       const h = SS.buildPlayer(info.outfit, info.gear, info.back);
       this.scene.add(h.root);
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.tex(256, 64, (x, w, hh) => {
@@ -2190,6 +2191,7 @@
 
     // ---------------- input ----------------
     look(dx, dy) {
+      if (this.grave && !this.paused) { this.md.look(dx, dy); return; }
       if (this.paused || this.isOut()) return;
       if (this.emo && this.emo.open) { this.emo.nudge(dx, dy); return; } if (this.emo && this.emo.on) { this.emo.look(dx, dy); return; } // the emote wheel; walking the camera round yourself
       const p = this.player, s = SS.settings();
@@ -2198,6 +2200,7 @@
       this.camFx.lookDX += dx * s.mouseSens; this.camFx.lookDY += dy * s.mouseSens * (s.invertY ? -1 : 1); // weapon sway
     }
     setTrigger(on) {
+      if (this.grave) { this.md.fire(on); return; }
       if (on && this.spec) { this.pickSpec(1); return; } // spectating: the trigger (or FIRE on a phone) switches who you watch
       this.firing = on; if (on) this.triggerFresh = true;
     }
@@ -2667,7 +2670,7 @@
       const n = z.t.name.toUpperCase();
       const sub = { butcher: 'It charges, and from further away it hooks you and drags you in. Sidestep the charge, shoot it while it is stunned.', screamer: 'Its scream hurts, slows you and calls the horde.', bloater: 'It spits bile from afar, then bursts when it dies. Keep moving.',
         abom: 'It smashes the ground and leaps at you from far away. Keep your distance, then shoot it while it recovers.', bride: 'She appears right behind you, and her wail drains your life. Keep turning, keep away.' }[z.q ? '' : z.type] || z.t.sub || '';
-      if (z.q !== 2) this.message(n, sub, true);
+      if (z.q !== 2) this.message(n, this.grave ? 'It is yours. Climb in.' : sub, true);
       SS.Audio.bossRoar(1, this.sp(z));
       this.shake = Math.max(this.shake, 0.5); if (this.talk) this.talk.ev('boss');
     }
@@ -2745,6 +2748,7 @@
     }
 
     hurtTarget(id, dmg, kx = 0, kz = 0) {
+      if (this.md && this.md.bite && this.md.bite(id, dmg, kx, kz)) return; // Be the Dead: bites feed them, and the others are not people (js/grave.js)
       if (id === this.myId) this.hurtPlayer(dmg, kx, kz);
       else if (id === 'npc') { if (this.hap) this.hap.npcHurt(dmg); } // the survivor you are looking after
       else if (this.net) this.net.sendTo(id, { t: 'hurt', dmg, kx: r2(kx), kz: r2(kz) });
@@ -3126,6 +3130,7 @@
         case 'sh': if (host) this.net.sendExcept(from, m); if (m.by !== this.myId) this.remoteShot(m); break;
         case 'rev':
           if (m.id === this.myId) this.revived();
+          else if (host && this.md && this.md.names && this.md.names[m.id]) this.md.raise(m.id);
           else if (host) this.net.sendTo(m.id, m);
           break;
         case 'door': if (host && this.net) this.net.sendExcept(from, m); this.openDoor(m.i); break; // someone paid: the door opens for everyone
@@ -3162,7 +3167,7 @@
         case 'zup': case 'zgone': case 'grab': case 'bury': if (this.nd) this.nd.onNet(m); break; // (js/newdead.js)
         case 'em': if (this.emo) { if (m.k === 'rile') { if (host && this.remotes[from]) this.emo.rile(this.remotes[from].pos); } else if (!host) this.emo.onNet(m); } break; // an emote that does something, or one of the dead copying it
         case 'way': if (this.quest) this.quest.onNet(m, from); break; // the Way Out (js/quest.js)
-        case 'mx': if (this.md) this.md.onNet(m); break; // the host's clock, the last boss... (js/modes.js)
+        case 'mx': if (this.md) this.md.onNet(m, from); break; // the host's clock, the last boss... (js/modes.js)
         case 'over': this.endMatch(); break;
         default: break;
       }
@@ -3210,17 +3215,17 @@
         p.bleed -= dt;
         if (p.bleed <= 0) { p.down = false; p.dead = true; this.message('YOU BLED OUT', 'Your team fights on without you...', true); }
       }
-      if (this.net && p.dead && !this.over) { this.specT += dt; if (this.specT > 2.4) this.pickSpec(0, dt); } // dead in co-op: watch your team
+      if (this.net && p.dead && !this.over && !this.grave) { this.specT += dt; if (this.specT > 2.4) this.pickSpec(0, dt); } // dead in co-op: watch your team
       else { this.specT = 0; if (this.spec) this.stopSpec(); }
 
       // movement
       let ix = 0, iz = 0;
-      let analog = 1;
+      let analog = this.md && this.md.slow ? this.md.slow() : 1; // (the jaws have your leg: js/grave.js)
       if (!this.isOut() && !this.stair && !this.held) {
         ix = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);
         iz = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0);
         if (this.stick && !this.paused && (this.stick.x || this.stick.y)) { // touch stick
-          ix = this.stick.x; iz = this.stick.y; analog = Math.min(1, Math.hypot(ix, iz));
+          ix = this.stick.x; iz = this.stick.y; analog *= Math.min(1, Math.hypot(ix, iz));
         }
       }
       SS.damp(this, 'ads', this.adsHeld && !this.isOut() && !p.sprint && !(p.drinkT > 0) && !(p.forgeT > 0) && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, 22, dt); // no aiming down a blade
@@ -3303,7 +3308,8 @@
         this.reviveT += dt;
         if (this.reviveT >= this.reviveTime()) { // (Lazarus Fizz: twice as fast)
           this.reviveT = 0; this.addPoints(100, 'REVIVE'); if (SS.Prog) SS.Prog.revive(this);
-          if (this.isHost) this.net.sendTo(this.reviveTarget.id, { t: 'rev', id: this.reviveTarget.id });
+          if (this.isHost && this.md && this.md.names && this.md.names[this.reviveTarget.id]) this.md.raise(this.reviveTarget.id);
+          else if (this.isHost) this.net.sendTo(this.reviveTarget.id, { t: 'rev', id: this.reviveTarget.id });
           else this.net.send({ t: 'rev', id: this.reviveTarget.id });
         }
       } else this.reviveT = 0;
@@ -3346,7 +3352,7 @@
       if (this.pets) this.pets.update(dt);
       if (this.emo) this.emo.update(dt);
       this.poseAvatar(p, this.pJ, this.pRoot, this.isOut(), p.down); if (this.emo && !this.isOut()) this.emo.body(p, this.pJ, this.pRoot, null, dt);
-      if (this.quest && this.quest.cam) this.quest.camera(dt); else if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else if (!(this.emo && this.emo.on && this.emo.camera(dt))) this.updateCamera(dt);
+      if (this.quest && this.quest.cam) this.quest.camera(dt); else if (this.md && this.md.cam && this.md.cam(dt)) { /* the view from above */ } else if (this.deathCam) this.updateDeathCam(dt); else if (this.spec) this.updateSpecCam(dt); else if (!(this.emo && this.emo.on && this.emo.camera(dt))) this.updateCamera(dt);
       this.updateViewmodel(dt);
       if (this.vm && this.vm.gun) this.vm.gun.userData.adsFade = 1 - (this.ads || 0) * 0.85; // a skin's aura thins out while you aim
       if (this.town) this.town.update(dt);
@@ -3362,8 +3368,8 @@
       if (this.over) { // after a death: the body falls, then ~10 s of slideshow; ending the run yourself skips it
         this.endT += dt;
         const wait = this.won ? 3.4 : DEATH_WAIT; // (a win is worth looking at for a moment)
-        if (!this.quit && !this.deathCam && this.endT > wait) this.startDeathCam();
-        if (this.endT > (this.quit ? 4.5 : wait + DEATH_SHOT * 4 + 0.15) && !this.reported) { this.reported = true; this.opts.onEnd && this.opts.onEnd(this.result); }
+        if (!this.quit && !this.deathCam && !this.grave && this.endT > wait) this.startDeathCam();
+        if (this.endT > (this.quit ? 4.5 : this.grave ? 5.5 : wait + DEATH_SHOT * 4 + 0.15) && !this.reported) { this.reported = true; this.opts.onEnd && this.opts.onEnd(this.result); }
       }
       if (this.net) this.updateMarks();
       this.updateHud();
@@ -3737,8 +3743,10 @@
     }
     endMatch() {
       if (this.over) return;
+      if (this.md && this.md.end && this.md.end()) return; // (nobody left: for one of them that is a win)
       this.over = true; this.firing = false;
-      this.message(this.net ? 'EVERYONE IS DEAD' : 'YOU DIED', `You made it to ${this.where()}.`, true);
+      const E = this.md && this.md.endText ? this.md.endText() : null;
+      this.lostAs = E; this.message(E ? E[0] : this.net ? 'EVERYONE IS DEAD' : 'YOU DIED', E ? E[1] : `You made it to ${this.where()}.`, true);
       this.finish();
     }
     where() { return this.md && this.md.where ? this.md.where() : `wave ${this.wave}`; }
@@ -3761,6 +3769,7 @@
     finish() {
       const sv = this.sv, prevBest = sv.bestWave, ranked = !this.mode.unranked; // (a custom game leaves nothing in the save)
       const coins = !ranked ? 0 : Math.round((this.kills * 3 + this.headshots * 2 + Math.max(0, this.wave - 1) * 25 + Math.max(0, this.points - (this.pact ? this.pact.bonus : 0)) / 100) * this.mode.coins * (this.tonight() ? 1.5 : 1)) + (this.won ? 500 : 0); // (combo points do not count)
+      const pay = !ranked && this.md && this.md.pay ? this.md.pay() : 0; if (pay) sv.coins += pay; if (this.md && this.md.pay) SS.Save.save(); // (Be the Dead pays for the night and nothing else)
       const newBest = ranked && this.wave > (sv.best[this.map.id] || 0);
       if (ranked) { sv.coins += coins; sv.kills += this.kills; sv.matches++;
       sv.bestWave = Math.max(sv.bestWave, this.wave);
@@ -3768,7 +3777,7 @@
       const B = sv.mbest || (sv.mbest = {}), b = B[this.mode.id] || (B[this.mode.id] = { n: 0, w: 0 }); if (this.wave > b.n) { b.n = this.wave; b.t = this.where(); } if (this.won) b.w++; // the best night in every mode (shown on Play)
       SS.Save.save(); }
       this.result = {
-        map: this.map.name + (this.mode.id !== 'classic' ? ' · ' + this.mode.name : ''), wave: this.wave, kills: this.kills, headshots: this.headshots, points: this.points, coins, total: sv.coins, newBest, coop: !!this.net,
+        map: this.map.name + (this.mode.id !== 'classic' ? ' · ' + this.mode.name : ''), wave: this.wave, kills: this.kills, headshots: this.headshots, points: this.points, coins: coins + pay, total: sv.coins, newBest, coop: !!this.net, lost: this.lostAs, rows: this.md && this.md.rows ? this.md.rows() : null,
         unlocked: SS.MAPS.filter((m) => m.unlock > prevBest && m.unlock <= sv.bestWave).map((m) => m.name),
         pacts: this.pact ? this.pact.names() : null, combo: this.pact ? this.pact.best : 0,
         won: this.won, row: this.md && this.md.row ? this.md.row() : null, tonight: this.tonight(),
@@ -3835,7 +3844,7 @@
       if (this.reviveTarget) prompt = `Hold <kbd>E</kbd> Revive <b>${esc(this.reviveTarget.name)}</b> <span>${this.reviveT > 0 ? Math.round((this.reviveT / this.reviveTime()) * 100) + '%' : ''}</span>`;
       else if (p.down && p.selfRevT > 0) prompt = `<b style="color:#46d2ff">LAZARUS FIZZ</b> <span>getting back up in ${Math.ceil(p.selfRevT)}s</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
-      else if (p.dead && this.net && !this.over) prompt = this.spec ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
+      else if (p.dead && this.net && !this.over) prompt = this.spec || this.grave ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
       else if (this.town && this.town.use && !this.isOut() && this.town.use.near()) prompt = this.town.use.prompt();
       else if (this.hap && this.hap.can && !this.isOut()) prompt = this.hap.prompt();
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.area || this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
@@ -3876,7 +3885,7 @@
       if (boss) { this.hT('bossName', boss.t.name + (boss.enraged ? '  ·  ENRAGED' : '')); this.hS('bossFill', 'width', ((1000 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct)) | 0) / 10 + '%'); }
       let team = '';
       for (const id in this.remotes) {
-        const r = this.remotes[id];
+        const r = this.remotes[id]; if (this.md && this.md.hide && this.md.hide(id)) continue;
         team += `<div class="tm ${r.dn ? 'down' : r.dd ? 'dead' : ''}"><span>${SS.Prestige ? SS.Prestige.name(r.name, r.pr) : esc(r.name)}</span><i style="width:${r.dn || r.dd ? 0 : clamp(r.hp, 0, 100)}%"></i><em>${r.dn ? 'DOWN' : r.dd ? 'DEAD' : ''}</em></div>`;
       }
       if (team !== this._team) { this._team = team; $('team').innerHTML = team; }
@@ -3891,7 +3900,7 @@
       const gap = 6 + d.spread * (1 + p.bloom) * (this.ads > 0.5 ? 0.45 : 1) * (p.move > 0.2 ? 1.4 : 1) * (1 - 0.3 * p.cr) * 260;
       const gp = Math.round(gap * 2) / 2 + 'px'; if (this._gap !== gp) { this._gap = gp; $('cross').style.setProperty('--gap', gp); }
       this.hS('cross', 'opacity', p.sprint || this.isOut() || (this.emo && (this.emo.on || this.emo.open)) || (this.fp && this.ads > 0.6 && !(this.vm.gun && this.vm.gun.userData.scope)) ? '0' : '1'); // scoped guns keep the crosshair as their reticle
-      this.hS('hurt', 'opacity', '' + Math.round(1000 * (this.spec ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0))) / 1000);
+      this.hS('hurt', 'opacity', '' + Math.round(1000 * (this.spec || this.grave ? 0 : Math.max(this.hurtFx * 0.8, 1 - p.hp / p.maxHp > 0.5 ? (1 - p.hp / p.maxHp) * 0.6 + Math.sin(this.clock * 5) * 0.08 : 0, this.isOut() ? Math.min(0.85, p.deadT / 2) : 0))) / 1000);
       document.body.classList.toggle('fury', this.fury > 0); document.body.classList.toggle('frozen', this.frozen > 0);
       document.body.classList.toggle('scream', this.screamFx > 0);
     }
