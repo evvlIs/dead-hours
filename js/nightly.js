@@ -64,9 +64,9 @@
         <div class="nr-in"><small>${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</small><h3>${m.name}</h3>
           <div class="nr-two"><div><em>Your weapon</em><img data-look="gun:${N.type}|${sk || ''}" alt=""><b>${w.name}</b><span>Never runs dry. Comes back stronger every second wave.</span></div><div><em>Tonight's curse</em><i class="nr-c">${medal(0, 74)}</i><b>${t.name.charAt(0) + t.name.slice(1).toLowerCase()}</b><span>${t.sub}</span></div></div>
           <div class="nr-seals">${[1, 2, 3].map((i) => `<div class="${S.s >= i ? 'got' : ''}">${medal(S.s >= i ? i : 0, 58)}<b>Wave ${SEALS[i].wave}</b><span>${SEALS[i].name} · +${SEALS[i].coins} ¢${SEALS[i].key ? ' and a key' : ''}</span></div>`).join('')}</div>
-          <div class="nr-go"><button class="btn go" data-run ${room ? 'disabled' : ''}>${S.n ? 'Go in again' : 'Go in'}</button><p>${room ? 'You go in alone. Leave your room first.' : S.w ? `Your best tonight: <b>wave ${S.w}</b>, ${fmt(S.p)} points.` : 'You have not been in tonight.'}</p></div>
+          <div class="nr-go"><button class="btn go" data-run ${room ? 'disabled' : ''}>${S.n ? 'Go in again' : 'Go in'}</button><p>${room ? 'You go in alone. Leave your room first.' : S.w ? `Your best tonight: <b>wave ${S.w}</b>, ${fmt(S.p)} points.` : 'You have not been in tonight.'}${SS.Boards ? ' <a href="#" data-board>Who is ahead tonight</a>' : ''}</p></div>
           <p class="tip">Another one in ${this.left()}: ${SS.MAPS.find((x) => x.id === T.map).name}, ${SS.WEAPONS[T.type].name}.${tot[0] + tot[1] + tot[2] ? ` Seals so far: ${tot[2]} gold, ${tot[1]} silver, ${tot[0]} bronze.` : ''} Skipping a night costs nothing.</p></div></div>`;
-      if (SS.Pics) SS.Pics.fill(body); const b = body.querySelector('[data-run]'); if (b && !room) b.addEventListener('click', () => api.play(N.map));
+      if (SS.Pics) SS.Pics.fill(body); const lb = body.querySelector('[data-board]'); if (lb) lb.addEventListener('click', (e) => { e.preventDefault(); api.board(); }); const b = body.querySelector('[data-run]'); if (b && !room) b.addEventListener('click', () => api.play(N.map));
     },
   };
 })(window.SS);

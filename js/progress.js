@@ -1,8 +1,7 @@
 // Rank, daily contracts and medals: the reasons to play one more match.
 // - Rank: everything you do in a match earns XP (kills, headshots, waves, doors, perks, the quest, medals...). 50 ranks in
 //   ten tiers, each tier with its own emblem; every rank pays coins and every fifth a chest key (a free chest in the Shop).
-//   At rank 50 you can Descend into the next Circle (up to the ninth): back to rank 1 with a ring on your emblem, two keys,
-//   and 10% more XP and coins for every Circle.
+//   At rank 50 you can prestige, ten times (js/prestige.js). In the save that is prog.circle: 1 is no prestige yet, 11 the last.
 // - Contracts: three a day (easy, medium, hard; the same for everyone that day; one reroll) and one a week. Finishing a
 //   contract every day keeps a streak going; a streak raises what contracts pay, and every 7th day brings a key. The first
 //   match of the day earns double XP.
@@ -28,12 +27,12 @@
   const pick = (R, a) => a[Math.floor(R() * a.length) % a.length];
 
   // ---------- ranks ----------
-  const MAX_RANK = 50, MAX_CIRCLE = 9, ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+  const MAX_RANK = 50, ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']; // (a circle more is a prestige: js/prestige.js)
   const TIERS = ['Fresh Meat', 'Gravedigger', 'Lantern Bearer', 'Bone Collector', 'Corpse Hunter', 'Night Stalker', 'Grim Warden', 'Reaper', 'Deathless', 'Lord of the Dead Hours'];
   const need = (r) => 500 + 125 * (r - 1); // XP from rank r to the next
   const tierOf = (r) => Math.min(9, Math.floor((r - 1) / 5));
   const rankName = (r) => `${TIERS[tierOf(r)]} ${ROMAN[((r - 1) % 5) + 1]}`;
-  const bonus = (c) => 1 + 0.1 * ((c || 1) - 1); // every Circle below the first: 10% more XP and coins
+  const bonus = (c) => 1 + 0.1 * ((c || 1) - 1); // every prestige: 10% more XP and coins
   const rankCoins = (r, c) => Math.round((100 + 10 * r) * bonus(c));
   const rankKeys = (r) => (r === MAX_RANK ? 3 : r % 5 === 0 ? 1 : 0);
 
@@ -181,18 +180,18 @@
       return `<circle r="21" fill="#0a0404" stroke="${hi}" stroke-width="2.6"/>${t}<line x1="0" y1="0" x2="${(Math.sin(hA) * 10).toFixed(1)}" y2="${(-Math.cos(hA) * 10).toFixed(1)}" stroke="#e02020" stroke-width="2.8" stroke-linecap="round"/><line x1="0" y1="0" x2="${(Math.sin(mA) * 15).toFixed(1)}" y2="${(-Math.cos(mA) * 15).toFixed(1)}" stroke="#e02020" stroke-width="1.8" stroke-linecap="round"/><circle r="2.2" fill="${hi}"/>`; },
   };
   const TGLYPH = ['drop', 'shovel', 'lantern', 'bones', 'hunter', 'moon', 'scythe', 'hood', 'crowned', 'clock'];
+  const KIT = { SHAPE, GLYPH, TGLYPH, tierOf, svg };
   function emblem(rank, circle = 1, size = 64) {
+    if (circle > 1 && SS.Prestige) return SS.Prestige.emblem(rank, circle - 1, size, KIT); // black and gold
     const t = tierOf(rank), [hi, mid, lo] = METAL[t], id = 'pge' + uid++, pips = ((rank - 1) % 5) + 1;
     let s = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></linearGradient>`
       + `<radialGradient id="${id}g"><stop offset="0" stop-color="${t >= 8 ? '#ff5a1a' : hi}" stop-opacity=".6"/><stop offset="1" stop-color="${hi}" stop-opacity="0"/></radialGradient></defs>`;
     if (t >= 5) s += `<circle r="49" fill="url(#${id}g)"/>`; // the higher tiers glow
-    if (circle > 1) s += `<circle r="46" fill="none" stroke="#6a0a0e" stroke-width="5"/><circle r="46" fill="none" stroke="#e8483a" stroke-width="1.3" stroke-dasharray="2.5 3.5"/>`;
     if (t >= 6) { const w = `<path d="M-27,-8C-37,-21 -50,-19 -50,-6C-46,-10 -42,-9 -40,-6C-46,-3 -48,3 -46,9C-42,4 -38,4 -36,6C-40,10 -40,15 -38,19C-34,13 -30,11 -26,10Z" fill="url(#${id})" stroke="${lo}" stroke-width="1.5"/>`; s += w + `<g transform="scale(-1,1)">${w}</g>`; }
     if (t >= 8) { const h = `<path d="M-15,-27C-21,-36 -19,-45 -9,-49C-13,-43 -12,-37 -6,-31Z" fill="${t === 9 ? '#2a1008' : hi}" stroke="${lo}" stroke-width="1.3"/>`; s += h + `<g transform="scale(-1,1)">${h}</g>`; }
     s += `<path d="${SHAPE[t]}" fill="url(#${id})" stroke="${lo}" stroke-width="2.6"/><path d="${SHAPE[t]}" fill="none" stroke="${hi}" stroke-opacity=".5" stroke-width="1.1" transform="scale(.85)"/>`;
     s += GLYPH[TGLYPH[t]](t === 9 ? '#1a0804' : lo, hi, mid);
     for (let i = 0; i < pips; i++) s += `<path d="M0,-3.4L3.4,0L0,3.4L-3.4,0Z" transform="translate(${((i - (pips - 1) / 2) * 8.5).toFixed(1)},42)" fill="${hi}" stroke="${lo}" stroke-width="1"/>`;
-    if (circle > 1) s += `<rect x="-12" y="-50" width="24" height="12" rx="2" fill="#2a0406" stroke="#e8483a" stroke-width="1"/><text x="0" y="-40.6" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Cinzel, Georgia, serif" fill="#ffdca0">${ROMAN[circle]}</text>`;
     return svg(s, size, 'pg-emb');
   }
   const MCOL = [['#ecc29a', '#8e5c34', '#2c180a'], ['#f6f8fc', '#9ea4b4', '#2c2e3a'], ['#fff0a8', '#d4a234', '#4a3206'], ['#ffb4a4', '#c41818', '#300202']];
@@ -275,7 +274,7 @@
     const max = P.rank >= MAX_RANK, pct = max ? 100 : Math.min(100, (P.xp / need(P.rank)) * 100);
     el.firstChild.style.width = pct.toFixed(1) + '%';
     el.classList.toggle('dbl', !!M.dbl);
-    const rl = $('xpRank'); if (rl) rl.innerHTML = `RANK ${P.rank}${P.circle > 1 ? ' · CIRCLE ' + ROMAN[P.circle] : ''}${M.dbl ? ' · <b>DOUBLE XP</b>' : ''}`;
+    const rl = $('xpRank'); if (rl) rl.innerHTML = `RANK ${P.rank}${P.circle > 1 ? ' · <s>PRESTIGE ' + ROMAN[P.circle - 1] + '</s>' : ''}${M.dbl ? ' · <b>DOUBLE XP</b>' : ''}`;
   }
   function feat(kind, pic, small, big, line) {
     const box = $('feats'); if (!box) return;
@@ -324,6 +323,7 @@
         if (g) {
           feat('rank', emblem(P.rank, P.circle, 58), P.rank % 5 === 1 ? 'PROMOTED' : 'RANK UP', rankName(P.rank), `Rank ${P.rank} · +${c} ¢${k ? ` · ${k > 1 ? k + ' chest keys' : 'a chest key'}` : ''}`);
           SS.Audio.pgRank();
+          if (P.rank === MAX_RANK && SS.Prestige && SS.Prestige.can()) setTimeout(() => feat('rank prs', emblem(1, P.circle + 1, 58), 'RANK 50', 'Prestige is open', 'In the menu: Progress, Contracts and rank'), 2600);
         }
         SS.Save.save();
       }
@@ -435,7 +435,7 @@
     // ---------- the lobby ----------
     keys() { return data().keys || 0; },
     useKey() { const P = data(); if (!(P.keys > 0)) return false; P.keys--; SS.Save.save(); return true; },
-    news() { const P = data(); return P.seen !== dayKey(); }, // today's contracts not looked at yet
+    news() { const P = data(); return P.seen !== dayKey() || (P.rank >= MAX_RANK && P.askd !== P.circle && !!SS.Prestige && SS.Prestige.can()); }, // today's contracts not looked at yet, or a prestige is waiting
     // the chips in the chapel: rank and keys
     top() {
       const P = data(), el = $('stRank'); if (!el) return;
@@ -454,15 +454,14 @@
     // the Contracts section
     render(body, api) {
       const P = ensure(), d = dayKey(), r = P.rank, max = r >= MAX_RANK, st = streakNow(P), doneToday = P.last === d;
-      if (P.seen !== d) { P.seen = d; SS.Save.save(); }
+      if (P.seen !== d) { P.seen = d; SS.Save.save(); } if (max && P.askd !== P.circle) { P.askd = P.circle; SS.Save.save(); }
       const pct = max ? 100 : (P.xp / need(r)) * 100;
       let nk = 0; for (let k = r + 1; k <= MAX_RANK; k++) if (rankKeys(k)) { nk = k; break; }
-      let h = `<div class="pg-rank">${emblem(r, P.circle, 118)}<div class="pg-ri"><small>${P.circle > 1 ? `Circle ${ROMAN[P.circle]} · ` : ''}Rank ${r} of ${MAX_RANK}</small><h3>${rankName(r)}</h3>
+      let h = `<div class="pg-rank">${emblem(r, P.circle, 118)}<div class="pg-ri"><small>${P.circle > 1 ? `Prestige ${ROMAN[P.circle - 1]} · ` : ''}Rank ${r} of ${MAX_RANK}</small><h3>${rankName(r)}</h3>
         <div class="pg-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
         <p class="pg-xp">${max ? 'The highest rank there is.' : `<b>${fmt(P.xp)}</b> / ${fmt(need(r))} XP`}</p>
-        <p class="pg-next">${max ? (P.circle < MAX_CIRCLE ? `Descend into <b>Circle ${ROMAN[P.circle + 1]}</b>: back to rank 1 with a ring on your emblem, <b>2 chest keys</b>, and <b>10% more XP and coins</b> for good.` : 'You have reached the bottom of the ninth circle. Nothing down here is left to fear you.')
+        <p class="pg-next">${max ? (SS.Prestige && SS.Prestige.can() ? 'You can prestige now. It is right below.' : 'Ten prestiges, and rank 50 again. There is nobody above you.')
           : `Rank ${r + 1}: <b>+${rankCoins(r + 1, P.circle)} ¢</b>${rankKeys(r + 1) ? ' and <b>a chest key</b>' : ''}${nk && nk !== r + 1 ? ` · next key at rank ${nk}` : ''}`}</p>
-        ${max && P.circle < MAX_CIRCLE ? '<button class="btn go" id="pgDescend">Descend</button>' : ''}
         <p class="pg-dbl ${P.dbl !== d ? 'on' : ''}">${P.dbl !== d ? '✦ Double XP is waiting: your first match today earns twice the XP.' : 'Double XP is back tomorrow, with your first match of the day.'}</p>
         ${P.keys > 0 ? `<p class="pg-keys">🗝 You have <b>${P.keys} chest key${P.keys > 1 ? 's' : ''}</b>: each opens any chest in the <a href="#" data-goshop="chests">Shop</a> for free.</p>` : ''}
         </div></div>`;
@@ -471,6 +470,7 @@
         const m = streakMul(Math.max(st, 1) + (doneToday ? 0 : st && P.last === prevDay(d) ? 1 : 0)), b = bonus(P.circle);
         return `+${fmt(PAY[c.tier].c * m * b)} ¢ · +${fmt(PAY[c.tier].xp * m * b)} XP`;
       };
+      const PR = SS.Prestige ? SS.Prestige.html() : ''; if (SS.Prestige && SS.Prestige.can()) h += PR; // (on top as long as it waits for you)
       const card = (c, i) => `<div class="pg-con t${c.tier}${c.done ? ' done' : ''}">${seal(c.tier, 46)}<div class="pg-cx">
           <div class="pg-ct"><em>${c.tier === 3 ? 'This week' : TIER_NAME[c.tier]}</em>${c.done ? '<b class="pg-ok">Done</b>' : ''}</div>
           <p>${conText(c)}</p><div class="pg-cb"><i style="width:${Math.min(100, (c.n / c.goal) * 100).toFixed(1)}%"></i></div>
@@ -487,6 +487,7 @@
         const k = i + 1, ky = rankKeys(k);
         return `<div class="pg-rd${k < r ? ' past' : k === r ? ' now' : ''}${ky ? ' key' : ''}">${emblem(k, P.circle, 44)}<b>${k}</b><small>${k === 1 ? 'Start' : `+${rankCoins(k, P.circle)} ¢`}</small>${ky ? `<em>🗝 ×${ky}</em>` : ''}</div>`;
       }).join('') + `</div>`;
+      if (SS.Prestige && !SS.Prestige.can()) h += PR;
       const got = MEDALS.filter((m) => P.medals[m.id]).length;
       h += `<h2>Medals · ${got} / ${MEDALS.length}</h2><div class="pg-medals">` + MEDALS.map((m) => `<div class="pg-md${P.medals[m.id] ? '' : ' lock'}">${medalSVG(m.id, 46)}<div><b>${m.name}</b><small>${m.desc}</small></div><em>${P.medals[m.id] ? '×' + fmt(P.medals[m.id]) : `+${m.xp} XP`}</em></div>`).join('') + `</div>`;
       h += `<p class="tip">Everything you do in a match earns XP: kills (more for headshots, melee and bosses), every wave you survive, doors, perks, the Mystery Box, power-ups, secrets, The Witching Hour, medals and contracts. Daily contracts are the same for everyone that day.</p>`;
@@ -497,12 +498,7 @@
         P2.daily[i] = c; P2.rr = dayKey(); SS.Save.save(); SS.Audio.uiClick(); if (SS.Audio.boxTick) SS.Audio.boxTick();
         api.rerender();
       }));
-      const ds = $('pgDescend');
-      if (ds) ds.addEventListener('click', () => {
-        if (!ds.dataset.sure) { ds.dataset.sure = 1; ds.textContent = `Sure? Back to rank 1 in Circle ${ROMAN[P.circle + 1]}`; SS.Audio.uiClick(); return; }
-        const P2 = data(); if (P2.rank < MAX_RANK || P2.circle >= MAX_CIRCLE) return;
-        P2.circle++; P2.rank = 1; P2.xp = 0; P2.keys += 2; SS.Save.save(); SS.Audio.pgRank(); api.refreshTop(); api.rerender();
-      });
+      if (SS.Prestige) SS.Prestige.bind(body, api);
       body.querySelectorAll('[data-goshop]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); api.goShop(b.dataset.goshop); }));
       const road = $('pgRoad'), now = road && road.querySelector('.now');
       if (now) requestAnimationFrame(() => { road.scrollLeft = Math.max(0, now.offsetLeft - road.clientWidth / 2 + now.offsetWidth / 2); });

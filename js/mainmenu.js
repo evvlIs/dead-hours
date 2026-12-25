@@ -19,16 +19,19 @@
     const s = sv(), out = [], last = s.last && mapOf(s.last.map), go = (t, a) => () => api.open(t, a);
     if (guest()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, h: 'The host picks the map. You all go in together.', go: go('online') });
     else {
-      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), h: room() ? 'The whole room goes back in: same map, same rules.' : 'Straight back in: same map, same rules.', go: () => api.start(last.id, { mode: m.id }) }); }
-      out.push({ t: room() ? 'Pick a map' : 'Play', h: room() ? 'You are the host. Your whole room goes in together.' : `${SS.MAPS.length} maps, ${SS.MODES.length} sets of rules.`, go: go('play') });
+      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), h: room() ? 'The whole room goes back in: same map, same rules.' : 'Straight back in: same map, same rules.', go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
+      out.push({ t: room() ? 'Pick a map' : 'Play', h: room() ? 'You are the host. Your whole room goes in together.' : `${SS.MAPS.length} maps, ${SS.MODES.length - 1} sets of rules, and your own.`, go: go('play') });
+      if (room()) out.push({ t: 'Custom game', h: 'Your own rules, for the whole room.', go: go('custom') });
       if (room()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, h: 'The code, the people, and the way out.', go: go('online') });
     }
     if (!room()) {
-      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); if (q) out.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, h: `Tonight: ${mapOf(q.map).name} with the ${SS.WEAPONS[q.type].name}. The same for everybody.`, go: go('nightly') });
+      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, h: `Tonight: ${mapOf(q.map).name} with the ${SS.WEAPONS[q.type].name}. The same for everybody.`, go: go('nightly') });
+      if (SS.Custom) alt.push({ t: 'Custom game', h: 'Your own rules, and a code that carries them to anybody.', go: go('custom') });
+      out.push({ t: 'More ways to play', dot: !!q && !S.n, h: 'Tonight\'s run, and games with your own rules.', sub: alt });
       out.push({ t: 'Play online', h: 'Up to four of you, free. One makes a room, the others type the code.', sub: [{ t: 'Create a room', h: 'You are the host. Send the code to up to three friends.', go: go('online', 'create') }, { t: 'Find a room', h: 'Public rooms that are open right now.', go: go('online', 'find') }, { t: 'Join with a code', h: 'Your friend has five letters for you.', go: go('online', 'join') }] });
     }
     const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];
-    out.push({ t: 'Progress', dot: news || pages > 0, h: 'Your rank, your weapons, and everything you have killed.', sub: [{ t: 'Contracts and rank', dot: news, h: 'Three contracts a day, one a week, and what the next rank pays.', go: go('contracts') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, h: 'Every weapon has levels and six camos of its own.', go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, h: pages ? `${pages} new page${pages > 1 ? 's' : ''} since you last looked.` : 'A page for everything that has tried to kill you.', go: go('book') }] });
+    out.push({ t: 'Progress', dot: news || pages > 0, h: 'Your rank, your weapons, and everything you have killed.', sub: [{ t: 'Contracts and rank', dot: news, h: 'Three contracts a day, one a week, and what the next rank pays.', go: go('contracts') }, { t: 'Leaderboards', h: 'Tonight\'s run, and the best wave on every map.', go: go('boards') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, h: 'Every weapon has levels and six camos of its own.', go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, h: pages ? `${pages} new page${pages > 1 ? 's' : ''} since you last looked.` : 'A page for everything that has tried to kill you.', go: go('book') }] });
     out.push({ t: 'Wardrobe', h: 'Outfits, headgear, what is on your back, and what is on your guns.', go: go('wardrobe') });
     out.push({ t: 'Shop', tag: SS.Prog && SS.Prog.keys() ? `${SS.Prog.keys()} free chest${SS.Prog.keys() > 1 ? 's' : ''}` : '', h: 'Chests, clothes, charms, sprays and small company.', go: go('shop') });
     out.push({ t: 'Perks', h: 'Bought once, yours in every match.', go: go('upgrades') });
@@ -42,7 +45,7 @@
     if (!root) return; L = items(); const s = sv(), key = JSON.stringify(L.map((x) => [x.t, x.tag, x.dot, x.sub && x.sub.map((y) => [y.t, y.tag, y.dot])]));
     if (key !== sig) { sig = key; const was = sub; closeSub(true); $('mmList').innerHTML = L.map((x, i) => `<li style="--i:${i}"><button data-i="${i}"${x.sub ? ' aria-haspopup="true"' : ''} class="${x.sub ? 'has' : ''}">${label(x)}</button></li>`).join(''); cur = Math.min(cur, L.length - 1); if (was !== null && L[was] && L[was].sub) openSub(was); }
     const P = SS.Prog && SS.Prog.data(), nm = N() ? N().me().name : 'Survivor';
-    $('mmProf').innerHTML = `${P ? SS.Prog.emblem(P.rank, P.circle, 46) : ''}<span class="mp-n"><b>${esc(nm)}</b><small>${P ? `${SS.Prog.rankName(P.rank)}, rank ${P.rank}` : ''}</small><u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u></span><span class="mp-c"><b>${fmt(s.coins)}</b><small>coins</small></span>${P && P.keys ? `<span class="mp-c"><b>${P.keys}</b><small>key${P.keys > 1 ? 's' : ''}</small></span>` : ''}`;
+    $('mmProf').innerHTML = `${P ? SS.Prog.emblem(P.rank, P.circle, 46) : ''}<span class="mp-n"><b>${SS.Prestige ? SS.Prestige.name(nm, SS.Prestige.level()) : esc(nm)}</b><small>${P ? `${SS.Prestige && SS.Prestige.level() ? `Prestige ${SS.Prestige.ROMAN[SS.Prestige.level()]}` : SS.Prog.rankName(P.rank)}, rank ${P.rank}` : ''}</small><u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u></span><span class="mp-c"><b>${fmt(s.coins)}</b><small>coins</small></span>${P && P.keys ? `<span class="mp-c"><b>${P.keys}</b><small>key${P.keys > 1 ? 's' : ''}</small></span>` : ''}`;
     tonight();
   }
   // the card low on the right: tonight's run
@@ -162,7 +165,8 @@
     // the rules: what they mean, and their name stamped across the poster
     const rules = (first) => {
       if (g) return; const md = modeOf(s.mode), mb = s.mbest && s.mbest[md.id], p = pk.querySelector('.pk-md'); pk.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === md.id); b.setAttribute('aria-pressed', b.dataset.mode === md.id); });
-      p.innerHTML = `${md.desc} <span>${md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}</span>`;
+      p.innerHTML = `${md.custom && SS.Custom ? `${esc(SS.Custom.mode(SS.Custom.current()).name)}: ${esc(SS.Custom.words(SS.Custom.decode(SS.Custom.current())))} <a href="#" data-rules>Change the rules</a>` : md.desc} <span>${md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}</span>`;
+      const ru = p.querySelector('[data-rules]'); if (ru) ru.addEventListener('click', (e) => { e.preventDefault(); SS.Audio.uiClick(); api.open('custom'); });
       if (first) return; again(p, 'new'); const em = box.querySelector('.po:not(.rip) em'); if (em) { em.textContent = md.id === 'classic' ? '' : md.name; again(em, 'stamp'); }
     };
     const show = (first) => {

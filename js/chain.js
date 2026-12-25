@@ -26,7 +26,7 @@
 
   SS.Chain = {
     TIER, best, tierOf,
-    start(g) { build(); g.ch = g.mode.id === 'pact' ? null : { n: 0, t: 0, w: 1, top: 0, best0: best(), bonus: 0, told: false, k: -1 }; },
+    start(g) { build(); g.ch = g.mode.id === 'pact' ? null : { n: 0, t: 0, w: 1, top: 0, best0: g.mode.unranked ? 1e9 : best(), bonus: 0, told: false, k: -1 }; },
     mul(g) { const c = g.ch; if (!c) return 1; const t = tierOf(c.n + 1); return t < 0 ? 1 : TIER[t][3]; },
     kill(g) {
       const c = g.ch; if (!c) return; const t0 = tierOf(c.n); c.n++; c.w = c.t = windowOf(c.n); if (c.n > c.top) c.top = c.n; const t1 = tierOf(c.n);

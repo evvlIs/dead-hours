@@ -65,7 +65,7 @@
   }
   function apply(data) { // the cloud copy becomes this device's save
     localStorage.setItem(SAVE, JSON.stringify(data));
-    SS.Save.load(); // the same loading (and old-save upgrades) as at startup
+    SS.Save.load(); if (SS.Prestige) SS.Prestige.catchUp(); // the same loading (and old-save upgrades) as at startup
   }
 
   // compare this device with the cloud and do the right thing; returns once settled (or a choice is waiting)
@@ -158,6 +158,7 @@
     });
   };
   C.signedIn = () => !!sess;
+  C.rpc = async (fn, body) => call('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {}, token: await token() }); // the leaderboards' functions (js/boards.js)
 
   // opening the game while logged in: catch up with the cloud
   if (sess) setTimeout(sync, 1500);

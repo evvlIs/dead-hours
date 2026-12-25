@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id);
   const sv = () => SS.Save.data;
   const rand = SS.rand;
-  SS.Save.load();
+  SS.Save.load(); if (SS.Prestige) SS.Prestige.catchUp();
 
   const canvas = $('c'), sv0 = SS.Save.data.settings;
   if (sv0.shadowsAuto && sv0.again !== 1) { sv0.shadows = true; sv0.shadowsAuto = false; } sv0.again = 1; // the game once took this player's shadows away because it was too slow: it is a good deal faster now, so they get another chance
@@ -260,26 +260,27 @@
   const crew = {}; // player id -> { root, J, tag, key, ph, i (their spot) }
   const CREW_SPOTS = [[-0.9, -0.5, 0.34], [0.95, -0.55, -0.3], [0.5, -1.45, -0.08, 2.45]]; // x, z, turn toward the camera, name height (the back row reads above the front)
   const CREW_SPOTS_NARROW = [[-0.62, -0.7, 0.3], [0.66, -0.75, -0.28], [0.24, -1.55, -0.06, 2.36]]; // phones: a tighter group
-  const nameTag = (name, sub) => SS.tex(256, 128, (x, w) => {
+  const nameTag = (name, sub, pr) => SS.tex(256, 128, (x, w) => {
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = '600 34px Oswald, Arial Narrow, sans-serif'; x.shadowColor = 'rgba(0, 0, 0, .95)'; x.shadowBlur = 10;
-    x.fillStyle = '#f2e6da'; x.fillText(String(name).toUpperCase(), w / 2, 46);
-    x.shadowBlur = 6; x.fillStyle = '#d4161d'; x.fillRect(w / 2 - 34, 68, 68, 3);
-    if (sub) { x.font = '500 17px Oswald, Arial Narrow, sans-serif'; x.fillStyle = '#ff7a6a'; x.fillText(sub, w / 2, 88); }
+    if (pr && SS.Prestige) { if (x.measureText(String(name).toUpperCase()).width > 226) x.font = '600 28px Oswald, Arial Narrow, sans-serif'; SS.Prestige.paint(x, String(name).toUpperCase(), w / 2, 40, 34, pr); if (sub !== 'HOST' && sub !== 'YOU' && sub !== 'YOU · HOST') sub = ''; sub = (sub ? sub + ' · ' : '') + 'PRESTIGE ' + SS.Prestige.ROMAN[pr]; }
+    else { x.fillStyle = '#f2e6da'; x.fillText(String(name).toUpperCase(), w / 2, 46);
+      x.shadowBlur = 6; x.fillStyle = '#d4161d'; x.fillRect(w / 2 - 34, 68, 68, 3); }
+    if (sub) { x.font = '500 17px Oswald, Arial Narrow, sans-serif'; x.fillStyle = pr ? '#ecc878' : '#ff7a6a'; x.fillText(sub, w / 2, 88); }
   });
   function syncCrew() {
     const list = N.active ? Object.values(N.players).filter((p) => p && p.id !== N.myId).sort((a, b) => (a.id > b.id ? 1 : -1)).slice(0, 3) : [];
     const keep = {}; let joined = false;
     list.forEach((p, i) => {
       const csk = SS.Skins ? SS.Skins.forType(SS.Skins.clean(p.ws), 'pistol') : null; // the skin on their pistol
-      const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}|${csk}|${p.pet}`;
+      const key = `${p.name}|${p.outfit}|${p.gear}|${p.back}|${csk}|${p.pet}|${p.pr || 0}`;
       let c = crew[p.id];
       if (c && c.key !== key) { menu.scene.remove(c.root); if (c.free) c.free(); if (SS.Skins) SS.Skins.free(c.root); if (c.pet) c.pet.dispose(); c = null; } // new clothes: dress them again
       if (!c) {
         joined = joined || !crew[p.id];
         const h = SS.buildPlayer(p.outfit, p.gear, p.back);
         const gun = SS.buildGun('pistol', 0, csk, 'menu'); SS.seatGun(gun); h.J.handR.add(gun);
-        const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : ''), transparent: true, depthWrite: false, fog: false }));
+        const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(p.name, p.id === 'h' ? 'HOST' : '', p.pr), transparent: true, depthWrite: false, fog: false }));
         tag.scale.set(0.74, 0.37, 1); tag.position.y = 2.12; h.root.add(tag);
         menu.scene.add(h.root);
         c = crew[p.id] = { root: h.root, J: h.J, free: h.free, tag, key, ph: rand(0, 6.28), gun };
@@ -289,12 +290,12 @@
     });
     for (const id in crew) if (!keep[id]) { menu.scene.remove(crew[id].root); if (crew[id].free) crew[id].free(); if (SS.Skins) SS.Skins.free(crew[id].root); if (crew[id].pet) crew[id].pet.dispose(); delete crew[id]; }
     // your own name over your head while you are in a room with people
-    const mine = list.length ? `${N.me().name}|${N.isHost}` : '';
+    const mine = list.length ? `${N.me().name}|${N.isHost}|${N.me().pr}` : '';
     if (mine !== menu.myKey) {
       menu.myKey = mine;
       if (menu.myTag) { if (menu.myTag.parent) menu.myTag.parent.remove(menu.myTag); menu.myTag.material.map.dispose(); menu.myTag = null; }
       if (mine) {
-        menu.myTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(N.me().name, N.isHost ? 'YOU · HOST' : 'YOU'), transparent: true, depthWrite: false, fog: false }));
+        menu.myTag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTag(N.me().name, N.isHost ? 'YOU · HOST' : 'YOU', N.me().pr), transparent: true, depthWrite: false, fog: false }));
         menu.myTag.scale.set(0.74, 0.37, 1); menu.myTag.position.y = 2.12;
         if (menu.char) menu.char.root.add(menu.myTag);
       }
@@ -455,7 +456,7 @@
   })();
   function enterMenu() {
     if (!titleUp) return;
-    titleUp = false;
+    titleUp = false; if (SS.Custom && SS.Custom.fromLink()) setTimeout(() => { if (mode === 'menu' && !starting) openTab('custom'); }, 1500); /* a link with rules in it */
     SS.Audio.init(); SS.Audio.stinger(); SS.Audio.startAmbient('lobby'); SS.Music.start(); SS.Music.setMode('lobby');
     const t = $('title'), m = $('menu');
     t.classList.add('out'); setTimeout(() => t.classList.add('hidden'), 1200);
@@ -671,6 +672,8 @@
     play: ['Pick a map', ''], contracts: ['Contracts and rank', 'Your rank, today\'s contracts and the medals you have earned.'], online: ['Play online', 'With up to three friends, free.'],
     wardrobe: ['Wardrobe', 'Wear what you own: outfits, headgear, back pieces and weapon skins.'], shop: ['Shop', 'Spend your coins on chests, outfits, charms and spray tags.'], upgrades: ['Perks', 'Upgrades that stay with you from run to run.'],
     nightly: ['Nightly Run', 'One match a night, the same for everybody.'], mastery: ['Weapon mastery', 'Use a weapon and it gets better at being yours.'], book: ['Book of the Dead', 'A page for everything that has tried to kill you.'],
+    boards: ['Leaderboards', 'Tonight, and every map there is.'],
+    custom: ['Custom game', 'Your rules. Give somebody the code and they play the same ones.'],
     settings: ['Options', 'Picture, sound, crosshair and controls.'], account: ['Account', 'Keep your save on every device.'], help: ['How to play', 'And what is new.'],
   };
   let headTab = null;
@@ -690,7 +693,9 @@
     const s = sv(), body = $('tabBody');
     const keepAt = () => { const st = body.scrollTop; renderTab(); body.scrollTop = st; };
     if (tab === 'play') SS.MainMenu.renderPlay(body); // the maps as film posters, and the rules (js/mainmenu.js)
-    else if (tab === 'nightly') SS.Nightly.render(body, { play: (id) => startMatch(id, false, null, { mode: 'nightly' }) });
+    else if (tab === 'nightly') SS.Nightly.render(body, { play: (id) => startMatch(id, false, null, { mode: 'nightly' }), board: () => openTab('boards', 'n') });
+    else if (tab === 'boards') { SS.Boards.render(body, { arg: menu.bdArg, open: openTab }); menu.bdArg = null; }
+    else if (tab === 'custom') SS.Custom.render(body, { start: (id, rules) => startMatch(id, false, null, { mode: 'custom', rules }) });
     else if (tab === 'book') { SS.Book.render(body, { ch: menu.bch, pg: menu.bpg, pick: (c, p) => { if (c !== menu.bch) body.scrollTop = 0; menu.bch = c; menu.bpg = p; keepAt(); } }); if (SS.MainMenu) SS.MainMenu.refresh(); }
     else if (tab === 'mastery') SS.Mastery.render(body, { sel: menu.mtype || startType(), pick: (t) => { menu.mtype = t; const l = body.querySelector('.mt-list'), st = l ? l.scrollTop : 0; keepAt(); const m = body.querySelector('.mt-list'); if (m) m.scrollTop = st; }, show: (t, sk) => setPreviewGun(t, sk), changed: () => { N.updateMe(); keepAt(); } });
     else if (tab === 'online') {
@@ -738,7 +743,7 @@
         body.innerHTML = `<h2>Your room</h2>
           <div class="code" id="roomCode" title="Click to copy">${N.code}</div>
           <p class="tip" id="copyTip">Click the code to copy it, then send it to your friends.</p>
-          <div class="plist">${list.map((p) => `<div class="pl"><span>${esc(p.name)}</span>${p.id === 'h' ? '<em>HOST</em>' : ''}${p.id === N.myId ? '<em class="you">YOU</em>' : ''}</div>`).join('')}</div>
+          <div class="plist">${list.map((p) => `<div class="pl">${p.rk && SS.Prog ? SS.Prog.emblem(p.rk, (p.pr || 0) + 1, 26) : ''}<span>${SS.Prestige ? SS.Prestige.name(p.name, p.pr) : esc(p.name)}</span>${p.id === 'h' ? '<em>HOST</em>' : ''}${p.id === N.myId ? '<em class="you">YOU</em>' : ''}</div>`).join('')}</div>
           ${N.isHost ? `<label class="pubchk"><input type="checkbox" id="pubToggle" ${N.pub ? 'checked' : ''}> <b>Public room</b> — ${N.pubPeer ? 'listed in Find room, anyone can join' : N.pub ? 'putting it on the list…' : 'only people with the code can join'}</label>` : ''}
           <p>${N.isHost ? 'When everyone is here, open <b>Deploy</b> and pick a map. Everyone in the room starts together.' : 'Waiting for the host to pick a map…'}</p>
           <p class="netmsg">${esc(netMsg)}</p>
@@ -840,7 +845,7 @@
     const fams = {}; // a look -> its colourways
     SS.OUTFITS.forEach((o) => { if (o.variantOf) (fams[o.variantOf] = fams[o.variantOf] || []).push(o); });
     const SLOT = { outfits: 'outfit', gear: 'gear', back: 'back' };
-    const has = (k, id) => s.owned[k].includes(id), earned = new Set([...SS.GEAR, ...SS.BACK].filter((x) => x.earned).map((x) => x.id)), here = (k, id) => has(k, id) !== shop && !(shop && earned.has(id)); // belongs on this page (what the Book of the Dead gives is never sold)
+    const has = (k, id) => s.owned[k].includes(id), earned = new Set([...SS.OUTFITS, ...SS.GEAR, ...SS.BACK].filter((x) => x.earned).map((x) => x.id)), here = (k, id) => has(k, id) !== shop && !(shop && earned.has(id)); // belongs on this page (what the Book of the Dead and a prestige give is never sold)
     const state = (k, v) => (s.equip[SLOT[k]] === v.id ? 'Equipped' : has(k, v.id) ? 'Owned' : `${v.price} ¢`);
     const stCls = (t) => (t === 'Equipped' ? 'eq' : t === 'Owned' ? 'own' : 'buy');
     const swatch = (o) => `<i style="background:${hexs(o.hair[0])}"></i><i style="background:${hexs(o.top[0])}"></i><i style="background:${hexs(o.skirt || o.legs[0])}"></i>`;
@@ -915,7 +920,7 @@
   const W_SHORT = { all: 'All weapons', pistol: 'Pistol', revolver: 'Revolver', smg: 'SMG', shotgun: 'Shotgun', rifle: 'Rifle', lmg: 'LMG', dbarrel: 'Double barrel', sniper: 'Marksman', battle: 'Battle rifle', melee: 'Melee' };
   const wName = (t) => W_SHORT[t] || SS.WEAPONS[t].name;
   function skinCard(k, on) {
-    const R = SS.SKIN_RARITY[k.rar], C = SS.SKIN_CATS.find((c) => c.id === k.cat) || { icon: '', name: SS.WEAPONS[k.mastery].name, color: '#d8b468' };
+    const R = SS.SKIN_RARITY[k.rar], C = SS.SKIN_CATS.find((c) => c.id === k.cat) || (k.prestige ? { icon: '', name: 'Prestige ' + SS.Prestige.ROMAN[k.prestige], color: '#e8b850' } : 0) || { icon: '', name: SS.WEAPONS[k.mastery].name, color: '#d8b468' };
     return `<div class="item skin r-${k.rar} own ${on ? 'eq' : ''}" data-skin="${k.id}" style="--rc:${R.css};--cc:${C.color}"><img class="sk-ic" data-ic="${k.id}" alt="">
       <div class="nm">${k.name}</div><div class="cwn">${C.icon} ${C.name} · <b>${R.name}</b></div><div class="pr" data-st="${on ? 'eq' : 'own'}">${on ? 'Equipped' : 'Equip'}</div></div>`;
   }
@@ -923,7 +928,8 @@
     const map = s.equip.wskins, tg = (menu.wtarget = menu.wtarget || 'all'), mine = SS.WSKINS.filter((k) => s.owned.wskins.includes(k.id)), M = SS.Mastery, camo = tg === 'all' ? [] : Object.keys(SS.WEAPONS).filter((t) => (tg === 'melee' ? SS.WEAPONS[t].melee : t === tg)).flatMap((t) => M.camos(t).filter((c) => c.done).map((c) => SS.WSKIN[c.sk]));
     const pt = previewType(tg), set = map[tg], nameOf = (v) => (SS.WSKIN[v] ? SS.WSKIN[v].name : 'no skin');
     let html = head;
-    if (!mine.length && !Object.keys(SS.WEAPONS).some((t) => M.camos(t).some((c) => c.done))) {
+    const prs = SS.Prestige ? SS.Prestige.skins() : [];
+    if (!mine.length && !prs.length && !Object.keys(SS.WEAPONS).some((t) => M.camos(t).some((c) => c.done))) {
       body.innerHTML = html + `<div class="empty"><p>You have no weapon skins yet.</p><p class="tip">Every chest in the Shop costs ${SS.SKIN_PRICE} ¢ and holds one Rare, Epic, Legendary or (if you are lucky) Mythic skin: its own look, glow, charm, aura, muzzle flash, tracers, sounds and kill effect.</p><button class="btn go" data-goshop="chests">Open the Shop</button></div>`;
       return;
     }
@@ -936,6 +942,7 @@
         <div class="item own ${set === 'none' || plainAll ? 'eq' : ''}" data-skin="none"><div class="emoji">∅</div><div class="nm">No skin</div><div class="cwn">the plain gun</div><div class="pr">${set === 'none' || plainAll ? 'Equipped' : 'Equip'}</div></div>
         ${tg === 'all' ? '' : `<div class="item own ${set === undefined ? 'eq' : ''}" data-skin="inherit"><div class="emoji">↺</div><div class="nm">Same as all</div><div class="cwn">${nameOf(inherited)}</div><div class="pr">${set === undefined ? 'Equipped' : 'Equip'}</div></div>`}
       </div>`;
+    if (prs.length) html += `<h2 class="sk-h" style="--cc:#e8b850">Prestige</h2><div class="grid skins">${prs.map((k) => skinCard(k, set === k.id)).join('')}</div>`; // (js/prestige.js)
     if (camo.length) html += `<h2 class="sk-h" style="--cc:#d8b468">Mastery</h2><div class="grid skins">${camo.map((k) => skinCard(k, map[k.mastery] === k.id)).join('')}</div>`; // (js/mastery.js)
     for (const C of SS.SKIN_CATS) {
       const l = mine.filter((k) => k.cat === C.id); if (!l.length) continue;
@@ -1177,9 +1184,9 @@
     SS.Audio.init();
     const def = SS.MAPS.find((m) => m.id === mapId);
     const md = fromNet ? netMode : o.mode || sv().mode || 'classic'; if (md === 'nightly' && N.active) return; // (that one is played alone)
-    if (!fromNet && md !== 'nightly') { sv().last = { map: mapId, mode: md }; SS.Save.save(); } // Continue
+    const rules = md === 'custom' && SS.Custom ? o.rules || SS.Custom.current() : undefined; if (!fromNet && md !== 'nightly' && !o.once) { sv().last = { map: mapId, mode: md }; if (rules) sv().last.rules = rules; SS.Save.save(); } // Continue
     starting = true; queue = [];
-    if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: md }); } // the public listing shows the map being played
+    if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: md, ru: rules }); } // the public listing shows the map being played
     if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
     // the loading screen covers everything for about 5 seconds while the world is built behind it
     const t0 = performance.now();
@@ -1189,7 +1196,7 @@
       $('menu').classList.add('hidden'); $('result').classList.add('hidden');
       document.body.classList.add('ingame');
       gpuMark = SS.Gpu ? SS.Gpu.mark() : null; // what is on the graphics card before the match (js/turbo.js)
-      game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: md });
+      game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: md, rules });
       game.onViewChange = () => post.reset();
       post.reset(); warmShaders(game); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
       mode = 'loading';
@@ -1242,7 +1249,7 @@
     setTimeout(() => { L.classList.add('hidden'); L.classList.remove('in', 'out'); }, 1000);
   }
   N.onGame = (m, from) => {
-    if (m.t === 'start') { if (!N.isHost) startMatch(m.map, true, m.mode); return; }
+    if (m.t === 'start') { if (!N.isHost) startMatch(m.map, true, m.mode, { rules: m.ru }); return; }
     if (m.t === 'lem') { const by = N.isHost ? from : m.by; if (N.isHost) N.sendExcept(from, { t: 'lem', e: m.e, by: from }); const c = crew[by], e = SS.EMOTES && SS.EMOTES[m.e]; if (c && e && mode === 'menu') c.act = { i: m.e, t: 0, d: Math.min(e.d, 6.5), k: 0, id: e.id, by: 1 }; if (c && c.pet) c.pet.cheer(); return; }
     if (game) game.onNet(m, from);
     else if (starting) queue.push([m, from]);
@@ -1276,21 +1283,21 @@
   function showResult(r) {
     const el = $('result'), card = el.querySelector('.card'), A = r.almost || {}, guest = N.active && !N.isHost; again = null;
     card.className = 'card rs' + (r.won ? ' won' : ''); card.innerHTML = SS.Almost.html(r); card.scrollTop = 0; el.classList.remove('hidden');
-    if (SS.Prog && r.prog) SS.Prog.animateResult(card.querySelector('.pg-res'), r.prog);
+    if (SS.Prog && r.prog) SS.Prog.animateResult(card.querySelector('.pg-res'), r.prog); if (r.board) SS.Boards.result(card.querySelector('#rsBoard'), r.board);
     setTimeout(() => { card.querySelectorAll('.so-b s').forEach((x) => (x.style.width = x.dataset.k + '%')); if (SS.Audio.ctx && Object.keys(A.recs || {}).some((k) => A.recs[k] > 0)) SS.Audio.pgContract(); else SS.Audio.coin(); }, 420);
     const b = $('resAgain'), close = () => { again = null; el.classList.add('hidden'); if (mode === 'menu') refreshTop(); }, go = () => { if (!again) return; const f = again; again = null; SS.Audio.init(); f(); };
     const ready = performance.now() + 900; // (whoever dies is still hammering the keyboard)
     b.textContent = 'Play again'; b.classList.toggle('hidden', guest || !A.mapId); $('resHint').textContent = guest ? 'The host decides what comes next.' : N.active ? 'Your whole room goes in with you.' : '';
-    if (!guest && A.mapId) again = () => startMatch(A.mapId, false, null, { mode: A.modeId, quick: true });
+    if (!guest && A.mapId) again = () => startMatch(A.mapId, false, null, { mode: A.modeId, rules: A.rules, quick: true });
     b.addEventListener('click', () => { if (performance.now() > ready) go(); }); $('resOk').addEventListener('click', close);
     if (SS.Pics) SS.Pics.fill(card);
-    card.querySelectorAll('[data-so]').forEach((x) => x.addEventListener('click', () => { close(); openTab(x.dataset.so, x.dataset.arg); }));
+    card.onclick = (e) => { const x = e.target.closest('[data-so]'); if (x) { close(); openTab(x.dataset.so, x.dataset.arg); } };
     showResult.key = (e) => { if (e.repeat || performance.now() < ready) return; if (e.key === 'Enter' && (!document.activeElement || document.activeElement === document.body)) { e.preventDefault(); go(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } };
   }
   addEventListener('keydown', (e) => { if (mode === 'menu' && !starting && !$('result').classList.contains('hidden') && showResult.key) showResult.key(e); });
   // open a section from the list, from the results, from anywhere. arg: which weapon, which chapter, what to do in the online room
   function openTab(t, arg) {
-    if (mode !== 'menu') return; SS.Audio.init(); tab = t; if (t === 'mastery' && arg) menu.mtype = arg; if (t === 'book' && arg) { menu.bch = arg; menu.bpg = null; } if (SS.MainMenu) SS.MainMenu.closeSub();
+    if (mode !== 'menu') return; SS.Audio.init(); tab = t; if (t === 'mastery' && arg) menu.mtype = arg; if (t === 'boards') menu.bdArg = arg; if (t === 'book' && arg) { menu.bch = arg; menu.bpg = null; } if (SS.MainMenu) SS.MainMenu.closeSub();
     setPanel(true); renderTab(); $('tabBody').scrollTop = 0; if (t !== 'online' || !arg || N.active) return; if (arg === 'find') $('findRooms').click(); else { const e = $(arg === 'join' ? 'jcode' : 'mkRoom'); if (e && !SS.Touch.enabled) e.focus(); }
   }
 

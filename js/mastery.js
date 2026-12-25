@@ -149,7 +149,7 @@
     start(g) { g.mastK = {}; hudKey = ''; },
     update(g) { hud(g); },
     kill(g, z, head) {
-      const p = g.player, w = g.weapon; if (!w || p.knifeT > 0 || !SS.WEAPONS[w.type]) return; const t = w.type, S = store(), r = S[t] || (S[t] = { k: 0, h: 0, b: 0, p: 1 });
+      const p = g.player, w = g.weapon; if (g.mode.unranked || !w || p.knifeT > 0 || !SS.WEAPONS[w.type]) return; const t = w.type, S = store(), r = S[t] || (S[t] = { k: 0, h: 0, b: 0, p: 1 });
       const was = camos(t).map((c) => c.done), l0 = levelOf(r.k); r.k++; if (head) r.h++; if (z.boss) r.b++; if (g.mastK) g.mastK[t] = (g.mastK[t] || 0) + 1;
       const l1 = levelOf(r.k); let news = false;
       if (l1 > l0 && l1 > (r.p || 1)) { // a level: paid once, whatever happens to the save afterwards

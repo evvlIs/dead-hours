@@ -95,12 +95,12 @@
       this.g = g; this.type = type; this.t = SS.ZOMBIES[type]; const KD = this.kind = (SS.ZKIND && SS.ZKIND[type]) || null; // (its own look and habits: js/newdead.js)
       this.id = o.id; this.puppet = !!o.puppet; this.boss = !!this.t.boss;
       const mu = g.mut, small = !this.t.boss; // Chaos curses change the dead as they rise
-      this.maxHp = this.hp = Math.round(g.zombieHp(wave) * this.t.hp * (small && mu === 'giants' ? 2.2 : small && mu === 'tiny' ? 0.5 : 1));
+      const CU = g.cu; this.maxHp = this.hp = Math.max(1, Math.round(g.zombieHp(wave) * this.t.hp * (small && mu === 'giants' ? 2.2 : small && mu === 'tiny' ? 0.5 : 1) * (CU ? CU.hp : 1)));
       this.dmg = Math.round(Math.min(60, 22 + wave * 2) * this.t.dmg);
-      this.speed = this.t.speed * (this.boss ? 1 : rand(0.85, 1.15)) * Math.min(1.5, 1 + 0.035 * (wave - 1)) * (small && mu === 'sprint' ? Math.max(1, 2.6 / this.t.speed) : small && mu === 'tiny' ? 1.25 : small && mu === 'giants' ? 0.85 : 1);
+      this.speed = this.t.speed * (this.boss ? 1 : rand(0.85, 1.15)) * Math.min(1.5, 1 + 0.035 * (wave - 1)) * (small && mu === 'sprint' ? Math.max(1, 2.6 / this.t.speed) : small && mu === 'tiny' ? 1.25 : small && mu === 'giants' ? 0.85 : 1); if (CU && CU.spd !== 1) this.speed = Math.min(5.7, this.speed * (small ? CU.spd : Math.sqrt(CU.spd)));
       const h = SS.buildZombie(type, false, g.map.id); this.J = h.J; this.root = h.root; // each map has its own kind of dead
-      this.scale = o.sc || this.t.scale * (this.boss ? 1 : rand(0.95, 1.05)) * (small && mu === 'giants' ? 1.45 : small && mu === 'tiny' ? 0.62 : 1); this.root.scale.setScalar(this.scale);
-      if (mu === 'bigheads') this.J.head.scale.setScalar(2.2); // the head hitbox swells with it
+      this.scale = o.sc || this.t.scale * (this.boss ? 1 : rand(0.95, 1.05)) * (small && mu === 'giants' ? 1.45 : small && mu === 'tiny' ? 0.62 : 1) * (!CU ? 1 : small ? CU.size || rand(0.5, 1.75) : clamp(CU.size || rand(0.7, 1.2), 0.7, 1.2)); this.root.scale.setScalar(this.scale);
+      if (mu === 'bigheads' || (CU && CU.head)) this.J.head.scale.setScalar(2.2); // the head hitbox swells with it
       this.rad = Math.min(0.5, 0.25 * Math.max(1, this.scale)); // the body's footprint (a big boss needs more room)
       this.pos = pos.clone(); this.tx = pos.x; this.tz = pos.z; this.face = o.f !== undefined ? o.f : rand(0, 6.28); this.tf = this.face;
       this.root.position.set(pos.x, -1.8, pos.z);
@@ -174,7 +174,7 @@
       if (KD && KD.hurt) { dmg = KD.hurt(this, dmg, part, by, quiet); if (!(dmg > 0)) { block = true; dmg = 0; } }
       if (ward) dmg *= 0.25; // inside a Vigil's circle of light bullets hardly bite
       if (block) { if (!quiet) { if (KD.blockFx) KD.blockFx(this, point, dir); if (g.net) g.net.send({ t: 'zd', id: this.id, pt: part, p: arr(point), d: arr(dir), by, a: 3 }); } return; }
-      if (g.mode.id === 'headhunter' && part !== 'head' && by !== 'blast' && !quiet) dmg *= 0.12; // Headhunter: only the head counts
+      if ((g.mode.id === 'headhunter' || (g.cu && g.cu.hit === 'head')) && part !== 'head' && by !== 'blast' && !quiet) dmg *= 0.12; else if (g.cu && g.cu.hit === 'body' && part === 'head') dmg = Math.min(dmg, 1); // Headhunter: only the head counts
       if (!quiet) {
         if (armored) { g.fx.spark(point, dir.clone().negate()); SS.Audio.meleeWall && SS.Audio.meleeWall(0.35, g.sp(this)); }
         else g.hitFx(point, dir, part, this);
@@ -819,7 +819,7 @@
       this.marks = {}; this.spec = null; this.specT = 0; this._mk = new V3(); this._mk2 = new V3(); // co-op: revive markers, spectating
       this.wave = 0; this.phase = 'break'; this.phaseT = 7; this.toSpawn = 0; this.spawnT = 0; this.leftCount = 0;
       this.kills = 0; this.headshots = 0; this.points = 0;
-      this.mode = (this.opts.mode === 'nightly' && SS.Nightly && !this.net ? SS.Nightly.mode : SS.MODES.find((x) => x.id === this.opts.mode)) || SS.MODES[0]; this.mut = null; this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
+      this.mode = SS.modeFor(this.opts, this.net); this.cu = this.mode.cu || null; this.mut = null; // cu: what a custom game multiplies (js/custom.js) this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
       this.fury = 0; this.bounty = 0; this.frozen = 0; this.bottomless = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
       this.shake = 0; this.hurtFx = 0; this.paused = false; this.over = false; this.endT = 0; this.reported = false;
       this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0; this.screamFx = 0;
@@ -837,7 +837,7 @@
       this.perks = SS.Perks ? new SS.Perks(this) : null; // perk drink machines (js/perks.js)
       this.forge = SS.Forge ? new SS.Forge(this) : null; // The Witching Hour: every map's quest, and the machine that forges weapons once it is done (js/forge.js)
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
-      this.charm = SS.Market ? SS.Market.takeCharm() : null; // the omamori you carry is used up now (js/market.js)
+      this.charm = SS.Market && !this.mode.unranked ? SS.Market.takeCharm() : null; // the omamori you carry is used up now (js/market.js)
       if (this.charm === 'choju') { this.player.maxHp += 50; this.player.hp += 50; }
       this.market = SS.MatchMarket ? new SS.MatchMarket(this) : null; // the Night Peddler, his wares, spray tags (js/market.js)
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
@@ -860,9 +860,10 @@
       this.message(map.name, (this.mode.id !== 'classic' ? this.mode.name.toUpperCase() + ' · ' : '') + (this.net ? `Co-op · ${Object.keys(this.net.players).length} players · stay together.` : 'Survive as long as you can.'));
       if (this.mode.id === 'gungame') this.gunGame(0);
       if (this.md) this.md.start();
-      if (SS.Almost) SS.Almost.start(this); // how your records stood before this match (js/almost.js)
-      if (SS.Prog) SS.Prog.start(this); // rank, contracts and medals (js/progress.js)
-      if (SS.Mastery) SS.Mastery.start(this); if (SS.Chain) SS.Chain.start(this); // weapon levels and camos (js/mastery.js), the kill chain (js/chain.js)
+      const ranked = !this.mode.unranked; if (SS.Almost && ranked) SS.Almost.start(this); // how your records stood before this match (js/almost.js)
+      if (SS.Prog && ranked) SS.Prog.start(this); // rank, contracts and medals (js/progress.js)
+      if (SS.Boards) SS.Boards.start(this); // a place on the leaderboards, if you are signed in (js/boards.js)
+      if (SS.Mastery && ranked) SS.Mastery.start(this); if (SS.Chain) SS.Chain.start(this); // weapon levels and camos (js/mastery.js), the kill chain (js/chain.js)
       if (this.charm) { const k = SS.Market.charm(this.charm); setTimeout(() => { if (!this.over && k) this.toast(k.kanji + ' Omamori · ' + k.name + ': ' + k.desc); }, 4200); }
     }
     get players() { return this.net ? Math.max(1, Object.keys(this.net.players).length) : 1; }
@@ -1995,6 +1996,7 @@
       this.scene.add(h.root);
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.tex(256, 64, (x, w, hh) => {
         x.font = '600 34px Oswald, Arial Narrow, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        if (info.pr && SS.Prestige) { SS.Prestige.paint(x, esc(info.name).toUpperCase(), w / 2, hh / 2 + 1, 34, info.pr); return; } // prestige: black and gold
         x.fillStyle = 'rgba(0,0,0,0.55)'; x.fillRect(0, 8, w, hh - 16);
         x.fillStyle = '#e8e2d4'; x.fillText(esc(info.name).toUpperCase(), w / 2, hh / 2 + 2);
       }), depthTest: false, transparent: true }));
@@ -2006,7 +2008,7 @@
       ring.add(ringA, ringB); ring.visible = false; this.scene.add(ring);
       const pos = this.spawnPos(id);
       const r = {
-        id, name: info.name, root: h.root, J: h.J, free: h.free, tag, ring, ringA, ringB, pos, tx: pos.x, tz: pos.z, yaw: 0, pitch: 0, walkT: 0, move: 0, dirSign: 1,
+        id, name: info.name, pr: info.pr || 0, root: h.root, J: h.J, free: h.free, tag, ring, ringA, ringB, pos, tx: pos.x, tz: pos.z, yaw: 0, pitch: 0, walkT: 0, move: 0, dirSign: 1,
         sprint: false, kick: 0, reloadT: 0, reloadMax: 1, switchT: 0, knifeT: 0, w: '', rar: 0, dn: false, dd: false, deadT: 0, hp: 100, bleed: 0, last: null,
       };
       this.remotes[id] = r;
@@ -2603,7 +2605,7 @@
 
     // ---------------- events ----------------
     addPoints(n, label) {
-      const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1) * (this.charm === 'kinun' && n > 0 ? 1.25 : 1) * (this.emo && n > 0 ? this.emo.mult : 1)); // (the Fortune omamori; a taunt)
+      const v = Math.round(n * (this.bounty > 0 ? 2 : 1) * (this.mode.id === 'blitz' ? 2 : 1) * (this.cu && n > 0 ? this.cu.pts : 1) * (this.charm === 'kinun' && n > 0 ? 1.25 : 1) * (this.emo && n > 0 ? this.emo.mult : 1)); // (the Fortune omamori; a taunt)
       this.points += v; if (SS.Prog && v > 0) SS.Prog.earn(this, v);
       const el = document.createElement('div'), L = label || '';
       el.className = 'pt' + (L ? ' big' : '') + (L === 'HEADSHOT' ? ' head' : /GIBBED|DISMEMBER|CRIPPLED/.test(L) ? ' gore' : L && L !== 'REVIVE' ? ' huge' : ''); el.textContent = `+${v}${L ? ' ' + L : ''}`;
@@ -2979,6 +2981,7 @@
     // ---------------- waves (host) ----------------
     waveCount(w) { const k = this.mut === 'giants' ? 0.6 : this.mut === 'tiny' ? 1.6 : 1; return Math.min(130, Math.round(k * (5 + (w - 1) * 3 + (w > 5 ? (w - 5) * 1.5 : 0)) * (1 + 0.5 * (this.players - 1)))); }
     pickType(w) {
+      const own = this.md && this.md.who && this.md.who(w); if (own) return own;
       const r = Math.random();
       const t = [ // which zombies show up, by wave: walkers, then runners, brutes and the new species
         ['brute', w >= 5 ? Math.min(0.12, 0.025 * (w - 4)) : 0], ['riot', w >= 7 ? Math.min(0.1, 0.02 * (w - 6)) : 0],
@@ -3231,7 +3234,7 @@
       if (sliding) this.updateSlide(dt, ix);
       else if (ml > 0) {
         mv.divideScalar(ml);
-        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * (this.charm === 'kotsu' ? 1.1 : 1) * analog * (1 - 0.5 * p.cr) * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1);
+        const spd = (this.ads > 0.5 ? 2.1 : p.sprint ? 6.0 * (this.perk('jack') ? 1.2 : 1) : 3.7) * (this.charm === 'kotsu' ? 1.1 : 1) * analog * (1 - 0.5 * p.cr) * (SS.WEAPONS[this.weapon.type].slow || 1) * (iz < 0 && Math.abs(ix) < 0.3 ? 0.8 : 1) * (this.screamFx > 0 ? 0.55 : 1) * (p.adren > 0 ? 1.2 : 1) * (this.pact ? this.pact.speed() : 1) * (this.cu ? this.cu.pspd : 1);
         this.slideMove(p.pos, mv.x * spd * dt, mv.z * spd * dt, 0.3);
         const before = Math.floor(p.walkT / Math.PI);
         p.walkT += dt * spd * 2.3;
@@ -3248,11 +3251,11 @@
       if (this.jumpBuf > 0 && this.crouchOn) { this.crouchOn = false; this.jumpBuf = 0; } // jump from a toggled crouch: stand up first
       const jumpCost = JUMP_COST * (this.perk('jack') ? 0.5 : 1); // Jackrabbit Juice: half the breath
       if (this.jumpBuf > 0 && p.jy <= 0 && p.vy <= 0 && !this.isOut() && !this.stair && !this.paused && p.stamina >= jumpCost) {
-        this.jumpBuf = 0; p.vy = JUMP_V * (this.mut === 'lowgrav' ? 1.35 : 1); p.stamina -= jumpCost; p.regenT = Math.min(p.regenT, 4);
+        this.jumpBuf = 0; p.vy = JUMP_V * (this.mut === 'lowgrav' ? 1.35 : 1) * (this.cu && this.cu.grav < 1 ? 1.25 : 1); p.stamina -= jumpCost; p.regenT = Math.min(p.regenT, 4);
         SS.Audio.jump(this.surfaceAt(p.pos.x, p.pos.z));
       }
       if (p.jy > 0 || p.vy > 0) {
-        p.vy -= GRAV * (this.mut === 'lowgrav' ? 0.3 : 1) * dt; p.jy += p.vy * dt;
+        p.vy -= GRAV * (this.mut === 'lowgrav' ? 0.3 : 1) * (this.cu ? this.cu.grav : 1) * dt; p.jy += p.vy * dt;
         if (p.jy <= 0) { // touch down: the knees take it, the view dips and springs back
           const v = -p.vy; p.jy = 0; p.vy = 0;
           this.camFx.landV -= Math.min(1.6, v * 0.3);
@@ -3743,21 +3746,22 @@
       this.quit = true; this.endMatch(); this.endT = 3.5;
     }
     finish() {
-      const sv = this.sv, prevBest = sv.bestWave;
-      const coins = Math.round((this.kills * 3 + this.headshots * 2 + Math.max(0, this.wave - 1) * 25 + Math.max(0, this.points - (this.pact ? this.pact.bonus : 0)) / 100) * this.mode.coins * (this.tonight() ? 1.5 : 1)) + (this.won ? 500 : 0); // (combo points do not count)
-      sv.coins += coins; sv.kills += this.kills; sv.matches++;
+      const sv = this.sv, prevBest = sv.bestWave, ranked = !this.mode.unranked; // (a custom game leaves nothing in the save)
+      const coins = !ranked ? 0 : Math.round((this.kills * 3 + this.headshots * 2 + Math.max(0, this.wave - 1) * 25 + Math.max(0, this.points - (this.pact ? this.pact.bonus : 0)) / 100) * this.mode.coins * (this.tonight() ? 1.5 : 1)) + (this.won ? 500 : 0); // (combo points do not count)
+      const newBest = ranked && this.wave > (sv.best[this.map.id] || 0);
+      if (ranked) { sv.coins += coins; sv.kills += this.kills; sv.matches++;
       sv.bestWave = Math.max(sv.bestWave, this.wave);
-      const newBest = this.wave > (sv.best[this.map.id] || 0);
       sv.best[this.map.id] = Math.max(sv.best[this.map.id] || 0, this.wave);
-      { const B = sv.mbest || (sv.mbest = {}), b = B[this.mode.id] || (B[this.mode.id] = { n: 0, w: 0 }); if (this.wave > b.n) { b.n = this.wave; b.t = this.where(); } if (this.won) b.w++; } // the best night in every mode (shown on Play)
-      SS.Save.save();
+      const B = sv.mbest || (sv.mbest = {}), b = B[this.mode.id] || (B[this.mode.id] = { n: 0, w: 0 }); if (this.wave > b.n) { b.n = this.wave; b.t = this.where(); } if (this.won) b.w++; // the best night in every mode (shown on Play)
+      SS.Save.save(); }
       this.result = {
         map: this.map.name + (this.mode.id !== 'classic' ? ' · ' + this.mode.name : ''), wave: this.wave, kills: this.kills, headshots: this.headshots, points: this.points, coins, total: sv.coins, newBest, coop: !!this.net,
         unlocked: SS.MAPS.filter((m) => m.unlock > prevBest && m.unlock <= sv.bestWave).map((m) => m.name),
         pacts: this.pact ? this.pact.names() : null, combo: this.pact ? this.pact.best : 0,
         won: this.won, row: this.md && this.md.row ? this.md.row() : null, tonight: this.tonight(),
-        prog: SS.Prog ? SS.Prog.end(this) : null, // XP, ranks, medals and contracts of this match
+        prog: SS.Prog && ranked ? SS.Prog.end(this) : null, // XP, ranks, medals and contracts of this match
         night: this.md && this.md.result ? this.md.result() : null, // the Nightly Run (js/nightly.js)
+        board: SS.Boards ? SS.Boards.end(this) : null, // where this puts you on the leaderboards (js/boards.js)
         almost: SS.Almost ? SS.Almost.end(this) : null, // records, and what you are closest to (js/almost.js)
       };
     }
@@ -3858,7 +3862,7 @@
       let team = '';
       for (const id in this.remotes) {
         const r = this.remotes[id];
-        team += `<div class="tm ${r.dn ? 'down' : r.dd ? 'dead' : ''}"><span>${esc(r.name)}</span><i style="width:${r.dn || r.dd ? 0 : clamp(r.hp, 0, 100)}%"></i><em>${r.dn ? 'DOWN' : r.dd ? 'DEAD' : ''}</em></div>`;
+        team += `<div class="tm ${r.dn ? 'down' : r.dd ? 'dead' : ''}"><span>${SS.Prestige ? SS.Prestige.name(r.name, r.pr) : esc(r.name)}</span><i style="width:${r.dn || r.dd ? 0 : clamp(r.hp, 0, 100)}%"></i><em>${r.dn ? 'DOWN' : r.dd ? 'DEAD' : ''}</em></div>`;
       }
       if (team !== this._team) { this._team = team; $('team').innerHTML = team; }
       if (this.spec) { // who you are watching, and how they are doing

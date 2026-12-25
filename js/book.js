@@ -74,7 +74,7 @@
     total() { let n = 0, of = 0; for (const c of CH) { n += count(c); of += c.pages.length; } return [n, of]; },
     unread: () => data().nw || 0,
     kill(g, z) {
-      const e = PAGE[z.type]; if (!e) return; const b = data(), k = (b.k[z.type] || 0) + 1, [, name, goal] = e.p; b.k[z.type] = k; if (k !== 1 && k !== goal) return;
+      const e = PAGE[z.type]; if (!e || g.mode.unranked) return; const b = data(), k = (b.k[z.type] || 0) + 1, [, name, goal] = e.p; b.k[z.type] = k; if (k !== 1 && k !== goal) return;
       if (k === 1 || k === goal) { b.nw = (b.nw || 0) + 1; SS.Prog.feat('book', '<i class="ft-bk"></i>', k >= goal ? 'PAGE FULL' : 'NEW PAGE', name, k >= goal ? `${count(e.c)} of ${e.c.pages.length} in ${e.c.name}` : `The Book of the Dead · full at ${goal}`); SS.Audio.bookPage(k >= goal); }
       this.check(g); SS.Save.save();
     },

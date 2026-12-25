@@ -15,7 +15,7 @@
     peer: null, hostConn: null, conns: {}, players: {}, nextId: 1, inGame: false,
     onLobby: null, onGame: null, onStatus: null,
 
-    me() { const s = SS.Save.data; return { name: clean(s.name), outfit: s.equip.outfit, gear: s.equip.gear, back: s.equip.back || 'none', pet: s.equip.pet || 'none', ws: s.equip.wskins || {} }; }, // ws: weapon skins
+    me() { const s = SS.Save.data; return { name: clean(s.name), outfit: s.equip.outfit, gear: s.equip.gear, back: s.equip.back || 'none', pet: s.equip.pet || 'none', ws: s.equip.wskins || {}, pr: SS.Prestige ? SS.Prestige.level() : 0, rk: SS.Prog ? SS.Prog.data().rank : 1 }; }, // ws: weapon skins, pr: prestige, rk: rank
     count() { return Object.keys(this.players).length; },
 
     create() {
@@ -56,7 +56,7 @@
         if (m.t === 'chat') { SS.Chat.fromGuest(id, m.text); return; }
         if (m.t === 'hello' || m.t === 'upd') {
           if (m.t === 'hello') { const t = { t: 'chat', sys: 1, text: clean(m.name) + ' joined the room' }; SS.Chat.system(t.text); this.send(t); }
-          this.players[id] = { id, name: clean(m.name), outfit: m.outfit, gear: m.gear, back: m.back || 'none', pet: SS.petOf && SS.petOf(m.pet) ? m.pet : 'none', ws: SS.Skins ? SS.Skins.clean(m.ws) : {} };
+          this.players[id] = { id, name: clean(m.name), outfit: m.outfit, gear: m.gear, back: m.back || 'none', pet: SS.petOf && SS.petOf(m.pet) ? m.pet : 'none', ws: SS.Skins ? SS.Skins.clean(m.ws) : {}, pr: SS.Prestige ? SS.Prestige.clean(m.pr) : 0, rk: Math.max(1, Math.min(50, Math.floor(+m.rk) || 1)) };
           this.emitLobby(); return;
         }
         if (this.onGame) this.onGame(m, id);

@@ -13,6 +13,7 @@
   // everything that is on its way, with how far along it is (0..1)
   function all(g, wide) { // wide: also what you have not started, and weapons you did not use this time
     const s = SS.Save.data, P = SS.Prog, D = P.data(), L = [];
+    if (SS.Prestige && SS.Prestige.can()) L.push({ kind: 'rank', k: 0.999, icon: P.emblem(1, D.circle + 1, 46), title: `Prestige ${SS.Prestige.ROMAN[SS.Prestige.level() + 1]}`, sub: `${SS.Prestige.item(SS.Prestige.REWARDS[SS.Prestige.level() + 1]).name} and a black and gold name`, left: 'waiting for you', go: 'contracts' });
     if (D.rank < P.MAX_RANK) L.push({ kind: 'rank', k: D.xp / P.need(D.rank), icon: P.emblem(D.rank + 1, D.circle, 46), title: P.rankName(D.rank + 1), sub: `Rank ${D.rank + 1} · +${fmt(P.rankCoins(D.rank + 1, D.circle))} ¢${P.rankKeys(D.rank + 1) ? ' and a chest key' : ''}`, left: `${fmt(P.need(D.rank) - D.xp)} XP to go`, go: 'contracts' });
     const con = (c, week) => { const max = P.isMax(c), d = c.goal - c.n; if (!c.done && (wide || c.n > 0)) L.push({ kind: week ? 'week' : 'con', k: (c.n / c.goal) * (max ? 0.9 : 1), icon: P.seal(week ? 3 : c.tier, 46), title: P.conText(c), sub: week ? 'Contract of the week' : TIER[c.tier], left: max ? `best so far ${fmt(c.n)} of ${fmt(c.goal)}` : `${fmt(d)} to go`, go: 'contracts' }); };
     D.daily.forEach((c) => con(c, false)); if (D.weekly) con(D.weekly, true);
@@ -33,7 +34,7 @@
       const s = SS.Save.data, R = rec(), mb = s.mbest && s.mbest[g.mode.id]; g.was = { map: s.best[g.map.id] || 0, mode: mb ? mb.n : 0, kills: R.kills || 0, heads: R.heads || 0, points: R.points || 0, chain: SS.Chain ? SS.Chain.best() : 0 };
     },
     end(g) {
-      const w = g.was; if (!w) return null; const R = rec(), top = g.ch ? g.ch.top : 0, out = {};
+      const w = g.was; if (g.mode.unranked) return { recs: {}, near: nearest(g), camos: [], got: [], modeId: g.mode.id, mapId: g.map.id, rules: g.mode.rules, free: true }; if (!w) return null; const R = rec(), top = g.ch ? g.ch.top : 0, out = {};
       const cmp = (id, now, old) => { if (now > old && now > 0) out[id] = old; }; // (a record: what it was before)
       if (g.mode.id === 'classic') cmp('wave', g.wave, w.map); else cmp('wave', g.wave, w.mode);
       cmp('kills', g.kills, w.kills); cmp('heads', g.headshots, w.heads); cmp('points', g.points, w.points); cmp('chain', top, w.chain);
@@ -48,8 +49,9 @@
       return `<div class="rs-art" style="background-image:url(${art || ''})"></div><header class="rs-h"><div class="rt">${r.won ? esc(r.won[0]) : r.coop ? 'Squad wiped' : 'You died'}</div><div class="rs">${esc(r.map)}${r.coop ? ' · online' : ''}${any ? ' · <b>a record fell</b>' : ''}</div></header>
         <div class="rs-l"><div class="rs-big"><span>${r.row ? esc(r.row[0]) : 'Wave'}</span><b class="${r.row && String(r.row[1]).length > 4 ? 'long' : ''}">${r.row ? esc(r.row[1]) : r.wave}</b>${st('wave')}</div>
           <div class="rs-rows">${row('kills', 'Kills', fmt(r.kills))}${row('heads', 'Headshots', fmt(r.headshots))}${row('points', 'Points', fmt(r.points))}${A.chain > 1 ? row('chain', 'Longest chain', fmt(A.chain)) : ''}
-          <div class="tot"><span>Coins${r.won ? ', 500 for winning' : ''}${r.tonight ? ", tonight's mode" : ''}</span><b>+${fmt(r.coins)} ¢</b></div></div>
+          ${A.free ? `<div class="tot free"><span>${A.rules ? `These rules: <b>${esc(A.rules)}</b>` : 'This one does not count'}</span></div>` : ''}<div class="tot${A.free ? ' hidden' : ''}"><span>Coins${r.won ? ', 500 for winning' : ''}${r.tonight ? ", tonight's mode" : ''}</span><b>+${fmt(r.coins)} ¢</b></div></div>
           ${N ? `<div class="rs-night">${SS.Nightly.medal(N.s, 54)}<p><b>${N.best ? (N.old.w ? 'Your best run tonight' : 'Your first run tonight') : `Your best tonight is wave ${N.w}`}</b>${N.next ? `Wave ${N.next.wave} is the ${N.next.name.toLowerCase()} seal.` : 'You have the gold seal. Tomorrow there is another one.'}</p></div>` : ''}
+          ${r.board ? '<div class="rs-bd" id="rsBoard"></div>' : ''}
           ${r.pacts ? `<div class="pacts-res"><span>Pacts signed</span><b>${r.pacts.length ? r.pacts.join('') : 'None'}</b><span>Best combo</span><b>${r.combo} kills</b></div>` : ''}
           ${got.length ? `<ul class="rs-got">${got.join('')}</ul>` : ''}</div>
         <div class="rs-r"><h4>So close</h4><div class="rs-near">${A.near.map((n, i) => `<button class="so ${n.kind}" data-so="${n.go}" data-arg="${n.arg || ''}" style="--d:${i}"><span class="so-i">${n.icon}</span><span class="so-t"><b>${n.title}</b><small>${n.sub}</small><i class="so-b"><s data-k="${(n.k * 100).toFixed(1)}"></s></i></span><em>${n.left}</em></button>`).join('')}</div>

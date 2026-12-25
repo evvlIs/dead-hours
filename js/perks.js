@@ -349,7 +349,7 @@
     }
     // what the drinks you hold do to you right now (health, weapon slots)
     apply() {
-      const g = this.g, p = g.player, base = 100 + (g.charm === 'choju' ? 50 : 0) + (this.has('iron') ? 150 : 0), max = g.pact ? g.pact.maxHp(base) : base; // (the Long Life omamori: +50) // (Blood Pact: Second Heart, Glass Heart)
+      const g = this.g, p = g.player, base = 100 + (g.charm === 'choju' ? 50 : 0) + (this.has('iron') ? 150 : 0), max = g.pact ? g.pact.maxHp(base) : g.cu ? Math.max(10, Math.round(base * g.cu.php)) : base; // (the Long Life omamori: +50) // (Blood Pact: Second Heart, Glass Heart)
       if (max > p.maxHp) p.hp += max - p.maxHp;
       p.maxHp = max; p.hp = Math.min(p.hp, p.maxHp);
       if (this.has('third') && p.weapons.length < 3) p.weapons.push(null);

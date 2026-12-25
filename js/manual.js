@@ -1,8 +1,11 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-13'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-14'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Prestige', "Rank 50 is no longer the end. Give the rank back and start again, up to <b>ten times</b>: a new black and gold emblem, your name in black and gold for everybody to see, and each time something you cannot buy. Five weapon skins, two outfits, a halo, a crown and a grandfather clock. It is under Progress, Contracts and rank."],
+    ['Your own rules', "<b>Custom games</b>: how fast they are, how big, how many, how hard they hit, what you carry, how heavy you are, how dark it is. Every set of rules has a short <b>code</b>. Give it to somebody and they play exactly the same thing. Eight sets to start from, or let it surprise you. Under More ways to play."],
+    ['Leaderboards', "Who got furthest tonight, and on every map, alone or together. Log in once and your matches count from then on. Swap codes with your friends to see only them. Under Progress."],
     ['Smooth edges', "Railings, roofs and branches no longer look like staircases. <b>Anti-aliasing</b> is in the Options under Graphics: Auto picks what your machine can take, <b>4×</b> and <b>8×</b> look best, <b>Fast</b> costs almost nothing."],
     ['Exit Liquidity', "A new collection for people who were going to be rich by Friday. Ten outfits (<b>the Guru</b>, <b>Laser Eyes</b>, <b>the Whale</b> in her long black coat, <b>the Bag Holder</b> in his barrel), headgear, a mining rig for your back, and ten weapon skins with <b>Bitcoin</b>, <b>Ethereum</b>, Litecoin, Monero and Dogecoin on them. The chart on <b>To the Moon</b> is live: it climbs while you keep shooting."],
     ['Six new companions', "<b>Penny</b> is a bitcoin with legs, <b>Gwei</b> is a floating ether, <b>Pump</b> and <b>Dump</b> are a golden calf and a bear in a tie, <b>Cold Wallet</b> is a frozen piggy bank and <b>Mister Big</b> is a very small whale. In the Shop under Pets."],
