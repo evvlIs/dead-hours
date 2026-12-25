@@ -41,7 +41,6 @@ body:not(.ingame) button:not([disabled]), body:not(.ingame) .item, body:not(.ing
 .logo { font-family: var(--q-serif) !important; font-weight: 400; letter-spacing: .14em; text-shadow: none !important; color: var(--q-bone); }
 .logo::before, .logo::after { display: none; }
 #title .logo { color: var(--q-bone); }
-.t-tag { font-family: var(--q-serif); font-style: italic; letter-spacing: .08em; color: var(--q-dim); }
 .caret { background: var(--q-red); }
 .press { font-family: var(--q-label); font-weight: 300; letter-spacing: .5em; color: var(--q-dim); animation: breathe 3.6s ease-in-out infinite; }
 .press::before, .press::after { background: var(--q-hair-2) !important; box-shadow: none !important; }

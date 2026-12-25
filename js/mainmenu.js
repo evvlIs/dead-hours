@@ -1,5 +1,5 @@
-// DEAD HOURS — the main menu: one list, low on the left, with the four of you standing in the chapel behind it.
-// Items open a dialog over the running scene, or a short list of their own beside them. Arrow keys, Enter and Esc work everywhere.
+// DEAD HOURS — the main menu: a bar across the top with PLAY in the middle of it, and the four of you standing under it.
+// Items open a dialog over the running scene, or a short list that drops out of the bar. Arrow keys, Enter and Esc work everywhere.
 //   SS.MainMenu.init(api)         js/main.js hands over what the menu may do: { open(tab, arg), start(map, opts), closed(), sv, act }
 //   SS.MainMenu.refresh()         names, coins, the room and the dots on the list again
 //   SS.MainMenu.renderPlay(body)  the maps as photographs over the whole page, the mode as a card beside them
@@ -13,41 +13,42 @@
   let api = null, root = null, cur = 0, sub = null, L = [];
 
   // ====================================================================================================================
-  // The list
+  // The bar. at: 'l' left of PLAY, 'm' the plate in the middle, 'r' right of it, 'u' hanging under the plate
   // ====================================================================================================================
   function items() {
     const s = sv(), out = [], last = s.last && mapOf(s.last.map), go = (t, a) => () => api.open(t, a);
-    if (guest()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
+    if (guest()) out.push({ at: 'm', t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
     else {
-      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), fs: 1, snd: 'uiGo', go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
-      out.push({ t: room() ? 'Pick a map' : 'Play', fs: 1, go: go('play') });
-      if (room()) out.push({ t: 'Custom game', go: go('custom') });
-      if (room() && SS.Grave) out.push({ t: 'Be the Dead', go: () => { sv().mode = 'grave'; api.open('play'); } });
-      if (room()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
+      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ at: 'u', t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), fs: 1, snd: 'uiGo', go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
+      out.push({ at: 'm', t: 'Play', fs: 1, go: go('play') });
+      if (room()) out.push({ at: 'l', t: `Room ${N().code}`, n: N().count(), go: go('online') });
+      if (room()) out.push({ at: 'l', t: 'Custom game', go: go('custom') });
+      if (room() && SS.Grave) out.push({ at: 'l', t: 'Be the Dead', go: () => { sv().mode = 'grave'; api.open('play'); } });
     }
     if (!room()) {
       const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, fs: 1, go: go('nightly') });
       if (SS.Custom) alt.push({ t: 'Custom game', fs: 1, go: go('custom') });
       if (SS.Grave) alt.push({ t: 'Be the Dead', fs: 1, go: () => { sv().mode = 'grave'; api.open('play'); } });
-      out.push({ t: 'More ways to play', dot: !!q && !S.n, sub: alt });
-      out.push({ t: 'Play online', sub: [{ t: 'Create a room', fs: 1, go: go('online', 'create') }, { t: 'Find a room', fs: 1, go: go('online', 'find') }, { t: 'Join with a code', fs: 1, go: go('online', 'join') }] });
+      out.push({ at: 'l', t: 'More modes', dot: !!q && !S.n, sub: alt });
+      out.push({ at: 'l', t: 'Online', sub: [{ t: 'Create a room', fs: 1, go: go('online', 'create') }, { t: 'Find a room', fs: 1, go: go('online', 'find') }, { t: 'Join with a code', fs: 1, go: go('online', 'join') }] });
     }
     const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];
-    out.push({ t: 'Progress', dot: news || pages > 0, sub: [{ t: 'Contracts and rank', dot: news, go: go('contracts') }, { t: 'Leaderboards', go: go('boards') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, go: go('book') }] });
-    if (!room() && api.home) out.push({ t: 'Safe room', fs: 1, snd: 'uiGo', go: () => api.home() });
-    out.push({ t: 'Wardrobe', go: go('wardrobe') });
-    out.push({ t: 'Shop', tag: SS.Prog && SS.Prog.keys() ? `${SS.Prog.keys()} free chest${SS.Prog.keys() > 1 ? 's' : ''}` : '', go: go('shop') });
-    out.push({ t: 'Perks', go: go('upgrades') });
-    out.push({ t: 'Options', dot: SS.Manual && SS.Manual.unread(), go: go('settings') }); // (what is new, how to play and the account are pages in there)
-    return out;
+    out.push({ at: 'l', t: 'Progress', dot: news || pages > 0, sub: [{ t: 'Contracts and rank', dot: news, go: go('contracts') }, { t: 'Leaderboards', go: go('boards') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, go: go('book') }] });
+    if (!room() && api.home) out.push({ at: 'l', t: 'Safe room', fs: 1, snd: 'uiGo', go: () => api.home() });
+    out.push({ at: guest() ? 'l' : 'r', t: 'Wardrobe', go: go('wardrobe') });
+    out.push({ at: 'r', t: 'Shop', go: go('shop') });
+    out.push({ at: 'r', t: 'Perks', go: go('upgrades') });
+    out.push({ at: 'r', t: 'Options', dot: SS.Manual && SS.Manual.unread(), go: go('settings') }); // (what is new, how to play and the account are pages in there)
+    return ['l', 'm', 'r', 'u'].flatMap((a) => out.filter((x) => x.at === a));
   }
-  const label = (x) => `<span>${esc(x.t)}${x.dot ? '<i class="mm-dot"></i>' : ''}</span>${x.tag ? `<small>${esc(x.tag)}</small>` : ''}`;
+  const label = (x) => `<span>${esc(x.t)}${x.dot ? '<i class="mm-dot"></i>' : ''}${x.n ? `<i class="mm-n">${x.n}</i>` : ''}</span>${x.tag ? `<small>${esc(x.tag)}</small>` : ''}`;
   let sig = '';
   function refresh() {
-    if (!root) return; L = items(); const s = sv(), key = JSON.stringify(L.map((x) => [x.t, x.tag, x.dot, x.sub && x.sub.map((y) => [y.t, y.tag, y.dot])]));
-    if (key !== sig) { sig = key; const was = sub; closeSub(true); $('mmList').innerHTML = L.map((x, i) => `<li style="--i:${i}"><button data-i="${i}"${x.snd ? ` data-snd="${x.snd}"` : ''}${x.sub ? ' aria-haspopup="true"' : ''} class="${x.sub ? 'has' : ''}">${label(x)}</button></li>`).join(''); cur = Math.min(cur, L.length - 1); mark(cur); if (was !== null && L[was] && L[was].sub) openSub(was); }
+    if (!root) return; L = items(); $('menu').classList.toggle('inroom', room()); const s = sv(), key = JSON.stringify(L.map((x) => [x.t, x.tag, x.dot, x.n, x.sub && x.sub.map((y) => [y.t, y.tag, y.dot])]));
+    if (key !== sig) { sig = key; const was = sub; closeSub(true); const mid = main(), B = (a) => L.map((x, i) => (x.at === a ? `<li style="--i:${Math.abs(i - mid)}"><button data-i="${i}"${x.snd ? ` data-snd="${x.snd}"` : ''}${x.sub ? ' aria-haspopup="true"' : ''} class="mm-b${a === 'm' ? ' mm-go' : a === 'u' ? ' mm-un' : ''}${x.sub ? ' has' : ''}">${label(x)}</button></li>` : '')).join(''); $('mmList').innerHTML = `<ul class="mm-l">${B('l')}</ul><ul class="mm-c">${B('m')}${B('u')}</ul><ul class="mm-r">${B('r')}</ul>`; if (cur < 0 || cur >= L.length) cur = mid; mark(cur); if (was !== null && L[was] && L[was].sub) openSub(was); }
     const P = SS.Prog && SS.Prog.data(), nm = N() ? N().me().name : 'Survivor';
-    const lv = SS.Prestige ? SS.Prestige.level() : 0; $('mmProf').innerHTML = `<span class="mp-l"><b>${SS.Prestige ? SS.Prestige.name(nm, lv) : esc(nm)}</b>${P ? `<i></i><em class="mp-r">${lv ? `Prestige ${SS.Prestige.ROMAN[lv]}` : SS.Prog.rankName(P.rank)}</em><i></i><em>Rank <strong>${P.rank}</strong></em>` : ''}<i></i><em title="Coins"><q>¢</q><strong>${fmt(s.coins)}</strong></em>${P && P.keys ? `<i></i><em title="Free chests"><svg viewBox="0 0 26 12" aria-hidden="true"><path d="M6 .8a5.2 5.2 0 1 0 5 6.7h6.2v3h3v-3h2.2v2.3h2.8V4.5H11A5.2 5.2 0 0 0 6 .8Zm0 3.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" fill="currentColor"/></svg><strong>${P.keys}</strong></em>` : ''}</span>${P ? SS.Prog.emblem(P.rank, P.circle, 104) : ''}<u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u>`;
+    const lv = SS.Prestige ? SS.Prestige.level() : 0; $('mmProf').innerHTML = `${P ? SS.Prog.emblem(P.rank, P.circle, 104) : ''}<span class="mp-l"><b>${SS.Prestige ? SS.Prestige.name(nm, lv) : esc(nm)}</b>${P ? `<em>Rank <strong>${P.rank}</strong><i></i><span>${lv ? `Prestige ${SS.Prestige.ROMAN[lv]}` : SS.Prog.rankName(P.rank)}</span></em>` : ''}</span><u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u>`;
+    $('mmCoins').innerHTML = `<em title="Coins"><q>¢</q><strong>${fmt(s.coins)}</strong></em>${P && P.keys ? `<em title="Free chests"><svg viewBox="0 0 26 12" aria-hidden="true"><path d="M6 .8a5.2 5.2 0 1 0 5 6.7h6.2v3h3v-3h2.2v2.3h2.8V4.5H11A5.2 5.2 0 0 0 6 .8Zm0 3.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" fill="currentColor"/></svg><strong>${P.keys}</strong></em>` : ''}`;
     tonight();
   }
   // low on the right: tonight's run
@@ -57,11 +58,11 @@
     const t = SS.MUTATORS.find((x) => x.id === q.twist); const N2 = mapOf(q.map).name; el.innerHTML = `<small>Tonight's run</small><b style="--n:${N2.length}">${esc(N2)}</b><em>${esc(SS.WEAPONS[q.type].name)}<i></i>${esc(t.name.toLowerCase())}</em>${S.s ? SS.Nightly.medal(S.s, 44) : ''}`;
   }
 
-  function mark(i, focus) { cur = i; root.querySelectorAll('#mmList > li > button').forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i && focus) b.focus({ preventScroll: true }); }); }
-  const inline = () => innerWidth < 821 && innerHeight > 500; // portrait phones: the short list opens under its item
+  const main = () => L.findIndex((x) => x.at === 'm');
+  function mark(i, focus) { cur = i; root.querySelectorAll('.mm-b').forEach((b) => { const me = +b.dataset.i === i; b.classList.toggle('on', me); if (me && focus) b.focus({ preventScroll: true }); }); }
   function openSub(i, focus) {
     closeSub(true); const x = L[i], b = root.querySelector(`[data-i="${i}"]`); if (!x || !x.sub || !b) return; sub = i; mark(i); const el = document.createElement('ul'); el.id = 'mmSub'; el.innerHTML = x.sub.map((y, k) => `<li style="--i:${k}"><button data-s="${k}">${label(y)}</button></li>`).join(''); b.setAttribute('aria-expanded', 'true'); b.classList.add('open');
-    if (inline()) b.parentNode.appendChild(el); else { $('mm').appendChild(el); const top = b.offsetTop + b.offsetHeight / 2 - el.offsetHeight / 2, max = $('mm').offsetHeight - el.offsetHeight; el.style.top = Math.max(0, Math.min(max, top)).toFixed(0) + 'px'; el.style.left = $('mmList').offsetWidth + 'px'; }
+    $('mm').appendChild(el); { const r = b.getBoundingClientRect(), p = $('mm').getBoundingClientRect(), k = p.width / $('mm').offsetWidth || 1, w = el.offsetWidth, mid = ((r.left + r.right) / 2 - p.left) / k; el.style.top = ((r.bottom - p.top) / k).toFixed(0) + 'px'; el.style.left = clamp(mid - w / 2, 8, $('mm').offsetWidth - w - 8).toFixed(0) + 'px'; } // drops out of the bar, under its word
     el.querySelectorAll('button').forEach((e) => { const y = x.sub[+e.dataset.s]; e.addEventListener('mouseenter', () => markSub(+e.dataset.s)); e.addEventListener('focus', () => { markSub(+e.dataset.s); }); e.addEventListener('click', () => run(y)); }); if (focus) { const f = el.querySelector('button'); f.focus({ preventScroll: true }); }
   }
   const markSub = (k) => { document.querySelectorAll('#mmSub button').forEach((b, i) => b.classList.toggle('on', i === k)); };
@@ -71,20 +72,28 @@
   const free = () => api && api.closed();
   function key(e) {
     if (e.defaultPrevented || !free() || e.altKey || e.ctrlKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; const k = e.key;
-    if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); const d = k === 'ArrowDown' ? 1 : -1; SS.Audio.uiHover && SS.Audio.uiHover(); if (sub !== null) { const B = [...document.querySelectorAll('#mmSub button')], i = B.indexOf(document.activeElement); B[(i + d + B.length) % B.length].focus({ preventScroll: true }); } else mark((cur + d + L.length) % L.length, true); }
-    else if (k === 'ArrowRight' && sub === null && L[cur] && L[cur].sub) { e.preventDefault(); SS.Audio.uiClick(); openSub(cur, true); }
-    else if ((k === 'ArrowLeft' || k === 'Escape') && sub !== null) { e.preventDefault(); e.stopImmediatePropagation(); SS.Audio.uiClick(); closeSub(); }
+    const snd = () => SS.Audio.uiHover && SS.Audio.uiHover();
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); snd(); closeSub(true); const n = L.filter((x) => x.at !== 'u').length, at = cur >= n ? main() : cur; mark((at + (k === 'ArrowRight' ? 1 : -1) + n) % n, true); }
+    else if (k === 'ArrowDown' || k === 'ArrowUp') {
+      e.preventDefault(); snd(); const d = k === 'ArrowDown' ? 1 : -1, un = L.findIndex((x) => x.at === 'u');
+      if (sub !== null) { const B = [...document.querySelectorAll('#mmSub button')], i = B.indexOf(document.activeElement); if (d < 0 && i <= 0) closeSub(); else B[Math.min(B.length - 1, i + d)].focus({ preventScroll: true }); }
+      else if (d > 0 && L[cur] && L[cur].sub) openSub(cur, true); else if (d > 0 && cur === main() && un >= 0) mark(un, true); else if (d < 0 && cur === un) mark(main(), true);
+    }
+    else if (k === 'Escape' && sub !== null) { e.preventDefault(); e.stopImmediatePropagation(); SS.Audio.uiClick(); closeSub(); }
     else if (k === 'Enter' && document.activeElement === document.body && L[cur]) { e.preventDefault(); if (L[cur].sub) openSub(cur, true); else run(L[cur]); }
   }
 
   function init(a) {
-    api = a; root = document.createElement('div'); root.id = 'mmRoot'; root.innerHTML = `<nav id="mm" aria-label="Main menu"><ul id="mmList"></ul></nav><button id="mmProf" title="Your rank and contracts"></button><button id="mmNight" title="The Nightly Run"></button>`;
+    api = a; root = document.createElement('div'); root.id = 'mmRoot'; root.innerHTML = `<nav id="mm" aria-label="Main menu"><div id="mmList"></div><button id="mmCoins" title="Your coins"></button></nav><button id="mmProf" title="Your rank and contracts"></button><button id="mmNight" title="The Nightly Run"></button>`;
     const m = $('menu'); m.insertBefore(root, $('vault'));
     $('mmList').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i, x = L[i]; mark(i); if (x.sub) { SS.Audio.init(); if (sub === i) closeSub(true); else openSub(i, e.detail === 0); } else run(x); });
-    let hv = 0; $('mmList').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (i === cur && b.classList.contains('on')) return; mark(i); clearTimeout(hv); if (!inline() && matchMedia('(hover: hover)').matches) hv = setTimeout(() => { if (cur !== i || !free()) return; if (L[i] && L[i].sub) { if (sub !== i) openSub(i); } else if (sub !== null) { closeSub(true); mark(i); } }, 110); });
+    let hv = 0; $('mmList').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (i === cur && b.classList.contains('on')) return; mark(i); clearTimeout(hv); if (matchMedia('(hover: hover)').matches) hv = setTimeout(() => { if (cur !== i || !free()) return; if (L[i] && L[i].sub) { if (sub !== i) openSub(i); } else if (sub !== null) { closeSub(true); mark(i); } }, 110); });
     $('mmList').addEventListener('focusin', (e) => { const b = e.target.closest('[data-i]'); if (b) mark(+b.dataset.i); });
+    let lv = 0; $('mm').addEventListener('mouseleave', () => { clearTimeout(hv); lv = setTimeout(() => { if (sub !== null) closeSub(true); mark(main()); }, 380); }); $('mm').addEventListener('mouseenter', () => clearTimeout(lv));
+    addEventListener('pointerdown', (e) => { if (sub !== null && !e.target.closest('#mm')) closeSub(true); });
+    $('mmCoins').addEventListener('click', () => { SS.Audio.init(); api.open('shop'); });
     $('mmProf').addEventListener('click', () => { SS.Audio.init(); api.open('contracts'); }); $('mmNight').addEventListener('click', () => { SS.Audio.init(); api.open('nightly'); });
-    addEventListener('keydown', key); addEventListener('resize', () => closeSub(true)); refresh(); mark(0); setTimeout(tonight, 2500);
+    addEventListener('keydown', key); addEventListener('resize', () => closeSub(true)); refresh(); mark(main()); setTimeout(tonight, 2500);
   }
 
   // ====================================================================================================================

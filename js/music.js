@@ -215,7 +215,7 @@
     noiseHit(t, dur, vol, dst, type, freq, q = 1) {
       const c = A().ctx, s = c.createBufferSource(); s.buffer = A().nb;
       const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-      const g = this.env(t, 0.002, vol, 0, dur); s.connect(f); f.connect(g); g.connect(dst); s.start(t, rand(0, 1)); s.stop(t + dur + 0.05);
+      const g = this.env(t, 0.002, vol, 0, dur); s.connect(f); f.connect(g); g.connect(dst); s.loop = true; s.start(t, rand(0, 1)); s.stop(t + dur + 0.05);
     },
     kick(t, vol, dst, pitch = 1) { // a drum: the beater's click, a fast pitch drop, a little saturation for weight
       const c = A().ctx, o = c.createOscillator(); o.type = 'sine';

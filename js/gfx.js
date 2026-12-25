@@ -2358,13 +2358,44 @@
     g.computeVertexNormals();
     return g;
   });
+  // ---- the girls' eyes: an almond cut into the face, the ball bulging out between two lids, a dark lash line that runs out into a wing.
+  // u runs along the eye from the inner corner (-1) to the outer one (1); both edges are drawn against the skull, so nothing floats
+  const PI = Math.PI, AE = { x: 0.0378, y: 0.0206, w: 0.0194, tilt: 0.0028 }, cl1 = (v) => Math.max(0, 1 - v * v);
+  const eyeUp = (u) => 0.0119 * Math.pow(cl1(u + 0.12 * cl1(u)), 0.58) + AE.tilt * u, eyeLo = (u) => -0.0078 * Math.pow(cl1(u - 0.16 * cl1(u)), 0.7) + AE.tilt * u;
+  const skullZ = (x, y) => 0.108 * Math.sqrt(Math.max(0.02, 1 - (x / 0.097) ** 2 - ((y - 0.02) / 0.119) ** 2));
+  const sheet = (s, nu, nv, f) => { // a sheet of nu by nv squares; f(a, b) says where: [along, up, how far off the skull, u, v]
+    const g = new THREE.BufferGeometry(), A = [], U = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f(i / nu, j / nv), x = AE.x + q[0], y = AE.y + q[1]; A.push(s * x, y, skullZ(x, y) + q[2]); U.push(q[3] || 0, q[4] || 0); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (s > 0) I.push(a, b, d, a, d, c); else I.push(a, d, b, a, c, d); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return P(g);
+  };
+  const eyeOff = (x, y) => 0.0016 + 0.0034 * cl1(x / AE.w) * cl1(y / 0.0125) + 0.0009 * Math.exp(-(x * x + (y - 0.0016) ** 2) / 0.00006); // the ball, and the cornea on it
+  const almondBall = (s) => sheet(s, 26, 14, (a, b) => { const u = a * 2 - 1, x = u * AE.w, y0 = eyeLo(u) - 0.0006, y = y0 + (eyeUp(u) + 0.0006 - y0) * b; return [x, y, eyeOff(x, y), 0.5 + x / 0.041, 0.5 + y / 0.029]; });
+  const almondLids = (s) => [
+    sheet(s, 26, 7, (a, b) => { const u = a * 2 - 1, c = Math.sqrt(cl1(u)), t = Math.max(0, (b - 0.14) / 0.86), k = 0.4 + 0.6 * c; return [u * (AE.w + 0.0012), eyeUp(u) - 0.0002 + t * (0.0022 + 0.0056 * c), b === 0 ? 0.001 : k * (0.0066 * Math.cos(t * PI * 0.56) + 0.0012 * Math.sin(t * PI)) - 0.0012 * t]; }),
+    sheet(s, 26, 5, (a, b) => { const u = a * 2 - 1, c = Math.sqrt(cl1(u)), t = 1 - b, k = 0.35 + 0.65 * c; return [u * (AE.w + 0.0008), eyeLo(u) + 0.0002 - t * (0.0012 + 0.0032 * c), b === 1 ? 0.001 : k * 0.0046 * Math.cos(t * PI * 0.58) - 0.001 * t]; })];
+  // the lash line: thin at the nose, thick at the temple, out past the corner. big: with a lot of make-up on
+  const lashLine = (s, big) => sheet(s, 34, 3, (a, b) => { const e = a * 1.17, u = Math.min(1, e * 2 - 1), w = Math.max(0, e - 1) / 0.17, th = (0.0009 + 0.0024 * a * a) * (big ? 1.65 : 1) * (1 - w * 0.94), c = Math.sqrt(cl1(u)); return [u * AE.w + w * (big ? 0.0088 : 0.0062), eyeUp(u) - 0.0005 + w * (big ? 0.0062 : 0.0042) + th * b, (0.4 + 0.6 * c) * 0.0069 + 0.0009 * Math.sin(b * PI) + 0.0006 - w * 0.0014]; });
+  const lowLine = (s, big) => sheet(s, 20, 2, (a, b) => { const u = big ? -0.55 + a * 1.55 : 0.12 + a * 0.88, th = (big ? 0.0021 : 0.0008) * Math.sin(Math.min(1, a * 1.25 + 0.12) * PI * 0.5), c = Math.sqrt(cl1(u)); return [u * AE.w, eyeLo(u) + 0.0003 - th * (1 - b), (0.35 + 0.65 * c) * 0.0048 + 0.0005 * Math.sin(b * PI) + 0.0004]; });
+  const lashes = (s) => [0.28, 0.5, 0.7, 0.86, 0.98].map((u, i) => { const x = AE.x + u * AE.w, y = AE.y + eyeUp(u) + 0.0012; return spike(s * x, y, skullZ(x, y) + (0.4 + 0.6 * Math.sqrt(cl1(u))) * 0.0066, s * (0.25 + u * 0.75), 0.95 - u * 0.35, 0.75 - u * 0.3, 0.0052 + i * 0.0006, 0.0008); });
+  // the ball itself: white in the shade of the lid, a ring round the iris, light caught at the bottom of it
+  const EYEM = {}, eyeMat = (c) => EYEM[c] || (EYEM[c] = (() => {
+    const t = SS.tex(512, 362, (x) => {
+      const col = new THREE.Color(c), hs = {}; col.getHSL(hs); const C = (l, sa = 1) => '#' + new THREE.Color().setHSL(hs.h, Math.min(1, hs.s * sa), Math.min(0.92, l)).getHexString(), L = Math.max(0.3, Math.min(0.6, hs.l)), X = 246, Y = 161, R = 138; let g;
+      x.fillStyle = '#efe6e0'; x.fillRect(0, 0, 512, 362); for (const [cx, a] of [[0, 0.5], [512, 0.36]]) { g = x.createRadialGradient(cx, 190, 0, cx, 190, 150); g.addColorStop(0, `rgba(190,92,92,${a})`); g.addColorStop(1, 'rgba(190,120,110,0)'); x.fillStyle = g; x.fillRect(0, 0, 512, 362); }
+      x.save(); x.beginPath(); x.arc(X, Y, R, 0, 7); x.clip(); g = x.createRadialGradient(X, Y, R * 0.3, X, Y, R); g.addColorStop(0, C(L * 0.62)); g.addColorStop(0.34, C(L * 1.02, 1.1)); g.addColorStop(0.72, C(L * 0.82)); g.addColorStop(0.9, C(L * 0.36)); g.addColorStop(1, C(L * 0.14)); x.fillStyle = g; x.fillRect(X - R, Y - R, R * 2, R * 2);
+      for (let i = 0; i < 90; i++) { const a = i / 90 * PI * 2 + Math.sin(i * 7.3) * 0.03, r0 = R * (0.42 + 0.06 * Math.sin(i * 3.1)), r1 = R * (0.66 + 0.2 * Math.abs(Math.sin(i * 5.7))); x.strokeStyle = i % 3 ? C(L * 1.5) : C(L * 0.4); x.globalAlpha = 0.34; x.lineWidth = 2.2; x.beginPath(); x.moveTo(X + Math.cos(a) * r0, Y + Math.sin(a) * r0); x.lineTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); x.stroke(); } x.globalAlpha = 1;
+      g = x.createRadialGradient(X, Y + R * 0.6, 0, X, Y + R * 0.6, R * 0.66); g.addColorStop(0, C(L * 1.75)); g.addColorStop(1, C(L * 1.75) + '00'); x.globalAlpha = 0.6; x.fillStyle = g; x.fillRect(X - R, Y, R * 2, R); x.globalAlpha = 1;
+      x.fillStyle = '#070406'; x.beginPath(); x.arc(X, Y, R * 0.43, 0, 7); x.fill(); x.restore();
+      g = x.createLinearGradient(0, 24, 0, 176); g.addColorStop(0, 'rgba(26,10,20,0.86)'); g.addColorStop(0.45, 'rgba(40,18,30,0.4)'); g.addColorStop(1, 'rgba(40,18,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 512, 362); // (the lid throws a shadow on it)
+    }); t.anisotropy = 4; const m = std(0xffffff, t, 0.14); m.emissive.setHex(0xffffff); m.emissiveMap = t; m.emissiveIntensity = 0.16; return m;
+  })());
+  SS.girlEye = { liner: () => mergeParts('gLiner', () => both((s) => lashLine(s, true)).concat(both((s) => lowLine(s, true)))), smoke: () => mergeParts('gSmoke', () => both((s) => sheet(s, 24, 6, (a, b) => { const u = a * 2 - 1, c = Math.sqrt(cl1(u)), k = 0.4 + 0.6 * c; return [u * (AE.w + 0.002), eyeUp(u) + b * (0.0035 + 0.0085 * c), k * 0.0068 * Math.cos(Math.min(1, b * 1.4) * PI * 0.5) + 0.0009, a, b]; }))) };
   const headGeo = (k) => mergeParts('head_' + k, () => {
     const z = k[0] === 'z', a = k === 'a', f = k === 'f', p = [z ? P(deadSkull()) : P(faceSkull(k))];
     for (const s of [-1, 1]) {
       if (!(k === 'z2' && s > 0)) p.push(P(G.ear(), s * 0.098, 0.005, -0.005));
-      if (k === 'h' || f) { // upper lids, open
-        p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, f ? 0.12 : 0.17));
-      }
+      if (k === 'h') p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, 0.17)); // upper lids, open
+      if (f) p.push(...almondLids(s));
     }
     if (k === 'a') p.push(E(0.005, 0.012, 0.008, 0, -0.004, 0.104, -0.3), E(0.005, 0.004, 0.005, 0, -0.014, 0.109));
     else if (z) { if (k !== 'z1') p.push(E(0.008, 0.026, 0.013, 0, 0.004, 0.099, -0.25), E(0.0105, 0.009, 0.009, 0, -0.016, 0.108)); } // thin, rotting nose
@@ -2396,7 +2427,7 @@
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return g;
   });
-  const eyesGeo = (k) => mergeParts('eyes_' + k, () => { const e = EYE[k]; return both((s) => E(e.r * e.sx, e.r * e.sy, e.r * e.sz, s * e.x, e.y, e.z)); });
+  const eyesGeo = (k) => mergeParts('eyes_' + k, () => { if (k === 'f') return both(almondBall); const e = EYE[k]; return both((s) => E(e.r * e.sx, e.r * e.sy, e.r * e.sz, s * e.x, e.y, e.z)); });
   const irisGeo = (k) => mergeParts('iris_' + k, () => k === 'a'
     ? both((s) => E(0.0118, 0.0163, 0.0035, s * 0.039, 0.016, 0.1052))
     : both((s) => k === 'z' ? E(0.0085, 0.0085, 0.003, s * 0.037, 0.022, 0.1035) : E(0.0102, 0.0106, 0.003, s * 0.0365, 0.0215, 0.1033)));
@@ -2406,6 +2437,7 @@
     : both((s) => E(0.005, 0.0052, 0.0013, s * 0.0365, 0.0215, 0.1058)));
   const shineGeo = (k) => mergeParts('shine_' + k, () => k === 'a'
     ? [].concat(...both((s) => [E(0.0034, 0.0034, 0.0017, s * 0.039 + 0.0042, 0.0235, 0.109), E(0.0018, 0.0018, 0.001, s * 0.039 - 0.0035, 0.0095, 0.1088)]))
+    : k === 'f' ? [].concat(...both((s) => [[0.0044, 0.0052, 0.0022, 0.0026], [-0.0042, -0.0036, 0.0011, 0.0012]].map(([x, y, w, h]) => { const X = Math.abs(s * AE.x + x), Y = AE.y + y; return E(w, h, 0.0006, s * AE.x + x, Y, skullZ(X, Y) + eyeOff(X - AE.x, y) + 0.0002, 0, s * 0.35); })))
     : both((s) => E(0.0023, 0.0023, 0.0009, s * 0.0365 + 0.0034, 0.0256, 0.1068)));
   const browsGeo = (k) => mergeParts('brows_' + k, () => k === 'a'
     ? both((s) => P(BOX(0.034, 0.0045, 0.006), s * 0.04, 0.06, 0.095, 0, 0, s * 0.12))
@@ -2414,10 +2446,7 @@
   const lipsGeo = (k) => mergeParts('lips_' + k, () => k === 'f'
     ? [E(0.0185, 0.0055, 0.009, 0, -0.0475, 0.0925), E(0.0155, 0.0066, 0.0092, 0, -0.0555, 0.0895)] // fuller lips
     : [E(0.0205, 0.0046, 0.0085, 0, -0.0475, 0.092), E(0.017, 0.0054, 0.0088, 0, -0.0545, 0.089)]);
-  const lashGeo = () => mergeParts('lash_f', () => [ // a soft lash line with a little flick at the outer corner
-    ...both((s) => E(0.0165, 0.0021, 0.004, s * 0.0375, 0.0345, 0.1015, 0.2, s * 0.25, s * -0.04)),
-    ...both((s) => P(BOX(0.009, 0.0026, 0.004), s * 0.055, 0.0345, 0.0955, 0, s * 0.6, s * 0.25)),
-  ]);
+  const lashGeo = () => mergeParts('lash_f', () => [...both((s) => lashLine(s)), ...both((s) => lowLine(s)), ...lashes(-1), ...lashes(1)]);
   // anime: bold upper lash line, thin brows, small mouth
   const animeLinesGeo = () => mergeParts('lines_a', () => [
     ...both((s) => P(BOX(0.04, 0.0065, 0.008), s * 0.039, 0.0405, 0.1, 0, 0, s * -0.14)),
@@ -2694,7 +2723,7 @@
   const beltGeo = () => mergeParts('belt', () => [P(geo('beltT', () => new THREE.TorusGeometry(0.152, 0.015, 6, 28)), 0, 0, 0, Math.PI / 2, 0, 0, 1, 0.68, 1), P(BOX(0.042, 0.032, 0.01), 0, 0, 0.11)]);
   const skirtGeo = (len, flare) => geo('skirt' + len + (flare ? 'f' + flare : ''), () => new THREE.CylinderGeometry(0.162, 0.162 + (flare || len * (len < 0.4 ? 0.42 : 0.3)), len, flare ? 30 : 22, 1, true).scale(1, 1, 0.8)); // (a tutu flares out wide)
 
-  let FM = null;
+  let FM = null, SMOKE = null;
   const faceMats = () => FM || (FM = { pupil: new THREE.MeshBasicMaterial({ color: 0x060404 }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff }), line: new THREE.MeshBasicMaterial({ color: 0x120a0c }) });
 
   // o: materials { skin, top, sleeve, fore, legs, shoe, hand, hair, eyeWhite, iris, mouth, teeth, skirt, belt },
@@ -2718,7 +2747,7 @@
     const zv = o.faceVar || 0;
     const grim = o.grim && (face === 'h' || face === 'f');
     m(head, grim ? grimHead(face) : headGeo(face === 'z' ? 'z' + zv : face), grim ? o.grim : o.skin);
-    d(head, eyesGeo(face), o.eyeWhite).userData.eye = true;
+    d(head, eyesGeo(face), face === 'f' && !o.dummy ? eyeMat(o.iris.color.getHex()) : o.eyeWhite).userData.eye = true;
     if (face === 'z') {
       d(head, pupilGeo('z'), o.iris);
       d(head, cavityGeo(zv), o.mouth);
@@ -2728,8 +2757,7 @@
       if (o.teeth) d(jaw, teethGeo('lo'), o.teeth);
       d(jaw, jawCavityGeo(), o.mouth);
     } else if (!o.dummy) {
-      d(head, irisGeo(face), o.iris).userData.eye = true;
-      d(head, pupilGeo(face), F.pupil).userData.eye = true;
+      if (face !== 'f') { d(head, irisGeo(face), o.iris).userData.eye = true; d(head, pupilGeo(face), F.pupil).userData.eye = true; } // (a girl's are painted on the ball)
       d(head, shineGeo(face), F.shine).userData.eye = true;
       d(head, browsGeo(face), o.hair);
       if (face === 'a') d(head, animeLinesGeo(), F.line);
@@ -2868,6 +2896,11 @@
     }
     if (kind === 'eyeliner') { // heavy smudged liner, a little flick at the corner
       const ink = std(0x060606, null, 0.6);
+      if (o.body === 'f' && !o.anime) { // on the girls it follows the eye: a heavier line, a longer wing, smoke on the lid
+        add(J.head, SS.girlEye.liner(), ink, 0, 0, 0).userData.eye = true;
+        const sm = SMOKE || (SMOKE = std(0xffffff, SS.tex(64, 64, (x) => { const g = x.createLinearGradient(0, 64, 0, 0); g.addColorStop(0, 'rgba(18,6,12,0.85)'); g.addColorStop(0.5, 'rgba(24,8,16,0.4)'); g.addColorStop(1, 'rgba(30,10,18,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = 'destination-in'; const h = x.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(0.3, '#000'); h.addColorStop(0.85, '#000'); h.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = h; x.fillRect(0, 0, 64, 64); }), 0.8, { transparent: true, depthWrite: false }));
+        add(J.head, SS.girlEye.smoke(), sm, 0, 0, 0).userData.eye = true; return;
+      }
       for (const s of [-1, 1]) {
         add(J.head, geo('adLiner', () => new THREE.TorusGeometry(0.019, 0.0032, 6, 18)), ink, s * 0.037, 0.022, 0.096).scale.set(1.08, 0.92, 0.5);
         add(J.head, geo('adFlick', () => new THREE.BoxGeometry(0.014, 0.003, 0.003)), ink, s * 0.058, 0.03, 0.09, 0, s * -0.5, s * 0.5);

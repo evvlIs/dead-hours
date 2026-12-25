@@ -438,12 +438,12 @@
     short: { p: [-0.75, 1.25, 5.0], l: [-0.95, 1.08, -0.2] },    // landscape phones
     wardrobe: { p: [0.22, 1.32, 2.8], l: [0.34, 0.98, 0] }, // closer on your character
     mirror: { p: [0.04, 1.22, 3.05], l: [0, 0.94, 0] },     // the vault's mirror: you, head to toe, in the middle of the glass
-    narrow: { p: [0, 1.5, 7.4], l: [0.02, -0.12, 0] },      // portrait phones: the group over the list
+    narrow: { p: [0, 1.5, 7.4], l: [0.02, 1.32, 0] },       // portrait phones: the group under the bar
   };
   Object.assign(menu, { camP: new THREE.Vector3(...SHOTS.title.p), camL: new THREE.Vector3(...SHOTS.title.l), mx: 0, my: 0, swoop: 0 });
   addEventListener('mousemove', (e) => { if (mode === 'menu' && innerWidth > 0 && innerHeight > 0) { menu.mx = e.clientX / innerWidth - 0.5; menu.my = e.clientY / innerHeight - 0.5; } });
 
-  // ================= Title screen: the logo, the clock, "press any key" =================
+  // ================= Title screen: a frozen window, "press any key" (js/pane.js) =================
   let titleUp = document.body.classList.contains('at-title');
   (function buildTitle() {
     document.querySelectorAll('.clock .ticks').forEach((g) => { // 60 ticks, every fifth one heavy
@@ -452,15 +452,16 @@
       g.innerHTML = s;
     });
     $('press').textContent = SS.Touch.enabled ? 'TAP TO BEGIN' : 'PRESS ANY KEY';
-    const tag = 'how long can you last?'; let n = 0;
-    menu.startTitle = () => setTimeout(function type() { document.getElementById('tTag').textContent = tag.slice(0, n); if (n++ < tag.length) setTimeout(type, rand(55, 170)); }, 1700); // starts with the first frame
+    menu.startTitle = () => {}; if (titleUp && SS.Pane && SS.Pane.start($('title'))) $('title').classList.add('pane');
   })();
-  function enterMenu() {
+  function enterMenu(e) {
     if (!titleUp) return;
     titleUp = false; if (SS.Custom && SS.Custom.fromLink()) setTimeout(() => { if (mode === 'menu' && !starting) openTab('custom'); }, 1500); /* a link with rules in it */
-    SS.Audio.init(); SS.Audio.stinger(); SS.Audio.startAmbient('lobby'); SS.Music.start(); SS.Music.setMode('lobby');
-    const t = $('title'), m = $('menu');
-    t.classList.add('out'); setTimeout(() => t.classList.add('hidden'), 1200);
+    SS.Audio.init(); const P = SS.Pane && SS.Pane.on, wait = P ? (e ? SS.Pane.hit(e.clientX, e.clientY) : SS.Pane.hit()) : 0; if (!P) SS.Audio.stinger(); SS.Audio.startAmbient('lobby'); SS.Music.start(); SS.Music.setMode('lobby');
+    $('title').classList.add('out'); setTimeout(comeIn, wait, P); // (the glass has to give first)
+  }
+  function comeIn(P) {
+    const t = $('title'), m = $('menu'); t.classList.add('gone'); setTimeout(() => { t.classList.add('hidden'); if (SS.Pane) SS.Pane.stop(); }, P ? 1500 : 1200);
     document.body.classList.remove('at-title');
     m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter');
     setTimeout(() => m.classList.remove('enter'), 2200);
@@ -469,7 +470,11 @@
     setHead(tab, true);
   }
   addEventListener('keydown', (e) => { if (titleUp && !e.repeat && !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) { e.preventDefault(); enterMenu(); } });
-  $('title').addEventListener('pointerdown', () => enterMenu());
+  { // the pointer wipes the frost; a click goes in. A finger wipes too: only a short tap goes in
+    const t = $('title'); let d = null; t.addEventListener('pointermove', (e) => { if (SS.Pane) SS.Pane.wipe(e.clientX, e.clientY); });
+    t.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch' || !(SS.Pane && SS.Pane.on)) { enterMenu(e); return; } d = [e.clientX, e.clientY, performance.now()]; SS.Pane.wipe(e.clientX, e.clientY); });
+    t.addEventListener('pointerup', (e) => { if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) < 16 && performance.now() - d[2] < 450) enterMenu(e); d = null; });
+  }
 
   // ================= Dust and embers drifting up through the light =================
   const motes = { c: $('motes'), x: null, p: [] };
@@ -1470,7 +1475,7 @@
       SS.Music.setState({ wave: game.phase === 'wave', intensity: Math.min(1, alive / 10), boss, low: !game.isOut() && game.player.hp < game.player.maxHp * 0.3, over: game.over, quit: !!game.quit });
     }
     else if (mode === 'loading') { /* the loading screen covers everything */ }
-    else { try { updateMenu(dt); } catch (e) { oops(e); menu.veiled = false; } if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
+    else { try { updateMenu(dt); } catch (e) { oops(e); menu.veiled = false; } if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (SS.Pane && SS.Pane.on) SS.Pane.frame(renderer.domElement, dt); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
   }
   SS.MainMenu.init({ sv, open: openTab, start: (id, o) => startMatch(id, false, null, o), home: () => startMatch('home', false, null, { mode: 'home', once: true, quick: true }), closed: () => mode === 'menu' && !starting && !titleUp && !chestOpen && $('menu').classList.contains('closed') && $('result').classList.contains('hidden') && $('settingsModal').classList.contains('hidden') }); // js/mainmenu.js
   setBackdrop(SS.settings().menuBg); applySettings(); resetPreview(); refreshTop(); renderTab(); menu.palT = 1.2;

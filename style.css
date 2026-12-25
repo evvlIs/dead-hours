@@ -65,17 +65,10 @@ body:not(.ingame) button:not([disabled]), body:not(.ingame) .item, body:not(.ing
 /* ================= Title screen ================= */
 #title { z-index: 50; display: grid; place-items: center; pointer-events: auto; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0), rgba(0,0,0,.5) 82%); }
 #title::after { content: ''; position: absolute; inset: 0; background: #b0080c; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
-.t-center { position: relative; display: grid; justify-items: center; transform: translateY(-5vh); }
-#title .clock { position: absolute; left: 50%; top: 50%; width: min(64vmin, 520px); height: min(64vmin, 520px); transform: translate(-50%, -52%); opacity: .42; filter: drop-shadow(0 0 40px rgba(170, 0, 0, .4)); visibility: hidden; }
-body.ready #title .clock { visibility: visible; animation: clockIn 3.2s ease both, clockBreath 6s 3.2s ease-in-out infinite; }
-@keyframes clockIn { from { opacity: 0; transform: translate(-50%, -52%) scale(.82) rotate(-25deg); filter: blur(8px); } }
-@keyframes clockBreath { 0%, 100% { opacity: .42; } 50% { opacity: .55; } }
 #title .logo { font-size: clamp(40px, 8.6vw, 124px); opacity: 0; }
 body.ready #title .logo { opacity: 1; animation: logoIn 2.4s cubic-bezier(.2,.7,.2,1) .2s both, flicker 7s 3s infinite; }
 @keyframes flicker { 0%, 92%, 100% { opacity: 1; } 93% { opacity: .35; } 94% { opacity: .9; } 96% { opacity: .5; } 97% { opacity: 1; } }
 @keyframes logoIn { 0% { opacity: 0; transform: scale(1.3); filter: blur(14px); letter-spacing: .35em; } 55% { opacity: 1; filter: blur(0); } 100% { transform: scale(1); letter-spacing: .06em; } }
-.t-tag { margin-top: 4vh; min-height: 1.5em; font-family: 'Special Elite', monospace; color: #b4a898; font-size: clamp(13px, 1.6vw, 19px); letter-spacing: .28em; text-shadow: 0 0 10px #000, 0 0 2px #000; }
-.caret { display: inline-block; width: .5em; height: 1em; margin-left: 4px; vertical-align: -2px; background: #c4161c; box-shadow: 0 0 8px #c4161c; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 .press { position: absolute; left: 0; right: 0; bottom: 15vh; text-align: center; font-weight: 300; font-size: clamp(14px, 1.7vw, 21px); letter-spacing: .62em; color: #efe7da; text-shadow: 0 0 14px rgba(255, 40, 40, .55); opacity: 0; }
 body.ready .press { animation: breathe 2.6s ease-in-out 2.6s infinite both; }
@@ -87,12 +80,10 @@ body.ready .t-foot { opacity: 1; animation: fadeUp 1.2s ease 2.8s both; }
 #title.out { pointer-events: none; animation: titleOut 1.15s ease forwards; }
 #title.out::after { animation: flash .9s ease-out forwards; }
 #title.out .logo { animation: logoOut .9s cubic-bezier(.5,0,.8,.3) forwards; }
-#title.out .clock { animation: clockOut 1s ease forwards; }
-#title.out .press, #title.out .t-tag, #title.out .t-foot { animation: fadeOut .3s ease forwards; }
+#title.out .press, #title.out .t-foot { animation: fadeOut .3s ease forwards; }
 @keyframes titleOut { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes flash { 0% { opacity: 0; } 8% { opacity: .55; } 100% { opacity: 0; } }
 @keyframes logoOut { to { opacity: 0; transform: scale(2.4); filter: blur(18px); letter-spacing: .4em; } }
-@keyframes clockOut { to { opacity: 0; transform: translate(-50%, -52%) scale(1.8) rotate(40deg); filter: blur(10px); } }
 @keyframes fadeOut { to { opacity: 0; } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } }
 @keyframes fadeDown { from { opacity: 0; transform: translateY(-18px); } }
@@ -471,7 +462,7 @@ body.touch #msg { top: 18vh; } body.touch #msg .sub { font-size: 15px; }
   .map-card { padding: 8px 8px; } .map-card .thumb { width: 40px; height: 40px; } .map-card h3 { font-size: 14px; } .map-card p { display: none; }
   .code { font-size: 30px; padding: 6px; }
   .modal .card { padding: 14px 8px; max-height: 94vh; overflow-y: auto; } .card .rt { font-size: 20px; } .card .rows > div { padding: 4px; font-size: 12px; }
-  .press { bottom: 13vh; } #title .logo { font-size: clamp(34px, 7.5vw, 80px); } .t-tag { margin-top: 2.5vh; }
+  .press { bottom: 13vh; } #title .logo { font-size: clamp(34px, 7.5vw, 80px); }
 }
 
 @media (max-width: 820px) and (min-height: 501px) {

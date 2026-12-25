@@ -26,7 +26,18 @@
       if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
       // 48 kHz, whatever the sound card runs at: on a 192 kHz device the browser would otherwise synthesize every voice and
       // reverb at 4x the work, the audio thread falls behind and everything stutters (worst when a boss and its song arrive)
-      try { const AC = window.AudioContext || window.webkitAudioContext; let ctx; try { ctx = new AC({ latencyHint: 'interactive', sampleRate: 48000 }); } catch (e) { ctx = new AC({ latencyHint: 'interactive' }); } this.setup(ctx); } catch (e) { this.ctx = null; }
+      try { const AC = window.AudioContext || window.webkitAudioContext; let ctx, slow = 0; try { slow = +localStorage.getItem('ss_audbuf') || 0; } catch (e) { slow = 0; }
+        const hint = ['interactive', 0.02, 0.03][Math.min(2, slow)]; // the shortest delay between the trigger and the bang; only a machine that was seen dropping out keeps more sound in hand (guard)
+        try { ctx = new AC({ latencyHint: hint, sampleRate: 48000 }); } catch (e) { ctx = new AC({ latencyHint: hint }); } this.setup(ctx); this.guard(ctx, slow); } catch (e) { this.ctx = null; }
+    },
+    guard(c, slow) { // sound that has gone away comes back, and a machine that cannot keep up gets a longer buffer from the next start on
+      const wake = () => { if (this.ctx === c && !document.hidden && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {}); };
+      c.addEventListener('statechange', () => setTimeout(wake, 120)); document.addEventListener('visibilitychange', wake); for (const e of ['pointerdown', 'keydown', 'touchend']) addEventListener(e, wake, { passive: true, capture: true });
+      if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', () => setTimeout(wake, 400));
+      let last = 0, bad = 0; setInterval(() => { wake(); const p = c.playbackStats, n = p ? p.underrunEvents || 0 : 0; if (n - last > 2 && !document.hidden && c.currentTime > 8) bad++; last = n; if (bad >= 2 && !this.lite) { this.lite = true; this.lighten(); try { localStorage.setItem('ss_audbuf', String(Math.min(2, slow + 1))); } catch (e) { /* no storage */ } } }, 4000);
+    },
+    lighten() { // it still drops out: less work for the audio thread, straight away
+      if (this.tape) this.tape.oversample = 'none'; if (this.cvStreet) { try { this.cvStreet.disconnect(); this.verbPre.disconnect(this.cvStreet); } catch (e) { /* already off */ } const t = this.ctx.currentTime; this.gRoom.gain.cancelScheduledValues(t); this.gRoom.gain.setTargetAtTime(0.3, t, 0.4); }
     },
     setup(c) { // builds the whole engine on a context (a live one, or an offline one for measuring sounds)
       {
@@ -34,7 +45,7 @@
         // ---- mastering: clean the very low rumble and the fizz, warm saturation, glue, and a limiter so nothing ever clips ----
         this.master = c.createGain(); this.master.gain.value = 0.7 * this.vol;
         const hp = this.filter('highpass', 30, 0.7), low = this.filter('lowshelf', 110, 0, 1.5), mud = this.filter('peaking', 340, 0.9, -1.5), air = this.filter('highshelf', 9000, 0, -2.5);
-        const tape = c.createWaveShaper(); tape.curve = this.curve('tape'); tape.oversample = '2x';
+        const tape = c.createWaveShaper(); tape.curve = this.curve('tape'); tape.oversample = '2x'; this.tape = tape;
         const glue = c.createDynamicsCompressor(); glue.threshold.value = -18; glue.knee.value = 10; glue.ratio.value = 2.5; glue.attack.value = 0.01; glue.release.value = 0.22;
         const lim = c.createDynamicsCompressor(); lim.threshold.value = -2.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.0015; lim.release.value = 0.09;
         this.master.connect(hp); hp.connect(low); low.connect(mud); mud.connect(air); air.connect(tape); tape.connect(glue); glue.connect(lim); lim.connect(c.destination);
@@ -46,7 +57,7 @@
         this.brn = buf((d) => { let y = 0; for (let i = 0; i < len; i++) { y = (y + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = y; } });
         // ---- reverb: a close room and an open street between buildings, crossfaded (no clicks) ----
         this.verbIn = c.createGain();
-        const pre = c.createDelay(0.1); pre.delayTime.value = 0.012; this.verbIn.connect(pre);
+        const pre = c.createDelay(0.1); pre.delayTime.value = 0.012; this.verbIn.connect(pre); this.verbPre = pre;
         this.cvRoom = c.createConvolver(); this.cvRoom.buffer = this.makeIR('room');
         this.cvStreet = c.createConvolver(); this.cvStreet.buffer = this.makeIR('street');
         this.gRoom = c.createGain(); this.gStreet = c.createGain(); this.gRoom.gain.value = 0.6; this.gStreet.gain.value = 0;
@@ -85,7 +96,7 @@
     // the map's acoustics: 'indoor' or 'outdoor'; setSpace() then follows you in and out of buildings
     setRoom(kind) { this.room = kind; this.setSpace(kind === 'indoor', true); },
     setSpace(inside, now) {
-      if (!this.ctx || !this.gRoom) return; const v = inside ? 1 : 0;
+      if (!this.ctx || !this.gRoom) return; const v = inside || this.lite ? 1 : 0;
       if (v === this.inside && !now) return; this.inside = v;
       const t = this.ctx.currentTime, tc = now ? 0.01 : 0.4;
       this.gRoom.gain.setTargetAtTime(v ? 0.62 : 0.1, t, tc); this.gStreet.gain.setTargetAtTime(v ? 0.06 : 0.55, t, tc);
@@ -158,7 +169,7 @@
       const g = c.createGain(); ad(g.gain, t, type === 'highpass' ? 0.0005 : Math.min(0.002, dur * 0.2), vol, dur);
       s.connect(f); f.connect(g); g.connect(this.out(pan)); s.start(t, rand(0, 2.5)); s.stop(t + dur + 0.05);
     },
-    src(color = 'white', rate = 1) { const s = this.ctx.createBufferSource(); s.buffer = color === 'pink' ? this.pnk : color === 'brown' ? this.brn : this.nb; s.playbackRate.value = rate; return s; },
+    src(color = 'white', rate = 1) { const s = this.ctx.createBufferSource(); s.buffer = color === 'pink' ? this.pnk : color === 'brown' ? this.brn : this.nb; s.playbackRate.value = rate; s.loop = true; return s; }, // (looped: a sound that starts late in the noise and lasts longer than what is left of it was cut off dead)
     // one shaped burst of coloured noise: o = { color, type, f0, f1, sweep, q, atk, mid: [time, level] for a two-stage decay, rate }
     burst(t0, dur, vol, out, o = {}) {
       const c = this.ctx, t = c.currentTime + t0, rate = o.rate || rand(0.9, 1.1), s = this.src(o.color, rate);
@@ -737,7 +748,7 @@
   // (in a crowd nobody hears the 7th wet hit) and repeats closer than a few milliseconds merge.
   const A = SS.Audio;
   Object.assign(A, {
-    baked: {}, _act: {}, _last: {}, _queue: [], _bakeT: 0, _baking: false,
+    baked: {}, _voice: {}, _act: {}, _last: {}, _queue: [], _bakeT: 0, _baking: false,
     // can one more copy of this sound play now?
     allow(key, max, gap) {
       if (!this.ctx) return false;
@@ -746,12 +757,15 @@
       if (gap && now - (this._last[key] || -1) < gap) return false;
       this._last[key] = now; return true;
     },
+    yield(key) { // no room for another one: the oldest, which is nearly over anyway, fades out for it. The new sound is the one you are listening for
+      const L = this._voice[key], v = L && L.shift(); if (!v) return false; const t = this.ctx.currentTime; v.on = false; this._act[key]--; v.g.gain.setTargetAtTime(0, t, 0.018); try { v.s.stop(t + 0.11); } catch (e) { /* it has just ended */ } return true;
+    },
     playBaked(key, vol, pan, rate = 1) {
       const set = this.baked[key]; if (!set || set.length < set.n) return false;
       let i = Math.floor(Math.random() * set.length); if (set.length > 1 && i === set.prev) i = (i + 1) % set.length; set.prev = i;
       const s = this.ctx.createBufferSource(); s.buffer = set[i]; s.playbackRate.value = rate * rand(0.965, 1.035);
       const g = this.bus(pan, set.wet); g.gain.value = vol; s.connect(g);
-      this._act[key] = (this._act[key] || 0) + 1; s.onended = () => { this._act[key]--; };
+      const v = { s, g, on: true }, L = this._voice[key] || (this._voice[key] = []); L.push(v); this._act[key] = (this._act[key] || 0) + 1; s.onended = () => { if (v.on) { v.on = false; this._act[key]--; const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); } g.disconnect(); };
       s.start(); return true;
     },
     // render `n` takes of a sound into buffers: the sound's own code runs on an offline context, dry (the room is added live)
@@ -808,7 +822,8 @@
       if (!this.ctx || this._baking || (cfg.skip && cfg.skip.apply(this, args))) return live.apply(this, args);
       const key = cfg.key ? cfg.key.apply(this, args) : name, vol = cfg.vol.apply(this, args);
       if (!(vol > 0.004)) return;
-      if (!this.allow(key, cfg.max || 6, cfg.gap === undefined ? 0.018 : cfg.gap)) return;
+      const max = cfg.max || 6, gap = cfg.gap === undefined ? 0.018 : cfg.gap; if ((this._act[key] || 0) >= max && this.ctx.currentTime - (this._last[key] || -1) >= gap) this.yield(key);
+      if (!this.allow(key, max, gap)) return;
       if (this.playBaked(key, vol, cfg.pan.apply(this, args), cfg.rate ? cfg.rate.apply(this, args) : 1)) return;
       this.prebake(name, ...args);
       this._act[key] = (this._act[key] || 0) + 1; setTimeout(() => { this._act[key]--; }, 250); // live copies count too
@@ -824,10 +839,10 @@
   A.wrapBaked = wrap; // for sounds defined in other files (js/skins.js)
   // gore: baked at a typical loudness and scaled at playback
   wrap('fleshHit', { vol: (v = 0.35) => v / 0.35, pan: (v, pan = 0) => pan, sec: 0.32, n: 6, max: 5, gap: 0.025, make: () => function () { A._fleshHit(0.35, 0); } });
-  wrap('splat', { vol: (v = 0.4) => v / 0.4, pan: (v, pan = 0) => pan, sec: 1.25, n: 5, max: 4, gap: 0.03, make: () => function () { A._splat(0.4, 0); } });
+  wrap('splat', { vol: (v = 0.4) => v / 0.4, pan: (v, pan = 0) => pan, sec: 1.25, n: 5, max: 5, gap: 0.03, make: () => function () { A._splat(0.4, 0); } });
   wrap('boneCrack', { vol: (v = 0.5) => v / 0.5, pan: (v, pan = 0) => pan, sec: 0.3, n: 4, max: 4, gap: 0.03, make: () => function () { A._boneCrack(0.5, 0); } });
   wrap('headHit', { vol: (pan, v = 0.5) => v / 0.5, pan: (pan = 0) => pan, sec: 0.75, n: 5, max: 4, gap: 0.03, make: () => function () { A._headHit(0, 0.5); } });
-  wrap('headPop', { key: (pan, v, spurts = true) => (spurts ? 'headPop' : 'headPopDry'), vol: (pan, v = 1) => v, pan: (pan = 0) => pan, sec: 2.6, n: 4, max: 3, gap: 0.04,
+  wrap('headPop', { key: (pan, v, spurts = true) => (spurts ? 'headPop' : 'headPopDry'), vol: (pan, v = 1) => v, pan: (pan = 0) => pan, sec: 2.6, n: 4, max: 5, gap: 0.04,
     make: (pan, v, spurts = true) => function () { A._headPop(0, 1, spurts); } });
   wrap('gibSlap', { vol: (v = 0.3) => v / 0.3, pan: (v, pan = 0) => pan, sec: 0.22, n: 4, max: 4, gap: 0.04, make: () => function () { A._gibSlap(0.3, 0); } });
   wrap('tink', { vol: () => 1, pan: () => 0, sec: 0.32, n: 5, max: 3, gap: 0.05, sr: 44100, make: () => function () { A._tink(); } });
@@ -835,7 +850,7 @@
     make: () => { const soft = A.softGuns(); return function () { A._forceSoft = soft; A._hitmark(); }; } });
   // gunfire: one sample set per gun and per gun sound setting (wonder weapons stay live, they are their own thing)
   wrap('shot', { skip: (kind) => !!(kind && kind.startsWith('w_')), key: (kind) => 'shot_' + (A.GUN[kind] ? kind : 'pistol') + (A.softGuns() ? 1 : 0),
-    vol: (kind, vol = 1) => vol, pan: (kind, vol, pan = 0) => pan, n: 4, max: 10, gap: 0.012, sr: 44100,
+    vol: (kind, vol = 1) => vol, pan: (kind, vol, pan = 0) => pan, n: 4, max: 12, gap: 0.012, sr: 44100,
     sec: 1.75, make: (kind) => { const soft = A.softGuns(); return function () { A._forceSoft = soft; A._shot(A.GUN[kind] ? kind : 'pistol', 1, 0); }; } });
   // zombie voices: baked at a typical level (zVol × default), pitch through the playback rate
   const zv = (def) => function (vol = def) { const v = vol * this.zVol; return this.zOn() && v >= 0.01 ? v / (def * 0.32) : 0; };
