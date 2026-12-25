@@ -1,6 +1,10 @@
 // DEAD HOURS — pictures on the cards of the Wardrobe and the Shop.
 // Everything you can wear sits for its portrait once: outfits from the knees up, headgear on a dark wooden head, back items on a
-// dark tailor's dummy. A picture is taken when its card first scrolls into view, one per frame, and kept for the session.
+// dark tailor's dummy. Building somebody for a picture takes about a tenth of a second, so the pictures ship with the game: img/looks/<kind>-<id>.webp,
+// listed in js/looks.js with a mark of what the thing looked like in its data. No picture, or the data has changed since: it is taken here, when its
+// card first scrolls into view, one per frame, and kept for the session.
+//   AFTER CHANGING HOW SOMETHING WORN IS DRAWN (gfx, clothes, hair, pets ...): the shipped pictures are old. SS.Pics.bake() returns them all, new.
+//   SS.Pics.shipped(kind, id)     the address of the shipped picture, or ''
 //   SS.Pics.fill(el)              every <img data-look="outfits:survivor"> inside el gets its picture as soon as it can be seen
 //   SS.Pics.get(kind, id, cb)     one picture now (kind: outfits, gear, back)
 (function (SS) {
@@ -38,14 +42,19 @@
     },
   };
   const shoot = (kind, id) => { LOG = []; try { const [root, o] = SIT[kind](id); o.n = N; return SS.portrait(root, o); } finally { const L = LOG; LOG = null; for (const t of L) t.dispose(); } };
+  // ---- the shipped ones ----
+  const LIST = { outfits: 'OUTFITS', gear: 'GEAR', back: 'BACK', pets: 'PETS' }, BAD = {}, MARK = {};
+  const mark = (kind, id) => { const k = kind + ':' + id; if (MARK[k]) return MARK[k]; const it = (SS[LIST[kind]] || []).find((x) => x.id === id); if (!it) return ''; let h = 2166136261; for (const c of JSON.stringify(it, (n, v) => (/^(price|name|desc|kind|tip|isNew|earned)$/.test(n) ? undefined : v))) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (MARK[k] = (h >>> 0).toString(36)); };
+  const shipped = (kind, id) => { const k = kind + ':' + id, v = SS.LOOKS && SS.LOOKS[k]; return v && !BAD[k] && v === mark(kind, id) ? `img/looks/${kind}-${id}.webp?v=${SS.LOOKS.v}` : ''; };
+  const bake = async (each) => { const out = {}; for (const kind in LIST) for (const it of SS[LIST[kind]]) { if (it.id === 'none') continue; const u = kind === 'pets' ? SS.petShoot(it.id) : shoot(kind, it.id); if (!u) continue; const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = im.width; c.getContext('2d').drawImage(im, 0, 0); await each(kind + '-' + it.id, await new Promise((r) => c.toBlob(r, 'image/webp', 0.86))); out[kind + ':' + it.id] = mark(kind, it.id); } return out; };
   const pump = () => { const w = SS.Motion ? SS.Motion.wait() : 0; if (w > 0 && Q.length) { busy = setTimeout(pump, w); return; } busy = 0; const j = Q.shift(); if (!j) return; const [key, kind, id, cb] = j; if (PIC[key] === undefined) { try { PIC[key] = shoot(kind, id) || ''; } catch (e) { PIC[key] = ''; console.error('Dead Hours: no portrait of', key, e); } } if (PIC[key]) cb(PIC[key]); if (Q.length) busy = requestAnimationFrame(pump); };
   const get = (kind, id, cb, first) => { const key = kind + ':' + id; if (PIC[key]) { cb(PIC[key]); return; } Q[first ? 'unshift' : 'push']([key, kind, id, cb]); if (!busy) busy = requestAnimationFrame(pump); };
-  const show = (im) => { const [k, id] = im.dataset.look.split(':'); get(k, id, (u) => { if (im.dataset.look !== k + ':' + id) return; im.src = u; im.classList.add('on'); }); };
+  const show = (im) => { const [k, id] = im.dataset.look.split(':'), u0 = shipped(k, id); if (u0) { im.decoding = 'async'; im.onload = () => { im.onload = im.onerror = null; im.classList.add('on'); }; im.onerror = () => { im.onload = im.onerror = null; BAD[k + ':' + id] = 1; show(im); }; im.src = u0; return; } get(k, id, (u) => { if (im.dataset.look !== k + ':' + id) return; im.src = u; im.classList.add('on'); }); };
   function fill(el) {
     Q.length = 0; if (IO) IO.disconnect(); const L = [...el.querySelectorAll('img[data-look]')], later = [];
     for (const im of L) if (PIC[im.dataset.look]) { im.src = PIC[im.dataset.look]; im.classList.add('on', 'now'); } else later.push(im);
     if (!later.length) return; if (!window.IntersectionObserver) { later.forEach(show); return; }
     IO = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { IO.unobserve(e.target); show(e.target); } }, { root: null, rootMargin: '160px 0px' }); later.forEach((im) => IO.observe(im));
   }
-  SS.Pics = { fill, get, shoot };
+  SS.Pics = { fill, get, shoot, shipped, bake };
 })(window.SS);

@@ -215,11 +215,13 @@
     } };
   });
 
+  let worn = '';
   function setPreview(outfit, gear, back = sv().equip.back) {
+    clearTimeout(menu.tryT); const w = outfit + '|' + gear + '|' + back; if (menu.char && worn === w) { syncGun(); return; } // (you are standing there in it already)
     let h;
     try { h = SS.buildPlayer(outfit, gear, back); } catch (e) { console.error(e); return; } // keep the old one rather than nobody
     if (menu.char) { menu.whirl = 1.3; menu.whirlV = 0; /* new clothes: a half turn into them */ menu.scene.remove(menu.char.root); if (menu.char.free) menu.char.free(); }
-    menu.char = h; menu.gunKey = null; syncGun();
+    worn = w; menu.char = h; menu.gunKey = null; syncGun();
     if (menu.myTag) menu.char.root.add(menu.myTag); // your name stays over your head while you try clothes on
     menu.scene.add(menu.char.root);
   }
@@ -908,8 +910,9 @@
     const tryOn = (k, id) => { menu.showBack = k === 'back' && id !== 'none'; setPreview(k === 'outfits' ? id : s.equip.outfit, k === 'gear' ? id : s.equip.gear, k === 'back' ? id : s.equip.back); };
     body.querySelectorAll('.item').forEach((el) => {
       const k = el.dataset.kind, id = el.dataset.id;
-      el.addEventListener('mouseenter', () => tryOn(k, id));
-      el.addEventListener('mouseleave', resetPreview);
+      const soon = (f) => { clearTimeout(menu.tryT); menu.tryT = setTimeout(f, 110); }; // (dressing somebody takes a moment: only for a card the pointer rests on, not for each one it crosses)
+      el.addEventListener('mouseenter', () => soon(() => { if (el.isConnected) tryOn(k, id); }));
+      el.addEventListener('mouseleave', () => soon(resetPreview));
       el.addEventListener('click', () => buyOrEquip(k, id, el));
     });
   }
