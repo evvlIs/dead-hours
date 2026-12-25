@@ -819,7 +819,7 @@
       this.marks = {}; this.spec = null; this.specT = 0; this._mk = new V3(); this._mk2 = new V3(); // co-op: revive markers, spectating
       this.wave = 0; this.phase = 'break'; this.phaseT = 7; this.toSpawn = 0; this.spawnT = 0; this.leftCount = 0;
       this.kills = 0; this.headshots = 0; this.points = 0;
-      this.mode = SS.modeFor(this.opts, this.net); this.cu = this.mode.cu || null; this.mut = null; // cu: what a custom game multiplies (js/custom.js) this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
+      this.mode = SS.modeFor(this.opts, this.net); this.cu = this.mode.cu || null; this.mut = null; /* cu: what a custom game multiplies (js/custom.js) */ this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
       this.fury = 0; this.bounty = 0; this.frozen = 0; this.bottomless = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
       this.shake = 0; this.hurtFx = 0; this.paused = false; this.over = false; this.endT = 0; this.reported = false;
       this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0; this.screamFx = 0;
