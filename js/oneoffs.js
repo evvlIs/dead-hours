@@ -363,6 +363,7 @@
     /* she kept the wheel */ const w = grp(J.hips, -0.2, -0.05, 0.0, 0.1, PI / 2 + 0.15, 0.2), rb = std(0x18130f, 0.45), al = metal(0xb8b4ac, 0.3); put(w, tor(0.125, 0.0125, 36, 10), rb); put(w, merge('wspk', () => [0, 1, 2].map((i) => { const a = i * TAU / 3 + 0.5; return P(rbox(0.022, 0.11, 0.006, 0.004), Math.sin(a) * 0.062, Math.cos(a) * 0.062, 0, 0, 0, -a); }).concat([P(cyl(0.03, 0.034, 0.018, 20), 0, 0, 0.004, PI / 2)])), al); put(w, cyl(0.018, 0.018, 0.022, 16), std(0x8c1418, 0.4), 0, 0, 0.006, PI / 2); put(w, cyl(0.014, 0.01, 0.06, 7), metal(0x5a5450, 0.6), 0.004, 0, -0.03, PI / 2 + 0.2);
   };
 
+  SS.OOK = { tube, P, geo, merge, mat, std, metal, flat, add, pic, put, grp, unit, pane, ball, bead, disc, cyl, tor, hoop, lathe, wire, thin, rbox, front, halo, noHead, every, both, roll, specks, stain, zone, C, LEG, SK, FAB, MASK, ADORN, rnd, clamp, bell, now }; // (js/nightwear.js sews with the same needles)
   // ---------- on the list ----------
   for (const l of [SS.OUTFITS, SS.GEAR, SS.BACK, SS.COLLECTIONS]) for (const o of l) delete o.isNew; // (what was new before these is not new any more)
   for (const o of L) { o.one = true; o.isNew = true; SS.OUTFITS.push(o); }

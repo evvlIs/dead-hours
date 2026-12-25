@@ -55,12 +55,12 @@
   };
   const streak = (straight) => straight ? K.mergeParts('bngStreakB', () => [-0.42, -0.3, -0.2].map((ph, i) => strand('kb' + i, lay(D(ph * 0.7, 1, 0.14), end(ph, 0.041 + i * 0.004, 1.15), 1.09, 1.182, 1.152, 0), i === 1 ? 0.0095 : 0.007, 0.003, 0.5))) : K.mergeParts('bngStreakS', () => [2.7, 3.2, 5.1].map((i, j) => sweep('far', i, j === 2 ? 0.007 : 0.0095, 0.032, 'k' + j)));
   // hat hair: what is worn over the crown presses the hair under it flat (one pressed copy of each hairstyle, kept)
-  const HATS = new Set(['cap', 'beanie', 'helmet', 'balaclava', 'fedora', 'buckethat', 'strawhat', 'santa', 'ushanka', 'cowboy', 'tophat', 'witchhat', 'nvg', 'riot', 'hardhat', 'curlers', 'nightcap', 'nightcapblack', 'nightcapgray', 'nursecap', 'wardencap', 'beret', 'piperhat']), FLAT = new WeakMap();
-  const pressed = (g) => {
-    if (FLAT.has(g)) return FLAT.get(g); const c = g.clone(), p = c.attributes.position;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.097, y = (p.getY(i) - 0.02) / 0.119, z = p.getZ(i) / 0.108, n = Math.hypot(x, y, z); if (n < 1.03 || y <= 0) continue; const st = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, w = st(0.22, 0.48, y / n) * (1 - st(1.2, 1.5, n) * st(0.45, 0.65, Math.abs(x) / n)), k = 1 + (((1.03 + (n - 1.03) * 0.12) / n) - 1) * w; p.setXYZ(i, x * k * 0.097, 0.02 + y * k * 0.119, z * k * 0.108); }
-    FLAT.set(g, c); return c; // the old normals stay: the merged shape has no shared corners to smooth over
+  const HATS = new Set(['cap', 'beanie', 'helmet', 'balaclava', 'fedora', 'buckethat', 'strawhat', 'santa', 'ushanka', 'cowboy', 'tophat', 'witchhat', 'nvg', 'riot', 'hardhat', 'curlers', 'nightcap', 'nightcapblack', 'nightcapgray', 'nursecap', 'wardencap', 'beret', 'piperhat']), FLAT = new WeakMap(), KNIT = new WeakMap();
+  const pressed = (g, knit) => { // (knit: a woollen hat lies on the sides of the head too, nothing comes through it)
+    const kept = knit ? KNIT : FLAT; if (kept.has(g)) return kept.get(g); const c = g.clone(), p = c.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.097, y = (p.getY(i) - 0.02) / 0.119, z = p.getZ(i) / 0.108, n = Math.hypot(x, y, z); if (n < 1.03 || (y <= 0 && !knit)) continue; const st = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, rim = 0.02 + (0.3 * z) / n, w = knit ? st(rim, rim + 0.16, y / n) * (1 - st(1.7, 2, n) * st(0.45, 0.65, Math.abs(x) / n)) : st(0.22, 0.48, y / n) * (1 - st(1.2, 1.5, n) * st(0.45, 0.65, Math.abs(x) / n)), k = 1 + (((1.03 + (n - 1.03) * 0.12) / n) - 1) * w; p.setXYZ(i, x * k * 0.097, 0.02 + y * k * 0.119, z * k * 0.108); }
+    kept.set(g, c); return c; // the old normals stay: the merged shape has no shared corners to smooth over
   };
-  const hat = (head, id) => { if (HATS.has(id)) for (const c of head.children) if (c.isMesh && c.userData.hair) c.geometry = pressed(c.geometry); };
+  const hat = (head, id) => { if (HATS.has(id)) for (const c of head.children) if (c.isMesh && c.userData.hair) c.geometry = pressed(c.geometry, id === 'beanie'); };
   SS.Bangs = { bangs, fringe, swept, side, streak, hat };
 })(window.SS);

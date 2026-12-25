@@ -1624,8 +1624,8 @@
       }
       case 'beanie': {
         const m = std(0x3a3a3a, SS.fabricTex(0x3a3a3a, 'plaid'));
-        add(new THREE.SphereGeometry(0.122, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(0.95, 1.15, 1.05), m, 0, 0.02, 0);
-        add(new THREE.TorusGeometry(0.104, 0.016, 8, 24).scale(1, 1.12, 1), m, 0, 0.045, 0, Math.PI / 2);
+        add(new THREE.SphereGeometry(0.122, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.98, 1.12, 1.06), m, 0, 0.036, 0, -0.27); /* pulled down to the brows and further down at the back */
+        { const cuff = new THREE.CylinderGeometry(0.1235, 0.1245, 0.036, 72, 3, true), p = cuff.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), k = 1 + 0.018 * Math.abs(Math.sin(a * 18)) - (Math.abs(y) > 0.017 ? 0.045 : 0); p.setXYZ(i, x * k, y, z * k * 1.07); } cuff.computeVertexNormals(); add(cuff, m, 0, 0.036, 0, -0.27); } /* the turned-up edge, ribbed */
         break;
       }
       case 'bandana': {
@@ -2737,6 +2737,7 @@
 
     const hs = o.hairStyle;
     if (hs === 'hood') m(head, geo('hood', () => new THREE.SphereGeometry(0.135, 16, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.78).scale(0.95, 1.08, 1.05)), o.hair, 0, 0.0, -0.005);
+    else if (!o.zombie && SS.Locks && SS.Locks.has(hs)) m(head, SS.Locks.geo(hs, o.hairMix), o.locks || SS.Locks.mat(o.hair.color.getHex())).userData.hair = true; // lock by lock (js/locks.js)
     else if (HAIR[hs]) { SS.lean = !!o.zombie; m(head, mergeParts((o.zombie ? 'hair_z_' : 'hair_') + hs, HAIR[hs]), o.hair).userData.hair = true; SS.lean = false; }
     const ha = HAIR_ACC[hs]; // its clip, ribbon or flowers
     if (ha) d(head, mergeParts('hairAcc_' + hs, ha.parts), ha.mat === 'skin' ? o.skin : o.hairAcc || std(ha.col, null, ha.rough || 0.5)).userData.hair = true;
@@ -2787,7 +2788,7 @@
     const body = SS.buildHuman({
       cloth, skin, top, legs, hand, sleeve, fore: o.sleeves === 'long' ? sleeve : skin, shoulder: o.sleeves === 'none' ? skin : sleeve, sleeves: o.sleeves, gloved: !!o.gloves,
       wrist: SS.Hands ? SS.Hands.look(o).wrist : null,
-      shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1], hairAcc: o.hairAcc != null ? std(o.hairAcc, null, 0.5) : null,
+      shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1], hairMix: o.hair2 != null ? o.hairMix || 'tips' : (o.adorn || []).some((a) => a === 'streak' || a === 'bangstreak') ? 'streak' : undefined, locks: SS.Locks ? SS.Locks.mat(o.hair[0], o.hair2 != null ? o.hair2 : o.accent, o.gloss || 1, o.hairGlow || 0) : null, hairAcc: o.hairAcc != null ? std(o.hairAcc, null, 0.5) : null,
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
       anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
@@ -2855,11 +2856,11 @@
     }
     // ---- emo pieces ----
     const A = o.accent || 0xc0102a;
-    if (kind === 'streak') { // a dyed streak through the fringe
+    if (kind === 'streak' && !SS.Locks) { // a dyed streak through the fringe
       const m = std(A, SS.hairTex(), 0.7);
       add(J.head, SS.Bangs.streak(false), m, 0, 0, 0).userData.hair = true;
     }
-    if (kind === 'bangstreak') { // two dyed strands through the bangs
+    if (kind === 'bangstreak' && !SS.Locks) { // two dyed strands through the bangs
       const m = std(A, SS.hairTex(), 0.7);
       add(J.head, SS.Bangs.streak(true), m, 0, 0, 0).userData.hair = true;
     }

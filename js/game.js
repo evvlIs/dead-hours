@@ -1728,7 +1728,7 @@
         reloadT: 0, reloadMax: 1, switchT: 0, fireCd: 0, knifeCd: 0, knifeT: 0, dead: false, down: false, bleed: 0, deadT: 0,
         knock: new V3(),
       };
-      const h = SS.buildPlayer(this.sv.equip.outfit, this.sv.equip.gear, this.sv.equip.back, { fold: true });
+      const h = SS.buildPlayer(this.sv.equip.outfit, this.sv.equip.gear, this.sv.equip.back, { fold: true }); h.root.traverse((q) => { if (q.userData.own) q.userData.own(q); }); // (what is too big to stand behind)
       this.pRoot = h.root; this.pJ = h.J;
       this.pRoot.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       this.scene.add(this.pRoot);
