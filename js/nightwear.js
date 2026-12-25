@@ -180,7 +180,7 @@
     put(J.head, rbox(0.024, 0.0095, 0.002, 0.001), std(0xf4d8a8, 0.9), 0.012, 0.0, 0.1125, -0.15, 0.1, 0.12); // a plaster on her nose
   };
 
-  L.push({ id: 'gobad', name: 'Bad Influence', price: 1200, gothic: true, low: 0.1, body: 'f', top: [0x1c1a1e, 'tale_gocasual'], legs: [0x141216, 'plain'], skirt: 0x34323a, skirtLen: 0.25, skirtPat: 'pleats', shoes: 0x141216, skin: 0xf0d8ce, hair: [0x17141a, 'wolfcut'], hair2: 0xc8182c, hairMix: 'under', sleeves: 'short', eyes: 0xb02838, lips: 0x8a1424, accent: 0xc8182c, adorn: ['gobad', 'eyeliner'] });
+  L.push({ id: 'gobad', name: 'Bad Influence', price: 1200, gothic: true, low: 0.1, body: 'f', top: [0x1c1a1e, 'tale_gocasual'], legs: [0x141216, 'plain'], skirt: 0x34323a, skirtLen: 0.25, skirtPat: 'pleats', shoes: 0x141216, skin: 0xf0d8ce, hair: [0x17141a, 'longwolf'], hair2: 0xc8182c, hairMix: 'under', sleeves: 'short', eyes: 0xb02838, lips: 0x8a1424, accent: 0xc8182c, adorn: ['gobad', 'eyeliner'] });
   ADORN.gobad = (J) => {
     const A = fur(0xd81e34, 0x3a040a), B = fur(0x201c22, 0x040304), bk = std(0x19171c, 0.35), pad = std(0x2a262c, 0.9), rd = flat(0xff2a40);
     print(J, 'bat', 0.268, 0.265, (x, f) => { const h = (a, b, r, sy) => { x.beginPath(); x.moveTo(a, b + r); x.bezierCurveTo(a - r * 1.9, b - r * 0.4 * sy, a - r * 0.8, b - r * 1.5, a, b - r * 0.45); x.bezierCurveTo(a + r * 0.8, b - r * 1.5, a + r * 1.9, b - r * 0.4 * sy, a, b + r); x.fill(); }; x.fillStyle = '#e8dfe0'; two((s) => { const u = f ? 34 : 0; x.beginPath(); x.moveTo(256 + s * 60, 190); x.quadraticCurveTo(256 + s * 120, 60 + u, 256 + s * 236, 92 - u); x.quadraticCurveTo(256 + s * 206, 160, 256 + s * 222, 236 - u); x.quadraticCurveTo(256 + s * 176, 206, 256 + s * 150, 268 - u * 0.5); x.quadraticCurveTo(256 + s * 116, 226, 256 + s * 60, 262); x.fill(); }); x.fillStyle = '#d81e34'; h(256, 220, 104, 1); x.fillStyle = '#fff4f0'; two((s) => { x.beginPath(); x.ellipse(256 + s * 38, 190, 13, f ? 4 : 19, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(256 + s * 32, 240); x.lineTo(256 + s * 12, 240); x.lineTo(256 + s * 22, 268); x.fill(); }); x.fillRect(220, 235, 72, 7); words(x, 'NOT MY', 'PROBLEM', '#e8dfe0'); }, (t) => t % 1.4 > 0.95);
@@ -417,7 +417,7 @@
 
   // ---------- an appointment at the barber's: too many of the old ones had the same head of hair ----------
   const CUT = { // id: [cut, second colour, where it goes]
-    doll: ['dollcurls'], drowned: ['wetlook'], lacelament: ['loopbraids'], velvetcrush: ['sidecut', 0x6a2a8a, 'streak'], rocker: ['wolfcut', 0x141018, 'split'], static: ['liberty', 0x38b8e8, 'tips'],
+    doll: ['dollcurls'], drowned: ['wetlook'], lacelament: ['loopbraids'], velvetcrush: ['sidecut', 0x6a2a8a, 'streak'], rocker: ['longwolf', 0x141018, 'split'], static: ['liberty', 0x38b8e8, 'tips'],
     candyskull: ['twintails', 0x8ae0d0, 'split'], starlit: ['bubbletails', 0x8ab8f8, 'ends'], count: ['widowspeak'], insomniac: ['selfcut'], blazer: ['curtains'], oocloud: ['curtains'], veiledbride: ['veronica'],
   };
   for (const o of SS.OUTFITS) { const c = CUT[o.id]; if (c && SS.Locks.has(c[0])) { o.hair = [o.hair[0], c[0]]; if (c[1] !== undefined) { o.hair2 = c[1]; o.hairMix = c[2]; } } }
