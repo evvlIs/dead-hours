@@ -2,11 +2,11 @@
 // Items open a dialog over the running scene, or a short list of their own beside them. Arrow keys, Enter and Esc work everywhere.
 //   SS.MainMenu.init(api)         js/main.js hands over what the menu may do: { open(tab, arg), start(map, opts), closed(), sv, act }
 //   SS.MainMenu.refresh()         names, coins, the room and the dots on the list again
-//   SS.MainMenu.renderPlay(body)  the maps as film posters, with the mode beside them
+//   SS.MainMenu.renderPlay(body)  the maps as photographs over the whole page, the mode as a card beside them
 //   SS.MainMenu.loading(def, o)   the loading screen: the same film, now showing
 (function (SS) {
   'use strict';
-  const $ = (id) => document.getElementById(id), fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), $ = (id) => document.getElementById(id), fmt = (n) => Math.round(n).toLocaleString('en-US');
   const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
   const N = () => SS.Net, room = () => !!(N() && N().active), guest = () => room() && !N().isHost, sv = () => SS.Save.data;
   const mapOf = (id) => SS.MAPS.find((m) => m.id === id), modeOf = (id) => SS.MODES.find((m) => m.id === id) || SS.MODES[0], open = (m) => (sv().bestWave || 0) >= m.unlock;
@@ -19,22 +19,22 @@
     const s = sv(), out = [], last = s.last && mapOf(s.last.map), go = (t, a) => () => api.open(t, a);
     if (guest()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
     else {
-      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
-      out.push({ t: room() ? 'Pick a map' : 'Play', go: go('play') });
+      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), fs: 1, snd: 'uiGo', go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
+      out.push({ t: room() ? 'Pick a map' : 'Play', fs: 1, go: go('play') });
       if (room()) out.push({ t: 'Custom game', go: go('custom') });
       if (room() && SS.Grave) out.push({ t: 'Be the Dead', go: () => { sv().mode = 'grave'; api.open('play'); } });
       if (room()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
     }
     if (!room()) {
-      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, go: go('nightly') });
-      if (SS.Custom) alt.push({ t: 'Custom game', go: go('custom') });
-      if (SS.Grave) alt.push({ t: 'Be the Dead', go: () => { sv().mode = 'grave'; api.open('play'); } });
+      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, fs: 1, go: go('nightly') });
+      if (SS.Custom) alt.push({ t: 'Custom game', fs: 1, go: go('custom') });
+      if (SS.Grave) alt.push({ t: 'Be the Dead', fs: 1, go: () => { sv().mode = 'grave'; api.open('play'); } });
       out.push({ t: 'More ways to play', dot: !!q && !S.n, sub: alt });
-      out.push({ t: 'Play online', sub: [{ t: 'Create a room', go: go('online', 'create') }, { t: 'Find a room', go: go('online', 'find') }, { t: 'Join with a code', go: go('online', 'join') }] });
+      out.push({ t: 'Play online', sub: [{ t: 'Create a room', fs: 1, go: go('online', 'create') }, { t: 'Find a room', fs: 1, go: go('online', 'find') }, { t: 'Join with a code', fs: 1, go: go('online', 'join') }] });
     }
     const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];
     out.push({ t: 'Progress', dot: news || pages > 0, sub: [{ t: 'Contracts and rank', dot: news, go: go('contracts') }, { t: 'Leaderboards', go: go('boards') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, go: go('book') }] });
-    if (!room() && api.home) out.push({ t: 'Safe room', go: () => api.home() });
+    if (!room() && api.home) out.push({ t: 'Safe room', fs: 1, snd: 'uiGo', go: () => api.home() });
     out.push({ t: 'Wardrobe', go: go('wardrobe') });
     out.push({ t: 'Shop', tag: SS.Prog && SS.Prog.keys() ? `${SS.Prog.keys()} free chest${SS.Prog.keys() > 1 ? 's' : ''}` : '', go: go('shop') });
     out.push({ t: 'Perks', go: go('upgrades') });
@@ -45,9 +45,9 @@
   let sig = '';
   function refresh() {
     if (!root) return; L = items(); const s = sv(), key = JSON.stringify(L.map((x) => [x.t, x.tag, x.dot, x.sub && x.sub.map((y) => [y.t, y.tag, y.dot])]));
-    if (key !== sig) { sig = key; const was = sub; closeSub(true); $('mmList').innerHTML = L.map((x, i) => `<li style="--i:${i}"><button data-i="${i}"${x.sub ? ' aria-haspopup="true"' : ''} class="${x.sub ? 'has' : ''}">${label(x)}</button></li>`).join(''); cur = Math.min(cur, L.length - 1); mark(cur); if (was !== null && L[was] && L[was].sub) openSub(was); }
+    if (key !== sig) { sig = key; const was = sub; closeSub(true); $('mmList').innerHTML = L.map((x, i) => `<li style="--i:${i}"><button data-i="${i}"${x.snd ? ` data-snd="${x.snd}"` : ''}${x.sub ? ' aria-haspopup="true"' : ''} class="${x.sub ? 'has' : ''}">${label(x)}</button></li>`).join(''); cur = Math.min(cur, L.length - 1); mark(cur); if (was !== null && L[was] && L[was].sub) openSub(was); }
     const P = SS.Prog && SS.Prog.data(), nm = N() ? N().me().name : 'Survivor';
-    const lv = SS.Prestige ? SS.Prestige.level() : 0; $('mmProf').innerHTML = `<span class="mp-n"><b>${SS.Prestige ? SS.Prestige.name(nm, lv) : esc(nm)}</b>${P ? `<em>${lv ? `Prestige ${SS.Prestige.ROMAN[lv]}` : SS.Prog.rankName(P.rank)}<i></i>Rank ${P.rank}</em>` : ''}<u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u><small><b>${fmt(s.coins)}</b> coins${P && P.keys ? `<b>${P.keys}</b> key${P.keys > 1 ? 's' : ''}` : ''}</small></span>${P ? SS.Prog.emblem(P.rank, P.circle, 104) : ''}`;
+    const lv = SS.Prestige ? SS.Prestige.level() : 0; $('mmProf').innerHTML = `<span class="mp-l"><b>${SS.Prestige ? SS.Prestige.name(nm, lv) : esc(nm)}</b>${P ? `<i></i><em class="mp-r">${lv ? `Prestige ${SS.Prestige.ROMAN[lv]}` : SS.Prog.rankName(P.rank)}</em><i></i><em>Rank <strong>${P.rank}</strong></em>` : ''}<i></i><em title="Coins"><q>¢</q><strong>${fmt(s.coins)}</strong></em>${P && P.keys ? `<i></i><em title="Free chests"><svg viewBox="0 0 26 12" aria-hidden="true"><path d="M6 .8a5.2 5.2 0 1 0 5 6.7h6.2v3h3v-3h2.2v2.3h2.8V4.5H11A5.2 5.2 0 0 0 6 .8Zm0 3.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z" fill="currentColor"/></svg><strong>${P.keys}</strong></em>` : ''}</span>${P ? SS.Prog.emblem(P.rank, P.circle, 104) : ''}<u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u>`;
     tonight();
   }
   // low on the right: tonight's run
@@ -66,7 +66,7 @@
   }
   const markSub = (k) => { document.querySelectorAll('#mmSub button').forEach((b, i) => b.classList.toggle('on', i === k)); };
   function closeSub(quiet) { const el = $('mmSub'); if (el) el.remove(); if (root) root.querySelectorAll('.open').forEach((b) => { b.classList.remove('open'); b.removeAttribute('aria-expanded'); }); const was = sub; sub = null; if (was !== null && !quiet) mark(was, true); return was !== null; }
-  function run(x) { SS.Audio.init(); x.go(); }
+  function run(x) { SS.Audio.init(); if (x.fs && SS.Touch) SS.Touch.fullscreen(); x.go(); } // (whatever leads into a match fills the screen)
 
   const free = () => api && api.closed();
   function key(e) {
@@ -100,99 +100,106 @@
   // you (or somebody in your room), standing for the poster: seen from below through a wide lens, the head down, the barrel coming out of the picture
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PIC = {}, Q = []; let busy = 0;
   const POSE = { G: new THREE.Vector3(-0.13, -0.19, 0.2), d: new THREE.Vector3(0.8, 0.13, 0.52).normalize() }, HARSH = [{ c: 0xffe2bc, i: 2.5, p: [2.2, 2.1, 1.5] }, { c: 0xff1c14, i: 4.2, p: [-2.6, 0.9, -1.1] }, { c: 0x5a6078, i: 0.3 }];
-  // that map's own dead, coming up behind you: black against a red light, only their eyes
-  const DEAD = {}, GLOOM = [{ c: 0x8a5a4a, i: 0.22, p: [0.6, 2, 2.4] }, { c: 0xff2a1a, i: 5.5, p: [-1.4, 1.8, -1.3] }, { c: 0x6a3a38, i: 0.7 }];
-  function horde(id) {
-    if (DEAD[id]) return DEAD[id]; const g = new THREE.Group(), n = SS.mobile ? 4 : 6;
-    for (let i = 0; i < n; i++) { const h = SS.buildZombie('walker', false, id), J = h.J, t = n > 1 ? (i / (n - 1)) * 2 - 1 : 0, w = (i * 0.618) % 1, up = i % 2 ? 1 : 0; h.root.position.set(t * 1.05, up * 0.1 - 0.05 * w, -0.25 - (1 - Math.abs(t)) * 0.7); h.root.rotation.set(0, -t * 0.35 + (w - 0.5) * 0.4, (w - 0.5) * 0.16); if (J && J.shL && J.shR) { J.shL.rotation.set(-1.5 - w * 1.0, 0, -0.1 + w * 0.3); J.shR.rotation.set(-1.2 - (1 - w) * 1.1, 0, 0.1 - w * 0.2); if (J.elL) J.elL.rotation.x = -0.3 - w * 0.5; if (J.elR) J.elR.rotation.x = -0.6 + w * 0.3; if (J.head) J.head.rotation.set(0.05, 0, (w - 0.5) * 0.8); if (J.jaw) J.jaw.rotation.x = 0.4; } g.add(h.root); }
-    return (DEAD[id] = SS.portrait(g, { n: SS.mobile ? 384 : 640, up: -0.16, side: 0, fit: 1, fov: 34, box: [0, 1.28, 0, 2.3, 2.3], lamps: GLOOM }));
-  }
   function sit(p) {
     const h = SS.buildPlayer(p.outfit, p.gear || 'none', p.back || 'none', { fold: true, res: 1.5 }), J = h.J, type = ['rifle', 'shotgun', 'battle', 'smg', 'sniper', 'lmg'][SS.Prog ? SS.Prog.hash(p.name + p.outfit) % 6 : 0], sk = SS.Skins ? SS.Skins.forType(p.ws || {}, type) : null, gun = SS.buildGun(type, 0, sk, 'menu'); gun.traverse((o) => { if (o.userData.skinAura) o.visible = false; });
     J.handR.add(gun); SS.seatGun(gun); J.spine.rotation.set(0.1, 0.1, 0); SS.holdLow(J, gun, POSE); J.head.rotation.set(0.2, 0.2, 0.07); h.root.rotation.y = -0.3;
     const shot = () => SS.portrait(h.root, { n: SS.mobile ? 384 : 768, up: -0.3, side: 0.08, fit: 1, fov: 42, box: [0.05, 1.37, 0.05, 0.98, 0.98], lamps: HARSH });
     try { const u = shot(); return [u]; } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
   }
-  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (typeof p === 'string') { try { cb(horde(p)); } catch (e) { DEAD[p] = ''; console.error('poster horde', e); } if (Q.length) busy = setTimeout(pump, 16); return; } if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(...PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
+  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(...PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
   function portrait(p, cb) { const k = [p.name, p.outfit, p.gear, p.back, JSON.stringify(p.ws || {})].join('|'); if (PIC[k]) { cb(...PIC[k]); return; } const ks = Object.keys(PIC); if (ks.length > 14) delete PIC[ks[0]]; Q.push([k, p, cb]); if (!busy) busy = setTimeout(pump, 30); }
 
-  const behind = (id, cb) => { if (DEAD[id] !== undefined) { cb(DEAD[id]); return; } for (let i = Q.length; i--;) if (typeof Q[i][1] === 'string') Q.splice(i, 1); Q.push(['', id, cb]); if (!busy) busy = setTimeout(pump, 60); }; // (only the poster on the wall)
-  // the title as big as it goes: its longest word fills the sheet
-  const big = (t) => { const L = Math.max(...t.split(' ').map((w) => w.length)); return Math.min(t.length > 15 ? 16.5 : 22, 176 / L).toFixed(1); };
-
   function bill(def, C) { const h = SS.Prog ? SS.Prog.hash(def.id) : 0, a = CREW[h % CREW.length], b = CREW[(h >>> 4) % CREW.length === h % CREW.length ? (h + 1) % CREW.length : (h >>> 4) % CREW.length], f = FEAT[(h >>> 8) % FEAT.length]; return `Dead Hours presents <b>${esc(C[0].name)}</b> in <b>${esc(def.name)}</b> with <b>${f}</b> as itself · ${a} · ${b}`; }
-  const letters = (t) => { let i = 0; return t.split(' ').map((w) => `<span aria-hidden="true">${[...w].map((c) => `<i style="--i:${i++}">${esc(c)}</i>`).join('')}</span>`).join(' '); };
-  function poster(def, o = {}) {
-    const C = cast(), lock = !open(def), M = modeOf(o.mode);
-    return `<article class="po${lock ? ' lock' : ''}" data-po="${def.id}"><div class="po-bg" style="background-image:url(${art(def.id)})"></div><img class="po-dead" alt=""><div class="po-who"><img class="po-me" alt=""></div><div class="po-sh"></div><canvas class="po-air" width="270" height="400"></canvas><div class="po-gr" aria-hidden="true"></div><div class="po-gl"></div><header>${C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('')}</header>
-      <div class="po-b"><p>${LINE[def.id] || ''}</p><h3 style="font-size:${big(def.name)}cqw" aria-label="${esc(def.name)}">${letters(def.name)}</h3><em>${M.id !== 'classic' ? esc(M.name) : ''}</em><small>${bill(def, C)}</small></div>${lock ? `<div class="po-lock">Opens at wave ${def.unlock}</div>` : ''}</article>`;
-  }
-
-  // what is in the air on each map's poster
+  // ---------- Play: a photograph of every map, taken inside it (img/maps), and the rules as a deck of cards (img/cards) ----------
+  const photo = (id) => `url(img/maps/${id}.webp), url(img/maps/${id}-s.webp)`, thumb = (id) => `url(img/maps/${id}-s.webp)`;
+  // the name as big as the page allows: on one line if it is short, otherwise broken where both halves come out alike
+  const lines = (t) => { const w = t.split(' '); if (t.length < 13 || w.length < 2) return [t]; let b = null; for (let i = 1; i < w.length; i++) { const L = [w.slice(0, i).join(' '), w.slice(i).join(' ')], m = Math.max(L[0].length, L[1].length); if (!b || m < b.m) b = { L, m }; } return b.L; };
+  const title = (t) => { let i = 0; const L = lines(t), n = Math.max(...L.map((q) => q.length)); return `<h3 aria-label="${esc(t)}" style="--n:${n};--l:${L.length}">${L.map((q) => `<span aria-hidden="true">${[...q].map((c) => `<i style="--i:${i++}">${c === ' ' ? '&nbsp;' : esc(c)}</i>`).join('')}</span>`).join('')}</h3>`; };
+  // what is in the air there: it drifts through in front of the picture
   const AIR = { nowhere: 'snow', sakura: 'petal', gakuen: 'petal', tasogare: 'petal', kaltenberg: 'snow', nattmark: 'snow', hadal: 'bubble', forest: 'fly', bayou: 'fly', harvest: 'fly', ravenmoor: 'rain', vesper: 'rain', town: 'ash', asylum: 'ash', mansion: 'ash', school: 'ash' };
-  const air = { cv: null, x: null, kind: '', P: [], t: 0 }, rnd = (a, b) => a + Math.random() * (b - a);
-  const born = (k, first) => { const up = k === 'bubble' || k === 'ember'; return { x: rnd(0, 270), y: first ? rnd(0, 400) : up ? 408 : -8, v: k === 'rain' ? rnd(330, 460) : k === 'fly' ? rnd(-5, 5) : up ? -rnd(16, 46) : rnd(12, 34), r: k === 'petal' ? rnd(2, 4) : k === 'bubble' ? rnd(0.8, 3) : k === 'fly' ? rnd(1, 1.8) : rnd(0.7, 2), p: rnd(0, 7), w: rnd(0.6, 2), a: rnd(0.35, 0.95) }; };
-  const setAir = (cv, id) => { const k = AIR[id] || 'ember'; air.cv = cv; air.x = cv.getContext('2d'); if (air.kind !== k || !air.P.length) air.P = Array.from({ length: SS.mobile ? 18 : k === 'rain' ? 46 : 34 }, () => born(k, true)); air.kind = k; };
+  const air = { cv: null, x: null, kind: '', P: [], t: 0, w: 1, h: 1, k: 1 }, rnd = (a, b) => a + Math.random() * (b - a);
+  const born = (k, first) => { const up = k === 'bubble' || k === 'ember', { w, h, k: u } = air; return { x: rnd(0, w * 1.06), y: first ? rnd(0, h) : up ? h + 8 : -8, v: (k === 'rain' ? rnd(520, 760) : k === 'fly' ? rnd(-5, 5) : up ? -rnd(16, 52) : rnd(14, 44)) * u, r: (k === 'petal' ? rnd(1.8, 4.2) : k === 'bubble' ? rnd(0.8, 3.4) : k === 'fly' ? rnd(1, 1.9) : rnd(0.6, 2.1)) * u, p: rnd(0, 7), w: rnd(0.6, 2), a: rnd(0.3, 0.9) }; };
+  function setAir(cv, id) { const k = AIR[id] || 'ember', w = Math.round(cv.clientWidth * 0.6) || 640, h = Math.round(cv.clientHeight * 0.6) || 360, same = air.kind === k && air.w === w && air.h === h && air.P.length; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } air.cv = cv; air.x = cv.getContext('2d'); if (same) return; air.w = w; air.h = h; air.k = clamp(h / 420, 0.6, 1.5); air.kind = k; air.P = Array.from({ length: Math.round((k === 'rain' ? 90 : k === 'snow' ? 80 : 46) * (SS.mobile ? 0.5 : 1)) }, () => born(k, true)); }
   function drawAir(dt) {
-    const { x, kind: k, P } = air; if (!x) return; air.t += dt; x.clearRect(0, 0, 270, 400);
+    const { x, kind: k, P, w, h, k: u } = air; if (!x) return; air.t += dt; x.clearRect(0, 0, w, h); x.lineCap = 'round';
     for (let i = 0; i < P.length; i++) {
-      const q = P[i], sw = Math.sin(air.t * q.w + q.p); q.y += q.v * dt; q.x += (k === 'rain' ? -40 : k === 'petal' ? sw * 16 - 9 : sw * 9) * dt; if (q.y > 412 || q.y < -12 || q.x < -12 || q.x > 282) { P[i] = k === 'fly' ? born(k, true) : born(k); continue; }
-      x.globalAlpha = q.a * (k === 'fly' ? Math.max(0, sw) : k === 'ember' ? 0.65 + 0.35 * Math.sin(air.t * 9 + q.p) : k === 'rain' ? 0.35 : 0.75);
-      if (k === 'rain') { x.strokeStyle = '#b8c4d8'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x + 1.4, q.y - 13); x.stroke(); continue; }
-      if (k === 'bubble') { x.strokeStyle = '#a8f0e4'; x.lineWidth = 0.7; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.stroke(); continue; }
+      const q = P[i], sw = Math.sin(air.t * q.w + q.p); q.y += q.v * dt; q.x += (k === 'rain' ? -60 : k === 'petal' ? sw * 18 - 14 : sw * 9) * u * dt; if (q.y > h + 12 || q.y < -14 || q.x < -14 || q.x > w * 1.08) { P[i] = k === 'fly' ? born(k, true) : born(k); continue; }
+      x.globalAlpha = q.a * (k === 'fly' ? Math.max(0, sw) : k === 'ember' ? 0.65 + 0.35 * Math.sin(air.t * 9 + q.p) : k === 'rain' ? 0.3 : 0.75);
+      if (k === 'rain') { x.strokeStyle = '#b8c4d8'; x.lineWidth = 0.9 * u; x.beginPath(); x.moveTo(q.x, q.y); x.lineTo(q.x + 1.7 * u, q.y - 20 * u); x.stroke(); continue; }
+      if (k === 'bubble') { x.strokeStyle = '#a8f0e4'; x.lineWidth = 0.7 * u; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.stroke(); continue; }
       if (k === 'petal') { x.fillStyle = '#e88a9c'; x.beginPath(); x.ellipse(q.x, q.y, q.r, q.r * (0.3 + 0.35 * Math.abs(sw)), air.t * q.w + q.p, 0, 7); x.fill(); continue; }
       x.fillStyle = k === 'snow' ? '#eef4ff' : k === 'ash' ? '#b0a498' : k === 'fly' ? '#d8f07a' : '#ff7a2a'; x.beginPath(); x.arc(q.x, q.y, q.r, 0, 7); x.fill(); if (k === 'fly' || k === 'ember') { x.globalAlpha *= 0.22; x.beginPath(); x.arc(q.x, q.y, q.r * 3.4, 0, 7); x.fill(); }
     }
     x.globalAlpha = 1;
   }
-  // the poster leans after the pointer and breathes. Runs only while the maps are on the screen
-  const lean = { x: 0, y: 0, tx: 0, ty: 0, on: 0, last: 0 };
+  // the picture and the card lean after the pointer. Runs only while the maps are on the screen
+  const lean = { x: 0, y: 0, tx: 0, ty: 0, on: 0, last: 0 }, up = () => { const p = document.querySelector('.pm'); return p && document.body.classList.contains('in-vault') ? p : null; };
   function live(now) {
-    const pk = document.querySelector('.pk'); if (!pk || !document.body.classList.contains('in-vault')) { lean.on = 0; return; } requestAnimationFrame(live); const dt = Math.min(0.05, (now - lean.last) / 1000 || 0.016); lean.last = now; if (document.hidden) return;
-    const po = pk.querySelector('.pk-po > .po:not(.rip)'); if (!po) return; const k = 1 - Math.exp(-dt * 7); lean.x += (lean.tx - lean.x) * k; lean.y += (lean.ty - lean.y) * k; po.style.setProperty('--mx', lean.x.toFixed(3)); po.style.setProperty('--my', lean.y.toFixed(3)); drawAir(dt);
+    const pm = up(); if (!pm) { lean.on = 0; return; } requestAnimationFrame(live); const dt = Math.min(0.05, (now - lean.last) / 1000 || 0.016); lean.last = now; if (document.hidden) return;
+    const k = 1 - Math.exp(-dt * 6); if (Math.abs(lean.tx - lean.x) + Math.abs(lean.ty - lean.y) > 0.002) { lean.x += (lean.tx - lean.x) * k; lean.y += (lean.ty - lean.y) * k; pm.style.setProperty('--mx', lean.x.toFixed(3)); pm.style.setProperty('--my', lean.y.toFixed(3)); } drawAir(dt);
   }
   addEventListener('pointermove', (e) => { if (!lean.on || e.pointerType === 'touch') return; lean.tx = (e.clientX / innerWidth) * 2 - 1; lean.ty = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
+  // the keys: left and right through the maps; while the cards are spread out, Esc gathers them up again
+  const PMK = {}; addEventListener('keydown', (e) => {
+    const pm = up(); if (!pm || !PMK.step || e.altKey || e.ctrlKey || e.metaKey || !$('result').classList.contains('hidden')) return; const deck = pm.classList.contains('dealt');
+    if (e.key === 'Escape' && deck) { e.preventDefault(); e.stopImmediatePropagation(); SS.Audio.uiBack(); PMK.deal(false); return; }
+    if (deck) { const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: PMK.cols(), ArrowUp: -PMK.cols() }[e.key], B = [...pm.querySelectorAll('.pm-deck [data-mode]')], i = B.indexOf(document.activeElement); if (d && B.length) { e.preventDefault(); B[i < 0 ? 0 : clamp(i + d, 0, B.length - 1)].focus(); } return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); PMK.step(e.key === 'ArrowRight' ? 1 : -1); } else if (e.key === 'Enter' && document.activeElement === document.body) { const b = pm.querySelector('.pm-go'); if (b && !b.disabled) { e.preventDefault(); b.click(); } }
+  }, true);
 
   const HARD = ['', 'Easy', 'Hard', 'Brutal', 'Hopeless', 'Hopeless'], wonderOf = (id) => Object.values(SS.WEAPONS || {}).find((w) => w.wonder && (w.map === id || (w.maps || []).includes(id)));
   const again = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
   let pick = null, seen = 0;
   function renderPlay(body) {
-    const s = sv(), g = guest(), ton = SS.modeTonight ? SS.modeTonight() : ''; if (!pick || !mapOf(pick)) pick = (s.last && mapOf(s.last.map) && s.last.map) || 'mansion'; const list = SS.MAPS.slice().sort((a, b) => (b.id === 'vesper') - (a.id === 'vesper')), md0 = modeOf(s.mode), card = (id) => (SS.Sky && SS.Sky.card(id)) || '';
-    body.innerHTML = `<div class="pk${lean.on && performance.now() - seen < 400 ? '' : ' in'}"><div class="pk-wash" aria-hidden="true"><i></i><i></i></div><div class="pk-list" role="listbox" aria-label="Maps"><i class="pk-cur" aria-hidden="true"></i>${list.map((m, i) => `<button role="option" data-map="${m.id}" class="pk-m${open(m) ? '' : ' lock'}" style="--i:${Math.min(i, 14)}"><i class="pk-th" style="background-image:url(${card(m.id)})"></i><b>${esc(m.name)}${s.eggs && s.eggs[m.id] ? '<i title="Secret found">✦</i>' : ''}${SS.Ways && SS.Ways.done(m.id) ? '<i class="wy" title="You found the way out"></i>' : ''}</b><small>${!open(m) ? `wave ${m.unlock} opens it` : s.best[m.id] ? `best wave ${s.best[m.id]}` : 'not played yet'}</small></button>`).join('')}</div><div class="pk-po" id="pkPo"></div><div class="pk-side" id="pkSide">
-      <div class="pk-what"></div>${g ? '<p class="tip">The host picks the map and the rules.</p>' : `<h2>Rules</h2><div class="pk-modes">${SS.MODES.map((x) => `<button data-mode="${x.id}" class="${x === md0 ? 'on' : ''}${x.id === ton ? ' ton' : ''}"><span>${x.name}</span>${x.id === ton ? '<i>tonight</i>' : ''}</button>`).join('')}</div><p class="pk-md"></p><button class="btn go pk-go"></button>`}</div></div>`;
-    const pk = body.firstElementChild, pl = pk.querySelector('.pk-list'), box = $('pkPo'), cur = pl.querySelector('.pk-cur'), go = pk.querySelector('.pk-go'), wash = [...pk.querySelectorAll('.pk-wash i')]; let w = 0;
-    const mark = () => { const on = pl.querySelector('.pk-m.on'); if (on) cur.style.cssText = `transform:translate(${on.offsetLeft}px,${on.offsetTop}px);width:${on.offsetWidth}px;height:${on.offsetHeight}px`; };
-    // the rules: what they mean, and their name stamped across the poster
+    const s = sv(), g = guest(), ton = SS.modeTonight ? SS.modeTonight() : ''; if (!pick || !mapOf(pick)) pick = (s.last && mapOf(s.last.map) && s.last.map) || 'mansion'; const list = SS.MAPS.slice().sort((a, b) => (b.id === 'vesper') - (a.id === 'vesper')), back = lean.on && performance.now() - seen < 400;
+    body.innerHTML = `<div class="pm${back ? '' : ' in'}"><div class="pm-bg" aria-hidden="true"></div><canvas class="pm-air" aria-hidden="true"></canvas><div class="pm-sh" aria-hidden="true"></div>
+      <section class="pm-l" aria-live="polite"></section>
+      <aside class="pm-r">${g ? '<div class="pm-card no"><img src="img/cards/back.webp" alt=""></div><div class="pm-md"><p>The host picks the map and the rules.</p></div>' : '<button class="pm-card" data-snd="uiCard" data-deal title="Choose a game mode"><img alt=""><span>Change</span></button><div class="pm-md"></div><button class="btn go pm-go" data-snd="uiGo"></button>'}</aside>
+      <div class="pm-strip" role="listbox" aria-label="Maps" aria-orientation="horizontal">${list.map((m, i) => `<button role="option" data-map="${m.id}" data-snd="uiPick" class="pm-s${open(m) ? '' : ' lock'}" style="--i:${i}" aria-label="${esc(m.name)}"><i style="background-image:${thumb(m.id)}"></i><b>${esc(m.name)}</b>${(s.eggs && s.eggs[m.id]) || (SS.Ways && SS.Ways.done(m.id)) ? `<em>${s.eggs && s.eggs[m.id] ? '<u title="Secret found">✦</u>' : ''}${SS.Ways && SS.Ways.done(m.id) ? '<u class="wy" title="You found the way out"></u>' : ''}</em>` : ''}</button>`).join('')}</div>${g ? '' : `
+      <div class="pm-deck" aria-hidden="true"><div class="pm-dt">Choose a game mode</div><div class="pm-cards">${SS.MODES.map((x, i) => `<button data-mode="${x.id}" data-snd="uiCard" tabindex="-1" style="--i:${i};--r:${(((i * 7919) % 11) - 5) * 0.42}deg" aria-label="${esc(x.name)}"><img data-src="img/cards/${x.id}.webp" alt="">${x.id === ton ? '<span>Tonight</span>' : ''}</button>`).join('')}</div><p class="pm-say"></p></div>`}</div>`;
+    const pm = body.firstElementChild, st = pm.querySelector('.pm-strip'), bg = pm.querySelector('.pm-bg'), left = pm.querySelector('.pm-l'), go = pm.querySelector('.pm-go'), card = pm.querySelector('.pm-card'), deck = pm.querySelector('.pm-deck'), cv = pm.querySelector('.pm-air');
+    const slides = () => getComputedStyle(st).overflowX !== 'visible'; // (on a touch screen the strip is pushed along with a finger)
+    const words = (md) => { const mb = s.mbest && s.mbest[md.id], pay = md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''; return { d: md.custom && SS.Custom ? `${esc(SS.Custom.mode(SS.Custom.current()).name)}: ${esc(SS.Custom.words(SS.Custom.decode(SS.Custom.current())))}` : md.desc, x: `${pay}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}`.trim() }; };
+    // the card on the table
     const rules = (first) => {
-      if (g) return; const md = modeOf(s.mode), mb = s.mbest && s.mbest[md.id], p = pk.querySelector('.pk-md'); pk.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === md.id); b.setAttribute('aria-pressed', b.dataset.mode === md.id); });
-      p.innerHTML = `${md.custom && SS.Custom ? `${esc(SS.Custom.mode(SS.Custom.current()).name)}: ${esc(SS.Custom.words(SS.Custom.decode(SS.Custom.current())))} <a href="#" data-rules>Change the rules</a>` : md.desc} <span>${md.id === ton ? `Pays ×${Math.round(md.coins * 150) / 100} tonight.` : md.coins > 1 ? `Pays ×${md.coins}.` : ''}${mb ? ` Your best: ${mb.w ? `won ${mb.w === 1 ? 'once' : mb.w + ' times'}` : mb.t || 'wave ' + mb.n}.` : ''}</span>`;
-      const ru = p.querySelector('[data-rules]'); if (ru) ru.addEventListener('click', (e) => { e.preventDefault(); SS.Audio.uiClick(); api.open('custom'); });
-      if (first) return; again(p, 'new'); const em = box.querySelector('.po:not(.rip) em'); if (em) { em.textContent = md.id === 'classic' ? '' : md.name; again(em, 'stamp'); }
+      if (g) return; const md = modeOf(s.mode), w = words(md), im = card.querySelector('img'), src = `img/cards/${md.id}.webp`, p = pm.querySelector('.pm-md'); card.setAttribute('aria-label', `Game mode: ${md.name}. Choose another`);
+      if (first || calm) im.src = src; else { again(card, 'turn'); setTimeout(() => { im.src = src; }, 190); }
+      p.innerHTML = `<p>${w.d}${md.custom && SS.Custom ? ' <a href="#" data-rules>Change the rules</a>' : ''}</p>${w.x ? `<small>${w.x}</small>` : ''}`; const ru = p.querySelector('[data-rules]'); if (ru) ru.addEventListener('click', (e) => { e.preventDefault(); SS.Audio.uiClick(); api.open('custom'); }); if (!first) again(p, 'new');
+      deck.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === md.id); b.setAttribute('aria-pressed', b.dataset.mode === md.id); });
+    };
+    // all of them, dealt out over the picture
+    const say = (id) => { const md = modeOf(id), w = words(md); deck.querySelector('.pm-say').innerHTML = `<b>${esc(md.name)}</b> ${w.d}${w.x ? ` <small>${w.x}</small>` : ''}`; };
+    const deal = (on) => { if (!deck || pm.classList.contains('dealt') === on) return; pm.classList.toggle('dealt', on); deck.setAttribute('aria-hidden', !on); deck.querySelectorAll('[data-mode]').forEach((b) => { b.tabIndex = on ? 0 : -1; const im = b.querySelector('img'); if (on && im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } }); if (on) { say(s.mode); const b = deck.querySelector('.on'); if (b) b.focus({ preventScroll: true }); } else card.focus({ preventScroll: true }); };
+    // the slice you took out of the strip opens up over the whole page
+    const reveal = (b) => {
+      const n = document.createElement('i'); n.style.backgroundImage = photo(pick); n.classList.toggle('lock', !open(mapOf(pick))); const old = [...bg.children]; bg.appendChild(n); if (!old.length) return; const done = () => old.forEach((q) => q.remove()); if (calm || !b || !n.animate) { done(); return; }
+      const W = bg.clientWidth, H = bg.clientHeight, P = bg.getBoundingClientRect(), r = b.getBoundingClientRect(), t = r.top - P.top, k = 0.19, poly = (x0, x1, y0, y1) => { const sk = (y1 - y0) * k; return `polygon(${x0 + sk}px ${y0}px, ${x1 + sk}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px)`; }, x0 = r.left - P.left, x1 = r.right - P.left - (H - t) * k;
+      const a = n.animate([{ clipPath: poly(x0, x1, t, H), filter: 'brightness(1.7)' }, { clipPath: poly(x0 - 30, x1 + 30, -10, H), filter: 'brightness(1.25)', offset: 0.38, easing: 'cubic-bezier(.6, 0, .2, 1)' }, { clipPath: poly(-H * k - 60, W + 60, -10, H + 10), filter: 'none' }], { duration: 640, easing: 'cubic-bezier(.3, 0, .3, 1)' }); a.onfinish = done; a.oncancel = done;
     };
     const show = (first) => {
-      const m = mapOf(pick), lock = !open(m), old = box.querySelector('.po:not(.rip)'), gun = wonderOf(pick), best = s.best[pick] || 0;
-      pl.querySelectorAll('[data-map]').forEach((b) => { const on = b.dataset.map === pick; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); mark();
-      // the old poster is torn off the wall, the next one is already under it
-      box.querySelectorAll('.rip').forEach((q) => q.remove()); if (old) { if (!calm) { for (const c of ['l', 'r']) { const q = old.cloneNode(true); q.className = 'po rip ' + c + (old.classList.contains('lock') ? ' lock' : ''); q.setAttribute('aria-hidden', 'true'); q.addEventListener('animationend', (e) => { if (e.target === q) q.remove(); }); box.appendChild(q); } } old.remove(); }
-      box.insertAdjacentHTML('afterbegin', poster(m, { mode: s.mode })); const po = box.firstElementChild; po.classList.toggle('under', !!old); setAir(po.querySelector('canvas'), pick);
-      const im = po.querySelector('.po-me'); portrait(cast()[0].p, (u) => { if (!im.isConnected) return; im.src = u; po.querySelector('.po-who').classList.add('on'); });
-      const zd = po.querySelector('.po-dead'), at = pick; if (!lock) behind(at, (u) => { if (!u || !zd.isConnected) return; zd.src = u; zd.classList.add('on'); });
-      w ^= 1; wash[w].style.backgroundImage = `url(${card(pick)})`; wash[w].classList.add('on'); wash[w ^ 1].classList.remove('on');
-      const what = pk.querySelector('.pk-what'); what.innerHTML = `<dl><div><dt>Danger</dt><dd class="sk"><b>${'☠'.repeat(m.stars)}</b>${HARD[m.stars] || ''}</dd></div><div><dt>Best wave</dt><dd><b>${best || '–'}</b></dd></div>${gun ? `<div><dt>Special weapon</dt><dd>${esc(gun.name)}</dd></div>` : ''}${SS.Ways && SS.Ways.has(pick) ? `<div class="pk-wy${SS.Ways.done(pick) ? ' on' : ''}"><dt>The way out</dt><dd>${SS.Ways.done(pick) ? esc(SS.WAYS[pick].name) : 'Nobody has left yet'}</dd></div>` : ''}</dl><p class="pk-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>`; if (!first) again(what, 'new');
+      const m = mapOf(pick), lock = !open(m), gun = wonderOf(pick), best = s.best[pick] || 0, i = list.indexOf(m), W = SS.Ways && SS.Ways.has(pick), b = st.children[i];
+      [...st.children].forEach((q, k) => { q.classList.toggle('on', k === i); q.setAttribute('aria-selected', k === i); q.tabIndex = k === i ? 0 : -1; });
+      reveal(first ? null : b); setAir(cv, pick); pm.classList.toggle('lock', lock);
+      left.innerHTML = `<small class="pm-n"><b>${i + 1}</b> / ${list.length}</small><p class="pm-li">${LINE[pick] || ''}</p>${title(m.name)}<dl><div><dt>Danger</dt><dd class="sk"><u style="--c:${m.stars}"></u><s style="--c:${Math.max(0, 5 - m.stars)}"></s>${HARD[m.stars] || ''}</dd></div><div><dt>Best wave</dt><dd>${best || '–'}</dd></div>${gun ? `<div><dt>Special weapon</dt><dd>${esc(gun.name)}</dd></div>` : ''}${W ? `<div class="wo${SS.Ways.done(pick) ? ' on' : ''}"><dt>The way out</dt><dd>${SS.Ways.done(pick) ? esc(SS.WAYS[pick].name) : 'Not found yet'}</dd></div>` : ''}</dl><p class="pm-d">${m.desc.replace(/ Unlocks at wave \d+\.$/, '')}</p>`; if (!first) again(left, 'new');
       if (go) { go.disabled = lock; go.textContent = lock ? `Reach wave ${m.unlock} first` : room() ? 'Everybody in' : 'Start'; }
+      if (slides()) st.scrollTo({ left: b.offsetLeft - st.clientWidth / 2 + b.offsetWidth / 2, behavior: first || calm ? 'auto' : 'smooth' });
+      for (const d of [1, -1]) { const q = list[(i + d + list.length) % list.length]; new Image().src = `img/maps/${q.id}.webp`; } // (the ones next to it are ready before you ask)
     };
-    const see = (b) => { const o = pl.scrollWidth > pl.clientWidth + 4 ? { left: b.offsetLeft - pl.clientWidth / 2 + b.offsetWidth / 2 } : null; if (o) pl.scrollTo({ ...o, behavior: calm ? 'auto' : 'smooth' }); else { const t = b.offsetTop, h = b.offsetHeight; if (t < pl.scrollTop + h) pl.scrollTo({ top: t - h, behavior: calm ? 'auto' : 'smooth' }); else if (t + h > pl.scrollTop + pl.clientHeight - h) pl.scrollTo({ top: t + h * 2 - pl.clientHeight, behavior: calm ? 'auto' : 'smooth' }); } };
-    pl.querySelectorAll('[data-map]').forEach((b) => { b.addEventListener('click', () => { if (pick === b.dataset.map) return; pick = b.dataset.map; show(); see(b); }); b.addEventListener('dblclick', () => { if (!g && open(mapOf(b.dataset.map))) api.start(b.dataset.map, { mode: s.mode }); }); });
-    pk.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (s.mode === b.dataset.mode) return; s.mode = b.dataset.mode; SS.Save.save(); rules(); }));
-    if (go) go.addEventListener('click', () => api.start(pick, { mode: s.mode }));
-    pl.addEventListener('keydown', (e) => { if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const B = [...pl.querySelectorAll('[data-map]')], i = B.indexOf(document.activeElement), b = B[(i + (e.key === 'ArrowDown' ? 1 : -1) + B.length) % B.length]; b.focus({ preventScroll: true }); b.click(); });
-    cur.classList.add('still'); show(true); rules(true); const on = pl.querySelector('.pk-m.on'); if (on) { pl.scrollTop = on.offsetTop - pl.clientHeight / 2; pl.scrollLeft = on.offsetLeft - pl.clientWidth / 2 + on.offsetWidth / 2; } void cur.offsetWidth; cur.classList.remove('still');
-    if (window.ResizeObserver) new ResizeObserver(() => { if (!pl.isConnected) return; mark(); if (getComputedStyle(body).overflowY === 'hidden') body.scrollTop = 0; }).observe(pl); seen = performance.now(); if (!lean.on) { lean.on = 1; requestAnimationFrame(live); }
+    const take = (id) => { if (id === pick) return; pick = id; show(); };
+    st.addEventListener('click', (e) => { const b = e.target.closest('[data-map]'); if (b) take(b.dataset.map); }); st.addEventListener('dblclick', (e) => { const b = e.target.closest('[data-map]'); if (b && go && !go.disabled) go.click(); });
+    let wh = 0; const step = (d) => { const i = list.findIndex((m) => m.id === pick), n = list[(i + d + list.length) % list.length]; SS.Audio.uiPick(); take(n.id); const f = document.activeElement; if (f && f.classList.contains('pm-s')) st.querySelector('.on').focus({ preventScroll: true }); };
+    pm.addEventListener('wheel', (e) => { if (pm.classList.contains('dealt') || Math.abs(e.deltaY) < 8 || performance.now() < wh || slides()) return; wh = performance.now() + 170; step(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+    if (!g) {
+      card.addEventListener('click', () => deal(true)); deck.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { const ch = s.mode !== b.dataset.mode; s.mode = b.dataset.mode; if (ch) SS.Save.save(); deal(false); if (ch) rules(); } else if (!e.target.closest('.pm-say')) { SS.Audio.uiBack(); deal(false); } });
+      for (const ev of ['mouseover', 'focusin']) deck.addEventListener(ev, (e) => { const b = e.target.closest('[data-mode]'); if (b) say(b.dataset.mode); }); go.addEventListener('click', () => api.start(pick, { mode: s.mode }));
+    }
+    PMK.step = step; PMK.deal = deal; PMK.cols = () => { const c = deck && deck.querySelector('.pm-cards'); return c ? getComputedStyle(c).gridTemplateColumns.split(' ').length : 1; };
+    show(true); rules(true); if (window.ResizeObserver) new ResizeObserver(() => { if (pm.isConnected) setAir(cv, pick); }).observe(pm); seen = performance.now(); if (!lean.on) { lean.on = 1; lean.last = seen; requestAnimationFrame(live); }
   }
 
   // ---------- now showing: the loading screen ----------
   function loading(def, o = {}) {
-    const C = cast(), box = $('ldCast'); $('ldArt').style.backgroundImage = `url(${art(def.id)})`; $('ldLine').textContent = o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || ''; const M = o.mode === 'nightly' && SS.Nightly ? SS.Nightly.mode : modeOf(o.mode); $('ldMode').textContent = M.id === 'classic' ? '' : M.name; $('ldBill').innerHTML = bill(def, C);
+    const C = cast(), box = $('ldCast'); $('ldArt').style.backgroundImage = `url(img/maps/${def.id}.webp), url(${art(def.id)})`; $('ldLine').textContent = o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || ''; const M = o.mode === 'nightly' && SS.Nightly ? SS.Nightly.mode : modeOf(o.mode); $('ldMode').textContent = M.id === 'classic' ? '' : M.name; $('ldBill').innerHTML = bill(def, C);
     $('ldNames').innerHTML = C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join(''); box.className = 'n' + C.length; box.innerHTML = C.map((c, i) => `<img alt="" style="--i:${i}">`).join(''); [...box.children].forEach((im, i) => portrait(C[i].p, (u) => { im.src = u; im.classList.add('on'); }));
   }
 

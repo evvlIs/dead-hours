@@ -69,8 +69,10 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 | Esc | Pause |
 
 ## Gameplay
-- **Living map posters:** in Pick a map the poster leans after the mouse, breathes, with ash, rain, petals, snow, bubbles or fireflies in the air depending on the map. Picking another map tears the old poster in two. Every map in the list shows its own sky, and beside the poster are its danger, your best wave and its special weapon. All of it holds still with "reduce motion" switched on.
-- **New main menu:** one list low on the left over the live chapel, where you stand with three other survivors (or the people in your room). Submenus open beside their item; mouse, touch and arrow keys all work. **Play** shows every map as a film poster starring you, with the rules beside it, and the loading screen is that film. **Continue** goes back to the last map and mode.
+- **Pick a map:** the page is a full-size photograph taken inside the chosen map (`img/maps`), with the weather of that map drifting through it. The maps are slanted slices in a strip along the bottom, and the one you pick opens up over the whole page. The sixteen game modes are woodcut cards (`img/cards`): click the one on the table and the whole deck is dealt out. Mouse, wheel, touch and arrow keys all work.
+- **Menu backgrounds:** the menu stands in a snowed-in forest. Under Options you can change it to a red moon, pink trees, a harvest field, a wet street, the old chapel or a picture of your own (it stays in your browser).
+- **Full screen:** the game fills the screen when you press Play or Continue. There is a switch for it under Options, Graphics.
+- **New main menu:** one list low on the left, and behind it you with three other survivors (or the people in your room). Submenus open beside their item; mouse, touch and arrow keys all work. The loading screen is a film starring you. **Continue** goes back to the last map and mode.
 - **Weapon mastery (new, Progress):** every weapon has 10 levels and 6 camos of its own, earned with kills, headshots and bosses. The last one is animated.
 - **Kill chain (new):** quick kills link up; the longer the chain, the more each kill pays (up to ×2). It breaks if you are too slow and is banked when the wave is cleared. The longest is saved.
 - **Book of the Dead (new, Progress):** 34 pages for the dead, the bosses and the secrets. Full chapters pay coins and items no shop sells.
@@ -261,7 +263,8 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - `js/net.js`: online rooms over PeerJS (create/join by code, host relays messages)
 - `js/game.js`: zombie AI and pathfinding, shooting and hitboxes, dismemberment, waves, loot, HUD, co-op sync (host runs the zombies; guests show them from snapshots)
 - `js/bangs.js`: bangs, side-swept fringes, the hair beside the face and dyed streaks, laid in overlapping strands
-- `js/mainmenu.js`, `menu.css`: the main menu list, the map posters, the loading poster, and the styles of the pages below.
+- `js/mainmenu.js`, `menu.css`: the main menu list, the Pick a map page with the mode cards, the loading poster, and the styles of the pages below.
+- `js/backdrops.js`: what stands behind the menu (snow, red moon, pink trees, harvest, wet street, chapel, your own picture)
 - `js/prestige.js`: prestige, its rewards and the ceremony. `js/custom.js`: custom games and their codes. `js/grave.js`: Be the Dead (the view from above, the cards, the computer survivors). `js/saferoom.js`: your own safe room (its map, its walls, its rules). `js/ways.js`: the stories, props and bosses of the Way Out; `js/quest.js`: how it is played, its boss tricks and the ending; `js/waygifts.js`: what the endings give you. `js/boards.js`: the leaderboards page; `supabase/leaderboards.sql`: their tables and functions.
 - `js/mastery.js`: weapon levels and the mastery camos. `js/chain.js`: the kill chain. `js/book.js`: the Book of the Dead and its items. `js/nightly.js`: the Nightly Run. `js/almost.js`: records and the results screen.
 - `js/main.js`: lobby scene, shop UI, input, main loop. `SS.debug.step(60)` in the browser console advances the game by one second, for testing.

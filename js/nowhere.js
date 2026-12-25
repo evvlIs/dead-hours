@@ -78,6 +78,8 @@
     }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   };
 
+  SS.NowhereKit = { shape, mound, barkTex, needleTex, bloomTex, snowTex, fallTex }; // (the menu has some of these trees behind it: js/backdrops.js)
+
   // ====================================================================================================================
   SS.buildNowhere = function (g) {
     const sc = g.scene, res = [], keep = (o) => { res.push(o); return o; }, T = { surface: () => 'snow', bare: () => true };

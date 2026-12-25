@@ -134,13 +134,13 @@
     },
     // Fullscreen + landscape lock where the browser allows it (Android; iPhone uses "Add to Home Screen")
     fullscreen() {
-      if (!this.enabled) return;
+      if (SS.settings().fullscreen === false) return;
       const el = document.documentElement;
       const req = el.requestFullscreen || el.webkitRequestFullscreen;
       try {
         if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
           const p = req.call(el, { navigationUI: 'hide' });
-          if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {});
+          if (p && p.then) p.then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); /* (Esc pauses the match; held down, it leaves full screen) */ return screen.orientation && screen.orientation.lock && this.enabled && screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
         }
       } catch (e) { /* not supported */ }
     },

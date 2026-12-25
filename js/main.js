@@ -78,13 +78,24 @@
     $('grain').style.backgroundImage = `url(${c.toDataURL()})`;
   })();
 
-  // ================= Lobby: a ruined chapel at the dead of night =================
-  const menu = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 60), t: 0, anim: [] };
-  (function buildLobby() {
-    const sc = menu.scene, D = SS.makeDecals(), M = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; sc.add(o); return o; };
-    sc.background = new THREE.Color(0x030204);
-    sc.fog = new THREE.FogExp2(0x07050a, 0.075);
-    sc.add(new THREE.HemisphereLight(0x4a4258, 0x120b0a, 0.95));
+  // ================= Lobby: you and whoever is left, and behind you the place you chose in Options (js/backdrops.js) =================
+  const menu = { scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 80), t: 0, sets: {}, heads: [] };
+  // seven lights, always the same seven: a backdrop only moves them, colours them and says how strong they are
+  menu.lights = (() => {
+    const sc = menu.scene, spot = () => { const l = new THREE.SpotLight(0xffffff, 0, 12, 0.6, 0.8, 1); sc.add(l, l.target); return l; }, point = () => { const l = new THREE.PointLight(0xffffff, 0, 5, 2); sc.add(l); return l; }, L = { hemi: new THREE.HemisphereLight(0xffffff, 0x000000, 0) }; sc.add(L.hemi);
+    L.moon = spot(); L.warm = point(); L.spot = spot(); L.front = spot(); L.rim = spot(); L.red = point(); sc.background = new THREE.Color(0x030204); sc.fog = new THREE.FogExp2(0x07050a, 0.075); menu.sky = sc.background;
+    L.spot.castShadow = SS.settings().shadows; L.spot.shadow.mapSize.setScalar(SS.qual().shadowSize); L.spot.shadow.bias = -0.002; menu.spot = L.spot; menu.red = L.red; return L;
+  })();
+  function setBackdrop(id) {
+    id = SS.Backdrops.clean(id); if (menu.setId === id && menu.set && !menu.set.stale) return; let s = menu.sets[id];
+    if (!s || s.stale) { try { if (s) menu.scene.remove(s.root); s = menu.sets[id] = SS.Backdrops.make(id); } catch (e) { console.error(e); if (id !== 'chapel') setBackdrop('chapel'); return; } }
+    if (menu.set) menu.scene.remove(menu.set.root); menu.set = s; menu.setId = id; menu.scene.add(s.root); const face = () => { if (menu.set !== s) return; menu.sky.setHex(s.fog[0]); menu.scene.background = s.bg || menu.sky; }; s.ready = face; face(); menu.scene.fog.color.setHex(s.fog[0]); menu.scene.fog.density = s.fog[1];
+    for (const k in menu.lights) { const l = menu.lights[k], q = s.light[k]; l.intensity = q ? q.i : 0; if (!q) continue; l.color.setHex(q.c); if (q.g !== undefined) l.groundColor.setHex(q.g); if (q.p) l.position.set(...q.p); if (q.t && l.target) l.target.position.set(...q.t); if (q.d) l.distance = q.d; if (q.a) l.angle = q.a; if (q.n !== undefined) l.penumbra = q.n; if (q.k !== undefined) l.decay = q.k; }
+  }
+  SS.setBackdrop = setBackdrop;
+  // the ruined chapel at the dead of night
+  SS.Backdrops.add('chapel', function buildChapel() {
+    const sc = new THREE.Group(), anim = [], D = SS.makeDecals(), M = (g, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = o.receiveShadow = true; sc.add(o); return o; };
     // worn flagstones, every slab its own grey, moss and old blood in the joints
     const flag = SS.tex(512, 512, (x, s) => {
       x.fillStyle = '#121014'; x.fillRect(0, 0, s, s);
@@ -124,9 +135,8 @@
     [[0x8a6aff, -0.5, 0.14], [0xff2a3a, 0.5, 0.1], [0xc8b8ff, 0, 0.18]].forEach(([col, dx, op], i) => {
       const m = new THREE.MeshBasicMaterial({ map: shaftTex, color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
       const sh = M(new THREE.PlaneGeometry(1.1, 6.4).translate(0, -3.2, 0), m, 0.2 + dx, 4.1, -4.4, -0.62, dx * 0.3, -dx * 0.35); sh.castShadow = false;
-      menu.anim.push((t) => { m.opacity = op * (0.7 + Math.sin(t * 0.6 + i * 2) * 0.3); });
+      anim.push((t) => { m.opacity = op * (0.7 + Math.sin(t * 0.6 + i * 2) * 0.3); });
     });
-    const moon = new THREE.SpotLight(0x9a8acc, 1.6, 14, 0.42, 0.7, 1.2); moon.position.set(0.2, 4.6, -4.2); moon.target.position.set(0.2, 0, 0.4); sc.add(moon, moon.target);
     // pillars down both sides, cracked, with chains hanging between them
     for (const [x, z] of [[-2.9, -0.6], [-2.9, -3.2], [3.1, -3.2], [3.4, 0.4]]) {
       M(new THREE.CylinderGeometry(0.32, 0.36, 6.4, 14), stone, x, 3.2, z);
@@ -144,7 +154,7 @@
     });
     const circM = new THREE.MeshBasicMaterial({ map: runes, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 });
     const circ = M(new THREE.PlaneGeometry(2.8, 2.8), circM, 0.1, 0.012, 0.1, -Math.PI / 2); circ.castShadow = false;
-    menu.anim.push((t) => { circM.opacity = 0.42 + Math.sin(t * 1.3) * 0.12 + (titleUp ? 0 : 0.08); circ.rotation.z = t * 0.03; });
+    anim.push((t) => { circM.opacity = 0.42 + Math.sin(t * 1.3) * 0.12 + (titleUp ? 0 : 0.08); circ.rotation.z = t * 0.03; });
     const decal = (key, x, y, z, w, h, rx, rz = 0) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: D[key], transparent: true, depthWrite: false, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -2 }));
       m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.scale.set(w, h, 1); m.receiveShadow = true; sc.add(m);
@@ -157,19 +167,11 @@
     const candle = (x, z, h, y0 = 0) => { M(new THREE.CylinderGeometry(0.035, 0.04, h, 10), wax, x, y0 + h / 2, z); SS.flame(sc, x, y0 + h, z, 2.2); };
     for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2 + 0.3; if (Math.cos(a) > 0.55 && Math.abs(Math.sin(a)) < 0.6) continue; candle(0.1 + Math.sin(a) * 1.55, 0.1 + Math.cos(a) * 1.55, rand(0.12, 0.32)); }
     for (const [x, z] of [[-1.35, 1.5], [1.75, 1.3]]) { M(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 6), iron, x, 0.6, z); M(new THREE.CylinderGeometry(0.16, 0.05, 0.06, 10), iron, x, 1.2, z); for (let k = 0; k < 3; k++) candle(x + Math.sin(k * 2.1) * 0.08, z + Math.cos(k * 2.1) * 0.08, rand(0.1, 0.22), 1.23); }
-    const warm = new THREE.PointLight(0xff9a40, 1.3, 5, 2); warm.position.set(0.1, 0.5, 1.2); sc.add(warm);
-    menu.anim.push((t) => { warm.intensity = 1.2 + Math.sin(t * 13) * 0.12 + Math.sin(t * 29) * 0.08; });
 
-    // the hanging iron lantern (it is what dies when the lights go out)
+    // the hanging iron lantern
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb060 })); bulb.position.set(0.2, 2.75, 0.4); sc.add(bulb);
     const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.26, 6, 1, true), SS.std(0x111014, null, 0.5, { metalness: 0.8, wireframe: true })); cage.position.copy(bulb.position); sc.add(cage);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.6, 4), iron); cord.position.set(0.2, 4.18, 0.4); sc.add(cord);
-    const spot = new THREE.SpotLight(0xffa860, 3.0, 12, 0.75, 0.6, 1.4); spot.position.copy(bulb.position); spot.target.position.set(0.3, 0, 0.2);
-    spot.castShadow = SS.settings().shadows; spot.shadow.mapSize.setScalar(SS.qual().shadowSize); spot.shadow.bias = -0.002; sc.add(spot, spot.target);
-    menu.spot = spot; menu.bulb = bulb;
-    const front = new THREE.SpotLight(0xe4ccba, 3.7, 12, 0.56, 0.9, 1); front.position.set(1.6, 2.5, 4.2); front.target.position.set(0, 1.1, -0.3); sc.add(front, front.target);
-    const rim = new THREE.SpotLight(0x8aa4e0, 4.2, 12, 0.62, 0.8, 1); rim.position.set(-2.5, 3.4, -3.4); rim.target.position.set(0.2, 1.0, 0.1); sc.add(rim, rim.target); // moonlight from behind, along everybody's shoulders
-    const red = new THREE.PointLight(0xff1a10, 1.2, 6, 2); red.position.set(3.2, 1.6, -2.2); sc.add(red); menu.red = red;
 
     // the altar, a shrouded body laid out on it
     M(new THREE.BoxGeometry(1.9, 0.86, 0.9), stoneDark, -1.9, 0.43, -1.7, 0, 0.5);
@@ -187,16 +189,30 @@
     const bars = SS.std(0x1a1716, null, 0.5, { metalness: 0.7 });
     for (let x = 1.6; x <= 5.0; x += 0.17) { M(new THREE.CylinderGeometry(0.014, 0.014, 2.6, 6), bars, x, 1.3, -1.6); M(new THREE.ConeGeometry(0.03, 0.12, 6), bars, x, 2.66, -1.6); }
     for (const y of [0.25, 1.4, 2.4]) M(new THREE.BoxGeometry(3.5, 0.05, 0.04), bars, 3.3, y, -1.6);
-    const z = SS.buildZombie('walker'); z.root.position.set(3.0, 0, -2.2); z.root.rotation.y = -0.3; sc.add(z.root); menu.zombie = z;
-    menu.gate = SS.mobile ? [] : [['runner', 2.1, -2.35, 0.25], ['walker', 3.75, -2.05, -0.5], ['spitter', 4.5, -2.5, -0.55]].map(([k, x, q, r], i) => { const o = SS.buildZombie(k); o.root.position.set(x, 0, q); o.root.rotation.y = r; sc.add(o.root); return { J: o.J, root: o.root, x, ph: i * 2.1 + 1 }; });
+    const z = SS.buildZombie('walker'); z.root.position.set(3.0, 0, -2.2); z.root.rotation.y = -0.3; sc.add(z.root);
+    const gate = SS.mobile ? [] : [['runner', 2.1, -2.35, 0.25], ['walker', 3.75, -2.05, -0.5], ['spitter', 4.5, -2.5, -0.55]].map(([k, x, q, r], i) => { const o = SS.buildZombie(k); o.root.position.set(x, 0, q); o.root.rotation.y = r; sc.add(o.root); return { J: o.J, root: o.root, x, ph: i * 2.1 + 1 }; });
     // fog creeping over the floor
     const fogT = SS.tex(128, 128, (x, s) => { const g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, s, s); });
     for (let i = 0; i < 14; i++) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: fogT, color: 0x8a80a0, transparent: true, opacity: 0.22, depthWrite: false }));
       const bx = rand(-5, 5), bz = rand(-4, 2.5), ph = rand(0, 6); m.rotation.x = -Math.PI / 2; m.position.set(bx, 0.08 + i * 0.01, bz); sc.add(m);
-      menu.anim.push((t) => { m.position.x = bx + Math.sin(t * 0.1 + ph) * 0.8; m.rotation.z = t * 0.02 + ph; });
+      anim.push((t) => { m.position.x = bx + Math.sin(t * 0.1 + ph) * 0.8; m.rotation.z = t * 0.02 + ph; });
     }
-  })();
+    return { root: sc, fog: [0x07050a, 0.075], motes: 'ember', light: {
+      hemi: { c: 0x4a4258, g: 0x120b0a, i: 0.95 }, moon: { c: 0x9a8acc, i: 1.6, p: [0.2, 4.6, -4.2], t: [0.2, 0, 0.4], d: 14, a: 0.42, n: 0.7, k: 1.2 }, warm: { c: 0xff9a40, i: 1.25, p: [0.1, 0.5, 1.2], d: 5, k: 2 }, spot: { c: 0xffa860, i: 2.9, p: [0.2, 2.75, 0.4], t: [0.3, 0, 0.2], d: 12, a: 0.75, n: 0.6, k: 1.4 },
+      front: { c: 0xe4ccba, i: 3.7, p: [1.6, 2.5, 4.2], t: [0, 1.1, -0.3], d: 12, a: 0.56, n: 0.9, k: 1 }, rim: { c: 0x8aa4e0, i: 4.2, p: [-2.5, 3.4, -3.4], t: [0.2, 1, 0.1], d: 12, a: 0.62, n: 0.8, k: 1 } /* moonlight from behind, along everybody's shoulders */, red: { c: 0xff1a10, i: 1, p: [3.2, 1.6, -2.2], d: 6, k: 2 } },
+    tick(t) {
+      for (const f of anim) f(t);
+      const Z = z.J, a = t * 2.4, s = Math.sin(a);
+      Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
+      Z.head.rotation.z = 0.35 + s * 0.08; Z.spine.rotation.x = 0.15 + Math.abs(s) * 0.08;
+      Z.thL.rotation.x = s * 0.15; Z.thR.rotation.x = -s * 0.15;
+      if (Z.jaw) Z.jaw.rotation.x = 0.12 + Math.max(0, Math.sin(t * 6.5)) * 0.32; // teeth snapping behind the fence
+      z.root.position.x = 3.0 + Math.sin(t * 0.3) * 0.35;
+      for (const o of gate) { const J = o.J, w = Math.sin(t * 2.1 + o.ph), v = Math.sin(t * 2.9 + o.ph * 2); J.shL.rotation.set(-1.35 + v * 0.16, 0, -0.12); J.shR.rotation.set(-1.5 - v * 0.14, 0, 0.12); J.head.rotation.set(0.05, 0, w * 0.22); J.spine.rotation.x = 0.12 + Math.abs(w) * 0.1; if (J.jaw) J.jaw.rotation.x = 0.1 + Math.max(0, Math.sin(t * 5.7 + o.ph)) * 0.34; o.root.position.x = o.x + Math.sin(t * 0.37 + o.ph) * 0.14; }
+      menu.red.intensity = (0.8 + Math.sin(t * 0.8) * 0.25) * (titleUp ? 2.2 : 1); // (slowly, like something breathing)
+    } };
+  });
 
   function setPreview(outfit, gear, back = sv().equip.back) {
     let h;
@@ -300,7 +316,7 @@
         if (menu.char) menu.char.root.add(menu.myTag);
       }
     }
-    if (joined && mode === 'menu' && !titleUp) { menu.dark = Math.max(menu.dark, 0.45); SS.Audio.uiOpen(); } // the lights die for a beat... and they are standing there
+    if (joined && mode === 'menu' && !titleUp) SS.Audio.uiOpen();
   }
   function poseCrew(t, dt = 0) {
     for (const id in crew) {
@@ -355,27 +371,11 @@
     }
     if (menu.pet) { const sp = petSpots(mir); if (menu.pet.spots !== sp) menu.pet.move(sp, mir); menu.pet.m.root.visible = !gf; menu.pet.update(dt, 0); }
     poseCrew(t, dt); posePals(t, dt, !mir && !gf && !titleUp && !N.active && !chestOpen);
-    for (const f of menu.anim) f(t);
-    const Z = menu.zombie.J, a = t * 2.4, s = Math.sin(a);
-    Z.shL.rotation.set(-1.45 + Math.sin(t * 3) * 0.12, 0, -0.1); Z.shR.rotation.set(-1.35 - Math.sin(t * 3 + 1) * 0.12, 0, 0.1);
-    Z.head.rotation.z = 0.35 + s * 0.08; Z.spine.rotation.x = 0.15 + Math.abs(s) * 0.08;
-    Z.thL.rotation.x = s * 0.15; Z.thR.rotation.x = -s * 0.15;
-    if (Z.jaw) Z.jaw.rotation.x = 0.12 + Math.max(0, Math.sin(t * 6.5)) * 0.32; // teeth snapping behind the fence
-    menu.zombie.root.position.x = 3.0 + Math.sin(t * 0.3) * 0.35;
-    for (const o of menu.gate) { const J = o.J, w = Math.sin(t * 2.1 + o.ph), v = Math.sin(t * 2.9 + o.ph * 2); J.shL.rotation.set(-1.35 + v * 0.16, 0, -0.12); J.shR.rotation.set(-1.5 - v * 0.14, 0, 0.12); J.head.rotation.set(0.05, 0, w * 0.22); J.spine.rotation.x = 0.12 + Math.abs(w) * 0.1; if (J.jaw) J.jaw.rotation.x = 0.1 + Math.max(0, Math.sin(t * 5.7 + o.ph)) * 0.34; o.root.position.x = o.x + Math.sin(t * 0.37 + o.ph) * 0.14; }
-    // every so often the lights die, the screen stutters and something screams far away
-    menu.scare -= dt; menu.dark = Math.max(0, menu.dark - dt);
-    if (menu.scare <= 0) {
-      menu.scare = rand(16, 30); menu.dark = 0.7;
-      if (SS.Audio.ctx && Math.random() < 0.6) SS.Audio.scream();
-    }
-    const flick = menu.dark > 0 ? (Math.random() < 0.15 ? 0.6 : 0.02) : Math.random() < 0.02 ? 0.05 : 0.85 + Math.sin(t * 23) * Math.sin(t * 7) * 0.15;
-    menu.spot.intensity = 3.2 * flick; menu.bulb.visible = flick > 0.3;
-    if (SS.Audio.buzz) SS.Audio.buzz.gain.value = flick > 0.3 ? 0.008 : 0;
-    menu.red.intensity = (0.8 + Math.sin(t * 2) * 0.4) * (titleUp ? 2.6 : 1);
+    // what is behind you: it moves, and in the cold you can see everybody breathe
+    { const H = menu.heads; H.length = 0; if (!gf) { if (menu.char) H.push(menu.char.J.head); for (const c of pals) if (c.root.visible) H.push(c.J.head); for (const id in crew) H.push(crew[id].J.head); } if (menu.set) menu.set.tick(t, { heads: H, h: renderer.domElement.height, w: innerWidth, hh: innerHeight }); }
     // the camera glides between shots (title, lobby, close on your character in the wardrobe) and leans with the mouse
     const narrow = innerWidth < 820 && innerHeight > 500; // portrait phones; landscape phones use the side layout
-    let shot = titleUp ? SHOTS.title : mir ? SHOTS.mirror : narrow ? SHOTS.narrow : (tab === 'wardrobe' || tab === 'shop') && !$('menu').classList.contains('closed') ? SHOTS.wardrobe : innerHeight <= 500 ? SHOTS.short : SHOTS.lobby;
+    let shot = titleUp ? (menu.set && menu.set.shots && menu.set.shots.title) || SHOTS.title : mir ? SHOTS.mirror : narrow ? SHOTS.narrow : (tab === 'wardrobe' || tab === 'shop') && !$('menu').classList.contains('closed') ? SHOTS.wardrobe : innerHeight <= 500 ? SHOTS.short : SHOTS.lobby;
     holdGun(gf);
     let gunW = 0;
     if (gf) { // close on the stand: far enough back for the whole gun (in the mirror it sits in the middle of the glass)
@@ -439,7 +439,7 @@
     mirror: { p: [0.04, 1.22, 3.05], l: [0, 0.94, 0] },     // the vault's mirror: you, head to toe, in the middle of the glass
     narrow: { p: [0, 1.5, 7.4], l: [0.02, -0.12, 0] },      // portrait phones: the group over the list
   };
-  Object.assign(menu, { camP: new THREE.Vector3(...SHOTS.title.p), camL: new THREE.Vector3(...SHOTS.title.l), mx: 0, my: 0, swoop: 0, scare: rand(12, 20), dark: 0 });
+  Object.assign(menu, { camP: new THREE.Vector3(...SHOTS.title.p), camL: new THREE.Vector3(...SHOTS.title.l), mx: 0, my: 0, swoop: 0 });
   addEventListener('mousemove', (e) => { if (mode === 'menu' && innerWidth > 0 && innerHeight > 0) { menu.mx = e.clientX / innerWidth - 0.5; menu.my = e.clientY / innerHeight - 0.5; } });
 
   // ================= Title screen: the logo, the clock, "press any key" =================
@@ -477,7 +477,7 @@
     if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
     const x = motes.x || (motes.x = c.getContext('2d'));
     if (!motes.p.length) for (let i = 0; i < (SS.mobile ? 28 : 70); i++) motes.p.push({ x: Math.random(), y: Math.random(), s: rand(0.6, 2.2), v: rand(0.006, 0.024), w: rand(0, 6.28), a: rand(0.15, 0.55), ember: Math.random() < 0.22 });
-    x.clearRect(0, 0, c.width, c.height);
+    x.clearRect(0, 0, c.width, c.height); if (menu.set && menu.set.motes === 'none') return; // (where it snows or rains, that is enough)
     for (const m of motes.p) {
       m.y -= m.v * dt; m.w += dt * 0.7; m.x += Math.sin(m.w) * 0.00035;
       if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
@@ -528,12 +528,21 @@
     const cx = $('cross'); if (cx) { cx.className = 'xh cx-' + (s.crosshair || 'classic'); cx.style.setProperty('--cc', SS.CROSS_COLORS[s.crossColor] || SS.CROSS_COLORS.white); cx.style.setProperty('--cs', s.crossSize || 1); }
     SS.Audio.setVolume(s.volume, s.ambience);
     SS.Music.applyVolume(); SS.Music.refresh();
-    if (game && game.applyFlash) game.applyFlash();
+    if (game && game.applyFlash) game.applyFlash(); if (menu.set) setBackdrop(s.menuBg);
     for (const l of [menu.spot, game && game.flashlight]) {
       if (!l) continue;
       l.castShadow = s.shadows;
       if (l.shadow.mapSize.x !== q.shadowSize) { l.shadow.mapSize.setScalar(q.shadowSize); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }
     }
+  }
+  // what stands behind you in the menu (js/backdrops.js): the places as small pictures, and one of your own
+  function renderBackdrops(el) {
+    const s = SS.settings(), B = SS.Backdrops, cur = B.clean(s.menuBg), own = B.OWN.get();
+    el.innerHTML = `<h2>Menu background</h2><div class="bgp" role="radiogroup" aria-label="Menu background">${B.LIST.map((q) => `<button role="radio" data-bg="${q.id}" data-snd="uiPick" aria-checked="${q.id === cur}" class="${q.id === cur ? 'on' : ''}${q.id === 'own' && !own ? ' none' : ''}"><i${q.id !== 'own' || own ? ` style="background-image:url(${q.id === 'own' ? own : `img/bg/${q.id}.webp`})"` : ''}></i><span>${q.id === 'own' && !own ? 'Add your picture' : q.name}</span></button>`).join('')}</div>${own ? '<p class="tip"><button class="btn small" data-new>Choose another picture</button><span>Your picture stays in this browser. It is never uploaded.</span></p>' : ''}<input type="file" accept="image/*" hidden>`;
+    const f = el.querySelector('input'), use = (id) => { s.menuBg = id; SS.Save.save(); setBackdrop(id); renderBackdrops(el); };
+    el.querySelectorAll('[data-bg]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.bg === 'own' && !own) f.click(); else use(b.dataset.bg); }));
+    const nw = el.querySelector('[data-new]'); if (nw) nw.addEventListener('click', () => f.click());
+    f.addEventListener('change', () => { if (!f.files[0]) return; B.OWN.set(f.files[0]).then(() => { if (menu.sets.own) menu.sets.own.stale = true; use('own'); }, () => { SS.Audio.deny(); renderBackdrops(el); el.insertAdjacentHTML('beforeend', '<p class="tip">That file could not be used. Try a JPG or a PNG.</p>'); }); });
   }
   // One settings panel, used by the lobby ⚙ tab and the in-game menu
   function renderSettings(box) {
@@ -555,6 +564,7 @@
         ${slider('res', 'Resolution', 0.5, 1, 0.05)}
         ${seg('aa', 'Anti-aliasing', [['auto', 'Auto'], ['off', 'Off'], ['fast', 'Fast'], ['4', '4×'], ['8', '8×']], 'Smooth edges. 4× and 8× look best, Fast costs almost nothing')}
         ${slider('brightness', 'Brightness', 0.6, 1.6, 0.05)}
+        ${document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen ? toggle('fullscreen', 'Full screen', 'Starts when you press Play') : ''}
         ${toggle('flashlight', 'Flashlight', 'L turns it on and off in a match')}
         ${toggle('shadows', 'Flashlight shadows')}
         ${toggle('grain', 'Film grain')}
@@ -625,6 +635,7 @@
     });
     box.querySelectorAll('input[type=checkbox]').forEach((el) => el.addEventListener('change', () => {
       s[el.dataset.k] = el.checked; applySettings(); SS.Save.save();
+      if (el.dataset.k === 'fullscreen') { if (el.checked) SS.Touch.fullscreen(); else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
       if (el.dataset.k === 'zombieSounds' && el.checked) { SS.Audio.init(); setTimeout(() => SS.Audio.groan(0.45, 0), 60); } // a taste of what you turned back on
     }));
     box.querySelectorAll('.seg button').forEach((el) => el.addEventListener('click', () => {
@@ -637,7 +648,7 @@
       if (k === 'gunSound') { SS.Audio.init(); setTimeout(() => SS.Audio.shot('pistol', 0.8), 60); }
       applySettings(); SS.Save.save(); renderSettings(box);
     }));
-    box.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(s, SS.defaultSettings()); applySettings(); SS.Save.save(); renderSettings(box); });
+    box.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(s, SS.defaultSettings()); applySettings(); SS.Save.save(); renderSettings(box); if ($('bgPick')) renderBackdrops($('bgPick')); });
   }
 
   // ================= Lobby UI =================
@@ -771,7 +782,7 @@
       });
       pgNews();
     } else if (tab === 'settings') {
-      body.innerHTML = '<div class="cols"></div>'; renderSettings(body.firstElementChild); // (columns in the vault)
+      body.innerHTML = '<div id="bgPick"></div><div class="cols"></div>'; renderBackdrops($('bgPick')); renderSettings(body.lastElementChild); // (columns in the vault)
     } else if (tab === 'account') {
       if (SS.Cloud) SS.Cloud.render(body);
     } else if (tab === 'wardrobe' || tab === 'shop') {
@@ -1321,6 +1332,7 @@
     if (mode !== 'game' || !game) return;
     if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
     if (e.code === 'Escape' && freeMouse() && !locked()) { setPaused(!game.paused); return; } // (with the mouse locked, Esc frees it and that pauses)
+    if (e.code === 'Escape' && locked() && !e.defaultPrevented && document.exitPointerLock) { document.exitPointerLock(); return; } // (in full screen the key comes to us instead)
     if (game.paused || game.over) return;
     if (game.emo && game.emo.open && /^Digit[1-8]$/.test(e.code)) { game.emo.sel = +e.code.slice(5) - 1; game.emo.close(true); return; } // the emote wheel by number
     if (game.pact && game.pact.open && /^Digit[1-3]$/.test(e.code)) { if (!e.repeat) game.pact.choose(+e.code.slice(5) - 1); return; } // Blood Pact: sign with 1 2 3
@@ -1418,7 +1430,7 @@
     const el = e.target.closest ? e.target.closest(UI_SEL) : null;
     if (!el || el.disabled || el.closest('#touchLayer')) return;
     SS.Audio.init();
-    if (el.classList.contains('tab')) SS.Audio.uiOpen(); else SS.Audio.uiClick();
+    const A = SS.Audio, snd = el.dataset.snd; if (snd && A[snd]) A[snd](); else if (el.classList.contains('tab')) A.uiOpen(); else if (/(^| )(v-close|p-close|cg-x)( |$)/.test(el.className) || el.id === 'pClose' || el.id === 'setClose') A.uiBack(); else A.uiClick();
   }, true);
 
   // ================= Loop =================
@@ -1454,13 +1466,14 @@
     else { try { updateMenu(dt); } catch (e) { oops(e); menu.veiled = false; } if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
   }
   SS.MainMenu.init({ sv, open: openTab, start: (id, o) => startMatch(id, false, null, o), home: () => startMatch('home', false, null, { mode: 'home', once: true, quick: true }), closed: () => mode === 'menu' && !starting && !titleUp && !chestOpen && $('menu').classList.contains('closed') && $('result').classList.contains('hidden') && $('settingsModal').classList.contains('hidden') }); // js/mainmenu.js
-  applySettings(); resetPreview(); refreshTop(); renderTab(); menu.palT = 1.2;
+  setBackdrop(SS.settings().menuBg); applySettings(); resetPreview(); refreshTop(); renderTab(); menu.palT = 1.2;
   SS.Music.loadTracks().then(() => { SS.Music.refresh(); if (tab === 'settings') renderTab(); }); // your own music, saved on this device
   requestAnimationFrame(loop);
   // Console helpers for testing: SS.debug.step(60) advances one second of game time and renders it
   if (SS.Cloud) SS.Cloud.onChange = () => { refreshTop(); if (tab === 'account' || tab === 'wardrobe' || tab === 'shop' || tab === 'upgrades' || tab === 'play') { if (!document.activeElement || !document.activeElement.closest('#clForm')) renderTab(); } }; // a save pulled from the cloud shows at once
   SS.debug = {
     get game() { return game; }, startMatch, net: N, menu, SHOTS,
+    lobby(n = 1) { for (let i = 0; i < n; i++) updateMenu(1 / 30); renderer.render(menu.scene, menu.cam); return renderer.domElement; }, // (the same for the menu)
     draw() { if (game) renderGame(game, 1 / 60); },
     step(n = 1) { for (let i = 0; i < n && game; i++) game.update(1 / 60); if (game) renderGame(game, 1 / 60); },
   };

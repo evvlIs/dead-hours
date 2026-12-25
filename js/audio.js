@@ -570,11 +570,25 @@
     },
 
     // ---------------- menu ----------------
-    uiHover() { if (!this.ctx) return; const out = this.bus(0, 0.05); this.burst(0, 0.004, 0.05, out, { type: 'bandpass', f0: 4200, q: 1.5, atk: 0.0003 }); this.thump(0, 0.04, out, 260); }, // a soft tick
-    uiClick() { // a satisfying press: a deep thock, a crisp click and a breath of air
-      if (!this.ctx) return; const out = this.bus(0, 0.2);
-      this.sub(0, 190, 85, 0.07, 0.3, out); this.burst(0, 0.006, 0.18, out, { type: 'bandpass', f0: 3200, q: 2, atk: 0.0003 });
-      this.burst(0.004, 0.05, 0.05, out, { color: 'pink', type: 'bandpass', f0: 1200, q: 1, atk: 0.004 }); this.clink(0.002, 0.03, out, 1400, 0.04, [1, 2.4]);
+    // The whole menu is one machine: resting on something is a light tick, pressing it a latch that goes in and catches (two small steel
+    // knocks, thirty milliseconds apart, on something heavy). One press is one sound, however many parts of the page answer it.
+    ui(key, gap, f) { if (!this.ctx) return; const t = this.ctx.currentTime; if (t - (this._ui || (this._ui = {}))[key] < gap) return; this._ui[key] = t; f.call(this, rand(0.96, 1.04)); },
+    uiHover() { this.ui('h', 0.035, function (k) { const out = this.bus(0, 0.03); this.burst(0, 0.003, 0.05, out, { type: 'bandpass', f0: 3600 * k, q: 2.4, atk: 0.0003 }); this.sub(0, 520 * k, 300 * k, 0.014, 0.022, out); }); },
+    uiClick() {
+      this.ui('c', 0.07, function (k) {
+        const out = this.bus(0, 0.09), low = this.bus(0, 0.02);
+        this.burst(0, 0.004, 0.2, out, { type: 'bandpass', f0: 2900 * k, q: 1.1, atk: 0.0002 }); this.burst(0.0008, 0.016, 0.11, out, { color: 'pink', type: 'bandpass', f0: 1250 * k, q: 1.8, atk: 0.0006 }); this.sub(0, 210 * k, 92, 0.05, 0.3, low, { drop: 0.022 });
+        const d = 0.031 * k; this.burst(d, 0.005, 0.15, out, { type: 'bandpass', f0: 1900 * k, q: 1.4, atk: 0.0002 }); this.clink(d, 0.034, out, 2350 * k, 0.035, [1, 1.83, 3.12]); this.sub(d, 150 * k, 58, 0.085, 0.3, low, { drop: 0.035 });
+      });
+    },
+    uiBack() { this.ui('c', 0.07, function (k) { const out = this.bus(0, 0.08); this.burst(0, 0.005, 0.13, out, { type: 'bandpass', f0: 1500 * k, q: 1.3, atk: 0.0003 }); this.sub(0, 170 * k, 60, 0.08, 0.3, out, { drop: 0.03 }); this.burst(0.004, 0.09, 0.03, out, { color: 'pink', type: 'bandpass', f0: 1300, f1: 420, q: 0.9, atk: 0.01 }); }); }, // the latch lets go
+    uiPick() { this.ui('c', 0.05, function (k) { const out = this.bus(0, 0.07); this.burst(0, 0.02, 0.07, out, { color: 'pink', type: 'bandpass', f0: 2600 * k, f1: 1400, q: 0.9, atk: 0.002 }); this.burst(0.022, 0.004, 0.17, out, { type: 'bandpass', f0: 2300 * k, q: 1.2, atk: 0.0002 }); this.sub(0.022, 180 * k, 74, 0.055, 0.26, out, { drop: 0.024 }); }); }, // the next slide drops into the projector
+    uiCard() { this.ui('c', 0.05, function (k) { const out = this.bus(0, 0.1); this.burst(0, 0.075, 0.09, out, { color: 'pink', type: 'bandpass', f0: 1500 * k, f1: 5200 * k, q: 0.8, atk: 0.03 }); this.burst(0.08, 0.006, 0.12, out, { type: 'bandpass', f0: 1700 * k, q: 1, atk: 0.0004 }); this.sub(0.08, 130 * k, 66, 0.07, 0.24, out, { drop: 0.03 }); }); }, // a card turned over and laid down
+    uiGo() { // there is no way back from this one: the latch, a door the size of a house behind it, and the iron ringing after
+      this.ui('g', 0.3, function (k) {
+        const out = this.bus(0, 0.45), dry = this.bus(0, 0.05); this.burst(0, 0.005, 0.24, dry, { type: 'bandpass', f0: 2500 * k, q: 1.1, atk: 0.0002 }); this.sub(0, 200, 80, 0.06, 0.34, dry, { drop: 0.025 });
+        this.sub(0.045, 92, 34, 0.75, 0.62, out, { drop: 0.3 }); this.burst(0.045, 0.3, 0.2, out, { color: 'brown', type: 'lowpass', f0: 420, f1: 90, q: 0.7, atk: 0.003 }); this.clink(0.045, 0.07, out, 186 * k, 1.3, [1, 2.76, 5.4, 8.9]); this.whoosh(0.05, 0.5, 0.05, out, 1600, 260, 0.9);
+      });
     },
     uiOpen() { // switching menu sections: a deep whoosh opening up
       if (!this.ctx) return; const out = this.bus(0, 0.3);
@@ -692,7 +706,7 @@
       if (this.zOn()) this.vox(0, 0.9, 0.22 * v, out, { f0: 880, curve: [[0.25, 1200], [1, 620]], form: [[850, 1250, 2900], [700, 1100, 2700]], bw: [160, 200, 280], breath: 0.8, rough: 0.5, atk: 0.02, rel: 0.6, drive: 16, bright: 5000, vib: [8, 0.05] });
       this.sub(0, 46, 30, 1.2, 0.55 * v, out); this.burst(0, 0.4, 0.2 * v, out, { type: 'highpass', f0: 4200, q: 0.5, atk: 0.005 });
     },
-    // the background: a dark room tone, two low drones beating slowly, and (in the safe room) the hum of the light
+    // the background: a dark room tone and two low drones beating slowly
     startAmbient(kind) {
       if (!this.ctx || this.amb) return;
       const c = this.ctx, t = c.currentTime, level = kind === 'lobby' ? 0.12 : 0.16;
@@ -703,17 +717,12 @@
       const n = this.src('brown'); n.loop = true; const nf = c.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 220; nf.Q.value = 0.6; const ng = c.createGain(); ng.gain.value = 0.9; n.connect(nf); nf.connect(ng); ng.connect(g); nodes.push(n);
       const air = this.src('pink'); air.loop = true; const af = c.createBiquadFilter(); af.type = 'bandpass'; af.frequency.value = 500; af.Q.value = 0.5; const ag = c.createGain(); ag.gain.value = 0.12; air.connect(af); af.connect(ag); ag.connect(g); nodes.push(air);
       const lfo = c.createOscillator(); lfo.frequency.value = 0.05; const lg = c.createGain(); lg.gain.value = 90; lfo.connect(lg); lg.connect(f.frequency); nodes.push(lfo);
-      if (kind === 'lobby') { // the light's mains hum: 50 Hz and its harmonics, gated by the flickering in the menu
-        const hum = c.createGain(); hum.gain.value = 0; const hf = c.createBiquadFilter(); hf.type = 'bandpass'; hf.frequency.value = 300; hf.Q.value = 0.4; const hg = c.createGain(); hg.gain.value = 3.2; hum.connect(hf); hf.connect(hg); hg.connect(this.master);
-        for (const [fr, a] of [[100, 1], [200, 0.5], [300, 0.35], [400, 0.15]]) { const o = c.createOscillator(); o.frequency.value = fr; const og = c.createGain(); og.gain.value = a; o.connect(og); og.connect(hum); nodes.push(o); }
-        this.buzz = hum;
-      }
       nodes.forEach((x) => x.start());
       this.amb = { g, nodes, level };
     },
     stopAmbient() {
       if (!this.amb) return;
-      const a = this.amb, t = this.ctx.currentTime; this.amb = null; this.buzz = null;
+      const a = this.amb, t = this.ctx.currentTime; this.amb = null;
       a.g.gain.cancelScheduledValues(t); a.g.gain.setValueAtTime(a.g.gain.value, t); a.g.gain.linearRampToValueAtTime(0, t + 0.8);
       a.nodes.forEach((n) => n.stop(t + 0.9));
     },
