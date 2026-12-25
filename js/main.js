@@ -1136,8 +1136,8 @@
   function setPanel(open, from) {
     const m = $('menu'), was = !m.classList.contains('closed');
     if (open && !was) { // tear the vault open from the section that was clicked (or from the middle)
-      const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null;
-      vault.style.setProperty('--ox', r ? (r.left + r.width / 2).toFixed(0) + 'px' : '50%'); vault.style.setProperty('--oy', r ? (r.top + r.height / 2).toFixed(0) + 'px' : '50%');
+      const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, p = r ? [r.left + r.width / 2, r.top + r.height / 2] : (SS.Motion && SS.Motion.from()) || [innerWidth / 2, innerHeight / 2];
+      vault.style.setProperty('--ox', p[0].toFixed(0) + 'px'); vault.style.setProperty('--oy', p[1].toFixed(0) + 'px');
       vault.classList.remove('opening', 'closing'); void vault.offsetWidth; vault.classList.add('opening');
       clearTimeout(vault.openT); vault.openT = setTimeout(() => vault.classList.remove('opening'), 1300);
     }

@@ -38,7 +38,7 @@
     },
   };
   const shoot = (kind, id) => { LOG = []; try { const [root, o] = SIT[kind](id); o.n = N; return SS.portrait(root, o); } finally { const L = LOG; LOG = null; for (const t of L) t.dispose(); } };
-  const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [key, kind, id, cb] = j; if (PIC[key] === undefined) { try { PIC[key] = shoot(kind, id) || ''; } catch (e) { PIC[key] = ''; console.error('Dead Hours: no portrait of', key, e); } } if (PIC[key]) cb(PIC[key]); if (Q.length) busy = requestAnimationFrame(pump); };
+  const pump = () => { const w = SS.Motion ? SS.Motion.wait() : 0; if (w > 0 && Q.length) { busy = setTimeout(pump, w); return; } busy = 0; const j = Q.shift(); if (!j) return; const [key, kind, id, cb] = j; if (PIC[key] === undefined) { try { PIC[key] = shoot(kind, id) || ''; } catch (e) { PIC[key] = ''; console.error('Dead Hours: no portrait of', key, e); } } if (PIC[key]) cb(PIC[key]); if (Q.length) busy = requestAnimationFrame(pump); };
   const get = (kind, id, cb, first) => { const key = kind + ':' + id; if (PIC[key]) { cb(PIC[key]); return; } Q[first ? 'unshift' : 'push']([key, kind, id, cb]); if (!busy) busy = requestAnimationFrame(pump); };
   const show = (im) => { const [k, id] = im.dataset.look.split(':'); get(k, id, (u) => { if (im.dataset.look !== k + ':' + id) return; im.src = u; im.classList.add('on'); }); };
   function fill(el) {

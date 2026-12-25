@@ -335,7 +335,7 @@
   function shoot(id) { // (each one sits for its portrait)
     const m = SS.buildPet(id), s = SS.petState(); s.t = id === 'moth' ? 3.52 : 3.3; s.sit = /cat|pup|fox|bull|bear/.test(id) ? 1 : 0; s.look = 0.25; s.tilt = 0.3; s.mouth = id === 'mimic' ? 0.35 : id === 'fish' ? 0.3 : 0.1; m.root.rotation.y = -0.5; m.pose(m, s, 0, null); m.root.traverse((o) => { if (o.isSprite) o.material.opacity *= 0.6; }); const u = SS.portrait(m.root, id === 'moth' ? { up: 1.25, side: -0.1, fit: 0.6 } : {}); SS.freePet(m); return u;
   }
-  const pump = () => { qT = 0; const j = Q.shift(); if (!j) return; try { PIC[j[0]] = PIC[j[0]] || shoot(j[0]); j[1](PIC[j[0]]); } catch (e) { console.error(e); } if (Q.length) qT = setTimeout(pump, 12); };
+  const pump = () => { const w = SS.Motion ? SS.Motion.wait() : 0; if (w > 0 && Q.length) { qT = setTimeout(pump, w); return; } qT = 0; const j = Q.shift(); if (!j) return; try { PIC[j[0]] = PIC[j[0]] || shoot(j[0]); j[1](PIC[j[0]]); } catch (e) { console.error(e); } if (Q.length) qT = setTimeout(pump, 12); };
   SS.petPic = (id, cb) => { if (PIC[id]) { cb(PIC[id]); return; } Q.push([id, cb]); if (!qT) qT = setTimeout(pump, 12); };
 
   // ====================================================================================================================

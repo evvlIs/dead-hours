@@ -94,9 +94,14 @@ body.in-vault:not(.ingame) #vignette { opacity: .5; }
 #menu .vault.opening, #menu.closed .vault.closing { -webkit-mask-image: none !important; mask-image: none !important; }
 #menu .vault.opening { animation: vsIn .22s ease-out both !important; } #menu.closed .vault.closing { visibility: visible; animation: vsOut .16s ease-in both !important; }
 #menu .vault.opening::after, #menu.closed .vault.closing::after { display: none !important; }
-#menu .vault.opening .v-sheet { animation: vsSheet .3s cubic-bezier(.2, .8, .2, 1) both !important; } #menu .vault.opening .v-bar { animation: none !important; }
+#menu .vault.opening .v-sheet { animation: vsSheet .34s cubic-bezier(.2, .8, .2, 1) both !important; } #menu.closed .vault.closing .v-sheet { animation: vsBack .16s ease-in both !important; } #menu .vault.opening .v-bar { animation: none !important; }
 #menu .vault.swap .p-head, #menu .vault.swap .p-line, #menu .vault.swap #tabBody { animation: none !important; }
-@keyframes vsIn { from { opacity: 0; } } @keyframes vsOut { to { opacity: 0; } } @keyframes vsSheet { from { opacity: 0; transform: translateY(18px); } }
+@keyframes vsIn { from { opacity: 0; } } @keyframes vsOut { to { opacity: 0; } } @keyframes vsSheet { from { opacity: 0; transform: translate(calc((var(--ox) - 50vw) * .09), calc((var(--oy) - 50vh) * .09)) scale(.955); } } @keyframes vsBack { to { opacity: 0; transform: translate(calc((var(--ox) - 50vw) * .05), calc((var(--oy) - 50vh) * .05)) scale(.975); } }
+/* clicks (js/motion.js): the ink that runs out from under the pointer, the mark that glides along a row, the stamp on what you put on */
+#moLayer { position: fixed; inset: 0; z-index: 900; pointer-events: none; } .mo-ink, .mo-mark { position: fixed; z-index: 60; pointer-events: none; overflow: hidden; contain: strict; } .mo-ink.plate { clip-path: polygon(0 0, 100% 0, 92% 100%, 8% 100%); }
+.mo-ink b { position: absolute; border-radius: 50%; background: radial-gradient(circle closest-side, rgba(224, 38, 44, .2), rgba(206, 28, 34, .5) 70%, rgba(150, 12, 16, .55) 88%, transparent); } .mo-ink.lt b { background: radial-gradient(circle closest-side, rgba(255, 226, 206, .1), rgba(255, 222, 200, .34) 74%, rgba(255, 214, 190, .3) 88%, transparent); }
+.mo-mark { background: linear-gradient(0deg, #e0262c 2px, rgba(150, 12, 16, .5) 2px); transform-origin: 0 0; }
+#menu .item.eq.mo-hit::after { animation: moSplat .3s cubic-bezier(.2, .9, .3, 1.2) both; } @keyframes moSplat { from { scale: 2.1; opacity: 0; } }
 /* the Wardrobe, the Shop and the weapons: you stand in the room itself, on the left */
 #menu .vault.mirror .v-bg { -webkit-mask-image: none !important; mask-image: none !important; background: linear-gradient(90deg, rgba(4, 2, 2, .1), rgba(4, 2, 2, .3) 32%, rgba(4, 2, 2, .74) 46%) !important; }
 #menu .vault.mirror .v-mirror { box-shadow: none !important; border: 0 !important; outline: 0 !important; background: none !important; } #menu .vault.mirror .v-mirror > *, #menu .vault.mirror .v-mirror::before, #menu .vault.mirror .v-mirror::after { display: none !important; }
@@ -247,7 +252,7 @@ body.touch #chain { left: calc(50% + 58px); top: calc(50% + 22px); scale: .8; tr
   .nr-in { padding: 14px 12px; } .nr-two { gap: 16px; } .nr-seals { grid-template-columns: 1fr; gap: 12px; } .nr-go { flex-direction: column; align-items: stretch; gap: 10px; }
   #result .card.rs { grid-template-columns: minmax(0, 1fr); padding: 18px 16px 0; } .rs-f { position: sticky !important; bottom: 0; z-index: 2; padding: 10px 0 12px; background: #0d0b0b; } #result .rs-f .btn.go { flex: 1 1 100%; } #result .rs-f .btn { flex: 1; } #ldCast { bottom: 24vh; } #ldCast img { width: 104vw; margin: 0 -26vw; } #ldCast:not(.n1) img { width: 74vw; } #loading .ld-map { white-space: normal; } #loading .ld-names { gap: 14px; flex-wrap: wrap; }
 }
-@media (prefers-reduced-motion: reduce) { .pm *, .pm *::before, .pm *::after { animation: none !important; transition: none !important; } #menu.enter #mmList li, #menu.enter #mm, #mmSub, .so, #loading .ld-art, .ch-n b.hit, #menu .vault.opening .v-sheet { animation: none !important; } #mm button::before, #mm button::after, #mm button span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pm *, .pm *::before, .pm *::after { animation: none !important; transition: none !important; } #menu.enter #mmList li, #menu.enter #mm, #mmSub, .so, #loading .ld-art, .ch-n b.hit, #menu .vault.opening .v-sheet, #menu.closed .vault.closing .v-sheet { animation: none !important; } #mm button::before, #mm button::after, #mm button span { transition: none; } }
 
 /* a small open book, for the pages you fill (medal pop-ups, results) */
 i.ft-bk { position: relative; display: block; width: 44px !important; height: 30px; margin: 0 6px; background: linear-gradient(90deg, #e2d2b0, #cdbb99 42%, #7f6d4e 49%, #7f6d4e 51%, #cdbb99 58%, #e2d2b0); box-shadow: 0 0 0 2px #5a1013, 0 3px 0 2px #3a0a0c; }

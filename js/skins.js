@@ -1277,7 +1277,7 @@
     });
     return (ICONS[id] = c.toDataURL());
   }
-  function pumpIcons() { iqT = 0; const t0 = performance.now(); while (IQ.length && performance.now() - t0 < 14) { const [id, cb] = IQ.shift(); try { cb(icon(id)); } catch (e) { /* a picture is not worth a crash */ } } if (IQ.length) iqT = setTimeout(pumpIcons, 16); }
+  function pumpIcons() { const w = SS.Motion ? SS.Motion.wait() : 0; if (w > 0 && IQ.length) { iqT = setTimeout(pumpIcons, w); return; } iqT = 0; const t0 = performance.now(); while (IQ.length && performance.now() - t0 < 14) { const [id, cb] = IQ.shift(); try { cb(icon(id)); } catch (e) { /* a picture is not worth a crash */ } } if (IQ.length) iqT = setTimeout(pumpIcons, 16); }
 
   SS.SkinKit = { P, SH, KILL, SND, NORM, osc, crush, whisp, geiger, meow, now, rnd, pick, rdir, G, TC, V0, UPV, env, skinMats, mul32, hash, STAINED, ICE, CRUST, PIX, GLITCH, CHARM_CSS,
     C, charms: XCHARM, sprite: (fn) => { if (ATLAS) throw new Error('sprites must be added before the atlas is built'); if (XSPR.length >= 48) throw new Error('the sprite atlas is full'); XSPR.push(fn); return 15 + XSPR.length; } };
