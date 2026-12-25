@@ -153,6 +153,22 @@
         k.point('muzzle', 0, 0.05, 0.6); k.point('eject', 0.03, 0.06, 0.0);
         break;
       }
+      // ---------- Juniper Court: a car battery, a porch rail and forty feet of Christmas lights ----------
+      case 'blownfuse': {
+        const HU = [0xff3a24, 0x38e060, 0xffc23a, 0x4a90ff], BM = HU.map((c) => solid2(c)), GM = HU.map((c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })), green = new THREE.MeshStandardMaterial({ color: 0x17452a, roughness: 0.85 }), flex = new THREE.MeshStandardMaterial({ color: 0x12301e, roughness: 0.6 }), tape = new THREE.MeshStandardMaterial({ color: 0x8c9298, roughness: 0.42, metalness: 0.35 }), paint = new THREE.MeshStandardMaterial({ color: 0xcfcabc, roughness: 0.6 });
+        function solid2(c) { return new THREE.MeshBasicMaterial({ color: c }); }
+        k.grip(W.ebony, -0.036, -0.026, { rake: 0.3, w: 0.032, h: 0.1, d: 0.044 }); k.stock(W.ebony, { w: 0.03, zf: -0.05, zb: -0.28, yt: 0.046, ytb: 0.05, yb: 0.01, ybb: -0.03 }); for (const z of [-0.1, -0.125]) box(0.034, 0.05, 0.014, 0, 0.024, z, tape); // the rail off a porch, gaffer tape
+        box(0.06, 0.06, 0.15, 0, 0.022, 0.06, W.black); box(0.064, 0.01, 0.154, 0, 0.055, 0.06, W.black); for (let i = 0; i < 6; i++) cylY(0.007, 0.006, -0.015 + (i % 2) * 0.03, 0.062, 0.02 + (i >> 1) * 0.036, W.rubber, 10); box(0.001, 0.036, 0.11, 0.031, 0.022, 0.06, W.red); box(0.001, 0.01, 0.09, 0.0316, 0.03, 0.06, paint); // the battery
+        for (const [s, M] of [[-1, W.wireRed], [1, W.steelDark]]) { cylY(0.008, 0.016, s * 0.021, 0.066, 0.118, W.brassDark, 12); box(0.013, 0.011, 0.036, s * 0.021, 0.074, 0.124, M, -0.3); const c = new THREE.CatmullRomCurve3([new V3(s * 0.021, 0.075, 0.138), new V3(s * 0.05, 0.078, 0.2), new V3(s * 0.05, 0.03, 0.31), new V3(s * 0.02, 0.03, 0.42)]); mesh(new THREE.TubeGeometry(c, 20, 0.0055, 7), M, 0, 0, 0); } // jump leads
+        cyl(0.015, 0.34, 0, 0.045, 0.3, W.steelDark, 16); cyl(0.02, 0.02, 0, 0.045, 0.15, tape, 16); cyl(0.02, 0.02, 0, 0.045, 0.45, tape, 16); box(0.032, 0.03, 0.12, 0, 0.018, 0.29, paint); guard(0.016, 0, 0.012, 0.03); k.trig(0.024, 0.012, W.steelDark);
+        torus(0.05, 0.013, 0, 0.045, 0.5, green); for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2; cone(0.005, 0.03, Math.cos(a) * 0.052, 0.045 + Math.sin(a) * 0.052, 0.503 + (i % 3) * 0.006 - 0.006, green, (i % 3 - 1) * 0.5, 0, a + (i % 2 ? 0.9 : -2.2), undefined, 5); } for (const s of [-1, 1]) ball(0.012, 1.5, 0.8, 0.6, s * 0.015, 0.098, 0.512, W.red); // the wreath off a front door
+        const cp = []; for (let i = 0; i <= 60; i++) { const q = i / 60, a = q * PI * 2 * 6.5; cp.push(new V3(Math.cos(a) * 0.026, 0.045 + Math.sin(a) * 0.026, 0.165 + q * 0.27)); } mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 150, 0.0024, 5), flex, 0, 0, 0);
+        const L = []; const lamp = (x, y, z, i, s = 1) => { ball(0.0075 * s, 1, 1.35, 1, x, y, z, BM[i % 4], undefined, 8); L.push([ball(0.017 * s, 1, 1, 1, x, y, z, GM[i % 4], undefined, 8), i]); }; for (let i = 0; i < 20; i++) { const q = i / 20, a = q * PI * 2 * 6.5; lamp(Math.cos(a) * 0.034, 0.045 + Math.sin(a) * 0.034, 0.165 + q * 0.27, i); } for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2 + 0.2; lamp(Math.cos(a) * 0.052, 0.045 + Math.sin(a) * 0.052, 0.518, i, 1.1); } for (let i = 0; i < 4; i++) lamp(-0.041, 0.015 + (i % 2) * 0.02, -0.01 + i * 0.04, i);
+        const arc = torus(0.034, 0.002, 0, 0.045, 0.505, own(W.elec)), hz = ball(0.036, 1, 1, 0.4, 0, 0.045, 0.505, own(W.elecAdd)); const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2 + PI / 2, r = i % 2 ? 0.007 : 0.017; st[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } mesh(new THREE.ExtrudeGeometry(st, { depth: 0.004, bevelEnabled: false }), W.gold, 0, 0.121, 0.5); box(0.006, 0.05, 0.008, 0, 0.082, -0.005, W.steelDark); torus(0.006, 0.0016, 0, 0.112, -0.005, W.steelDark); for (let i = 0; i < 9; i++) lamp(0.034 * (i % 2 ? 1 : -1), 0.057, -0.01 + i * 0.017, i, 0.9);
+        anim.push((dt, t) => { GM.forEach((M, i) => { const on = Math.max(0, Math.sin(t * 7 - i * PI / 2)); M.opacity = 0.1 + on * 0.5; BM[i].color.setHex(HU[i]).multiplyScalar(0.35 + on * 0.9); }); arc.visible = Math.random() < 0.7; arc.rotation.z = rand(0, 6); hz.material.opacity = rand(0.12, 0.4); hz.scale.set(rand(0.8, 1.1), rand(0.8, 1.1), 0.4); });
+        sight = [0, 0.112, -0.03]; fore = [0, -0.002, 0.29]; mag = [0, 0.02, 0.07]; k.point('muzzle', 0, 0.045, 0.54); k.point('eject', 0.04, 0.06, 0.02);
+        break;
+      }
       // ---------- Midnight School: a lab-built tesla coil gun ----------
       case 'coil': {
         box(0.05, 0.07, 0.2, 0, 0.045, 0.0, W.steelDark);                                              // receiver
@@ -995,7 +1011,7 @@
     remote(m) { // another player's shot: same visuals, no damage
       const mz = vec(m.m), dir = vec(m.d), kind = m.k;
       SS.Audio.shot('w_' + kind, this.vol(mz), { x: mz.x, y: mz.y, z: mz.z });
-      if (kind === 'chain' && m.x) { const pts = m.x.map(vec); for (let i = 1; i < pts.length; i++) { this.bolt(pts[i - 1], pts[i], COLORS.chain); this.zapFx(pts[i]); } }
+      if (kind === 'chain' && m.x) { const pts = m.x.map(vec); for (let i = 1; i < pts.length; i++) { this.bolt(pts[i - 1], pts[i], this.hue(i - 1)); this.zapFx(pts[i]); } }
       else if (kind === 'ray' && m.x) this.beam(mz, vec(m.x), COLORS.ray);
       else if (kind === 'wave' || kind === 'steam') this.wave(mz, dir, false, kind);
       else if (kind === 'petal') for (let i = -2; i <= 2; i++) this.spawn('petal', mz, dir.clone().applyAxisAngle(UP, i * 0.1), false, i);
@@ -1023,13 +1039,14 @@
       }
       return { z: z0, wall };
     }
+    hue(n) { return this.g.map.id === 'juniper' ? [0xff4a30, 0x40f070, 0xffc840, 0x5a98ff, 0xff6ad8][n % 5] : COLORS.chain; } // (Blown Fuse: every jump another colour)
     chain(origin, fwd, mz, mine) { // Detention Coil: a bolt that jumps from zombie to zombie
       const g = this.g, pts = [mz.clone()], { z: first, wall } = this.firstTarget(origin, fwd, 32);
       if (!first) { pts.push(wall.point.clone()); this.bolt(mz, wall.point, COLORS.chain); this.zapFx(wall.point); return pts; }
       const seen = new Set(); let cur = first, from = mz.clone(), dmg = 320 * this.mul();
       for (let n = 0; cur && n < 6; n++) {
         seen.add(cur); const c = this.center(cur);
-        this.bolt(from, c, COLORS.chain); this.zapFx(c); pts.push(c.clone());
+        this.bolt(from, c, this.hue(n)); this.zapFx(c); pts.push(c.clone());
         if (mine) this.hit(cur, dmg, c, c.clone().sub(from).normalize(), 'stun', 'body');
         dmg *= 0.85; from = c;
         let next = null, nd = 7.5;

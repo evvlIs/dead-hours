@@ -430,6 +430,24 @@
       },
     },
 
+    juniper: { // a small red letterbox for letters to Santa. One of them never got an answer, until tonight
+      place: { wall: true, roof: false, far: 8, inset: 0.4 }, block: 0.2, reach: 1.7,
+      build(e) {
+        const r = e.root, red = std(0x7a1512, 0.45, { metalness: 0.2 }), dark = plain(0x070404, 1), wood = std(0x4a3424, 0.9), snow = std(0xe2eaf5, 1), gold = std(0xb08a3a, 0.35, { metalness: 0.7 });
+        cyl(r, 0.035, 0.045, 0.9, wood, 0, 0.45, 0, 10); ball(r, 0.2, snow, 0, -0.02, 0, 14).scale.y = 0.5;
+        box(r, 0.34, 0.42, 0.24, red, 0, 1.1, 0); const top = cyl(r, 0.17, 0.17, 0.24, red, 0, 1.31, 0, 20); top.rotation.x = PI / 2; const s = ball(r, 0.19, snow, 0, 1.44, 0, 16); s.scale.set(1, 0.36, 0.8); box(r, 0.2, 0.022, 0.012, dark, 0, 1.26, 0.121); box(r, 0.24, 0.05, 0.02, gold, 0, 1.33, 0.122).rotation.x = -0.5;
+        const door = grp(r, -0.14, 0.92, 0.122); box(door, 0.28, 0.24, 0.014, red, 0.14, 0.12, 0); ball(door, 0.013, gold, 0.25, 0.12, 0.012, 8); e.door = door; box(r, 0.27, 0.23, 0.012, dark, 0, 1.04, 0.114);
+        const t = SS.tex(192, 256, (x, w, h) => { x.fillStyle = '#e4dac0'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(70,110,170,.4)'; for (let y = 40; y < h; y += 26) { x.beginPath(); x.moveTo(8, y); x.lineTo(w - 8, y); x.stroke(); } x.fillStyle = '#9a1c18'; x.font = '24px "Segoe Print", "Comic Sans MS", cursive'; ['Dear Santa', 'I do not want', 'a bike no more.', 'Please make', 'everybody', 'come back.', '', '    Billy, 7'].forEach((l, i) => x.fillText(l, 12 + (i % 3) * 3, 36 + i * 26)); for (let i = 0; i < 300; i++) { x.fillStyle = 'rgba(90,60,20,' + Math.random() * 0.1 + ')'; x.fillRect(Math.random() * w, Math.random() * h, 3, 3); } });
+        const p = grp(r, 0, 1.06, 0.1), m = std(0xffffff, 0.9, { map: t, side: THREE.DoubleSide }); add(new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.36), m), p, 0, 0, 0); p.visible = false; e.page = p; e.k = 0;
+        const f = cone(r, 0.05, 0.05, gold, 0, 1.53, 0.0, 8); f.scale.y = 0.4;
+      },
+      prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Open the <b>letterbox</b> <span>something is scratching inside</span>'),
+      act(e, E, mine, by) { e.done = true; e.page.visible = true; SS.Audio.jackBox && E.after(0.5, () => SS.Audio.dollLaugh(E.at(e, 1))); if (mine) E.g.addPoints(1000, 'SECRET'); E.found(e, 'DEAR SANTA', 'They all came back.', mine, by); },
+      update(e, dt, E) {
+        if (!e.done) { const q = Math.sin(performance.now() / 90); e.door.rotation.y = Math.sin(performance.now() / 1300) > 0.75 ? -Math.abs(q) * 0.07 : 0; return; }
+        e.k = Math.min(1, e.k + dt * 0.6); const k = e.k * e.k * (3 - 2 * e.k); e.door.rotation.y = -2.1 * Math.min(1, e.k * 3); e.page.position.set(0, 1.06 + k * 0.62, 0.1 + k * 0.42); e.page.rotation.set(-0.1 * k + Math.sin(performance.now() / 700) * 0.05 * k, Math.sin(performance.now() / 900) * 0.16 * k, 0); e.page.scale.setScalar(0.6 + k * 0.7);
+      },
+    },
     kaltenberg: { // a present with your name on it
       place: { roof: true, corner: true, far: 8, inset: 0.35 }, block: 0.16, reach: 1.4,
       build(e) {

@@ -77,6 +77,11 @@
       paint: (x, w, h) => { x.fillStyle = '#5a0a10'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(230,220,200,0.35)'; x.lineWidth = 1.5; for (let y = 12; y < h; y += 28) for (let xx = (y / 28) % 2 ? 26 : 12; xx < w; xx += 30) for (let a = 0; a < 3; a++) { const an = (a * Math.PI) / 3; x.beginPath(); x.moveTo(xx - Math.cos(an) * 6, y - Math.sin(an) * 6); x.lineTo(xx + Math.cos(an) * 6, y + Math.sin(an) * 6); x.stroke(); }
         x.fillStyle = '#c8a040'; x.fillRect(w / 2 - 9, 0, 18, h); x.fillStyle = '#1a1008'; for (let i = 0; i < 4; i++) x.fillRect(rand(0, w), rand(0, h), rand(10, 30), rand(4, 10)); },
       mark: ['#e8dcc0', '#d8ecff'], glow: 0xd0e8ff, q: '#e8f4ff', trim: [0xc8a040, 0.8], props: 'presents' },
+    juniper: { // a parcel that has been round the world and come back: brown paper, string, stamps, RETURN TO SENDER
+      paint: (x, w, h) => { x.fillStyle = '#6e5232'; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '150,120,80' : '40,26,12'},${Math.random() * 0.22})`; x.fillRect(rand(0, w), rand(0, h), rand(4, 26), 1.2); } for (let i = 0; i < 9; i++) { x.strokeStyle = `rgba(30,20,10,${rand(0.15, 0.4)})`; x.lineWidth = rand(1, 2); x.beginPath(); const a = rand(0, w), b = rand(0, h); x.moveTo(a, b); x.lineTo(a + rand(-60, 60), b + rand(-40, 40)); x.stroke(); }
+        for (let i = 0; i < w / 14; i++) { x.fillStyle = i % 2 ? '#8a1c1c' : '#1e3458'; for (const y of [0, h - 9]) { x.beginPath(); x.moveTo(i * 14, y); x.lineTo(i * 14 + 9, y); x.lineTo(i * 14 + 5, y + 9); x.lineTo(i * 14 - 4, y + 9); x.fill(); } }
+        for (const [a, b, c] of [[w * 0.84, h * 0.24, '#8a2a24'], [w * 0.76, h * 0.25, '#2c5a44'], [w * 0.9, h * 0.5, '#8a6a24']]) { x.fillStyle = '#d8ccb0'; x.fillRect(a - 12, b - 15, 24, 30); x.fillStyle = c; x.fillRect(a - 9, b - 12, 18, 24); } x.strokeStyle = 'rgba(16,12,10,.7)'; x.lineWidth = 2; for (const r of [15, 19]) { x.beginPath(); x.arc(w * 0.72, h * 0.34, r, 0, 7); x.stroke(); } x.save(); x.translate(w * 0.22, h * 0.72); x.rotate(-0.12); x.strokeStyle = x.fillStyle = 'rgba(150,24,20,.85)'; x.lineWidth = 2.5; x.strokeRect(-46, -13, 92, 26); x.font = 'bold 12px Oswald, sans-serif'; x.textAlign = 'center'; x.fillText('RETURN TO SENDER', 0, 5, 84); x.restore(); x.textAlign = 'left'; x.fillStyle = '#c8b080'; x.fillRect(w * 0.36, 0, 4, h); x.fillRect(w * 0.64, 0, 4, h); },
+      mark: ['#e8dcc0', '#ffb45a'], font: 'bold 78px Oswald, sans-serif', glow: 0xff9a4a, q: '#ffb45a', trim: [0x5a4224, 0.2], props: 'presents' },
     bayou: { // a passenger's steamer trunk: oilcloth over pine slats, brass corners, luggage labels faded past reading, the river's mud up its side
       paint: (x, w, h) => { x.fillStyle = '#3a2a1c'; x.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '90,70,50' : '20,14,8'},${Math.random() * 0.3})`; x.fillRect(rand(0, w), rand(0, h), rand(2, 8), 1.5); }
         x.fillStyle = '#6a4a2a'; for (const bx of [w * 0.16, w * 0.5, w * 0.84]) x.fillRect(bx - 7, 0, 14, h); x.fillRect(0, 10, w, 10); x.fillRect(0, h - 20, w, 10);
@@ -174,6 +179,11 @@
           add(lid, new THREE.BoxGeometry(0.12, 0.012, BD + 0.06), rib, 0, 0.106, BD / 2);
           for (const s of [-1, 1]) add(lid, new THREE.TorusGeometry(0.08, 0.025, 6, 14), rib, s * 0.08, 0.17, BD / 2, 0, 0, s * 0.5);
           add(lid, new THREE.SphereGeometry(0.035, 8, 6), rib, 0, 0.13, BD / 2);
+          break;
+        }
+        case 'juniper': { // string over the lid, tied in a bow, and somebody has put fairy lights round it
+          const cord = SS.std(0xb89a62, null, 0.9, { plain: true }); for (const x of [-0.24, 0.24]) add(lid, new THREE.BoxGeometry(0.022, 0.014, BD + 0.05), cord, x, 0.106, BD / 2); add(lid, new THREE.BoxGeometry(BW + 0.04, 0.014, 0.022), cord, 0, 0.108, BD / 2); for (const s of [-1, 1]) { const b = new THREE.TorusGeometry(0.055, 0.008, 5, 16); add(lid, b, cord, 0.24 + s * 0.05, 0.135, BD / 2, 1.2, 0, s * 0.4); }
+          for (let i = 0; i < 16; i++) { const M = new THREE.MeshBasicMaterial({ color: [0xff3a24, 0x38e060, 0xffc23a, 0x3a86ff][i % 4] }); add(lid, new THREE.SphereGeometry(0.017, 6, 5), M, -BW / 2 + 0.05 + i * (BW - 0.1) / 15, 0.05 - Math.sin(i / 15 * Math.PI * 3) * 0.022, BD + 0.045); }
           break;
         }
         case 'sakura': { // a red silk cord and tassel hanging from the lock

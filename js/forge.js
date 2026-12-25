@@ -49,6 +49,7 @@
     kaltenberg: [['heart', 'Frozen Heart'], ['key', 'Music Box Key'], ['candle', 'Advent Candle']],
     hadal: [['lantern', 'Drowned Lantern'], ['locket', "Diver's Locket"], ['gear', 'Pressure Gear']],
     vesper: [['key', 'Room 213 Key'], ['heart', 'Glass Heart'], ['lantern', "Lamplighter's Lamp"]],
+    juniper: [['doll', "Somebody's Christmas Doll"], ['key', 'Key to Number Five'], ['bell', 'Sleigh Bell']],
     bayou: [['doll', 'Voodoo Doll'], ['key', "Captain's Key"], ['bell', 'Riverboat Bell']],
     _: [['candle', 'Black Candle'], ['skull', 'Old Skull'], ['key', 'Iron Key']],
   };

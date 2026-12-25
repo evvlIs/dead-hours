@@ -32,6 +32,7 @@
     gakuen: phrase([[0, 76, 4], [4, 79, 4], [8, 81, 2], [10, 79, 2], [12, 76, 4], [16, 74, 6], [22, 72, 2], [24, 74, 4], [28, 76, 4], [32, 77, 4], [36, 76, 2], [38, 74, 2], [40, 72, 6], [48, 69, 4], [52, 72, 4], [56, 74, 8]]), // a gentle piano tune after school
     tasogare: phrase([[0, 76, 4], [4, 77, 2], [6, 76, 2], [8, 72, 4], [12, 71, 4], [16, 69, 6], [22, 71, 2], [24, 72, 4], [28, 69, 4], [32, 76, 4], [36, 81, 4], [40, 77, 2], [42, 76, 2], [44, 72, 4], [48, 71, 4], [52, 72, 2], [54, 71, 2], [56, 69, 8]]), // a festival flute on a summer evening, A minor
     harvest: phrase([[0, 69, 4], [4, 72, 4], [8, 71, 2], [10, 69, 2], [12, 67, 4], [16, 64, 8], [24, 67, 4], [28, 69, 4], [32, 72, 6], [38, 74, 2], [40, 72, 4], [44, 71, 4], [48, 69, 12]]), // a lone fiddle on the porch
+    juniper: phrase([[0, 69, 4], [4, 76, 2], [6, 74, 2], [8, 72, 4], [12, 71, 2], [14, 72, 2], [16, 69, 8], [26, 65, 2], [28, 69, 4], [32, 77, 4], [36, 76, 2], [38, 74, 2], [40, 71, 4], [44, 68, 4], [48, 69, 10], [60, 64, 2], [62, 68, 2]]), // a carol nobody taught them
     vesper: phrase([[0, 67, 3], [3, 70, 1], [4, 72, 6], [12, 70, 2], [14, 67, 2], [16, 68, 8], [28, 65, 2], [30, 63, 2], [32, 67, 3], [35, 65, 1], [36, 63, 6], [44, 62, 2], [46, 60, 2], [48, 59, 8], [58, 62, 2], [60, 65, 4]]), // a muted horn on an empty avenue, C minor
     bayou: phrase([[0, 69, 4], [4, 72, 2], [6, 74, 6], [16, 76, 3], [20, 74, 2], [22, 72, 6], [32, 69, 4], [36, 67, 2], [38, 64, 10], [48, 69, 8]]), // a slide guitar on a porch somewhere across the water
     hellmouth: phrase([[0, 74, 4], [4, 75, 4], [8, 74, 2], [10, 72, 2], [12, 70, 4], [16, 69, 8], [24, 70, 4], [28, 72, 4], [32, 74, 6], [38, 77, 2], [40, 75, 4], [44, 74, 4], [48, 73, 8], [56, 74, 8]]), // the metal lead
@@ -509,6 +510,13 @@
           if (wave && (s === 0 || s === 3)) this.kick(t, s ? 0.05 : 0.08, dst, 0.6);      // a slow heartbeat under the waves
           break;
         }
+        case 'juniper': // a music box behind a lit window, sleigh bells, a choir two streets away, and an engine that never quite stops
+          if (notes) for (const [n] of notes) { if (bar % 8 < 6) this.musicBox(n, t + rand(0, 0.015), wave ? 0.032 : 0.046, dst); if (bar % 8 >= 4) this.musicBox(n - 12, t + 0.02, 0.02, dst); }
+          if (s % 4 === 0 && bar % 4 !== 3) { this.hat(t, 0.011, dst); this.hat(t + sd * 0.5, 0.006, dst); if (s % 8 === 4) this.glint(93 + (bar % 2) * 3, t, 0.008, dst); }
+          if (s === 0 && bar % 2 === 0) this.pad([[45, 52, 57], [41, 48, 57], [38, 45, 53], [40, 47, 56]][(bar >> 1) % 4], t, sd * 31, 0.026, dst, 520);
+          if (s === 0 && bar % 8 === 4) this.choir([57, 60, 64], t, sd * 60, 0.012, dst); if (s === 8 && bar % 16 === 13) this.toll(45, t, 0.022, dst);
+          if (wave) { if (s === 0) this.bass([33, 29, 26, 28][(bar >> 1) % 4], t, sd * 13, 0.032, dst, true); if (s === 0 || s === 6 || s === 8) this.kick(t, s === 6 ? 0.04 : 0.085, dst, 0.65); }
+          break;
         case 'hadal': // the deep: a sonar ping and its echoes, a drone you feel more than hear, something vast calling far off, a slow heartbeat under the waves
           if (s === 0 && bar % 2 === 0) this.sonar(t, 0.028, dst);
           if (s === 0 && bar % 4 === 0) this.pad([24, 31], t, sd * 64, 0.04, dst, 220);

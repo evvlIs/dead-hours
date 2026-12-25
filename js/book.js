@@ -47,6 +47,7 @@
       ['ravenmoor', 'Night Cola', 1, 'Ice cold. The machine still has power, and nobody knows from where.', 'One machine in the city is still lit.'],
       ['nattmark', "The Tomte's Porridge", 1, 'It was not for you, and something small has been following you since.', 'A bowl on a doorstep. It is not for you.'],
       ['kaltenberg', 'To You, With Love', 1, 'It knew your name.', 'There is a present with your name on it.'],
+      ['juniper', 'Dear Santa', 1, 'He asked for everybody to come back. They all did.', 'A small red letterbox. Something is scratching inside.'],
       ['carnival', 'The Bell Rings', 1, 'Forty years it waited for somebody who could shoot a duck.', 'Five tin ducks, and then the bell.'] ] },
   ];
   const WHOLE = { coins: 3000, kind: 'back', item: 'deadbook' };

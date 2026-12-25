@@ -14,7 +14,7 @@
   const mk = (p, g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz); o.castShadow = false; p.add(o); return o; };
   const BALL = () => geo('lfBall', () => new THREE.SphereGeometry(1, 10, 8)), CONE = () => geo('lfCone', () => new THREE.ConeGeometry(1, 1, 7)), CYL = () => geo('lfCyl', () => new THREE.CylinderGeometry(1, 1, 1, 6));
   const _a = new V3(), _b = new V3();
-  const WHO = { vesper: 'rat', mansion: 'rat', school: 'rat', asylum: 'rat', abattoir: 'rat', carnival: 'rat', nattmark: 'rat', bayou: 'rat', forest: 'crow', town: 'crow', sakura: 'crow', harvest: 'crow', ravenmoor: 'crow', kaltenberg: 'crow', gakuen: 'crow', tasogare: 'crow', hadal: 'crab', hellmouth: 'skull', gehenna: 'skull' };
+  const WHO = { vesper: 'rat', mansion: 'rat', school: 'rat', asylum: 'rat', abattoir: 'rat', carnival: 'rat', nattmark: 'rat', bayou: 'rat', forest: 'crow', town: 'crow', sakura: 'crow', harvest: 'crow', ravenmoor: 'crow', kaltenberg: 'crow', juniper: 'crow', gakuen: 'crow', tasogare: 'crow', hadal: 'crab', hellmouth: 'skull', gehenna: 'skull' };
   const NOFLY = { kaltenberg: 1, hadal: 1, hellmouth: 1, gehenna: 1 };
 
   let M = null; const mats = () => M || (M = { fur: std(0x3a3029, null, 0.95), fur2: std(0x57493c, null, 0.95), pink: std(0xb07f74, null, 0.6), eye: std(0x050505, null, 0.1), black: std(0x0f1014, null, 0.42, { side: THREE.DoubleSide }), beak: std(0x23211f, null, 0.4), shell: std(0xc9bfb6, null, 0.35), shell2: std(0x9d8f88, null, 0.4), bone: std(0xc6b999, null, 0.6), dark: std(0x120a08, null, 1), coal: new THREE.MeshBasicMaterial({ color: 0xff7a20 }) });

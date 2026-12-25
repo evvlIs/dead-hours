@@ -162,6 +162,13 @@
       e(1, 20, 'stone', 'boundary stone', 'The field wants its share. Kill twenty beside the boundary stone.')],
       boss: { t: 'butcher', n: 'The Hired Hand', sub: 'He was hired for one harvest and nobody ever told him to stop. Keep off the ground he is about to cut.', sc: 1.6, tint: 0xa87a40, glow: 0xff8a20, wear: ['pumpkin'], tricks: ['fall', 'call'], fall: 'blades', call: 'stalker' },
       end: ['The field is bare to the fence.', 'Somebody has set one place fewer at the table.', 'The moon goes down like any other moon. You take the lane.'] },
+    juniper: { name: 'Everybody Home', col: 0xff9a5a, heart: ['transformer', 'the street transformer'], wake: 'Throw the switch', steps: [
+      f(3, [['gift', 'the present for Number One'], ['gift', 'the present for Number Three'], ['gift', 'the present for Number Five']], 'Three presents never got to the door. Find them before somebody opens them.'),
+      l(4, 'lantern', 'porch lights', 'Leave the lights on for them. All four have to burn at the same time.'),
+      w('satchel', 'the paper boy', 'The paper boy never finished his round. Walk beside his bag: it stops when you are not there.'),
+      e(1, 20, 'brazier', 'burning barrel', 'They are cold. Kill twenty of them beside the fire, so that they can get warm.')],
+      boss: { t: 'butcher', n: 'The Driver', sub: 'He has been clearing this street since the first snow fell, and he has never once looked in the mirror. Keep moving.', sc: 1.6, tint: 0x7a8aa4, glow: 0xffa030, wear: ['cap'], tricks: ['fall', 'dark'], fall: 'crate' },
+      end: ['The engine at the end of the street stops. You had forgotten what it is like without it.', 'One after the other, the lights go on in the houses. Not all of them are electric.', 'It is Christmas morning. There is one set of footprints out of Juniper Court, and it is yours.'] },
     tasogare: { name: 'The 17:58', col: 0xffa080, heart: ['clock', 'the platform clock'], wake: 'Wind the clock', steps: [
       f(3, [['ticket', 'a ticket for one'], ['ticket', 'a ticket nobody used'], ['ticket', 'a ticket with no date']], 'You need three tickets: one for you, one for her, one for the driver.'),
       o('plate', ['06:12\nHarbour', '09:40\nHospital', '13:05\nSchool', '17:58\nLast stop'], 'Call the trains in the order they leave.'),

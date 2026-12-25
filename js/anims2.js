@@ -173,7 +173,7 @@
     },
   };
   const WONDER = {
-    wraith: ['pour'], coil: ['crank', { n: 2, r: 0.03 }], thorn: ['breathe', { snd: 'whoosh' }], atomizer: ['slam'], kitsune: ['twist'],
+    blownfuse: ['crank', { n: 3, r: 0.03 }], wraith: ['pour'], coil: ['crank', { n: 2, r: 0.03 }], thorn: ['breathe', { snd: 'whoosh' }], atomizer: ['slam'], kitsune: ['twist'],
     bonesaw: ['crank', { n: 3, r: 0.035, roll: 0.2 }], therapy: ['pump', { n: 3, snd1: 'charge', snd2: 'zap' }], hellfire: ['breathe'], cryo: ['slam'],
     deadair: ['wind'], silentnight: ['shake'], lure: ['crank', { n: 3, r: 0.022, snd: 'tap' }], banshee: ['pump', { n: 2, len: 0.09, snd1: 'whoosh', snd2: 'whoosh' }],
     rookery: ['shake'], lasttrain: ['slam'], orrery: ['twist'], undertow: ['breathe'], glassblower: ['pour'], partycrash: ['pump', { n: 4, len: 0.06 }], calliope: ['crank', { n: 2, r: 0.04, roll: 0.3 }],

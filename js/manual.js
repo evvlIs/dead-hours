@@ -1,8 +1,10 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-26'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-27'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Juniper Court', "A new map: a dead-end street in the suburbs, <b>snowed in the night before Christmas</b>. Every light is on, every door is open and dinner is still warm. There is a snow fort, a school bus, a frozen pond with somebody under it, and a tree you can see from everywhere. Once a minute <b>the plow comes through</b> and goes round the circle. Nobody is driving. Stay off the road and leave the dead on it. In the box: <b>Blown Fuse</b>, forty feet of Christmas lights and a car battery."],
+    ['Longer hair', "No more helmets. Eighteen of the girls had hair that stopped at the shoulder; <b>it goes on now</b>. Ten new long cuts, and everybody who wears it up has let a few strands down."],
     ['New necklines', "Shirts no longer go up to the chin. Every T-shirt has <b>a round, open neckline</b> now, with a throat and collarbones in it, and the sleeves end higher on the arm. The hoodies have been thrown out and sewn again: <b>a real hood</b> lying on the back, heavy plain cloth, a pocket, and one small thing stitched on the chest."],
     ['Out in the snow', "The menu has left the chapel. The four of you stand in a <b>snowed-in forest</b> now, with a trail of blood going off between the trees. The lamp that flickered and the hum that came with it are gone. Would you rather stand somewhere else? <b>Options, Menu background</b>: a red moon, pink trees, a harvest field, a wet street, the old chapel, or <b>a picture of your own</b>."],
     ['Pick a map, all over again', "Every map is <b>a photograph taken inside it</b> now, and it fills the whole page. Pull another slice out of the strip at the bottom and it opens up over everything. The game modes are <b>a deck of cards</b>: click yours and all sixteen are dealt out. The arrow keys and the mouse wheel work too. The game goes <b>full screen</b> when you press Play, unless you switch that off in Options."],

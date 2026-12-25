@@ -603,6 +603,17 @@
       body: { kind: 'tex', tex: () => moon({ hi: '#ffffff', mid: '#d0dcf0', lo: '#7a88a8', sea: '120,136,170', seed: 31 }), az: azOf(-0.5, -0.67), el: 0.42, rad: 0.075, glow: 0x6a7aa8, halo: true },
       stars: [0.96, 0.8, 0xe8f0ff], clouds: { dark: 0x0e1420, lit: 0x6a7a98, cover: 0.55, scale: 1.1, wind: [0.0016, 0.0006] }, sleigh: true, sil: 'kaltenberg',
     },
+    juniper: { // the last clear hour before the next front: a hard small moon, a green ribbon of northern light, the glow of a town that is not there any more
+      name: 'the night before', cardAz: azOf(-26, 20) + 0.5,
+      paint(V) {
+        V.grad([[1.57, '#02040c'], [0.9, '#050a18'], [0.45, '#0a1428'], [0.2, '#14223c'], [0.08, '#1e2f4c'], [0.02, '#2a3a54'], [0.0, '#202c40'], [-0.03, '#182338'], [-1.57, '#0c1220']]);
+        V.glow(azOf(2, 60), 0.0, 1.0, 0.16, '255,150,80', 0.22); V.glow(azOf(-26, 20), 0.42, 0.9, 0.5, '120,160,230', 0.22);
+        for (let i = 0; i < 3; i++) V.glow(azOf(20, -60) + i * 0.5 - 0.4, 0.34 + i * 0.05, 0.55, 0.16, i === 1 ? '70,220,160' : '50,150,170', 0.12, 'lighter');
+        V.streaks(26, 0.03, 0.26, '90,110,160', 0.2, [0.2, 0.6], [0.006, 0.02]); const far = wave(67, 6, 3); V.ridge((a) => 0.02 + far(a) * 0.022, '#111a2c');
+      },
+      body: { kind: 'tex', tex: () => moon({ hi: '#ffffff', mid: '#dfe6f4', lo: '#8a98b4', sea: '128,142,172', seed: 43 }), az: azOf(-26, 20), el: 0.62, rad: 0.06, glow: 0x5a72a8, halo: true },
+      stars: [0.95, 0.9, 0xeaf2ff], clouds: { dark: 0x101a2e, lit: 0x5c74a0, cover: 0.42, scale: 1.1, wind: [0.0014, 0.0005] }, sil: 'juniper',
+    },
     gakuen: { // a clear spring afternoon: soft clouds, the sun a little low, blue mountains far off, pink haze at the horizon
       name: 'spring afternoon', cardAz: SUN_GAKUEN + 0.6, horizon: 0.03,
       paint(V) {
@@ -1025,6 +1036,12 @@
     },
     ravenmoor(x, w, h) { x.fillStyle = '#05070a'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 18; i++) { const px = i * 28, ht = 30 + ((i * 41) % 60); x.fillRect(px, h * 0.86 - ht, 24, ht); } x.beginPath(); x.moveTo(250, h * 0.86); x.lineTo(250, 120); x.lineTo(262, 70); x.lineTo(274, 120); x.lineTo(274, h * 0.86); x.fill(); x.fillStyle = 'rgba(255,150,60,0.75)'; for (let i = 0; i < 26; i++) x.fillRect((i * 97) % w, 160 + ((i * 31) % 40), 3, 4); blot(x, 400, 212, 40, '255,100,30', 0.5); },
     nattmark(x, w, h) { x.fillStyle = '#040508'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 9; i++) { const px = 10 + i * 54, wd = 40, ht = 30 + (i % 3) * 8; x.fillRect(px, h * 0.86 - ht, wd, ht); x.beginPath(); x.moveTo(px - 4, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 30); x.lineTo(px + wd + 4, h * 0.86 - ht); x.fill(); if (i % 2) { x.fillStyle = 'rgba(255,190,90,0.7)'; x.fillRect(px + 14, h * 0.86 - ht + 10, 6, 6); x.fillStyle = '#040508'; } } },
+    juniper(x, w, h) { // a street of low houses with snow on the roofs, coloured lights along the gutters, the big tree in the middle
+      const b = h * 0.86; x.fillStyle = '#c8d6ec'; x.fillRect(0, b, w, h); x.fillStyle = 'rgba(40,60,100,.55)'; x.fillRect(0, b, w, h); const C = ['#ff5a3a', '#4ae070', '#ffc84a', '#5a96ff'];
+      [[8, 92, 34, 1], [116, 100, 24, 0], [292, 104, 26, 0], [408, 66, 36, 1]].forEach(([px, wd, ht], i) => { x.fillStyle = ['#1c2838', '#2a2620', '#1e2a24', '#2a1a1a'][i]; x.fillRect(px, b - ht, wd, ht); x.fillStyle = '#b8c8e2'; x.beginPath(); x.moveTo(px - 7, b - ht + 3); x.lineTo(px + wd * 0.5, b - ht - 30); x.lineTo(px + wd + 7, b - ht + 3); x.closePath(); x.fill(); x.fillStyle = '#ffb45a'; for (let k = 0; k < 3; k++) x.fillRect(px + wd * (0.18 + k * 0.26), b - ht + 9, 9, 10); for (let k = 0; k < 12; k++) { x.fillStyle = C[k % 4]; x.beginPath(); x.arc(px - 5 + (wd + 10) * k / 11, b - ht + 5, 1.7, 0, TAU); x.fill(); } });
+      x.fillStyle = '#0c1a18'; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(252, b - 128 + k * 20); x.lineTo(252 - 14 - k * 8, b - 84 + k * 21); x.lineTo(252 + 14 + k * 8, b - 84 + k * 21); x.fill(); } for (let k = 0; k < 46; k++) { const y = (k / 46), q = 6 + y * 38; blot(x, 252 + Math.sin(k * 2.4) * q, b - 112 + y * 108, 3.4, ['255,90,60', '80,230,120', '255,200,80', '100,150,255'][k % 4], 0.95); } blot(x, 252, b - 130, 16, '255,215,130', 0.95); blot(x, 252, b - 60, 90, '255,170,90', 0.22);
+      for (let i = 0; i < 70; i++) blot(x, (i * 89) % w, (i * 47) % (h * 0.94), 1.5 + (i % 3) * 0.5, '255,255,255', 0.8);
+    },
     kaltenberg(x, w, h) { x.fillStyle = '#080b12'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 8; i++) { const px = 20 + i * 58, wd = 42, ht = 26 + (i % 3) * 6; x.fillRect(px, h * 0.86 - ht, wd, ht); x.beginPath(); x.moveTo(px - 6, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 26); x.lineTo(px + wd + 6, h * 0.86 - ht); x.fill(); x.strokeStyle = 'rgba(220,235,255,0.8)'; x.lineWidth = 2; x.beginPath(); x.moveTo(px - 6, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 26); x.lineTo(px + wd + 6, h * 0.86 - ht); x.stroke(); x.fillStyle = '#080b12'; } x.fillRect(384, 90, 18, 120); x.beginPath(); x.arc(393, 88, 13, 0, TAU); x.fill(); x.fillRect(391, 62, 4, 16); for (let i = 0; i < 60; i++) blot(x, (i * 89) % w, (i * 47) % (h * 0.8), 1.6, '255,255,255', 0.8); },
     bayou(x, w, h) { // a stern-wheeler going down the river in front of the cypress, every window lit, the moon's path on the water
       const wl = 200, ink = '#030605';

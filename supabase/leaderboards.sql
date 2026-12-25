@@ -67,7 +67,7 @@ create or replace function public.dh_board_ok(p_board text) returns boolean
 language plpgsql stable set search_path = '' as $$
 begin
   if p_board is null then return false; end if;
-  if p_board ~ '^[mc]:(mansion|school|forest|town|sakura|harvest|gakuen|tasogare|carnival|abattoir|asylum|hellmouth|gehenna|ravenmoor|nattmark|kaltenberg|hadal|bayou|vesper|nowhere)$' then
+  if p_board ~ '^[mc]:(mansion|school|forest|town|sakura|harvest|gakuen|tasogare|carnival|abattoir|asylum|hellmouth|gehenna|ravenmoor|nattmark|kaltenberg|hadal|bayou|vesper|nowhere|juniper)$' then
     return true;
   end if;
   if p_board ~ '^n:20[0-9][0-9]-[01][0-9]-[0-3][0-9]$' then

@@ -4014,6 +4014,13 @@
         hair: hairCol([0xc8c4b8, 0x8a8278, 0x3a2a1a]), styles: ['long', 'braid', 'hag', 'long'], eye: glowEye(0x8ad8ff),
         helm: std(0x4a3a2e, null, 0.4, { metalness: 0.7 }), fur: std(0x5a4a3a, null, 1), rune: std(0x8ad8ff, null, 0.3, { emissive: 0x4ab8ff, emissiveIntensity: 1.2 }), frost: std(0xe8f4ff, null, 0.2, { transparent: true, opacity: 0.8 }),
       }; break;
+      case 'juniper': K = { // the neighbours: Christmas jumpers, parkas, plaid, a dressing gown over nothing much, paper crowns from the crackers, fairy lights still wound round them
+        skins: [0x7c8894, 0x6e7c8a, 0x88929a, 0x626f7c].map((c) => zskin(c, 0.5)), tops: [fab(0x3c1214, 'xmas'), fab(0x14281e, 'xmas'), fab(0x222c3a, 'windbreaker'), fab(0x44201a, 'plaid', 1.2), fab(0x2c2430, 'plain'), fab(0x5c5446, 'xmas'), fab(0x2a2622, 'trench')],
+        legs: [fab(0x1c2638, 'jeans'), fab(0x2a2722, 'plain'), fab(0x34363e, 'plaid', 1.2)], skirts: [fab(0x32141a, 'plaid', 1, true), fab(0x1a261f, 'plain', 1, true)], skirtP: 0.2, skirtLen: [0.5, 0.75],
+        hair: hairCol([0x3a2a1c, 0x6a5236, 0xb0a890, 0x1c1612]), styles: ['short', 'long', 'bob', 'bald', 'buzz'], eye: glowEye(0xffd9a0),
+        snow: std(0xe4ecf6, null, 1), wire: std(0x14281c, null, 0.8), led: [0xff3a24, 0x38e060, 0xffc23a].map((c) => new THREE.MeshBasicMaterial({ color: c })), crown: [0x7a6018, 0x521214, 0x1c2e52].map((c) => std(c, null, 0.55, { side: THREE.DoubleSide, metalness: 0.3 })),
+        scarf: [std(0x8a1a1a, SS.fabricTex(0x8a1a1a, 'plain'), 0.9), std(0x2a4a6a, SS.fabricTex(0x2a4a6a, 'plain'), 0.9)], gearP: [['beanie', 0.2], ['santa', 0.06], ['ushanka', 0.1]],
+      }; break;
       case 'kaltenberg': K = { // frozen on the way home for Christmas: parkas, jumpers, scarves and bobble hats, white with frost, icicles on the jaw
         skins: [0xb8c8d4, 0xa8bccc, 0xc4d0da].map((c) => zskin(c, 0.3)), tops: [fab(0x8a1a1a, 'xmas'), fab(0x2a4a6a, 'windbreaker'), fab(0x5a4a3a, 'fur'), fab(0x2a5a2a, 'xmas')],
         legs: [fab(0x2b3a58, 'jeans'), fab(0x2a2a30, 'plain')], skirtP: 0,
@@ -4205,6 +4212,16 @@
         for (let i = 0; i < 4; i++) add(J.chest, geo('zRune', () => new THREE.BoxGeometry(0.006, 0.05, 0.004)), K.rune, -0.05 + i * 0.033, rand(-0.02, 0.06), 0.165, 0, 0, i % 2 ? 0.5 : -0.3);
         for (let i = 0; i < 4; i++) add(pick([J.head, J.shL, J.shR, J.chest]), geo('zRime', () => new THREE.SphereGeometry(0.03, 6, 4).scale(1, 0.35, 1)), K.frost, rand(-0.08, 0.08), rand(0.06, 0.1), rand(-0.06, 0.06));
         break;
+      case 'juniper': {
+        both((s, n) => add(J['sh' + n], geo('zNwSh', () => new THREE.SphereGeometry(0.078, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.4).scale(1.05, 0.8, 1.05)), K.snow, 0, 0.016, 0));
+        if (chance(0.3)) add(J.neck, geo('zScarf', () => new THREE.TorusGeometry(0.075, 0.03, 8, 16)), pick(K.scarf), 0, 0.03, 0.005, Math.PI / 2, 0, 0, true);
+        if (chance(special ? 0.7 : 0.34)) { // they walked through the front garden and took the lights with them
+          const P = (i, n) => { const a = i / n * Math.PI * 5, y = 0.12 - i / n * 0.3; return [Math.cos(a) * 0.19, y, Math.sin(a) * 0.145]; };
+          add(J.chest, geo('zFairyW', () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 26 }, (_, i) => new THREE.Vector3(...P(i, 25)))), 60, 0.004, 4)), K.wire, 0, 0, 0);
+          K.led.forEach((M, k) => add(J.chest, geo('zFairyB' + k, () => { const g = new THREE.BufferGeometry(), A = [], N = [], I = []; for (let i = k; i < 21; i += 3) { const q = new THREE.SphereGeometry(0.014, 6, 5), o = A.length / 3, p = P(i, 20); q.translate(p[0] * 1.05, p[1], p[2] * 1.07); A.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (const v of q.index.array) I.push(v + o); } g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; }), M, 0, 0, 0));
+        } else if (!special && chance(0.22)) add(J.head, geo('zCrown', () => { const n = 20, A = [], I = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, x = Math.cos(a), z = Math.sin(a); A.push(x * 0.118, 0, z * 0.13, x * 0.128, i % 2 ? 0.05 : 0.1, z * 0.14); if (i < n) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I); g.computeVertexNormals(); return g; }), pick(K.crown), 0, 0.07, -0.005, -0.12, rand(0, 3), rand(-0.12, 0.12)); // a paper crown out of a cracker
+        break;
+      }
       case 'kaltenberg':
         if (chance(0.55)) add(J.neck, geo('zScarf', () => new THREE.TorusGeometry(0.075, 0.03, 8, 16)), pick(K.scarf), 0, 0.03, 0.005, Math.PI / 2, 0, 0, true);
         for (let i = 0; i < 4; i++) add(J.jaw, geo('zIcicle', () => new THREE.ConeGeometry(0.006, 0.05, 5).translate(0, -0.025, 0)), K.ice, rand(-0.04, 0.04), -0.05, 0.05);

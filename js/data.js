@@ -478,6 +478,7 @@ window.SS = window.SS || {};
     orrery:   { name: 'The Orrery',      wonder: 'sun',   map: 'gakuen',    color: 0xffd890, dmg: 330, rpm: 60,  auto: false, mag: 4,  reserve: 24,  reload: 3.0, spread: 0, recoil: 0.04,  range: 30, pellets: 1, pen: 1, sound: 'w_sun', desc: 'The astronomy club\'s telescope with a brass orrery screwed on top. It fires a small sun that hangs in the air and pulls everything in, while its planets go round and round straight through them. Then it goes out' },
     undertow: { name: 'The Undertow',    wonder: 'pool',  map: 'gehenna',   color: 0xd01020, dmg: 240, rpm: 65,  auto: false, mag: 4,  reserve: 28,  reload: 2.8, spread: 0, recoil: 0.045, range: 30, pellets: 1, pen: 1, sound: 'w_pool', desc: 'A heart still beating in what is left of its ribs. Every beat it spits becomes a pool of blood, and the hands that come up out of it take hold of the dead and pull them under' },
     glassblower: { name: 'The Glassblower', wonder: 'tube', map: 'vesper', color: 0xff4a8a, dmg: 150, rpm: 130, auto: false, mag: 6, reserve: 42, reload: 2.7, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_tube', desc: 'The torch that bent every sign in Saint Vesper. It plants glass tubes that stand where they land and stay lit, and between each one and the next a line of neon burns. Fence them in: whatever walks through the line comes out in two' },
+    blownfuse: { name: 'Blown Fuse', wonder: 'chain', map: 'juniper', color: 0xff6a4a, dmg: 320, rpm: 150, auto: false, mag: 12, reserve: 72, reload: 3.0, spread: 0, recoil: 0.025, range: 32, pellets: 1, pen: 1, sound: 'w_chain', desc: 'Forty feet of Christmas lights wound round a car battery. What comes out jumps from one of the dead to the next, red, green, gold and blue, and they all light up' },
     calliope: { name: 'The Calliope', wonder: 'note', quest: 'carnival', color: 0xffd040, dmg: 150, rpm: 300, auto: true, mag: 30, reserve: 180, reload: 3.2, spread: 0, recoil: 0.02, range: 40, pellets: 1, pen: 1, sound: 'w_note', desc: 'A steam organ you wear on a strap. It plays the carousel tune: every note hunts a zombie, bursts and leaves it dancing' },
     // Melee weapons: bought from plaques on the walls (two per map), held like a gun, swing with fire.
     // dmg grows with the wave; swing = seconds per swing; reach in meters; arc = how wide (lower = wider);
@@ -523,7 +524,7 @@ window.SS = window.SS || {};
     return (FDEF[w.type] = f);
   };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { vesper: ['crowbar', 'pipe', 'chainsaw'], gakuen: ['katana', 'bat', 'chainsaw'], tasogare: ['cleaver', 'katana', 'chainsaw'], carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
+  SS.WALLBUYS = { juniper: ['bat', 'axe', 'chainsaw'], vesper: ['crowbar', 'pipe', 'chainsaw'], gakuen: ['katana', 'bat', 'chainsaw'], tasogare: ['cleaver', 'katana', 'chainsaw'], carnival: ['machete', 'bat', 'chainsaw'], harvest: ['axe', 'sledge', 'chainsaw'], mansion: ['axe', 'machete', 'chainsaw'], school: ['bat', 'crowbar', 'chainsaw'], forest: ['axe', 'machete', 'chainsaw'], town: ['sledge', 'bat', 'chainsaw'], sakura: ['katana', 'bat', 'chainsaw'], abattoir: ['cleaver', 'sledge', 'chainsaw'], asylum: ['crowbar', 'machete', 'chainsaw'], hellmouth: ['scythe', 'sledge', 'chainsaw'], gehenna: ['cleaver', 'axe', 'chainsaw'], ravenmoor: ['axe', 'crowbar', 'chainsaw'], nattmark: ['pipe', 'axe', 'chainsaw'], kaltenberg: ['axe', 'sledge', 'chainsaw'], hadal: ['crowbar', 'cleaver', 'chainsaw'], bayou: ['machete', 'pipe', 'chainsaw'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
@@ -865,6 +866,43 @@ window.SS = window.SS || {};
       doors: [[20, 16, 1000, 'Blast Door', 'The Bunker'], [16, 19, 1000, 'Side Hatch', 'The Bunker']], // paid once, both open
       // props that block: [height that stops bullets, radius from the tile centre (null: the whole tile)]
       low: { A: [0.8, 0.8], B: [0.8, 0.85], C: [1.0, null], D: [1.3, 0.8], E: [1.0, 0.9], J: [1.7, null], K: [1.0, null], N: [1.7, null], R: [0.9, 0.8], S: [1.6, 0.8], U: [1.5, 0.6], V: [1.0, 0.6], W: [2.2, 0.3], X: [0.5, 0.6], Y: [2.2, 0.5], Z: [1.3, null] },
+    },
+    {
+      // Original map: a dead-end street in the suburbs, snowed in the night before Christmas 1961, and the plow nobody drives (js/juniper.js)
+      id: 'juniper', name: 'Juniper Court', stars: 2, unlock: 0, hpMul: 1.05,
+      desc: 'A dead-end street in the suburbs, snowed in the night before Christmas. Every tree is lit, every door is open and dinner is still warm. Once a minute the plow comes up the street and goes round the circle. Nobody is driving it. Stay off the road, and leave the dead on it.',
+      theme: { style: 'suburb', wall: 'siding', floor: 'grass', fog: 0x2b3a54, fogNear: 15, fogFar: 88, sky: 0xa9c2ea, ambient: 1.22, lamp: 0xffb868 },
+      // h number one (blue)  k number three (cream)  j number five, g its garage  O a paid door
+      // , under a roof  = road (the plow drives here)  - pavement  . snow  W the snow fort  M a snowman  J the school bus  Y swings  T a small pine
+      // E the big tree  U hockey goals  I a log  Z a burning barrel  A tables  B bed  C the car in the garage  D workbench  K kitchen  N the train set  R sofa  S shelves  V television  X the little tree
+      grid: [
+        '##############################',
+        '#V,,,hKKKhGk?,,,,,SSkGjB,,j,S#',
+        '#,,R,h,,Hh.,,,AAA,,,k.j,,,,,,#',
+        '#,,,,,,,,,.k,,,,,,,Fk.j,,,j,N#',
+        '#X,,,h,A,h.kkkk,kkkkk.O,F,j,,#',
+        '#,,,,h,,,h............j,,,j?,#',
+        '#hh,hhhhhh...-----....jjjjjOjj',
+        '#G..T......--=====--..g,,,,,D#',
+        '#..........-=======-..,,CC,,,#',
+        '#.M.......-=========-.,,,,,,,#',
+        '#.........-===...===-.g,H,,S,#',
+        '#....WW...-===.E.===-.gggggggg',
+        '#...W..W..-===...===-........#',
+        '#...WH....-=========-......TG#',
+        '#...W..W...-=======-.........#',
+        '#T...WW....--=====--...Z.....#',
+        '#...........-=====-..........#',
+        '#.........J.-==P==-..........#',
+        '#...Y.....J.-=====-...U....U.#',
+        '#.........J.-=====-..........#',
+        '#..?......J.-=====-..........#',
+        '#T.....M..J.-=====-......I...#',
+        '#G......G...-G===G-.G......TG#',
+        '##############################',
+      ],
+      doors: [[22, 4, 1000, 'Side Door', 'No. 5'], [27, 6, 1000, 'Garage Door', 'No. 5']], // paid once, both open
+      low: { A: [0.8, 0.8], B: [0.8, 0.85], C: [1.3, null], D: [1, 0.8], E: [2.4, 1.1], I: [0.6, 0.6], J: [2.6, null], K: [1, null], M: [1.4, 0.45], N: [1, 0.8], R: [0.9, 0.8], S: [1.6, 0.8], U: [1.2, 0.6], V: [1, 0.6], W: [1.1, null], X: [2, 0.5], Y: [2.2, 0.5], Z: [1, 0.4] },
     },
     {
       // Original map: a hillside shrine on the last night of the blossom, with a bell that takes the dead apart (js/shrine.js)
