@@ -17,56 +17,54 @@
   // ====================================================================================================================
   function items() {
     const s = sv(), out = [], last = s.last && mapOf(s.last.map), go = (t, a) => () => api.open(t, a);
-    if (guest()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, h: 'The host picks the map. You all go in together.', go: go('online') });
+    if (guest()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
     else {
-      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), h: room() ? 'The whole room goes back in: same map, same rules.' : 'Straight back in: same map, same rules.', go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
-      out.push({ t: room() ? 'Pick a map' : 'Play', h: room() ? 'You are the host. Your whole room goes in together.' : `${SS.MAPS.length} maps, ${SS.MODES.length - 1} sets of rules, and your own.`, go: go('play') });
-      if (room()) out.push({ t: 'Custom game', h: 'Your own rules, for the whole room.', go: go('custom') });
-      if (room() && SS.Grave) out.push({ t: 'Be the Dead', h: 'One of you is the horde tonight. Everybody gets a turn.', go: () => { sv().mode = 'grave'; api.open('play'); } });
-      if (room()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, h: 'The code, the people, and the way out.', go: go('online') });
+      if (last && open(last)) { const m = modeOf(s.last.mode); out.push({ t: room() ? 'Same again' : 'Continue', tag: last.name + (m.id === 'classic' ? '' : ` · ${m.name}`), go: () => api.start(last.id, { mode: m.id, rules: s.last.rules }) }); }
+      out.push({ t: room() ? 'Pick a map' : 'Play', go: go('play') });
+      if (room()) out.push({ t: 'Custom game', go: go('custom') });
+      if (room() && SS.Grave) out.push({ t: 'Be the Dead', go: () => { sv().mode = 'grave'; api.open('play'); } });
+      if (room()) out.push({ t: `Room ${N().code}`, tag: `${N().count()} of 4`, go: go('online') });
     }
     if (!room()) {
-      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, h: `Tonight: ${mapOf(q.map).name} with the ${SS.WEAPONS[q.type].name}. The same for everybody.`, go: go('nightly') });
-      if (SS.Custom) alt.push({ t: 'Custom game', h: 'Your own rules, and a code that carries them to anybody.', go: go('custom') });
-      if (SS.Grave) alt.push({ t: 'Be the Dead', h: 'You are the horde. Three people want to see the morning.', go: () => { sv().mode = 'grave'; api.open('play'); } });
-      out.push({ t: 'More ways to play', dot: !!q && !S.n, h: 'Tonight\'s run, your own rules, or the other side of it.', sub: alt });
-      out.push({ t: 'Play online', h: 'Up to four of you, free. One makes a room, the others type the code.', sub: [{ t: 'Create a room', h: 'You are the host. Send the code to up to three friends.', go: go('online', 'create') }, { t: 'Find a room', h: 'Public rooms that are open right now.', go: go('online', 'find') }, { t: 'Join with a code', h: 'Your friend has five letters for you.', go: go('online', 'join') }] });
+      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, go: go('nightly') });
+      if (SS.Custom) alt.push({ t: 'Custom game', go: go('custom') });
+      if (SS.Grave) alt.push({ t: 'Be the Dead', go: () => { sv().mode = 'grave'; api.open('play'); } });
+      out.push({ t: 'More ways to play', dot: !!q && !S.n, sub: alt });
+      out.push({ t: 'Play online', sub: [{ t: 'Create a room', go: go('online', 'create') }, { t: 'Find a room', go: go('online', 'find') }, { t: 'Join with a code', go: go('online', 'join') }] });
     }
     const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];
-    out.push({ t: 'Progress', dot: news || pages > 0, h: 'Your rank, your weapons, and everything you have killed.', sub: [{ t: 'Contracts and rank', dot: news, h: 'Three contracts a day, one a week, and what the next rank pays.', go: go('contracts') }, { t: 'Leaderboards', h: 'Tonight\'s run, and the best wave on every map.', go: go('boards') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, h: 'Every weapon has levels and six camos of its own.', go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, h: pages ? `${pages} new page${pages > 1 ? 's' : ''} since you last looked.` : 'A page for everything that has tried to kill you.', go: go('book') }] });
-    if (!room() && api.home) out.push({ t: 'Safe room', h: 'Yours. A place to walk around in, with everything you brought back on the walls.', go: () => api.home() });
-    out.push({ t: 'Wardrobe', h: 'Outfits, headgear, what is on your back, and what is on your guns.', go: go('wardrobe') });
-    out.push({ t: 'Shop', tag: SS.Prog && SS.Prog.keys() ? `${SS.Prog.keys()} free chest${SS.Prog.keys() > 1 ? 's' : ''}` : '', h: 'Chests, clothes, charms, sprays and small company.', go: go('shop') });
-    out.push({ t: 'Perks', h: 'Bought once, yours in every match.', go: go('upgrades') });
-    out.push({ t: 'Options', h: 'Picture, sound, crosshair and controls.', go: go('settings') });
-    const nw = SS.Manual && SS.Manual.unread(); out.push({ t: 'Extras', dot: nw, h: 'What is new, how to play, and your account.', sub: [{ t: nw ? 'What is new' : 'How to play', dot: nw, h: nw ? 'Something has changed since you were last here.' : 'Keys, rules, and how to stay alive.', go: go('help') }, { t: 'Account', h: 'Keep your save on every device.', go: go('account') }] });
+    out.push({ t: 'Progress', dot: news || pages > 0, sub: [{ t: 'Contracts and rank', dot: news, go: go('contracts') }, { t: 'Leaderboards', go: go('boards') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, go: go('book') }] });
+    if (!room() && api.home) out.push({ t: 'Safe room', go: () => api.home() });
+    out.push({ t: 'Wardrobe', go: go('wardrobe') });
+    out.push({ t: 'Shop', tag: SS.Prog && SS.Prog.keys() ? `${SS.Prog.keys()} free chest${SS.Prog.keys() > 1 ? 's' : ''}` : '', go: go('shop') });
+    out.push({ t: 'Perks', go: go('upgrades') });
+    out.push({ t: 'Options', dot: SS.Manual && SS.Manual.unread(), go: go('settings') }); // (what is new, how to play and the account are pages in there)
     return out;
   }
   const label = (x) => `<span>${esc(x.t)}${x.dot ? '<i class="mm-dot"></i>' : ''}</span>${x.tag ? `<small>${esc(x.tag)}</small>` : ''}`;
   let sig = '';
   function refresh() {
     if (!root) return; L = items(); const s = sv(), key = JSON.stringify(L.map((x) => [x.t, x.tag, x.dot, x.sub && x.sub.map((y) => [y.t, y.tag, y.dot])]));
-    if (key !== sig) { sig = key; const was = sub; closeSub(true); $('mmList').innerHTML = L.map((x, i) => `<li style="--i:${i}"><button data-i="${i}"${x.sub ? ' aria-haspopup="true"' : ''} class="${x.sub ? 'has' : ''}">${label(x)}</button></li>`).join(''); cur = Math.min(cur, L.length - 1); if (was !== null && L[was] && L[was].sub) openSub(was); }
+    if (key !== sig) { sig = key; const was = sub; closeSub(true); $('mmList').innerHTML = L.map((x, i) => `<li style="--i:${i}"><button data-i="${i}"${x.sub ? ' aria-haspopup="true"' : ''} class="${x.sub ? 'has' : ''}">${label(x)}</button></li>`).join(''); cur = Math.min(cur, L.length - 1); mark(cur); if (was !== null && L[was] && L[was].sub) openSub(was); }
     const P = SS.Prog && SS.Prog.data(), nm = N() ? N().me().name : 'Survivor';
-    $('mmProf').innerHTML = `${P ? SS.Prog.emblem(P.rank, P.circle, 46) : ''}<span class="mp-n"><b>${SS.Prestige ? SS.Prestige.name(nm, SS.Prestige.level()) : esc(nm)}</b><small>${P ? `${SS.Prestige && SS.Prestige.level() ? `Prestige ${SS.Prestige.ROMAN[SS.Prestige.level()]}` : SS.Prog.rankName(P.rank)}, rank ${P.rank}` : ''}</small><u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u></span><span class="mp-c"><b>${fmt(s.coins)}</b><small>coins</small></span>${P && P.keys ? `<span class="mp-c"><b>${P.keys}</b><small>key${P.keys > 1 ? 's' : ''}</small></span>` : ''}`;
+    const lv = SS.Prestige ? SS.Prestige.level() : 0; $('mmProf').innerHTML = `<span class="mp-n"><b>${SS.Prestige ? SS.Prestige.name(nm, lv) : esc(nm)}</b>${P ? `<em>${lv ? `Prestige ${SS.Prestige.ROMAN[lv]}` : SS.Prog.rankName(P.rank)}<i></i>Rank ${P.rank}</em>` : ''}<u><s style="width:${P ? (P.rank >= SS.Prog.MAX_RANK ? 100 : (P.xp / SS.Prog.need(P.rank)) * 100).toFixed(1) : 0}%"></s></u><small><b>${fmt(s.coins)}</b> coins${P && P.keys ? `<b>${P.keys}</b> key${P.keys > 1 ? 's' : ''}` : ''}</small></span>${P ? SS.Prog.emblem(P.rank, P.circle, 104) : ''}`;
     tonight();
   }
-  // the card low on the right: tonight's run
+  // low on the right: tonight's run
   let tk = '';
   function tonight() {
-    const el = $('mmNight'); if (!SS.Nightly) return; el.classList.toggle('hidden', room()); const q = SS.Nightly.tonight(), S = SS.Nightly.state(), key = q.day + S.s + S.w + S.n; if (key === tk) return; const art = SS.Sky && SS.Sky.card(q.map); if (!art) return; tk = key;
-    const t = SS.MUTATORS.find((x) => x.id === q.twist); el.innerHTML = `<i style="background-image:url(${art})"></i><span><small>Tonight's run</small><b>${esc(mapOf(q.map).name)}</b><em>${esc(SS.WEAPONS[q.type].name)}, ${esc(t.name.toLowerCase())}</em></span>${SS.Nightly.medal(S.s, 40)}`;
+    const el = $('mmNight'); if (!SS.Nightly) return; el.classList.toggle('hidden', room()); const q = SS.Nightly.tonight(), S = SS.Nightly.state(), key = q.day + S.s + S.w + S.n; if (key === tk) return; tk = key;
+    const t = SS.MUTATORS.find((x) => x.id === q.twist); const N2 = mapOf(q.map).name; el.innerHTML = `<small>Tonight's run</small><b style="--n:${N2.length}">${esc(N2)}</b><em>${esc(SS.WEAPONS[q.type].name)}<i></i>${esc(t.name.toLowerCase())}</em>${S.s ? SS.Nightly.medal(S.s, 44) : ''}`;
   }
 
-  const hint = (h) => { $('mmHint').textContent = h || ''; };
-  function mark(i, focus) { cur = i; root.querySelectorAll('#mmList > li > button').forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i && focus) b.focus({ preventScroll: true }); }); if (L[i]) hint(L[i].h); }
+  function mark(i, focus) { cur = i; root.querySelectorAll('#mmList > li > button').forEach((b, k) => { b.classList.toggle('on', k === i); if (k === i && focus) b.focus({ preventScroll: true }); }); }
   const inline = () => innerWidth < 821 && innerHeight > 500; // portrait phones: the short list opens under its item
   function openSub(i, focus) {
     closeSub(true); const x = L[i], b = root.querySelector(`[data-i="${i}"]`); if (!x || !x.sub || !b) return; sub = i; mark(i); const el = document.createElement('ul'); el.id = 'mmSub'; el.innerHTML = x.sub.map((y, k) => `<li style="--i:${k}"><button data-s="${k}">${label(y)}</button></li>`).join(''); b.setAttribute('aria-expanded', 'true'); b.classList.add('open');
     if (inline()) b.parentNode.appendChild(el); else { $('mm').appendChild(el); const top = b.offsetTop + b.offsetHeight / 2 - el.offsetHeight / 2, max = $('mm').offsetHeight - el.offsetHeight; el.style.top = Math.max(0, Math.min(max, top)).toFixed(0) + 'px'; el.style.left = $('mmList').offsetWidth + 'px'; }
     el.querySelectorAll('button').forEach((e) => { const y = x.sub[+e.dataset.s]; e.addEventListener('mouseenter', () => markSub(+e.dataset.s)); e.addEventListener('focus', () => { markSub(+e.dataset.s); }); e.addEventListener('click', () => run(y)); }); if (focus) { const f = el.querySelector('button'); f.focus({ preventScroll: true }); }
   }
-  const markSub = (k) => { document.querySelectorAll('#mmSub button').forEach((b, i) => b.classList.toggle('on', i === k)); if (sub !== null && L[sub].sub[k]) hint(L[sub].sub[k].h); };
+  const markSub = (k) => { document.querySelectorAll('#mmSub button').forEach((b, i) => b.classList.toggle('on', i === k)); };
   function closeSub(quiet) { const el = $('mmSub'); if (el) el.remove(); if (root) root.querySelectorAll('.open').forEach((b) => { b.classList.remove('open'); b.removeAttribute('aria-expanded'); }); const was = sub; sub = null; if (was !== null && !quiet) mark(was, true); return was !== null; }
   function run(x) { SS.Audio.init(); x.go(); }
 
@@ -80,9 +78,8 @@
   }
 
   function init(a) {
-    api = a; root = document.createElement('div'); root.id = 'mmRoot'; root.innerHTML = `<nav id="mm" aria-label="Main menu"><ul id="mmList"></ul></nav><button id="mmProf" title="Your rank and contracts"></button><button id="mmNight" title="The Nightly Run"></button>
-      <footer id="mmFoot"><p id="mmHint"></p><div class="mm-keys"><span><kbd>↑</kbd><kbd>↓</kbd>Move</span><span><kbd>Enter</kbd>Select</span><span class="k-esc"><kbd>Esc</kbd>Back</span></div></footer>`;
-    const m = $('menu'); m.insertBefore(root, $('vault')); m.appendChild($('mmFoot')); // (the footer stays over an open dialog)
+    api = a; root = document.createElement('div'); root.id = 'mmRoot'; root.innerHTML = `<nav id="mm" aria-label="Main menu"><ul id="mmList"></ul></nav><button id="mmProf" title="Your rank and contracts"></button><button id="mmNight" title="The Nightly Run"></button>`;
+    const m = $('menu'); m.insertBefore(root, $('vault'));
     $('mmList').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i, x = L[i]; mark(i); if (x.sub) { SS.Audio.init(); if (sub === i) closeSub(true); else openSub(i, e.detail === 0); } else run(x); });
     let hv = 0; $('mmList').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i; if (i === cur && b.classList.contains('on')) return; mark(i); clearTimeout(hv); if (!inline() && matchMedia('(hover: hover)').matches) hv = setTimeout(() => { if (cur !== i || !free()) return; if (L[i] && L[i].sub) { if (sub !== i) openSub(i); } else if (sub !== null) { closeSub(true); mark(i); } }, 110); });
     $('mmList').addEventListener('focusin', (e) => { const b = e.target.closest('[data-i]'); if (b) mark(+b.dataset.i); });

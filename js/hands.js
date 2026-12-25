@@ -882,7 +882,7 @@ vec2 dHdxy_tri() { vec3 w = triW(); float h0 = triH(vLP, w); return ARM_K * bump
     festival: { n: 0xe85a8a, a: 0xf6e8f0 }, kitty: { n: 0xf6a8cc, a: 0xc8b0f4 }, doll: { n: 0xc87a8a }, crowmother: { n: 0x0e0e10, r: SILVER },
     sister: { n: null }, banshee: { n: null }, countess: { n: 0x6a0a16, r: GOLD }, drowned: { n: null }, mothqueen: { n: 0x7a6a58 },
     medium: { n: 0x3a1a2c, r: GOLD }, lamb: { n: 0xf6d0d6 }, nightlight: { n: 0x121014, a: 0xc0102a }, velvetcrush: { n: 0x121014, a: 0xe8407a },
-    paperhearts: { n: 0xe85a96, a: 0x121014 }, goplus: { n: 0xff4fae, a: 0xfaf2f6, w: ['f', 0xff78be, 0xfff2f8, 0xff5ab4, 0xfff2f8, 0xffe27a, 0x86e4dc, 0xc49aff] },
+    paperhearts: { n: 0xe85a96, a: 0x121014 }, gofreeze: { n: 0x58b8e6, a: 0xffffff, w: ['f', 0x5cc4f4, 0xf6fbff, 0x5cc4f4, 0xf6fbff, 0x2a78c0] }, gobad: { n: 0x141016, a: 0xc8182c, w: ['f', 0x2a252c, 0xd81e34, 0x18151a, 0xd81e34] }, gosnooze: { n: 0xc8b0f0 }, goplus: { n: 0xff4fae, a: 0xfaf2f6, w: ['f', 0xff78be, 0xfff2f8, 0xff5ab4, 0xfff2f8, 0xffe27a, 0x86e4dc, 0xc49aff] },
     heartbreak: { n: 0x121014 }, // (the emo boys paint theirs black)
     belle: { n: 0x5a0614, a: 0x0c0c0e, w: ['s', 0x0c0c0e], r: SILVER }, seamstress: { n: 0x121014, w: ['t', 0xe8c840] }, mannequin: { n: null },
     babysitter: { n: 0xf6b8c8, w: ['s', 0x8a6aa8] }, archer: { n: 0xe8d8d0, w: ['t', 0x1a1e3a] }, fortune: { n: 0x5a1a6a, a: 0xd8b04a, w: ['b', 0xd8b04a, 0x5a1a6a, 0xd8b04a], r: GOLD },

@@ -674,7 +674,7 @@
     nightly: ['Nightly Run', 'One match a night, the same for everybody.'], mastery: ['Weapon mastery', 'Use a weapon and it gets better at being yours.'], book: ['Book of the Dead', 'A page for everything that has tried to kill you.'],
     boards: ['Leaderboards', 'Tonight, and every map there is.'],
     custom: ['Custom game', 'Your rules. Give somebody the code and they play the same ones.'],
-    settings: ['Options', 'Picture, sound, crosshair and controls.'], account: ['Account', 'Keep your save on every device.'], help: ['How to play', 'And what is new.'],
+    settings: ['Options', ''], account: ['Options', ''], help: ['Options', ''],
   };
   let headTab = null;
   function setHead(t, force) {
@@ -684,13 +684,19 @@
     $('pTitle').textContent = title; $('pSub').textContent = sub;
     const p = $('vault'); p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
   }
+  // Options is three pages: the settings, the manual with what is new, and the account
+  function optTabs() {
+    const el = $('opTabs'), on = tab === 'settings' || tab === 'help' || tab === 'account'; el.hidden = !on; if (!on) return; const nw = SS.Manual && SS.Manual.unread() && tab !== 'help';
+    el.innerHTML = [['settings', 'Settings'], ['help', nw ? 'What is new' : 'How to play'], ['account', 'Account']].map(([t, n]) => `<button data-op="${t}" class="${t === tab ? 'on' : ''}"${t === tab ? ' aria-current="page"' : ''}>${n}${nw && t === 'help' ? '<i class="mm-dot"></i>' : ''}</button>`).join('');
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (tab === b.dataset.op) return; SS.Audio.uiClick(); tab = b.dataset.op; renderTab(); $('tabBody').scrollTop = 0; if (SS.MainMenu) SS.MainMenu.refresh(); const f = el.querySelector('.on'); if (f) f.focus({ preventScroll: true }); }));
+  }
   function renderTab() {
     document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab && !$('menu').classList.contains('closed')));
     document.querySelectorAll('.v-tab').forEach((b) => b.classList.toggle('active', b.dataset.go === tab));
     moveInd();
     const vlt = $('vault'); vlt.dataset.sec = tab; vlt.classList.toggle('mirror', tab === 'wardrobe' || tab === 'shop' || tab === 'mastery'); // the Wardrobe and the Shop show you in the mirror
     setHead(tab);
-    const s = sv(), body = $('tabBody');
+    const s = sv(), body = $('tabBody'); optTabs();
     const keepAt = () => { const st = body.scrollTop; renderTab(); body.scrollTop = st; };
     if (tab === 'play') SS.MainMenu.renderPlay(body); // the maps as film posters, and the rules (js/mainmenu.js)
     else if (tab === 'nightly') SS.Nightly.render(body, { play: (id) => startMatch(id, false, null, { mode: 'nightly' }), board: () => openTab('boards', 'n') });
