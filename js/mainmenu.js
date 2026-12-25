@@ -32,6 +32,7 @@
     }
     const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];
     out.push({ t: 'Progress', dot: news || pages > 0, h: 'Your rank, your weapons, and everything you have killed.', sub: [{ t: 'Contracts and rank', dot: news, h: 'Three contracts a day, one a week, and what the next rank pays.', go: go('contracts') }, { t: 'Leaderboards', h: 'Tonight\'s run, and the best wave on every map.', go: go('boards') }, { t: 'Weapon mastery', tag: `${mt[0]} of ${mt[1]}`, h: 'Every weapon has levels and six camos of its own.', go: go('mastery') }, { t: 'Book of the Dead', tag: `${bt[0]} of ${bt[1]}`, dot: pages > 0, h: pages ? `${pages} new page${pages > 1 ? 's' : ''} since you last looked.` : 'A page for everything that has tried to kill you.', go: go('book') }] });
+    if (!room() && api.home) out.push({ t: 'Safe room', h: 'Yours. A place to walk around in, with everything you brought back on the walls.', go: () => api.home() });
     out.push({ t: 'Wardrobe', h: 'Outfits, headgear, what is on your back, and what is on your guns.', go: go('wardrobe') });
     out.push({ t: 'Shop', tag: SS.Prog && SS.Prog.keys() ? `${SS.Prog.keys()} free chest${SS.Prog.keys() > 1 ? 's' : ''}` : '', h: 'Chests, clothes, charms, sprays and small company.', go: go('shop') });
     out.push({ t: 'Perks', h: 'Bought once, yours in every match.', go: go('upgrades') });

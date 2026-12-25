@@ -76,6 +76,7 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - **Book of the Dead (new, Progress):** 34 pages for the dead, the bosses and the secrets. Full chapters pay coins and items no shop sells.
 - **Prestige (new, Progress):** at rank 50 you can give the rank back, up to ten times. Each time: a black and gold emblem, a black and gold name everybody sees, 10% more XP and coins, two chest keys, and a reward no shop sells (five weapon skins, two outfits, a halo, a crown, a grandfather clock on your back).
 - **Custom games (new, More ways to play):** 26 rules for the dead, the weapons, you and the night. Every set of rules is a short code (or a link, `?rules=CODE`) that anybody can type in to play the same thing. Nothing you do there counts: no coins, XP or records.
+- **Your own safe room (new, on the menu):** a cellar you walk around in: trophies of the Named you have killed, a candle for every secret, your weapons on the wall in their skins, a shooting lane with a thirty-second challenge, your pets, and a picture of every map that takes you there.
 - **Leaderboards (new, Progress):** tonight's Nightly Run and the best wave on every map, alone or together, for everybody or only your friends (six-letter codes). They need one setup step in Supabase: run `supabase/leaderboards.sql` in the SQL Editor once. Until then the page says the boards are not switched on.
 - **Nightly Run (new):** one solo match a night, the same map, weapon and curse for everyone (picked from the date). Waves 4, 8 and 12 give a bronze, silver and gold seal. Skipping a night costs nothing.
 - **Results (new):** the records that fell, the three rewards you are nearest to, and **Play again**.
@@ -249,6 +250,6 @@ Open `index.html` in Chrome, Edge or Firefox. You need an internet connection, b
 - `js/game.js`: zombie AI and pathfinding, shooting and hitboxes, dismemberment, waves, loot, HUD, co-op sync (host runs the zombies; guests show them from snapshots)
 - `js/bangs.js`: bangs, side-swept fringes, the hair beside the face and dyed streaks, laid in overlapping strands
 - `js/mainmenu.js`, `menu.css`: the main menu list, the map posters, the loading poster, and the styles of the pages below.
-- `js/prestige.js`: prestige, its rewards and the ceremony. `js/custom.js`: custom games and their codes. `js/boards.js`: the leaderboards page; `supabase/leaderboards.sql`: their tables and functions.
+- `js/prestige.js`: prestige, its rewards and the ceremony. `js/custom.js`: custom games and their codes. `js/saferoom.js`: your own safe room (its map, its walls, its rules). `js/boards.js`: the leaderboards page; `supabase/leaderboards.sql`: their tables and functions.
 - `js/mastery.js`: weapon levels and the mastery camos. `js/chain.js`: the kill chain. `js/book.js`: the Book of the Dead and its items. `js/nightly.js`: the Nightly Run. `js/almost.js`: records and the results screen.
 - `js/main.js`: lobby scene, shop UI, input, main loop. `SS.debug.step(60)` in the browser console advances the game by one second, for testing.

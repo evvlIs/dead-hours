@@ -858,6 +858,7 @@
       this.computeFlow();
       $('popups').innerHTML = ''; $('screenBlood').innerHTML = ''; $('toast').classList.remove('show'); // (its animation starts over when the HUD comes back)
       this.message(map.name, (this.mode.id !== 'classic' ? this.mode.name.toUpperCase() + ' · ' : '') + (this.net ? `Co-op · ${Object.keys(this.net.players).length} players · stay together.` : 'Survive as long as you can.'));
+      if (map.home) this.message(map.name, 'Nothing gets in here.');
       if (this.mode.id === 'gungame') this.gunGame(0);
       if (this.md) this.md.start();
       const ranked = !this.mode.unranked; if (SS.Almost && ranked) SS.Almost.start(this); // how your records stood before this match (js/almost.js)
@@ -1465,8 +1466,8 @@
       sc.background = new THREE.Color(th.fog);
       sc.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
       this.hemi = new THREE.HemisphereLight(th.sky, 0x050303, th.ambient); sc.add(this.hemi);
-      if (th.style === 'midnight' || th.style === 'meat' || th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'woods' || th.style === 'ward' || th.style === 'station') { // outdoor maps with their own builders
-        this.town = th.style === 'station' ? SS.buildStation(this) : th.style === 'midnight' ? SS.buildMidnight(this) : th.style === 'meat' ? SS.buildMeat(this) : th.style === 'manor' ? SS.buildManor(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
+      if (th.style === 'midnight' || th.style === 'meat' || th.style === 'town' || th.style === 'sakura' || th.style === 'hell' || th.style === 'city' || th.style === 'nordic' || th.style === 'carnival' || th.style === 'river' || th.style === 'harvest' || th.style === 'gakuen' || th.style === 'tasogare' || th.style === 'vesper' || th.style === 'manor' || th.style === 'home' || th.style === 'woods' || th.style === 'ward' || th.style === 'station') { // outdoor maps with their own builders
+        this.town = th.style === 'station' ? SS.buildStation(this) : th.style === 'midnight' ? SS.buildMidnight(this) : th.style === 'meat' ? SS.buildMeat(this) : th.style === 'manor' ? SS.buildManor(this) : th.style === 'home' ? SS.buildHome(this) : th.style === 'woods' ? SS.buildWoods(this) : th.style === 'ward' ? SS.buildWard(this) : th.style === 'vesper' ? SS.buildVesper(this) : th.style === 'tasogare' ? SS.buildTasogare(this) : th.style === 'gakuen' ? SS.buildGakuen(this) : th.style === 'harvest' ? SS.buildHarvest(this) : th.style === 'river' ? SS.buildBayou(this) : th.style === 'carnival' ? SS.buildCarnival(this) : th.style === 'sakura' ? SS.buildSakura(this) : th.style === 'hell' ? SS.buildHell(this) : th.style === 'city' ? SS.buildCity(this) : th.style === 'nordic' ? SS.buildNattmark(this) : SS.buildTown(this); this.addFlashlight(); return;
       }
       const W = this.cols * S, D = this.rows * S;
       const ft = SS.floorTex(th.floor); ft.repeat.set(this.cols / 2, this.rows / 2);
@@ -1641,6 +1642,7 @@
     bareAt(c, r) { return !!(this.town && this.town.bare && this.town.bare(c, r)); }
     bareHit(p, n) { return Math.abs(n.y) < 0.5 && this.bareAt(Math.round((p.x + n.x * 0.3) / S), Math.round((p.z + n.z * 0.3) / S)); }
     buildDecor() {
+      if (this.map.home) return; // (your own safe room: nobody has bled in here)
       const fx = this.fx, faces = [];
       for (const it of this.items) {
         if (!SOLID.includes(it.ch) || (this.town && it.ch === '#') || (this.indoor && it.ch !== '#')) continue; // blood goes on house walls, not the town's outer fence

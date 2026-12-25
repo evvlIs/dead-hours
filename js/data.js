@@ -2044,4 +2044,5 @@ window.SS = window.SS || {};
     save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} },
     reset() { const keep = this.data.settings; this.data = fresh(); this.data.settings = keep; this.save(); }, // progress only
   };
+  SS.mapDef = (id) => (id === 'home' ? SS.HOME : SS.MAPS.find((m) => m.id === id)); // (your own safe room is a map like the others, only not on the list: js/saferoom.js)
 })(window.SS);

@@ -1182,7 +1182,7 @@
     if (starting || mode === 'game' || mode === 'loading') return;
     if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
     SS.Audio.init();
-    const def = SS.MAPS.find((m) => m.id === mapId);
+    const def = SS.mapDef(mapId); if (!def || (def.home && N.active)) return; // (your own safe room: js/saferoom.js)
     const md = fromNet ? netMode : o.mode || sv().mode || 'classic'; if (md === 'nightly' && N.active) return; // (that one is played alone)
     const rules = md === 'custom' && SS.Custom ? o.rules || SS.Custom.current() : undefined; if (!fromNet && md !== 'nightly' && !o.once) { sv().last = { map: mapId, mode: md }; if (rules) sv().last.rules = rules; SS.Save.save(); } // Continue
     starting = true; queue = [];
@@ -1208,7 +1208,7 @@
         hideLoading();
         if (fromNet || (!SS.Touch.enabled && !locked() && !freeMouse())) setPaused(true); // a click is needed to grab the mouse
         setTimeout(() => SS.Audio.startAmbient('game'), 300);
-        SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell', map: def.id });
+        SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell', map: def.id }); if (game && game.town && game.town.tune) game.town.tune();
       }, Math.max(300, (o.quick ? 2300 : 5000) - (performance.now() - t0)));
     }, 650);
   }
@@ -1273,9 +1273,9 @@
       SS.Music.setMode('lobby');
       if (document.pointerLockElement) document.exitPointerLock();
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
-      resetPreview(); refreshTop(); setPanel(false);
+      resetPreview(); refreshTop(); setPanel(false); if (result && result.home !== undefined) $('quit').textContent = 'End run';
       { const mm = $('menu'); mm.classList.remove('enter'); void mm.offsetWidth; mm.classList.add('enter'); setTimeout(() => mm.classList.remove('enter'), 2200); } // the menu builds itself in again
-      showResult(result);
+      if (!result || result.home === undefined) showResult(result); else if (result.home.play) startMatch(result.home.play); else if (result.home) openTab(result.home); // (out of your safe room: no list of the dead)
     });
   }
   // What you did, what fell, what you are closest to, and straight back in if you like (js/almost.js)
@@ -1309,10 +1309,10 @@
     $('pauseTitle').textContent = game.net ? 'Menu' : 'Paused';
     $('pauseText').textContent = SS.Touch.enabled ? (game.net ? 'Online games keep running! Tap Resume to play.' : 'Tap Resume to continue.')
       : game.net ? 'Online games keep running! Click Resume to grab the mouse.' : freeMouse() ? 'Click Resume to play.' : 'Click Resume to grab the mouse and play.';
-    $('quit').textContent = game.net ? (game.isHost ? 'End match for everyone' : 'Leave match') : 'End run';
+    $('quit').textContent = game.net ? (game.isHost ? 'End match for everyone' : 'Leave match') : game.mode.home ? 'Back to the menu' : 'End run';
   }
   $('resume').addEventListener('click', () => { SS.Audio.init(); SS.Touch.fullscreen(); lockPointer(); if (freeMouse()) setPaused(false); });
-  $('quit').addEventListener('click', () => { if (!game) return; setPaused(false); game.forfeit(); });
+  $('quit').addEventListener('click', () => { if (!game) return; setPaused(false); if (game.mode.home) game.town.leave(''); else game.forfeit(); });
   $('openSettings').addEventListener('click', () => {
     renderSettings($('setBody'));
     $('pause').classList.add('hidden'); $('settingsModal').classList.remove('hidden');
@@ -1455,7 +1455,7 @@
     else if (mode === 'loading') { /* the loading screen covers everything */ }
     else { try { updateMenu(dt); } catch (e) { oops(e); menu.veiled = false; } if (!menu.veiled) { renderer.render(menu.scene, menu.cam); if (!document.body.classList.contains('in-vault')) drawMotes(dt); } } // (the vault hides the room: no need to draw it)
   }
-  SS.MainMenu.init({ sv, open: openTab, start: (id, o) => startMatch(id, false, null, o), closed: () => mode === 'menu' && !starting && !titleUp && !chestOpen && $('menu').classList.contains('closed') && $('result').classList.contains('hidden') && $('settingsModal').classList.contains('hidden') }); // js/mainmenu.js
+  SS.MainMenu.init({ sv, open: openTab, start: (id, o) => startMatch(id, false, null, o), home: () => startMatch('home', false, null, { mode: 'home', once: true, quick: true }), closed: () => mode === 'menu' && !starting && !titleUp && !chestOpen && $('menu').classList.contains('closed') && $('result').classList.contains('hidden') && $('settingsModal').classList.contains('hidden') }); // js/mainmenu.js
   applySettings(); resetPreview(); refreshTop(); renderTab(); menu.palT = 1.2;
   SS.Music.loadTracks().then(() => { SS.Music.refresh(); if (tab === 'settings') renderTab(); }); // your own music, saved on this device
   requestAnimationFrame(loop);
