@@ -869,3 +869,8 @@ body.pale.ingame #hud :is(.wl, .scorebox span, #xpRank b) { color: #8e0a0e !impo
 body.pale.ingame #thr :is(span, kbd) { color: #26292b !important; opacity: .75; }
 body.pale.ingame #hud .hpbar { background: rgba(20, 10, 10, .45) !important; }
 body.pale.ingame #cross i { background-color: #111 !important; box-shadow: 0 0 2px rgba(255, 255, 255, .8) !important; }
+/* and while the moon is red, nothing that has to be read may be red */
+body.redsky.ingame #hud :is(.wl, .scorebox span, #xpRank, #xpRank b, #zLeft, #modeTag, .hint) { color: #ffd9c8 !important; text-shadow: 0 0 6px rgba(20, 0, 0, .9); }
+body.redsky.ingame #waveNum { filter: brightness(2.6) saturate(.35); }
+body.redsky.ingame #msg .big { color: #fff0e6 !important; text-shadow: 0 0 34px rgba(30, 0, 0, .95), 0 5px 0 rgba(30, 0, 0, .8) !important; }
+body.redsky.ingame #msg .sub { color: #ffe2d4 !important; text-shadow: 0 0 10px rgba(20, 0, 0, .95), 0 1px 2px #1a0000 !important; }

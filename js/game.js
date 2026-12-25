@@ -3039,7 +3039,7 @@
       if (this.pact) this.pact.waveStart();
       if (this.market) this.market.waveStarted(n); // Blood Bonds pay out
       if (SS.Prog) SS.Prog.waveStart(this, n);
-      const M = this.mut && SS.MUTATORS.find((x) => x.id === this.mut), mm = this.md && this.md.waveMsg && this.md.waveMsg(n, count);
+      const M = this.mut && SS.MUTATORS.find((x) => x.id === this.mut), mm = (this.md && this.md.waveMsg && this.md.waveMsg(n, count)) || (!M && this.town && this.town.waveMsg && this.town.waveMsg(n)); /* (a map can have something to say: Nowhere's blood moon) */
       if (this.md) this.md.waveStart(n);
       if (this.talk && n > 1) this.talk.ev('wave');
       if (mm) this.message(mm[0], mm[1], true);
@@ -3052,7 +3052,7 @@
       if (this.mut === 'fury') this.fury = Math.min(this.fury, 0.5);
       this.mut = null;
       this.addPoints(50 * n, 'WAVE CLEAR'); if (SS.Prog) SS.Prog.waveClear(this, n);
-      { const cm = this.md && this.md.clearMsg && this.md.clearMsg(n); if (cm) this.message(cm[0], cm[1], true); else this.message(`WAVE ${n} SURVIVED`, this.pact ? 'Sign a pact. Then get ready.' : 'Grab what you can. More are coming.', true); }
+      { const cm = (this.md && this.md.clearMsg && this.md.clearMsg(n)) || (!this.pact && this.town && this.town.clearMsg && this.town.clearMsg(n)); if (cm) this.message(cm[0], cm[1], true); else this.message(`WAVE ${n} SURVIVED`, this.pact ? 'Sign a pact. Then get ready.' : 'Grab what you can. More are coming.', true); }
       SS.Audio.waveEnd(); if (this.md) this.md.waveClear(n); if (this.talk && !this.over) this.talk.ev('clear');
       if (this.pact && !this.over) this.pact.offer(n);
       const p = this.player; // downed or dead players get back up between waves

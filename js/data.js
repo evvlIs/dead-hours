@@ -1754,7 +1754,7 @@ window.SS = window.SS || {};
       // Flat ground, snow, fog and trees, for ever: no walls, no houses, no props, nothing for sale (bare: js/game.js leaves all of that out).
       // The little grid is only where you start; everything past it is worked out as you walk (js/nowhere.js).
       id: 'nowhere', name: 'Nowhere', stars: 2, unlock: 0, hpMul: 1, bare: true,
-      desc: 'Snow, fog and trees. No houses, no walls, no edge: walk as far as you like. There is nothing to buy, but after every wave something is lying in the snow.',
+      desc: 'Snow, fog and trees. No houses, no walls, no edge: walk as far as you like. There is nothing to buy, but after every wave something is lying in the snow. Some of the trees are pink. Every fifth wave the moon comes up red.',
       theme: { style: 'nowhere', wall: 'forest', floor: 'grass', fog: 0xbabec1, fogNear: 0.5, fogFar: 31, sky: 0xe6eaee, ambient: 1.1, lamp: 0xffffff },
       grid: ['.........', '.........', '.........', '.........', '....P....', '.........', '.........', '.........', '.........'],
     },
