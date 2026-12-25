@@ -2360,15 +2360,15 @@
   });
   // ---- the girls' eyes: an almond cut into the face, the ball bulging out between two lids, a dark lash line that runs out into a wing.
   // u runs along the eye from the inner corner (-1) to the outer one (1); both edges are drawn against the skull, so nothing floats
-  const PI = Math.PI, AE = { x: 0.0378, y: 0.0206, w: 0.0194, tilt: 0.0028, up: 0.0119, lo: 0.0078, dome: 0.0034 }, cl1 = (v) => Math.max(0, 1 - v * v);
-  const eyeUp = (u) => AE.up * Math.pow(cl1(u + 0.12 * cl1(u)), 0.58) + AE.tilt * u, eyeLo = (u) => -AE.lo * Math.pow(cl1(u - 0.16 * cl1(u)), 0.7) + AE.tilt * u;
+  const PI = Math.PI, AE = { x: 0.0378, y: 0.0206, w: 0.0194, tilt: 0.0028 }, cl1 = (v) => Math.max(0, 1 - v * v);
+  const eyeUp = (u) => 0.0119 * Math.pow(cl1(u + 0.12 * cl1(u)), 0.58) + AE.tilt * u, eyeLo = (u) => -0.0078 * Math.pow(cl1(u - 0.16 * cl1(u)), 0.7) + AE.tilt * u;
   const skullZ = (x, y) => 0.108 * Math.sqrt(Math.max(0.02, 1 - (x / 0.097) ** 2 - ((y - 0.02) / 0.119) ** 2));
   const sheet = (s, nu, nv, f) => { // a sheet of nu by nv squares; f(a, b) says where: [along, up, how far off the skull, u, v]
     const g = new THREE.BufferGeometry(), A = [], U = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f(i / nu, j / nv), x = AE.x + q[0], y = AE.y + q[1]; A.push(s * x, y, skullZ(x, y) + q[2]); U.push(q[3] || 0, q[4] || 0); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (s > 0) I.push(a, b, d, a, d, c); else I.push(a, d, b, a, c, d); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return P(g);
   };
-  const eyeOff = (x, y) => 0.0016 + AE.dome * cl1(x / AE.w) * cl1(y / 0.0125) + 0.0009 * Math.exp(-(x * x + (y - 0.0016) ** 2) / 0.00006); // the ball, and the cornea on it
+  const eyeOff = (x, y) => 0.0016 + 0.0034 * cl1(x / AE.w) * cl1(y / 0.0125) + 0.0009 * Math.exp(-(x * x + (y - 0.0016) ** 2) / 0.00006); // the ball, and the cornea on it
   const almondBall = (s) => sheet(s, 26, 14, (a, b) => { const u = a * 2 - 1, x = u * AE.w, y0 = eyeLo(u) - 0.0006, y = y0 + (eyeUp(u) + 0.0006 - y0) * b; return [x, y, eyeOff(x, y), 0.5 + x / 0.041, 0.5 + y / 0.029]; });
   const almondLids = (s) => [
     sheet(s, 26, 7, (a, b) => { const u = a * 2 - 1, c = Math.sqrt(cl1(u)), t = Math.max(0, (b - 0.14) / 0.86), k = 0.4 + 0.6 * c; return [u * (AE.w + 0.0012), eyeUp(u) - 0.0002 + t * (0.0022 + 0.0056 * c), b === 0 ? 0.001 : k * (0.0066 * Math.cos(t * PI * 0.56) + 0.0012 * Math.sin(t * PI)) - 0.0012 * t]; }),
@@ -2389,27 +2389,14 @@
       g = x.createLinearGradient(0, 24, 0, 176); g.addColorStop(0, 'rgba(26,10,20,0.86)'); g.addColorStop(0.45, 'rgba(40,18,30,0.4)'); g.addColorStop(1, 'rgba(40,18,30,0)'); x.fillStyle = g; x.fillRect(0, 0, 512, 362); // (the lid throws a shadow on it)
     }); t.anisotropy = 4; const m = std(0xffffff, t, 0.14); m.emissive.setHex(0xffffff); m.emissiveMap = t; m.emissiveIntensity = 0.16; return m;
   })());
-  const smokeMat = () => SMOKE || (SMOKE = (() => { const t = SS.tex(64, 128, (x) => { const g = x.createLinearGradient(0, 128, 0, 0); g.addColorStop(0, 'rgba(12,5,9,0.94)'); g.addColorStop(0.3, 'rgba(18,6,13,0.86)'); g.addColorStop(0.62, 'rgba(34,11,22,0.5)'); g.addColorStop(0.9, 'rgba(40,14,26,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); x.globalCompositeOperation = 'destination-in'; const h = x.createLinearGradient(0, 0, 64, 0); h.addColorStop(0.08, 'rgba(0,0,0,0)'); h.addColorStop(0.4, 'rgba(0,0,0,0.85)'); h.addColorStop(0.7, '#000'); h.addColorStop(0.97, 'rgba(0,0,0,0)'); x.fillStyle = h; x.fillRect(0, 0, 64, 128); }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return std(0xffffff, t, 0.62, { transparent: true, depthWrite: false }); })()); // eyeshadow: black at the lashes, gone before the brow
-  // The gothics have the same eye, drawn again: the lid hangs a little lower and lifts at the temple, the ball is rounder, the ink is one piece from the nose to the tip of the wing.
-  // 'g' girls, 'b' boys (no wing). The shape is lent to the functions above while a piece is being built
-  const GE = { g: { w: 0.0198, tilt: 0.0036, up: 0.0104, lo: 0.0078, dome: 0.0046, wing: [0.0098, 0.0066], th: 0.0027 }, b: { w: 0.0186, tilt: 0.0012, up: 0.0092, lo: 0.0066, dome: 0.004, wing: [0.0022, 0.0004], th: 0.0013 } };
-  const lent = (k, f) => { const was = Object.assign({}, AE); Object.assign(AE, GE[k]); try { return f(GE[k]); } finally { Object.assign(AE, was); } }, gGeo = (n, k, f) => mergeParts('g' + n + '_' + k, () => lent(k, f));
-  const gInk = (s, e) => sheet(s, 48, 4, (a, b) => { const v = a / 0.76, u = Math.min(1, v * 2 - 1), w = Math.max(0, v - 1) / (1 / 0.76 - 1), th = (q) => e.th * (0.36 + 0.64 * q * q), X = (q) => q * AE.w; let x = X(u), lo = eyeUp(u) - 0.0005, hi;
-    if (w > 0) { x += w * e.wing[0]; lo += w * e.wing[1] - 0.0007 * Math.sin(w * PI) * (e.wing[0] / 0.0098); } // (it leaves the corner the way the lower lid was going)
-    if (v < 0.6) hi = lo + th(v); else { const x0 = X(0.2), y0 = eyeUp(0.2) - 0.0005 + th(0.6), x1 = X(1) + e.wing[0], y1 = eyeUp(1) - 0.0005 + e.wing[1], t = (x - x0) / (x1 - x0), sl = (eyeUp(0.21) - eyeUp(0.19)) / X(0.02) * (x1 - x0), d = y1 - y0; hi = Math.max(lo + th(Math.min(1, v)) * (1 - w), y0 + sl * t * (1 - t) * (1 - t) + d * t * t * (3 - 2 * t) - 0.0004 * Math.sin(t * PI)); }
-    const c = Math.sqrt(cl1(u)); return [x, lo + (hi - lo) * b, (0.4 + 0.6 * c) * 0.0069 + 0.0007 + 0.0008 * Math.sin(b * PI) - w * 0.0012]; });
-  const gInkLo = (s, e) => sheet(s, 26, 2, (a, b) => { const u = -0.35 + a * 1.35, th = e.th * 0.42 * Math.pow(a, 0.8), c = Math.sqrt(cl1(u)); return [u * AE.w, eyeLo(u) + 0.0009 - (th + 0.0004) * (1 - b), (0.35 + 0.65 * c) * 0.0048 + 0.0006 * Math.sin(b * PI) + 0.0005]; });
-  const gLash = (s) => [0.3, 0.52, 0.72, 0.9].map((u, i) => { const x = AE.x + u * AE.w, y = AE.y + eyeUp(u) + 0.0016; return spike(s * x, y, skullZ(x, y) + (0.4 + 0.6 * Math.sqrt(cl1(u))) * 0.0066, s * (0.45 + u * 0.7), 0.8 - u * 0.25, 0.7 - u * 0.3, 0.0046 + i * 0.0008, 0.0006); });
-  const gSmoke = (s) => sheet(s, 26, 9, (a, b) => { const u = a * 2 - 1, c = Math.sqrt(cl1(u)), t = b * 1.2, k = 0.4 + 0.6 * c; return [u * (AE.w + 0.0016), eyeUp(u) - 0.0002 + t * (0.0024 + 0.006 * c), Math.max(0.0005, k * (0.0066 * Math.cos(t * PI * 0.56) + 0.0012 * Math.sin(t * PI)) - 0.0012 * t + 0.0006), a, b]; });
-  const gBrow = (s) => sheet(s, 22, 3, (a, b) => { const x = 0.0185 + a * 0.0405, y = 0.0492 + 0.0066 * Math.sin(Math.min(1, a / 0.66) * PI * 0.5) - 0.0066 * Math.max(0, (a - 0.6) / 0.4) ** 1.5, w = 0.0036 * Math.pow(1 - a, 0.6) * Math.min(1, 0.5 + a * 3) + 0.0003, Y = y + (b - 0.5) * w; return [x - AE.x, Y - AE.y, 0.0022 * Math.exp(-((x - 0.034) ** 2) / 0.0006 - (Y - 0.047) ** 2 / 0.0001) + 0.0007 + 0.0012 * Math.sin(b * PI)]; });
-  const gothEye = { ball: (k) => gGeo('Ball', k, () => both(almondBall)), shine: (k) => gGeo('Shine', k, shineF), smoke: (k) => gGeo('Smoke', k, () => both(gSmoke)), brows: () => gGeo('Brows', 'g', () => both(gBrow)), ink: (k) => gGeo('Ink', k, (e) => [...both((s) => gInk(s, e)), ...both((s) => gInkLo(s, e)), ...(k === 'g' ? [...gLash(-1), ...gLash(1)] : [])]) };
+  // The gothic girls ('g') keep the first eyes: a round ball with an iris and a pupil set on it, a flat lash line, and the ring of ink from SS.buildAdorn
   const headGeo = (k) => mergeParts('head_' + k, () => {
-    const goth = k === 'g' || k === 'b' ? k : ''; if (goth) k = k === 'g' ? 'f' : 'h';
+    const goth = k === 'g'; if (goth) k = 'f';
     const z = k[0] === 'z', a = k === 'a', f = k === 'f', p = [z ? P(deadSkull()) : P(faceSkull(k))];
     for (const s of [-1, 1]) {
       if (!(k === 'z2' && s > 0)) p.push(P(G.ear(), s * 0.098, 0.005, -0.005));
-      if (goth) p.push(...lent(goth, () => almondLids(s))); else if (k === 'h') p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, 0.17)); // upper lids, open
-      if (f && !goth) p.push(...almondLids(s));
+      if (k === 'h') p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, 0.17)); // upper lids, open
+      if (goth) p.push(P(geo('lid', () => new THREE.SphereGeometry(0.0188, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.36)), s * 0.037, 0.022, 0.088, 0.12)); else if (f) p.push(...almondLids(s));
     }
     if (k === 'a') p.push(E(0.005, 0.012, 0.008, 0, -0.004, 0.104, -0.3), E(0.005, 0.004, 0.005, 0, -0.014, 0.109));
     else if (z) { if (k !== 'z1') p.push(E(0.008, 0.026, 0.013, 0, 0.004, 0.099, -0.25), E(0.0105, 0.009, 0.009, 0, -0.016, 0.108)); } // thin, rotting nose
@@ -2424,7 +2411,7 @@
   // brows and lids all get it too): dark hollows round the eyes, sunken cheeks, a raw nose, a scabbed cut at the
   // hairline, and stubble over the jaw and upper lip on the men.
   const grimHead = (k) => geo('grim_' + k, () => {
-    const g = headGeo(k).clone(), p = g.attributes.position, col = new Float32Array(p.count * 3), male = k === 'h' || k === 'b';
+    const g = headGeo(k).clone(), p = g.attributes.position, col = new Float32Array(p.count * 3), male = k === 'h';
     const g2 = (x, y, cx, cy, r) => Math.exp(-((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (r * r));
     const sm = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
     for (let i = 0; i < p.count; i++) {
@@ -2441,7 +2428,7 @@
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return g;
   });
-  const eyesGeo = (k) => mergeParts('eyes_' + k, () => { if (k === 'f') return both(almondBall); const e = EYE[k]; return both((s) => E(e.r * e.sx, e.r * e.sy, e.r * e.sz, s * e.x, e.y, e.z)); });
+  const eyesGeo = (k) => mergeParts('eyes_' + k, () => { if (k === 'f') return both(almondBall); const e = EYE[k === 'g' ? 'f' : k]; return both((s) => E(e.r * e.sx, e.r * e.sy, e.r * e.sz, s * e.x, e.y, e.z)); });
   const irisGeo = (k) => mergeParts('iris_' + k, () => k === 'a'
     ? both((s) => E(0.0118, 0.0163, 0.0035, s * 0.039, 0.016, 0.1052))
     : both((s) => k === 'z' ? E(0.0085, 0.0085, 0.003, s * 0.037, 0.022, 0.1035) : E(0.0102, 0.0106, 0.003, s * 0.0365, 0.0215, 0.1033)));
@@ -2449,7 +2436,6 @@
     ? both((s) => E(0.0062, 0.008, 0.0019, s * 0.039, 0.016, 0.1074))
     : k === 'z' ? both((s) => E(0.0058, 0.0058, 0.0016, s * 0.037, 0.02, 0.0965))
     : both((s) => E(0.005, 0.0052, 0.0013, s * 0.0365, 0.0215, 0.1058)));
-  const shineF = () => [].concat(...both((s) => [[0.0044, 0.0044, 0.0021, 0.0025], [-0.0042, -0.0036, 0.001, 0.0011]].map(([x, y, w, h]) => { const X = Math.abs(s * AE.x + x), Y = AE.y + y; return E(w, h, 0.0006, s * AE.x + x, Y, skullZ(X, Y) + eyeOff(X - AE.x, y) + 0.0002, 0, s * 0.35); })));
   const shineGeo = (k) => mergeParts('shine_' + k, () => k === 'a'
     ? [].concat(...both((s) => [E(0.0034, 0.0034, 0.0017, s * 0.039 + 0.0042, 0.0235, 0.109), E(0.0018, 0.0018, 0.001, s * 0.039 - 0.0035, 0.0095, 0.1088)]))
     : k === 'f' ? [].concat(...both((s) => [[0.0044, 0.0052, 0.0022, 0.0026], [-0.0042, -0.0036, 0.0011, 0.0012]].map(([x, y, w, h]) => { const X = Math.abs(s * AE.x + x), Y = AE.y + y; return E(w, h, 0.0006, s * AE.x + x, Y, skullZ(X, Y) + eyeOff(X - AE.x, y) + 0.0002, 0, s * 0.35); })))
@@ -2461,6 +2447,10 @@
   const lipsGeo = (k) => mergeParts('lips_' + k, () => k === 'f'
     ? [E(0.0185, 0.0055, 0.009, 0, -0.0475, 0.0925), E(0.0155, 0.0066, 0.0092, 0, -0.0555, 0.0895)] // fuller lips
     : [E(0.0205, 0.0046, 0.0085, 0, -0.0475, 0.092), E(0.017, 0.0054, 0.0088, 0, -0.0545, 0.089)]);
+  const gothLash = () => mergeParts('lash_g', () => [ // a soft lash line with a little flick at the outer corner
+    ...both((s) => E(0.0165, 0.0021, 0.004, s * 0.0375, 0.0345, 0.1015, 0.2, s * 0.25, s * -0.04)),
+    ...both((s) => P(BOX(0.009, 0.0026, 0.004), s * 0.055, 0.0345, 0.0955, 0, s * 0.6, s * 0.25)),
+  ]);
   const lashGeo = () => mergeParts('lash_f', () => [...both((s) => lashLine(s)), ...both((s) => lowLine(s)), ...lashes(-1), ...lashes(1)]);
   // anime: bold upper lash line, thin brows, small mouth
   const animeLinesGeo = () => mergeParts('lines_a', () => [
@@ -2738,7 +2728,7 @@
   const beltGeo = () => mergeParts('belt', () => [P(geo('beltT', () => new THREE.TorusGeometry(0.152, 0.015, 6, 28)), 0, 0, 0, Math.PI / 2, 0, 0, 1, 0.68, 1), P(BOX(0.042, 0.032, 0.01), 0, 0, 0.11)]);
   const skirtGeo = (len, flare) => geo('skirt' + len + (flare ? 'f' + flare : ''), () => new THREE.CylinderGeometry(0.162, 0.162 + (flare || len * (len < 0.4 ? 0.42 : 0.3)), len, flare ? 30 : 22, 1, true).scale(1, 1, 0.8)); // (a tutu flares out wide)
 
-  let FM = null, SMOKE = null;
+  let FM = null;
   const faceMats = () => FM || (FM = { pupil: new THREE.MeshBasicMaterial({ color: 0x060404 }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff }), line: new THREE.MeshBasicMaterial({ color: 0x120a0c }) });
 
   // o: materials { skin, top, sleeve, fore, legs, shoe, hand, hair, eyeWhite, iris, mouth, teeth, skirt, belt },
@@ -2761,9 +2751,9 @@
     const head = j(neck, 'head', 0, 0.14, 0); if (!o.anime && !o.dummy) head.scale.setScalar(0.94); // a real-sized head, not a doll's
     const zv = o.faceVar || 0;
     const grim = o.grim && (face === 'h' || face === 'f');
-    const goth = o.goth && !o.dummy && !o.anime ? (fem ? 'g' : 'b') : '';
-    m(head, grim ? grimHead(goth || face) : headGeo(goth || (face === 'z' ? 'z' + zv : face)), grim ? o.grim : o.skin);
-    d(head, goth ? gothEye.ball(goth) : eyesGeo(face), goth || face === 'f' && !o.dummy ? eyeMat(o.iris.color.getHex()) : o.eyeWhite).userData.eye = true;
+    const goth = o.goth && face === 'f' && !o.dummy, eye = goth ? 'g' : face;
+    m(head, grim ? grimHead(eye) : headGeo(face === 'z' ? 'z' + zv : eye), grim ? o.grim : o.skin);
+    d(head, eyesGeo(eye), eye === 'f' && !o.dummy ? eyeMat(o.iris.color.getHex()) : o.eyeWhite).userData.eye = true;
     if (face === 'z') {
       d(head, pupilGeo('z'), o.iris);
       d(head, cavityGeo(zv), o.mouth);
@@ -2773,13 +2763,12 @@
       if (o.teeth) d(jaw, teethGeo('lo'), o.teeth);
       d(jaw, jawCavityGeo(), o.mouth);
     } else if (!o.dummy) {
-      if (goth) { d(head, gothEye.smoke(goth), smokeMat()).userData.eye = true; d(head, gothEye.ink(goth), F.line).userData.eye = true; }
-      else if (face !== 'f') { d(head, irisGeo(face), o.iris).userData.eye = true; d(head, pupilGeo(face), F.pupil).userData.eye = true; } // (a girl's are painted on the ball)
-      d(head, goth ? gothEye.shine(goth) : shineGeo(face), F.shine).userData.eye = true;
-      d(head, goth === 'g' ? gothEye.brows() : browsGeo(face), o.hair);
+      if (eye !== 'f') { d(head, irisGeo(face), o.iris).userData.eye = true; d(head, pupilGeo(face), F.pupil).userData.eye = true; } // (a girl's are painted on the ball)
+      d(head, shineGeo(goth ? 'h' : face), F.shine).userData.eye = true;
+      d(head, browsGeo(face), o.hair);
       if (face === 'a') d(head, animeLinesGeo(), F.line);
       else d(head, lipsGeo(face), o.mouth).userData.mouth = true;
-      if (face === 'f' && !goth) d(head, lashGeo(), F.line).userData.eye = true;
+      if (face === 'f') d(head, goth ? gothLash() : lashGeo(), F.line).userData.eye = true;
     }
 
     const hs = o.hairStyle;
@@ -2838,7 +2827,7 @@
       shoe: std(0xffffff, null, 0.62, { vertexColors: true }), shoeColor: grit(o.shoes), hair: std(o.hair[0], SS.hairTex(), o.anime ? 0.5 : 0.8), hairStyle: o.hair[1], hairMix: o.hair2 != null ? o.hairMix || 'tips' : (o.adorn || []).some((a) => a === 'streak' || a === 'bangstreak') ? 'streak' : undefined, locks: SS.Locks ? SS.Locks.mat(o.hair[0], o.hair2 != null ? o.hair2 : o.accent, o.gloss || 1, o.hairGlow || 0) : null, hairAcc: o.hairAcc != null ? std(o.hairAcc, null, 0.5) : null,
       eyeWhite: std(0xf2eee8, null, 0.25), mouth: std(doll ? 0x9a1424 : o.anime ? 0x3a1a1a : female ? 0xc25a68 : 0xa0544c, null, doll ? 0.2 : female ? 0.35 : 0.5),
       iris: o.anime ? std(o.eyes || 0x3a6ad8, null, 0.3, { emissive: o.eyes || 0x3a6ad8, emissiveIntensity: 0.35 }) : std(o.eyes || (female ? 0x3a5a7a : 0x4a3220), null, 0.25),
-      goth: !!((o.gothic || o.emogoth) && female) || (o.adorn || []).includes('eyeliner'), anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
+      goth: female && !!(o.gothic || o.emogoth || (o.adorn || []).includes('eyeliner')), anime: !!o.anime, female, gear: SS.gearFits(o, gearId) ? gearId : 'none', grim, mask: o.mask, maskTint: grit(o.top[0]), maskHair: o.hair ? grit(o.hair[0]) : undefined, // a mask can hide headgear that would clash with it
       skirt: skirtM, skirtLen: o.skirtLen, skirtFlare: sp === 'tutu' ? 0.15 : undefined,
       belt: o.anime || o.skirt || o.top[1] === 'overalls' || o.top[1] === 'trench' || o.top[1] === 'gravedigger' ? null : std(0x2a1e16, null, 0.5),
     });
@@ -2912,7 +2901,7 @@
       add(J.head, SS.Bangs.streak(true), m, 0, 0, 0).userData.hair = true;
     }
     if (kind === 'eyeliner') { // heavy smudged liner, a little flick at the corner
-      if (!o.anime) return; const ink = std(0x060606, null, 0.6); // (everybody else has it on the lid already: gothEye)
+      const ink = std(0x060606, null, 0.6);
       for (const s of [-1, 1]) {
         add(J.head, geo('adLiner', () => new THREE.TorusGeometry(0.019, 0.0032, 6, 18)), ink, s * 0.037, 0.022, 0.096).scale.set(1.08, 0.92, 0.5);
         add(J.head, geo('adFlick', () => new THREE.BoxGeometry(0.014, 0.003, 0.003)), ink, s * 0.058, 0.03, 0.09, 0, s * -0.5, s * 0.5);
