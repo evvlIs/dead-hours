@@ -324,23 +324,11 @@
 
   // ======================= the skins =======================
   SS.SKIN_CATS.splice(SS.SKIN_CATS.findIndex((c) => c.id === 'neon') + 1, 0,
-    { id: 'cosmic', name: 'Cosmic', icon: '☄', color: '#9aa8ff', isNew: true, desc: 'Stardust, a brass star chart, a nebula and a cosmonaut who never came home. And something out there that pulls.' });
+    { id: 'cosmic', name: 'Cosmic', icon: '☄', color: '#9aa8ff', isNew: true, desc: 'A brass star chart, a nebula and a cosmonaut who never came home. And something out there that pulls.' });
   const PUP = SS.SKIN_CATS.find((c) => c.id === 'puppy'); if (PUP) PUP.isNew = true;
   const SK = (id, name, cat, rar, o) => Object.assign({ id, name, cat, rar }, o);
   const NEB = ['255,60,200', '130,70,255', '40,210,230', '255,130,90'];
   const DEF = [
-    SK('stardust', 'Stardust', 'cosmic', 'rare', {
-      desc: 'A clear night on a gun: deep blue, thick with stars that twinkle, a band of the Milky Way across it and silver trim. A ringed planet turns on its chain with a moon going round. Shots leave stardust; kills burst into a ring of stars.',
-      body: { tex: (x, s, R, g) => { P.soft(x, s, R, g ? '#000' : '#0a0e26', 18, g ? 'rgba(0,0,0,0)' : 'rgba(90,110,220,0.22)', g ? 'rgba(0,0,0,0)' : 'rgba(0,0,8,0.4)', 20, 60); clouds(x, s, R, ['150,170,255', '200,180,255'], 10, g ? 0.12 : 0.18, 14, 40); stars(x, s, R, 320, g, 5); },
-        glow: true, r: 0.3, m: 0.2, e: 0xffffff, ei: 1.1, env: 0.6, anim: (m, t, e0) => { m.emissiveIntensity = e0 * (0.72 + 0.28 * Math.sin(t * 2.7) * Math.sin(t * 1.3 + 1)); } },
-      parts: { tex: (x, s, R) => { P.brushed(x, s, R, '#c8ccd8'); P.lattice(x, s, 6, 4, SH.star, 'rgba(255,255,255,0.5)', 0, 4, 0.3); }, r: 0.16, m: 1, env: 1.2 },
-      furn: { tex: (x, s, R) => { P.velvet(x, s, R, '#0c1030'); P.lattice(x, s, 5, 5, SH.star, 'rgba(200,210,255,0.6)', 0, 4, 0.3); }, r: 0.9, m: 0 },
-      charm: 'saturn', flash: 0xd0e0ff, tracer: 0xc8d8ff, kill: 'starburst', snd: 'stardust',
-      trail: { frame: 1, col: [0xffffff, 0xc8d8ff, 0xffe8b0], s: [0.03, 0.008], life: [0.5, 1], n: 8, drag: 2, spin: 3, spread: 0.2 },
-      aura: [{ icon: 1, mode: 'spark', n: 6, col: [0xffffff, 0xc8d8ff], size: [0.01, 0.016], life: [0.6, 1.2], blend: 'add', a: 0.9, spin: 1 },
-        { icon: SPR.planet, mode: 'orbit', n: 3, col: [0xffd8a0, 0xa0c8ff, 0xffb0d0], size: [0.016, 0.022], life: [2, 3], blend: 'normal', a: 0.95 }],
-      iconFx: badge((x) => D.planet(x, '#ffe0b0', 'rgba(0,0,0,0.25)')),
-    }),
     SK('starchart', 'Star Chart', 'cosmic', 'rare', {
       desc: 'An old map of the heavens: midnight blue, the constellations picked out in gold leaf, the great circles of the sky ruled across it, brass fittings and a tooled leather grip. A brass armillary sphere turns its rings round a little sun. Kills draw a new constellation in the air.',
       body: { tex: (x, s, R, g) => {

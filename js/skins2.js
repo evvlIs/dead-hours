@@ -318,16 +318,6 @@
       aura: [{ icon: S.button, mode: 'fall', n: 5, col: [0x8a0a10, 0x141010, 0xe0d8c8], size: [0.012, 0.018], life: [2, 3], blend: 'normal', a: 1, spin: 1 }],
       iconFx: emblem('button', '#8a0a14', '#1a0808'),
     }),
-    SK('mouthful', 'Mouthful', 'sinister', 'epic', {
-      desc: 'Wet gums full of teeth, rows and rows of them, the throat between them glowing red as it breathes. Yellowed enamel, raw sinew and a set of wind-up chattering teeth that never stop. Kills spit teeth.',
-      body: { tex: (x, s, R, g) => { P.soft(x, s, R, '#7a1424', 30, 'rgba(220,90,110,0.35)', 'rgba(30,0,6,0.4)', 8, 30); P.noise(x, s, R, 900, 0.08); if (g) P.fill(x, s, '#000'); teeth(x, s, g); }, glow: true, r: 0.22, m: 0.05, e: 0xff1020, ei: 0.9, env: 0.5, anim: 'breathe' },
-      parts: { tex: (x, s, R) => P.bone(x, s, R), r: 0.5, m: 0 },
-      furn: { tex: (x, s, R) => P.sinew(x, s, R), r: 0.4, m: 0 },
-      charm: 'dentures', flash: 0xff4040, tracer: 0xffe0d0, kill: 'teeth', snd: 'mouthful', gap: 110,
-      aura: [{ icon: S.tooth, mode: 'fall', n: 5, col: [0xf2ead2, 0xe0d4b0], size: [0.012, 0.018], life: [1.8, 2.6], blend: 'normal', a: 1, spin: 1 },
-        { icon: 15, mode: 'drip', n: 3, col: [0xd8a0a8], size: [0.01, 0.014], life: [1.6, 2.4], blend: 'normal', a: 0.7 }],
-      iconFx: emblem('tooth', '#f2ead2'),
-    }),
     SK('faceless', 'The Faceless', 'sinister', 'legendary', {
       desc: 'Black, and under the black, pale hands pressing out from the inside, palms flat, glowing cold when they push. Black iron, grave cloth and a severed hand on a chain that slowly closes its fingers. Every shot leaves a breath of pale smoke; kills bring hands up out of the floor.',
       body: { tex: (x, s, R, g) => { P.soft(x, s, R, '#0e0c0f', 24, 'rgba(60,56,66,0.35)', 'rgba(0,0,0,0.5)', 14, 50); P.noise(x, s, R, 1200, 0.07); if (g) P.fill(x, s, '#000'); P.scatter(x, s, R, 9, 14, 22, T.hand, g ? '#8a96b0' : '#bdb6b0', false); P.mist(x, s, R, g ? 'rgba(0,0,0,0)' : 'rgba(180,170,170,0.1)', 10); },

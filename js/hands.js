@@ -863,21 +863,19 @@ vec2 dHdxy_tri() { vec3 w = triW(); float h0 = triH(vLP, w); return ARM_K * bump
   const LOOK = {
     medic: { n: 0xe8909c }, ranger: { n: 0xc8603c, w: ['s', 0x5a6a34] }, finalgirl: { n: 0xc0142a, w: ['t', 0x16161a] },
     nurse: { n: 0xf4b0c0, w: ['t', 0xf080a0] }, rocker: { n: 0xff3a9a, a: 0x121216, r: SILVER }, witch: { n: 0x3a1650, r: SILVER },
-    prom: { n: 0xf27aaa, a: 0xf6eef0, w: ['b', 0xf6f0e8, 0xf6f0e8, 0xf2dce2], r: SILVER }, commuter: { n: 0x7a1838 }, jogger: { n: 0xff6a6a },
+    prom: { n: 0xf27aaa, a: 0xf6eef0, w: ['b', 0xf6f0e8, 0xf6f0e8, 0xf2dce2], r: SILVER }, jogger: { n: 0xff6a6a },
     waitress: { n: 0xd81c32, w: ['s', 0x7aa8a0] }, cheer: { n: 0xd0182c, a: 0xf6f2ec, w: ['s', 0xf6f2ec] },
-    goth: { n: 0x121016, a: 0x6a2a8a, w: ['b', 0x121016, 0x121016, 0x6a2a8a], r: SILVER }, sweater: { n: 0xc81c26, a: 0xf6f6f2 },
-    farmhand: { n: 0xf07850 }, sailor: { n: 0xf6a8c8, a: 0xf4f2ee }, idol: { n: 0xc8a8f4, a: 0xf6a8d0, w: ['s', 0xf0a8cc] }, miko: { n: 0xd8202e },
+    sweater: { n: 0xc81c26, a: 0xf6f6f2 },
+    farmhand: { n: 0xf07850 }, sailor: { n: 0xf6a8c8, a: 0xf4f2ee }, miko: { n: 0xd8202e },
     maid: { n: 0xf8c4d0, a: 0xfaf8f4, w: ['s', 0xfaf8f4] }, starlit: { n: 0xa878f8, a: 0xf4d470, w: ['b', 0xd8c8f8, 0xf4d470, 0xb070ff, 0xf8f0ff] },
     festival: { n: 0xe85a8a, a: 0xf6e8f0 }, kitty: { n: 0xf6a8cc, a: 0xc8b0f4 }, doll: { n: 0xc87a8a }, crowmother: { n: 0x0e0e10, r: SILVER },
     sister: { n: null }, banshee: { n: null }, countess: { n: 0x6a0a16, r: GOLD }, drowned: { n: null }, mothqueen: { n: 0x7a6a58 },
     medium: { n: 0x3a1a2c, r: GOLD }, lamb: { n: 0xf6d0d6 }, nightlight: { n: 0x121014, a: 0xc0102a }, velvetcrush: { n: 0x121014, a: 0xe8407a },
-    paperhearts: { n: 0xe85a96, a: 0x121014 }, bathaunt: { n: 0x121014, a: 0x9a4ae8 }, gravrose: { n: 0x3a0610, a: 0x0c0c0e },
-    heartbreak: { n: 0x121014 }, gravepunk: { n: 0x121014 }, // (the emo boys paint theirs black)
+    paperhearts: { n: 0xe85a96, a: 0x121014 },
+    heartbreak: { n: 0x121014 }, // (the emo boys paint theirs black)
     belle: { n: 0x5a0614, a: 0x0c0c0e, w: ['s', 0x0c0c0e], r: SILVER }, seamstress: { n: 0x121014, w: ['t', 0xe8c840] }, mannequin: { n: null },
     babysitter: { n: 0xf6b8c8, w: ['s', 0x8a6aa8] }, archer: { n: 0xe8d8d0, w: ['t', 0x1a1e3a] }, fortune: { n: 0x5a1a6a, a: 0xd8b04a, w: ['b', 0xd8b04a, 0x5a1a6a, 0xd8b04a], r: GOLD },
     trapeze: { n: 0xe02a6a, a: 0xe8c860, w: ['s', 0xe8c860] }, ticket: { n: 0xc81a2a, a: 0xfaf6f0, w: ['s', 0xfaf6f0] },
-    sweetmisery: { n: 0x0c0c0e, a: 0xe86a9a, w: ['b', 0x0c0c0e, 0xe86a9a, 0xf2ece4] }, cassettetears: { n: 0x8a4ad8, a: 0x0c0c0e, w: ['s', 0x0c0c0e] },
-    spiderlullaby: { n: 0x121014, a: 0xc0102a, w: ['b', 0x121014, 0xc0102a, 0x121014], r: SILVER }, brokenrecord: { n: 0x121014 }, ghostnote: { n: 0x121014 }, lightsout: { n: 0x121014 },
   };
   const KIND = { s: 'scrunchie', t: 'tie', b: 'beads' };
   function look(o) {

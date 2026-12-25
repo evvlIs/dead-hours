@@ -2770,7 +2770,7 @@
   SS.grit = (o, c) => { if (o.anime || c === undefined) return c; const k = new THREE.Color(c), h = {}; k.getHSL(h); k.setHSL(h.h, h.s * 0.7, h.l * 0.9); return k.getHex(); };
   // Player body from an outfit
   SS.buildPlayer = function (outfitId, gearId, backId, opts) {
-    const o = SS.OUTFITS.find((x) => x.id === outfitId) || SS.OUTFITS[0], lv = SS.realLevel ? SS.realLevel() : 1; SS.clothRes = opts && opts.res || (lv >= 2 ? 4 : lv ? 2 : 1);
+    if (SS.nowId) outfitId = SS.nowId('outfits', outfitId); /* (somebody still on yesterday's page) */ const o = SS.OUTFITS.find((x) => x.id === outfitId) || SS.OUTFITS[0], lv = SS.realLevel ? SS.realLevel() : 1; SS.clothRes = opts && opts.res || (lv >= 2 ? 4 : lv ? 2 : 1);
     // the gritty look: everything a little faded and grimy, worn for days (the anime collection keeps its colours)
     const W = o.anime ? 0.25 : 1, grit = (c) => SS.grit(o, c);
     const top = std(0xffffff, SS.fabricTex(grit(o.top[0]), o.top[1], 0, W), o.top[1] === 'leather' ? 0.45 : 0.88);

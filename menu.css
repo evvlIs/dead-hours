@@ -303,6 +303,8 @@ i.ft-bk::before, i.ft-bk::after { content: ''; position: absolute; top: 7px; wid
 .pr-it b { display: block; font: 500 13.5px/1.2 var(--q-label); color: #9a8c78; } .pr-it small { font: 400 12px var(--q-label); color: #7d7060; }
 .pr-it.got, .pr-it.next { border-top-color: #e8b850; } .pr-it.got img, .pr-it.next img { filter: none; } .pr-it.got b, .pr-it.next b { color: #f2e2c0; } .pr-it.got > i, .pr-it.next > i { color: #e8b850; } .pr-it.next { background: rgba(232, 176, 70, .12); }
 .prestige-h { color: #e8b850 !important; } #menu .item.c-prestige { border-color: rgba(216, 162, 60, .4) !important; }
+.one-h { color: #f2e6d4 !important; } #menu .item.c-one { border-color: rgba(206, 40, 32, .42) !important; }
+.fold { display: flex; align-items: center; gap: 18px; margin: 4px 0 14px; padding: 10px 16px; border-left: 3px solid #b3140e; background: rgba(120, 10, 8, .22); } .fold p { margin: 0 !important; flex: 1; } .fold b { color: #f2e6d4; font-weight: 400; }
 #prFx { position: fixed; inset: 0; z-index: 72; display: grid; place-items: center; overflow: auto; background: radial-gradient(ellipse at 50% 38%, rgba(60, 38, 8, .82), rgba(4, 3, 3, .97) 62%); animation: mmFade .35s ease both; color: #f2e6ce; text-align: center; } #prFx.out { opacity: 0; transition: opacity .4s; }
 #prFx.top { background: radial-gradient(ellipse at 50% 38%, rgba(110, 28, 4, .85), rgba(4, 3, 3, .97) 64%); }
 .px-in { padding: 24px 20px; } .px-em { position: relative; width: 220px; height: 220px; margin: 0 auto; } .px-em > div { position: absolute; inset: 0; } .px-em svg { width: 220px; height: 220px; display: block; }

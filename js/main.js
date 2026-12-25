@@ -321,7 +321,7 @@
   function makePals(i = 0) {
     if (i >= (SS.mobile ? 2 : 3) || pals.length > i) return; if (mode !== 'menu' || N.active) { menu.palT = 4; return; }
     try {
-      const used = new Set([sv().equip.outfit, ...pals.map((p) => p.id)]), cols = new Set(pals.map((p) => p.col)), L = SS.OUTFITS.filter((o) => !o.variantOf && !used.has(o.id) && !cols.has(SS.colOf(o)) && (i !== 1 || o.body !== (pals[0] && pals[0].body))), o = L[(Math.random() * L.length) | 0], h = SS.buildPlayer(o.id, 'none', 'none'), type = PAL_GUNS[i][(Math.random() * PAL_GUNS[i].length) | 0], gun = SS.buildGun(type, 0, null, 'menu');
+      const used = new Set([sv().equip.outfit, ...pals.map((p) => p.id)]), cols = new Set(pals.map((p) => p.col)), L = SS.OUTFITS.filter((o) => !used.has(o.id) && !cols.has(SS.colOf(o)) && (i !== 1 || o.body !== (pals[0] && pals[0].body))), o = L[(Math.random() * L.length) | 0], h = SS.buildPlayer(o.id, 'none', 'none'), type = PAL_GUNS[i][(Math.random() * PAL_GUNS[i].length) | 0], gun = SS.buildGun(type, 0, null, 'menu');
       SS.seatGun(gun); h.J.handR.add(gun); menu.scene.add(h.root); pals.push({ id: o.id, col: SS.colOf(o), body: o.body, root: h.root, J: h.J, gun, i, h, ph: rand(0, 6.28) });
     } catch (e) { console.error(e); }
     setTimeout(() => makePals(i + 1), 220);
@@ -827,7 +827,7 @@
         <p><b>Game modes:</b> pick one beside the poster of the map. <b>Chaos</b> rolls a new curse every wave (sprinters, giants, big heads, low gravity, exploding corpses, gun roulette...). <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
         <p><b>Account</b> (optional): create an account with an email and a password and your save is kept in the cloud. Log in with it on your phone, in the browser or in the desktop app and you play on with the same coins, outfits, perks and records. If a device already has other progress, the game asks which save to keep. Without an account everything stays on this device as before.</p>
         <p><b>Wardrobe:</b> everything you own: Outfits (filter Boys / Girls), Headgear, Back (packs, banners, a raven, wings) and Weapon skins. Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
-        <p><b>Shop:</b> everything you do not own yet. Buy something and you wear it at once, and it moves to the Wardrobe. Every outfit also comes in two other colourways: pick one with the dots under its card.</p>
+        <p><b>Shop:</b> everything you do not own yet. Buy something and you wear it at once, and it moves to the Wardrobe. Looks that were only another one in a different colour are one look now: if you owned them, you own the one they became and got back the coins you paid for them.</p>
         <p><b>✦ Weapon skins:</b> the Shop's nine chests (Gothic, Sinister, Cute, Spectral, Neon, Toxic, Frostbite, Infernal, Midway) cost 1000 ¢ each and hold one skin from that collection you do not have yet: <span style="color:#4a9cff">Rare</span> 69%, <span style="color:#b45aff">Epic</span> 24%, <span style="color:#ffb02a">Legendary</span> 6% or <span style="color:#ff3048">Mythic</span> 1.5%. Every collection has one Mythic skin, and it builds a whole model of its own round the gun (an organ with a rose window, a living maw with an eye, fairy wings, a ghost lantern, hologram rings, toxic canisters, an ice wyrm's skull, a demon's skull, a Ferris wheel) that moves and answers every shot, leaves a trail along every shot and has its own kill effect and sounds. A skin repaints the whole gun, down to the grip panels, pads, trim and slots, and gives it a swinging charm, an aura, its own muzzle flash and tracers, sounds on every shot, kill and equip, and an effect on every kill. In the Wardrobe's Weapon skins slot, wear one on every weapon or give each weapon its own (melee weapons share one). Wonder weapons keep their look. Your teammates see and hear your skins.</p>
         <p>When you die, kills, headshots and waves reached turn into coins (¢) for the Shop and for perks.</p>
         <p><b>Online co-op (2–4 players, free):</b> one player opens <b>Play online → Create a room</b> and sends the 5-letter code. Friends open the same game link, go to <b>Play online → Join with a code</b>. The host picks the map. If you go down, a teammate revives you by holding <kbd>E</kbd>. Press <kbd>Enter</kbd> or <kbd>T</kbd> to chat (on phones tap 💬). The match ends when the whole squad is down.</p>
@@ -842,36 +842,29 @@
   // Outfits, headgear and back items: the Wardrobe shows what you own, the Shop sells everything else. Buy something and
   // it moves over to the Wardrobe (and you are wearing it).
   function renderCosmetics(body, s, kind, shop, head) {
-    const fams = {}; // a look -> its colourways
-    SS.OUTFITS.forEach((o) => { if (o.variantOf) (fams[o.variantOf] = fams[o.variantOf] || []).push(o); });
     const SLOT = { outfits: 'outfit', gear: 'gear', back: 'back' };
     const has = (k, id) => s.owned[k].includes(id), earned = new Set([...SS.OUTFITS, ...SS.GEAR, ...SS.BACK].filter((x) => x.earned).map((x) => x.id)), here = (k, id) => has(k, id) !== shop && !(shop && earned.has(id)); // belongs on this page (what the Book of the Dead and a prestige give is never sold)
     const state = (k, v) => (s.equip[SLOT[k]] === v.id ? 'Equipped' : has(k, v.id) ? 'Owned' : `${v.price} ¢`);
     const stCls = (t) => (t === 'Equipped' ? 'eq' : t === 'Owned' ? 'own' : 'buy');
     const swatch = (o) => `<i style="background:${hexs(o.hair[0])}"></i><i style="background:${hexs(o.top[0])}"></i><i style="background:${hexs(o.skirt || o.legs[0])}"></i>`;
     const myOutfit = SS.OUTFITS.find((o) => o.id === s.equip.outfit) || SS.OUTFITS[0];
-    const famOf = (k, it) => (k === 'outfits' && fams[it.id] ? [it, ...fams[it.id]].filter((v) => here(k, v.id)) : null);
-    const shown = (k, it) => { const f = famOf(k, it); return f ? f.length > 0 : here(k, it.id); };
     const card = (k, it) => {
-      const slot = SLOT[k], fam = famOf(k, it);
-      const cur = (fam && (fam.find((v) => s.equip[slot] === v.id) || fam[0])) || it; // the card shows the colourway you wear (or the first one on this page)
-      const owned = has(k, cur.id), eq = s.equip[slot] === cur.id, st = state(k, cur);
+      const owned = has(k, it.id), eq = s.equip[SLOT[k]] === it.id, st = state(k, it);
       const hid = k === 'gear' && it.id !== 'none' && !SS.gearFits(myOutfit, it.id);
-      const icon = SS.Pics && it.id !== 'none' ? `<div class="lk"><img data-look="${k}:${cur.id}" alt=""></div>` : k === 'outfits' ? `<div class="swatch">${swatch(cur)}</div>` : `<div class="emoji">${it.icon}</div>`; // (its portrait: js/portraits.js)
-      const dots = fam && fam.length > 1 ? `<div class="cw">${fam.map((v) => `<b data-v="${v.id}" class="${v === cur ? 'on' : ''} ${has('outfits', v.id) ? 'own' : ''}" style="background:linear-gradient(135deg, ${hexs(v.top[0])} 50%, ${hexs(v.skirt || v.legs[0])} 50%)" title="${v.cw || 'Original'}"></b>`).join('')}</div>` : '';
-      return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} c-${SS.colOf(it)} ${hid ? 'hid' : ''}" data-kind="${k}" data-id="${cur.id}">${it.isNew && !owned ? '<em class="it-new">NEW</em>' : ''}${icon}<div class="nm">${it.name}</div>${fam ? `<div class="cwn">${cur.cw || 'Original'}</div>` : ''}${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
-        <div class="pr" data-st="${stCls(st)}">${st}</div>${dots}</div>`;
+      const icon = SS.Pics && it.id !== 'none' ? `<div class="lk"><img data-look="${k}:${it.id}" alt=""></div>` : k === 'outfits' ? `<div class="swatch">${swatch(it)}</div>` : `<div class="emoji">${it.icon}</div>`; // (its portrait: js/portraits.js)
+      return `<div class="item ${eq ? 'eq' : ''} ${owned ? 'own' : ''} c-${SS.colOf(it)} ${hid ? 'hid' : ''}" data-kind="${k}" data-id="${it.id}">${it.isNew && !owned ? '<em class="it-new">NEW</em>' : ''}${icon}<div class="nm">${it.name}</div>${hid ? '<div class="cwn">hidden by your mask</div>' : ''}
+        <div class="pr" data-st="${stCls(st)}">${st}</div></div>`;
     };
     let any = false;
-    const sec = (cls, title, tip, k, list) => { const l = list.filter((x) => shown(k, x)); if (!l.length) return ''; if (l.some((x) => x.id !== 'none')) any = true; return `${title ? `<h2 class="${cls}">${title}</h2>` : ''}${tip ? `<p class="tip">${tip}</p>` : ''}<div class="grid">${l.map((x) => card(k, x)).join('')}</div>`; };
+    const sec = (cls, title, tip, k, list) => { const l = list.filter((x) => here(k, x.id)); if (!l.length) return ''; if (l.some((x) => x.id !== 'none')) any = true; return `${title ? `<h2 class="${cls}">${title}</h2>` : ''}${tip ? `<p class="tip">${tip}</p>` : ''}<div class="grid">${l.map((x) => card(k, x)).join('')}</div>`; };
     // one section per collection (Carnival, Gothic, Sinister, Nightmares, Everyday, Anime), the new pieces first
     const cols = (k, list) => SS.COLLECTIONS.map((C) => sec(C.cls + '-h', C.name + (C.isNew ? ' <span>new</span>' : ''), k === 'outfits' ? C.tip : '', k, list.filter((x) => SS.colOf(x) === C.id).sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0)))).join('');
     const wb = (menu.wbody = menu.wbody || 'all'), chip = (v, label) => `<button class="chip ${wb === v ? 'on' : ''}" data-wb="${v}">${label}</button>`;
-    let html = head;
+    let html = head; const fd = s.folded;
+    if (fd) html += `<div class="fold"><p><b>${fd.n} thing${fd.n > 1 ? 's' : ''} you owned looked the same as something else.</b> You own the one ${fd.n > 1 ? 'they' : 'it'} became${fd.coins ? `, and <b>${fd.coins.toLocaleString('en-US')} ¢</b> came back to you` : ''}.</p><button class="btn small" id="foldOk">Good</button></div>`;
     if (kind === 'outfits') {
-      const fit = (o) => wb === 'all' || (wb === 'f') === (o.body === 'f'), base = SS.OUTFITS.filter((o) => !o.variantOf && fit(o));
-      html += `<div class="chips sub">${chip('all', 'Everyone')}${chip('m', 'Boys')}${chip('f', 'Girls')}</div>
-        <p class="tip">The dots under a card are its colourways${shop ? ' you do not own yet' : ' you own'}. ${SS.Touch.enabled ? 'Tap a dot to ' + (shop ? 'buy' : 'wear') + ' it.' : 'Hover a dot to try it on, click it to ' + (shop ? 'buy' : 'wear') + ' it.'}</p>`;
+      const fit = (o) => wb === 'all' || (wb === 'f') === (o.body === 'f'), base = SS.OUTFITS.filter(fit);
+      html += `<div class="chips sub">${chip('all', 'Everyone')}${chip('m', 'Boys')}${chip('f', 'Girls')}</div>`;
       html += cols('outfits', base);
     } else if (kind === 'gear') {
       html += `<p class="tip">Masks hide what would clash with them: a full mask hides all headgear, face masks keep crowns and horns.</p>`;
@@ -885,7 +878,7 @@
       : `<div class="empty"><p>No ${what} of your own here yet.</p><button class="btn go" data-goshop="${kind}">Open the Shop</button></div>`;
     else html += shop ? `<p class="tip">${SS.Touch.enabled ? 'Tap' : 'Hover to try it on, click'} to buy. What you buy goes on at once and moves to your <a href="#" data-gowar="${kind}">Wardrobe</a>.</p>`
       : `<p class="tip">Only what you own is here: the rest waits in the <a href="#" data-goshop="${kind}">Shop</a>. ${SS.Touch.enabled ? 'Tap to wear.' : 'Hover to preview, click to wear.'}</p>`;
-    body.innerHTML = html; if (SS.Pics) SS.Pics.fill(body);
+    body.innerHTML = html; if (SS.Pics) SS.Pics.fill(body); if (fd) $('foldOk').addEventListener('click', () => { SS.Audio.uiClick(); delete s.folded; SS.Save.save(); renderTab(); });
     body.querySelectorAll('[data-wb]').forEach((b) => b.addEventListener('click', () => { SS.Audio.uiClick(); menu.wbody = b.dataset.wb; renderTab(); }));
     const tryOn = (k, id) => { menu.showBack = k === 'back' && id !== 'none'; setPreview(k === 'outfits' ? id : s.equip.outfit, k === 'gear' ? id : s.equip.gear, k === 'back' ? id : s.equip.back); };
     body.querySelectorAll('.item').forEach((el) => {
@@ -893,14 +886,6 @@
       el.addEventListener('mouseenter', () => tryOn(k, id));
       el.addEventListener('mouseleave', resetPreview);
       el.addEventListener('click', () => buyOrEquip(k, id, el));
-      const nm = el.querySelector('.cwn'), pr = el.querySelector('.pr'), sw = el.querySelector('.swatch'), im = el.querySelector('.lk img');
-      const show = (v) => { nm.textContent = v.cw || 'Original'; const st = state(k, v); pr.textContent = st; pr.dataset.st = stCls(st); if (sw) sw.innerHTML = swatch(v); if (im) { im.dataset.look = 'outfits:' + v.id; SS.Pics.get('outfits', v.id, (u) => { if (im.dataset.look === 'outfits:' + v.id) { im.src = u; im.classList.add('on', 'now'); } }, true); } };
-      el.querySelectorAll('.cw b').forEach((d) => { // a colourway: hover to try it on, click to buy or wear it
-        const v = SS.OUTFITS.find((o) => o.id === d.dataset.v), mine = SS.OUTFITS.find((o) => o.id === id);
-        d.addEventListener('mouseenter', () => { tryOn('outfits', v.id); show(v); });
-        d.addEventListener('mouseleave', () => { tryOn('outfits', id); show(mine); });
-        d.addEventListener('click', (e) => { e.stopPropagation(); buyOrEquip(k, v.id, el); });
-      });
     });
   }
   // Companions: somebody small who comes along (js/pets.js)
@@ -1071,7 +1056,7 @@
     N.updateMe();
     const st = $('tabBody').scrollTop;
     resetPreview(); refreshTop(); renderTab(); $('tabBody').scrollTop = st;
-    if (bought) menuToast(`${it.name}${it.cw ? ' (' + it.cw + ')' : ''} is yours and on. It is in your Wardrobe now.`);
+    if (bought) menuToast(`${it.name} is yours and on. It is in your Wardrobe now.`);
   }
   function buyUpgrade(id, btn) {
     SS.Audio.init();

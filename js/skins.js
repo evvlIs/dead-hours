@@ -22,14 +22,14 @@
     legendary: { id: 'legendary', name: 'Legendary', color: 0xffb02a, css: '#ffb02a', w: 6 },
   };
   SS.SKIN_CATS = [
-    { id: 'gothic', name: 'Gothic', icon: '✝', color: '#a58ad0', desc: 'Black velvet, widow lace, rosaries and stained glass.' },
+    { id: 'gothic', name: 'Gothic', icon: '✝', color: '#a58ad0', desc: 'Black velvet, stained glass, a broken heart, six feet of earth and a music box that is still going.' },
     { id: 'sinister', name: 'Sinister', icon: '☠', color: '#e0262d', desc: 'Bad omens, a butcher, eyes that follow you and a soul-eater.' },
-    { id: 'cute', name: 'Cute', icon: '♥', color: '#ff8ac8', desc: 'Bubblegum, macarons, kitties and love hearts. Still deadly.' },
-    { id: 'spectral', name: 'Spectral', icon: '☾', color: '#8fdcff', desc: 'Cold wraith steel, séance candles, ectoplasm and a banshee.' },
+    { id: 'cute', name: 'Cute', icon: '♥', color: '#ff8ac8', desc: 'Bubblegum, kitties, love hearts and a wish. Still deadly.' },
+    { id: 'spectral', name: 'Spectral', icon: '☾', color: '#8fdcff', desc: 'Séance candles, ectoplasm, a lantern nobody carries and a banshee.' },
     { id: 'neon', name: 'Neon', icon: '◆', color: '#ff48d8', desc: 'Synthwave grids, arcade pixels, live circuits and a glitch.' },
-    { id: 'toxic', name: 'Toxic', icon: '☢', color: '#8aff3a', desc: 'Hazard stripes, sewer sludge, biohazards and a meltdown.' },
-    { id: 'frost', name: 'Frostbite', icon: '❄', color: '#9ad8ff', desc: 'Frost ferns, a snowfall, glacier ice and the coldest thing there is.' },
-    { id: 'infernal', name: 'Infernal', icon: '♆', color: '#ff7a20', desc: 'Live embers, brimstone, runes from a devil\'s forge and molten lava.' },
+    { id: 'toxic', name: 'Toxic', icon: '☢', color: '#8aff3a', desc: 'Hazard stripes, sewer sludge, a meltdown and a reactor full of plague.' },
+    { id: 'frost', name: 'Frostbite', icon: '❄', color: '#9ad8ff', desc: 'A snowfall, glacier ice, the coldest thing there is and what sleeps under it.' },
+    { id: 'infernal', name: 'Infernal', icon: '♆', color: '#ff7a20', desc: 'Brimstone, molten lava and somebody very old who owns both.' },
     { id: 'carnival', name: 'Midway', icon: '★', color: '#ffd040', desc: 'Circus stripes, old tickets, a funhouse and a grinning jester.' },
   ];
   SS.SKIN_PRICE = 1000;
@@ -234,22 +234,6 @@
   const S = (id, name, cat, rar, o) => Object.assign({ id, name, cat, rar }, o);
   SS.WSKINS = [
     // ---------------- Gothic ----------------
-    S('rosary', 'Black Rosary', 'gothic', 'rare', {
-      desc: 'Black lacquer strewn with little silver crosses, a crucifix on a string of jet beads, and pale crosses rising off it.',
-      body: { tex: (x, s, R) => { P.base(x, s, R, '#0e0c10', 900, 0.1); P.scatter(x, s, R, 12, 5, 8, SH.cross, '#b8b8c8', true); }, r: 0.22, m: 0.4, env: 0.7 },
-      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#9a9aa8'), r: 0.22, m: 0.95, env: 1 },
-      furn: { tex: (x, s, R) => P.leather(x, s, R, '#151116'), r: 0.65, m: 0.05 },
-      charm: 'rosary', flash: 0xd8d0ff, tracer: 0xd8d0ff, kill: 'crosses', snd: 'rosary',
-      aura: [{ icon: 12, mode: 'rise', n: 6, col: [0xd8d8f0], size: [0.016, 0.026], life: [1.6, 2.6], blend: 'add', a: 0.55 }],
-    }),
-    S('lace', "Widow's Lace", 'gothic', 'rare', {
-      desc: 'Deep plum under black widow lace, black velvet on the grip, a black rose, and dark petals that keep falling.',
-      body: { tex: (x, s, R) => { P.base(x, s, R, '#3a1240', 700, 0.08); P.lace(x, s, 'rgba(8,4,10,0.92)', 4); }, r: 0.5, m: 0.25, env: 0.4 },
-      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#2e2a34'), r: 0.3, m: 0.85, env: 0.8 },
-      furn: { tex: (x, s, R) => P.velvet(x, s, R, '#160a18'), r: 0.95, m: 0 },
-      charm: 'rose', flash: 0xc070ff, tracer: 0xb060ff, kill: 'petals', snd: 'lace',
-      aura: [{ icon: 2, mode: 'fall', n: 8, col: [0x2a0628, 0x4a0c40, 0x12040f], size: [0.018, 0.028], life: [2.2, 3.4], blend: 'normal', a: 0.9 }],
-    }),
     S('cathedral', 'Cathedral', 'gothic', 'epic', {
       desc: 'Stained glass lit from inside, gilded tracery and carved oak, motes of jewel-coloured light. Kills shatter into glass and a choir sings.',
       body: { tex: (x, s, R, g) => P.stained(x, s, R, STAINED, g ? '#000' : '#1a120a', 2.5), glow: true, r: 0.12, m: 0.1, e: 0xffffff, ei: 0.55, env: 0.5 },
@@ -270,14 +254,6 @@
         { icon: 8, mode: 'orbit', n: 6, col: [0xff2040], size: [0.012, 0.018], life: [1.5, 2.5], blend: 'add', a: 0.9 }],
     }),
     // ---------------- Sinister ----------------
-    S('omen', 'Bad Omen', 'sinister', 'rare', {
-      desc: 'Charcoal scratched with red sigils, a crow feather tied on, and black feathers drifting down around it.',
-      body: { tex: (x, s, R) => { P.base(x, s, R, '#1c1a1a', 1400, 0.12); P.scatter(x, s, R, 7, 10, 16, SH.sigil, 'rgba(150,20,16,0.85)'); P.scratches(x, s, R, 'rgba(160,30,20,0.5)', 26); }, r: 0.62, m: 0.35, env: 0.4 },
-      parts: { tex: (x, s, R) => P.base(x, s, R, '#1a1a1c', 1800, 0.2), r: 0.55, m: 0.75, env: 0.5 },
-      furn: { tex: (x, s, R) => P.cord(x, s, R, '#151212', '#050404', 10), r: 0.85, m: 0 },
-      charm: 'feather', flash: 0xff3020, tracer: 0xff2a1a, kill: 'feathers', snd: 'omen',
-      aura: [{ icon: 2, mode: 'fall', n: 6, col: [0x0a0a0c, 0x16141a], size: [0.024, 0.036], life: [2.4, 3.6], blend: 'normal', a: 0.95 }],
-    }),
     S('butcher', "Butcher's Hand", 'sinister', 'rare', {
       desc: 'Brushed stainless sprayed with old blood, a rusty meat hook, and a slow red drip that never stops.',
       body: { tex: (x, s, R) => { P.brushed(x, s, R, '#a4a4a4', 0.08); P.splatter(x, s, R, 'rgba(110,6,6,0.9)', 7); }, r: 0.32, m: 0.85, env: 0.9 },
@@ -314,14 +290,6 @@
       charm: 'heart', flash: 0xff80c0, tracer: 0xff80c8, kill: 'bubbles', snd: 'bubblegum',
       aura: [{ icon: 11, mode: 'rise', n: 8, col: [0xffc0e0, 0xffffff, 0xc0e8ff], size: [0.012, 0.026], life: [1.4, 2.4], blend: 'normal', a: 0.9 }],
     }),
-    S('macaron', 'Mint Macaron', 'cute', 'rare', {
-      desc: 'Mint and cream stripes with sprinkles, gold trim, a strawberry macaron dangling off it and a little sparkle.',
-      body: { tex: (x, s, R) => { P.base(x, s, R, '#a6f2d6', 300, 0.04); P.bands(x, s, '#fff6e6', 4, 0.35); P.sprinkles(x, s, R, 40); }, r: 0.38, m: 0.05, env: 0.4 },
-      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#e8c878', 0.05), r: 0.25, m: 0.95, env: 1 },
-      furn: { tex: (x, s, R) => P.base(x, s, R, '#fbeedb', 600, 0.06), r: 0.6, m: 0 },
-      charm: 'macaron', flash: 0x80ffd0, tracer: 0x90ffd8, kill: 'sprinkles', snd: 'macaron',
-      aura: [{ icon: 1, mode: 'rise', n: 7, col: [0xb0ffe0, 0xffffff, 0xffc0e0], size: [0.014, 0.024], life: [1.2, 2.2], blend: 'add', a: 0.85, spin: 1 }],
-    }),
     S('kitty', 'Kitty Kawaii', 'cute', 'epic', {
       desc: 'Lavender with kitty faces and paw prints, fluffy white grips and a little cat head that bobs. Kills leave paw prints in the air, and a meow.',
       body: { tex: (x, s, R) => { P.base(x, s, R, '#c4a6ff', 300, 0.04); P.lattice(x, s, 3, 15, SH.kitty, '#fff8ff', 0, '#4a3a6a'); P.scatter(x, s, R, 10, 5, 7, SH.paw, 'rgba(255,190,225,0.9)', true); }, r: 0.42, m: 0.05, env: 0.4 },
@@ -341,14 +309,6 @@
         { icon: 1, mode: 'orbit', n: 6, col: [0xffffff, 0xffe0f0, 0xe0f0ff], size: [0.014, 0.022], life: [1.2, 2], blend: 'add', a: 0.9, spin: 1 }],
     }),
     // ---------------- Spectral ----------------
-    S('wraith', 'Wraith Steel', 'spectral', 'rare', {
-      desc: 'Cold blue-grey steel fogged with frost, grey grave-wraps and a little ghost hanging on. Mist curls off it.',
-      body: { tex: (x, s, R) => { P.brushed(x, s, R, '#8492a4', 0.07); P.mist(x, s, R, 'rgba(210,235,255,0.22)', 12); }, r: 0.28, m: 0.85, env: 1 },
-      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#c4ccd8', 0.05), r: 0.2, m: 0.95, env: 1.1 },
-      furn: { tex: (x, s, R) => P.cord(x, s, R, '#525a64', '#30363e', 9), r: 0.85, m: 0 },
-      charm: 'ghost', flash: 0xa0d8ff, tracer: 0xa8dcff, kill: 'mist', snd: 'wraith',
-      aura: [{ icon: 7, mode: 'rise', n: 6, col: [0x9ec8ea, 0xc8e4f8], size: [0.03, 0.05], life: [1.8, 2.8], blend: 'add', a: 0.3 }],
-    }),
     S('seance', 'Séance', 'spectral', 'rare', {
       desc: 'Old dark wood written over with pale glowing moons, stars and letters, tarnished brass and a candle that never goes out.',
       body: { tex: (x, s, R, g) => { P.wood(x, s, R, '#3a2618', '20,12,6'); if (g) P.fill(x, s, '#000'); P.glyphs(x, s, R, g ? '#ffd8a0' : '#d8c8a0', 14); }, glow: true, r: 0.55, m: 0, e: 0xffc070, ei: 0.7, anim: 'flicker' },
@@ -429,15 +389,6 @@
       charm: 'barrel', flash: 0xa0c040, tracer: 0x90b030, kill: 'sludge', snd: 'sludge',
       aura: [{ icon: 15, mode: 'drip', n: 5, col: [0x6a8a20, 0x4a6a10], size: [0.012, 0.02], life: [1.6, 2.6], blend: 'normal', a: 1 }],
     }),
-    S('biohazard', 'Biohazard', 'toxic', 'epic', {
-      desc: 'Black composite stamped with glowing biohazard marks that breathe, a vial of something alive and toxic bubbles. Kills burst into a gas cloud.',
-      body: { tex: (x, s, R, g) => { P.base(x, s, R, '#0e110e', 1000, 0.1); if (g) P.fill(x, s, '#000'); P.lattice(x, s, 3, 22, SH.biohaz, g ? '#70ff40' : '#3a8a20'); }, glow: true, r: 0.45, m: 0.3, e: 0x60ff40, ei: 1, env: 0.4, anim: 'breathe' },
-      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#2a302a', 0.06), r: 0.35, m: 0.85, env: 0.7 },
-      furn: { tex: (x, s, R) => P.base(x, s, R, '#142014', 900, 0.1), r: 0.8, m: 0 },
-      charm: 'vial', flash: 0x60ff40, tracer: 0x60ff40, kill: 'biohaz', snd: 'biohazard', gap: 110,
-      aura: [{ icon: 11, mode: 'rise', n: 8, col: [0x80ff60, 0xc0ff80], size: [0.01, 0.02], life: [1.2, 2.2], blend: 'add', a: 0.8 },
-        { icon: 7, mode: 'rise', n: 5, col: [0x3a6a1a], size: [0.035, 0.06], life: [1.6, 2.6], blend: 'normal', a: 0.35 }],
-    }),
     S('meltdown', 'Meltdown', 'toxic', 'legendary', {
       desc: 'Lead-black casing split by cracks of reactor green that surge and flare, a live core spinning in its cage, sparks and fallout. Kills go critical.',
       body: { tex: (x, s, R, g) => { P.base(x, s, R, '#121612', 1400, 0.14); if (g) P.fill(x, s, '#000'); P.cracks(x, s, R, g ? '#a0ff50' : '#4aa020', 14, 2.8); }, glow: true, r: 0.45, m: 0.6, e: 0x80ff40, ei: 1.6, env: 0.5, anim: 'surge' },
@@ -449,14 +400,6 @@
         { icon: 8, mode: 'spark', n: 5, col: [0xe0ffa0, 0xffffff], size: [0.01, 0.018], life: [0.05, 0.12], blend: 'add', a: 1 }],
     }),
     // ---------------- Frostbite ----------------
-    S('rime', 'Rime', 'frost', 'rare', {
-      desc: 'Cold steel grown over with feathery frost, grey wool on the grip and an icicle that never melts. Your breath fogs off it.',
-      body: { tex: (x, s, R) => { P.brushed(x, s, R, '#8a9cb0', 0.07); P.frost(x, s, R, 'rgba(240,250,255,0.75)', 9); }, r: 0.3, m: 0.75, env: 1 },
-      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#d8e4ee', 0.05), r: 0.18, m: 0.95, env: 1.1 },
-      furn: { tex: (x, s, R) => P.fluff(x, s, R, '#6a7078'), r: 0.95, m: 0 },
-      charm: 'icicle', flash: 0xc8ecff, tracer: 0xc8f0ff, kill: 'frost', snd: 'rime',
-      aura: [{ icon: 7, mode: 'rise', n: 5, col: [0xe0f4ff, 0xc8e8ff], size: [0.03, 0.05], life: [1.6, 2.6], blend: 'add', a: 0.25 }],
-    }),
     S('snowfall', 'Snowfall', 'frost', 'rare', {
       desc: 'Midnight blue under a flurry of snowflakes, a red and white knitted grip, a silver snowflake that turns and snow that keeps falling. Kills burst into snow and sleigh bells.',
       body: { tex: (x, s, R) => { P.base(x, s, R, '#13234a', 600, 0.08); P.scatter(x, s, R, 18, 4, 9, SH.snowflake, 'rgba(240,248,255,0.92)'); }, r: 0.4, m: 0.2, env: 0.5 },
@@ -485,14 +428,6 @@
         { icon: 8, mode: 'spark', n: 4, col: [0xc0f4ff, 0xffffff], size: [0.008, 0.014], life: [0.06, 0.14], blend: 'add', a: 1 }],
     }),
     // ---------------- Infernal ----------------
-    S('cinder', 'Cinder', 'infernal', 'rare', {
-      desc: 'Charred black and still burning: embers glow and flicker all over it, a coal smoulders in a little iron cage, sparks drift up.',
-      body: { tex: (x, s, R, g) => { P.base(x, s, R, '#14100e', 1600, 0.16); if (g) P.fill(x, s, '#000'); P.cracks(x, s, R, g ? '#ff6a1a' : '#5a1a08', 5, 1.2); P.scatter(x, s, R, 60, 0.8, 2.2, SH.dot, g ? '#ffa040' : '#6a2008'); }, glow: true, r: 0.85, m: 0.1, e: 0xff6a20, ei: 1, anim: 'flicker' },
-      parts: { tex: (x, s, R) => P.base(x, s, R, '#2a2624', 1600, 0.16), r: 0.6, m: 0.7, env: 0.4 },
-      furn: { tex: (x, s, R) => P.wood(x, s, R, '#1a120c', '0,0,0'), r: 0.9, m: 0 },
-      charm: 'brazier', flash: 0xff8a30, tracer: 0xff9a40, kill: 'embers', snd: 'cinder',
-      aura: [{ icon: 8, mode: 'rise', n: 9, col: [0xff8a30, 0xffb050, 0xff5a10], size: [0.006, 0.012], life: [1, 1.8], blend: 'add', a: 1, speed: 0.09 }],
-    }),
     S('brimstone', 'Brimstone', 'infernal', 'rare', {
       desc: 'Sulphur-yellow rock crusted in soot, scorched iron and a little black pitchfork. It smells of struck matches; kills go up in yellow smoke.',
       body: { tex: (x, s, R) => { P.soft(x, s, R, '#b89a2a', 40, 'rgba(240,220,90,0.5)', 'rgba(70,50,10,0.55)', 8, 34); P.cracks(x, s, R, 'rgba(40,26,8,0.8)', 10, 1.8); P.splatter(x, s, R, 'rgba(26,20,14,0.55)', 5); P.noise(x, s, R, 1400, 0.18); }, r: 0.9, m: 0, env: 0.2 },
@@ -500,15 +435,6 @@
       furn: { tex: (x, s, R) => P.base(x, s, R, '#1e1812', 1800, 0.2), r: 0.9, m: 0 },
       charm: 'pitchfork', flash: 0xffd040, tracer: 0xffc830, kill: 'sulfur', snd: 'brimstone',
       aura: [{ icon: 7, mode: 'rise', n: 5, col: [0xc8b040, 0x8a7a28], size: [0.03, 0.05], life: [1.8, 2.8], blend: 'normal', a: 0.3 }],
-    }),
-    S('hellforged', 'Hellforged', 'infernal', 'epic', {
-      desc: 'Black iron hammered on a devil\'s anvil and cut with runes that glow like a forge being worked, a red-hot iron seal hanging off it. Kills burst into hellfire with an anvil strike.',
-      body: { tex: (x, s, R, g) => { P.brushed(x, s, R, '#1e1c1c', 0.08); P.scratches(x, s, R, 'rgba(255,255,255,0.05)', 30); if (g) P.fill(x, s, '#000'); P.lattice(x, s, 4, 9, SH.rune, g ? '#ff7a20' : '#8a2a08'); }, glow: true, r: 0.42, m: 0.8, e: 0xff5a10, ei: 1.3, env: 0.6, anim: 'breathe' },
-      parts: { tex: (x, s, R) => P.brushed(x, s, R, '#4a4644', 0.07), r: 0.35, m: 0.9, env: 0.7 },
-      furn: { tex: (x, s, R) => P.cord(x, s, R, '#2a1610', '#120806', 9), r: 0.85, m: 0 },
-      charm: 'seal', flash: 0xff6a20, tracer: 0xff6a20, kill: 'hellfire', snd: 'hellforged', gap: 120,
-      aura: [{ icon: 8, mode: 'rise', n: 8, col: [0xff7a20, 0xffb040], size: [0.008, 0.014], life: [1, 1.8], blend: 'add', a: 1 },
-        { icon: 7, mode: 'rise', n: 4, col: [0x2a1410], size: [0.04, 0.06], life: [1.6, 2.4], blend: 'normal', a: 0.35 }],
     }),
     S('inferno', 'Inferno', 'infernal', 'legendary', {
       desc: 'Molten rock that keeps flowing: black crust floating on glowing lava, a skull burning with a living flame, fire licking up off it all. Kills erupt, and something down below roars.',

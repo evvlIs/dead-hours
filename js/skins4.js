@@ -389,5 +389,5 @@ void main() {
 
   for (const sk of DEF) { SS.WSKINS.push(sk); SS.WSKIN[sk.id] = sk; }
   const SIN = SS.SKIN_CATS.find((c) => c.id === 'sinister');
-  if (SIN) SIN.desc = 'Bad omens, a butcher, eyes that follow you, a soul-eater, and a test with no right answers.';
+  if (SIN) SIN.desc = 'A butcher, eyes that follow you, a soul-eater, a stitched smile, and a test with no right answers.';
 })(window.SS);

@@ -18,7 +18,7 @@
   const SIT = {
     outfits(id) {
       const h = SS.buildPlayer(id, 'none', 'none', { fold: true, res: 2 }), J = h.J; J.shR.rotation.z = -0.16; J.shL.rotation.z = 0.16; J.elR.rotation.x = J.elL.rotation.x = -0.22; J.head.rotation.y = 0.16; J.head.rotation.x = 0.04; h.root.rotation.y = -0.36;
-      const top = Math.max(1.76, box(J.head).max.y), lo = 0.56; return [h.root, { up: 0.05, side: 0, fit: 1.05, box: [0, (top + lo) / 2 + 0.03, 0, 1.0, top - lo + 0.12] }];
+      const top = Math.max(1.76, box(J.head).max.y, (SS.OUTFITS.find((o) => o.id === id) || {}).tall || 0), lo = 0.56; return [h.root, { up: 0.05, side: 0, fit: 1.05, box: [0, (top + lo) / 2 + 0.03, 0, 1.0, top - lo + 0.12] }];
     },
     gear(id) {
       const h = SS.buildPlayer(SS.OUTFITS[0].id, id, 'none', { res: 1 }), g = h.J.head.children.find((c) => c.isGroup); h.root.rotation.y = -0.42; h.J.shR.rotation.z = -0.1; h.J.shL.rotation.z = 0.1; if (g) dummy(h.root, g);

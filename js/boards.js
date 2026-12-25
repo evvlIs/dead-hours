@@ -32,7 +32,7 @@
   // ---------- the page ----------
   let cache = {}, at = null, coop = false, pals = false, me = null, crowns = null, msg = '', seq = 0;
   const read = async (b, f) => { const k = b + (f ? '|f' : ''), c = cache[k]; if (c && Date.now() - c.t < 45e3) return c.r; const r = await C().rpc('dh_board', { p_board: b, p_friends: !!f }); cache[k] = { t: Date.now(), r }; return r; };
-  const row = (x) => { const p = num(x.pr, 0, 10), rk = num(x.rk, 1, 50), o = SS.OUTFITS.find((q) => q.id === x.fit); return `<li class="${x.me ? 'me' : ''}${x.pos < 4 ? ' p' + x.pos : ''}"><i>${fmt(x.pos)}</i>${P().emblem(rk, p + 1, 30)}<span><b>${SS.Prestige ? SS.Prestige.name(String(x.name), p) : esc(x.name)}</b><small>${o ? esc(o.name) : ''}${x.pal ? `${o ? ', ' : ''}on your list` : ''}</small></span><em>${fmt(x.t)}</em><strong>${num(x.w, 1, 999)}</strong></li>`; };
+  const row = (x) => { const p = num(x.pr, 0, 10), rk = num(x.rk, 1, 50), o = SS.OUTFITS.find((q) => q.id === SS.nowId('outfits', x.fit)); return `<li class="${x.me ? 'me' : ''}${x.pos < 4 ? ' p' + x.pos : ''}"><i>${fmt(x.pos)}</i>${P().emblem(rk, p + 1, 30)}<span><b>${SS.Prestige ? SS.Prestige.name(String(x.name), p) : esc(x.name)}</b><small>${o ? esc(o.name) : ''}${x.pal ? `${o ? ', ' : ''}on your list` : ''}</small></span><em>${fmt(x.t)}</em><strong>${num(x.w, 1, 999)}</strong></li>`; };
   function render(body, api) {
     if (api.arg) { const a = api.arg; coop = a[0] === 'c'; at = a[0] === 'n' ? 'n' : a.slice(2); } if (!at) at = 'n';
     const inn = C() && C().signedIn(), b = () => (at === 'n' ? 'n:' + day() : (coop ? 'c:' : 'm:') + at), q = (s) => body.querySelector(s), my = ++seq, live = () => my === seq && body.querySelector('.lb');
