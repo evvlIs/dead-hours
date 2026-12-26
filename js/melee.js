@@ -48,11 +48,21 @@
       blood(x, w, h, 34, [0.1, 1, 0, 0.85], 23);
     });
     T.cleaverEdge = W(256, 64, (x, w, h) => { x.fillStyle = '#c8ccd0'; x.fillRect(0, 0, w, h); streaks(x, w, h, 240, 0.12); blood(x, w, h, 34, [0.1, 1, 0, 0.85], 23); });
-    T.knife = W(256, 64, (x, w, h) => { // the flat of the knife: a dark coating, and a fuller (a groove) along the spine
-      x.fillStyle = '#3a3c3f'; x.fillRect(0, 0, w, h); noise(x, w, h, 1200, 0.1);
-      const y0 = h * 0.7, y1 = h * 0.88, x0 = w * 0.07, x1 = w * 0.52, r = (y1 - y0) / 2, g = x.createLinearGradient(0, y0, 0, y1);
-      g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.55, 'rgba(0,0,0,0.2)'); g.addColorStop(0.85, 'rgba(255,255,255,0.2)'); g.addColorStop(1, 'rgba(0,0,0,0.1)');
-      x.fillStyle = g; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y0); x.arc(x1, y0 + r, r, -PI / 2, PI / 2); x.lineTo(x0, y1); x.arc(x0, y0 + r, r, PI / 2, PI * 1.5); x.fill();
+    // the knife (V). Its flat: blackened by hand, scratched, and somebody has kept count on it; its grind: two steels folded together, etched
+    T.knife = W(512, 128, (x, w, h) => {
+      x.fillStyle = '#1d1e21'; x.fillRect(0, 0, w, h); noise(x, w, h, 5200, 0.09); const rnd = srand(77);
+      for (let k = 0; k < 90; k++) { x.strokeStyle = rgba(150, 156, 164, 0.05 + rnd() * 0.16); x.lineWidth = 0.5 + rnd() * 0.7; const px = rnd() * w, py = rnd() * h, l = 8 + rnd() * 70; x.beginPath(); x.moveTo(px, py); x.lineTo(px + l, py + (rnd() - 0.5) * 9); x.stroke(); }
+      for (let k = 0; k < 26; k++) { x.fillStyle = rgba(92, 54, 34, 0.08 + rnd() * 0.16); x.beginPath(); x.ellipse(rnd() * w, rnd() * h, 2 + rnd() * 9, 1 + rnd() * 4, rnd() * 3, 0, 7); x.fill(); }
+      x.lineCap = 'round'; for (let n = 0; n < 3; n++) for (let k = 0; k < 5; k++) { if (n === 2 && k > 2) break; const px = w * (0.05 + n * 0.062) + k * 5.4, a = k === 4; for (const [c, o, lw] of [['rgba(0,0,0,0.75)', 0.8, 2.2], ['rgba(196,200,206,0.85)', 0, 1.3]]) { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); if (a) { x.moveTo(px - 24, h * 0.66 + o); x.lineTo(px + 1, h * 0.52 + o); } else { x.moveTo(px + rnd() * 1.5, h * 0.5 + o); x.lineTo(px + 1.5 - rnd() * 3, h * 0.69 + o); } x.stroke(); } }
+    });
+    T.damask = W(512, 128, (x, w, h) => {
+      x.fillStyle = '#6e747b'; x.fillRect(0, 0, w, h); const rnd = srand(909), P = [0, 1, 2, 3, 4].map(() => [rnd() * 6.3, 0.012 + rnd() * 0.05, 2 + rnd() * 9]), eye = [0, 1, 2, 3, 4, 5].map(() => [rnd() * w, rnd() * h, 14 + rnd() * 26]);
+      const f = (px, y) => { let v = y; for (const [a, k, m] of P) v += Math.sin(px * k + a + y * 0.03) * m; for (const [ex, ey, er] of eye) { const d = Math.hypot((px - ex) * 0.45, y - ey) / er; if (d < 1) v += (1 - d) * (1 - d) * 26; } return v; };
+      const im = x.getImageData(0, 0, w, h), D = im.data; for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) { const v = f(px, y), q = 0.5 + 0.5 * Math.sin(v * 1.02), e = q * q * (3 - 2 * q), g = 46 + e * 70 + (e > 0.93 ? 34 : 0) + (((px * 7 + y * 13) % 5) - 2) * 1.6, o = (y * w + px) * 4; D[o] = g * 0.98; D[o + 1] = g; D[o + 2] = g * 1.045; } x.putImageData(im, 0, 0); noise(x, w, h, 900, 0.07);
+    });
+    T.cord = W(64, 64, (x, w, h) => { // oxblood cord, wound tight and black with use
+      x.fillStyle = '#120507'; x.fillRect(0, 0, w, h); for (let k = -1; k < 5; k++) { const px = k * 16; for (let q = 0; q < 7; q++) { const a = Math.sin((q + 0.5) / 7 * PI); x.strokeStyle = rgba(13 + a * 50, 4 + a * 3, 6 + a * 5, 1); x.lineWidth = 2.4; x.beginPath(); x.moveTo(px + q * 2 + 1, -2); x.lineTo(px + 16 + q * 2 + 1, h + 2); x.stroke(); } }
+      for (let k = 0; k < 160; k++) { x.strokeStyle = Math.random() < 0.6 ? 'rgba(0,0,0,0.3)' : 'rgba(170,70,66,0.1)'; x.lineWidth = 0.7; const px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 5, py - 3); x.stroke(); }
     });
     T.hamon = W(512, 64, (x, w, h) => { // the katana's polished face: dark steel, and along the edge the misty white of the hardened steel
       x.fillStyle = '#5c646a'; x.fillRect(0, 0, w, h); streaks(x, w, h, 140, 0.05);
@@ -154,7 +164,7 @@
     MM = {
       iron: std(0x3a3c40, 0.5, 0.6), // the hooks the wall buys hang on
       coat: met(0xffffff, T.coat, 0.55, 0.35, { envMapIntensity: 0.3 }), edge: met(0xffffff, T.edge, 0.18, 1, { envMapIntensity: 0.9 }), edgeClean: met(0xffffff, T.edgeClean, 0.18, 1, { envMapIntensity: 0.9 }),
-      satin: met(0xffffff, T.satin, 0.34, 0.92), knife: met(0xffffff, T.knife, 0.5, 0.5),
+      satin: met(0xffffff, T.satin, 0.34, 0.92), knife: met(0xffffff, T.knife, 0.46, 0.55), damask: met(0xffffff, T.damask, 0.33, 0.9, { envMapIntensity: 0.75 }), blackIron: met(0x4a4c52, T.satin, 0.34, 0.92, { envMapIntensity: 0.6 }), kRed: std(0x4c0206, 0.2, 0.1, { emissive: 0x2a0103, envMap: env, envMapIntensity: 0.6 }), cord: std(0xffffff, 0.8, 0, { map: T.cord, bumpMap: T.cord, bumpScale: 0.004 }),
       cleaverSteel: met(0xffffff, T.cleaver, 0.38, 0.88), cleaverEdge: met(0xffffff, T.cleaverEdge, 0.18, 1, { envMapIntensity: 0.9 }),
       burnish: met(0x6a7076, T.satin, 0.2, 0.95), hamon: met(0xffffff, T.hamon, 0.14, 0.95, { envMapIntensity: 0.7 }),
       habaki: met(0xc08a42, null, 0.24, 1), shakudo: met(0x2a2622, null, 0.32, 0.9), gold: met(0xd8aa48, null, 0.28, 1), brass: met(0xc09a48, null, 0.3, 1),
@@ -436,21 +446,40 @@
       blade(B, st, [2, 2, 3], { ridge: 0.0008, local: [2], cap1: true });
       return [B.build(), ['charWood', 'boneT', 'forged', 'ember']];
     },
-    knife() { // a fighting knife: a clip point, a dark coated flat with a fuller, a satin grind and a bright edge, a steel guard, stacked leather
-      const B = new Build(), st = []; // 0 coated flat, 1 satin steel, 2 edge, 3 leather
-      for (let i = 0; i <= 26; i++) {
-        const t = i / 26, z = 0.022 + 0.168 * (1 - Math.pow(1 - t, 1.5));
-        let s = -0.0095, e = 0.0205; if (z > 0.128) s += 0.0135 * Math.pow((z - 0.128) / 0.062, 1.6); if (z > 0.118) e -= (e - 0.004) * Math.pow((z - 0.118) / 0.072, 2.1); e = Math.max(e, s + 0.0004);
-        const k = 1 - 0.8 * Math.min(1, Math.max(0, (z - 0.16) / 0.03));
-        st.push([[s, z, 0.0024 * k], [s + (e - s) * 0.46, z, 0.0022 * k], [e - Math.min(0.0012, (e - s) * 0.2), z, Math.min(0.0005, 0.0022 * k)], [e, z, 0.00018]]);
+    knife() { // the one on V. A black blade that swells toward its point, sawn along the back, with three cuts right through it and red inside them; a ground
+      // face of folded steel under a bright edge; a claw on the guard, a bow over the knuckles with four teeth on it, cord on the grip, a spike to end it
+      const B = new Build(), Z0 = 0.02, Z1 = 0.206, FLAT = 0, GRIND = 1, EDGE = 2, IRON = 3, RED = 4, CORD = 5, lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k)), sst = (a, b, z) => { const k = Math.max(0, Math.min(1, (z - a) / (b - a))); return k * k * (3 - 2 * k); };
+      const CUTS = [[0.05, 0.08, 0.0032], [0.088, 0.117, 0.0032], [0.125, 0.147, 0.0026]]; // the holes: from, to, half as high
+      const saw = (z) => { if (z < 0.043 || z > 0.0925) return 0; const k = ((z - 0.043) / 0.0099) % 1; return k < 0.72 ? k / 0.72 : (1 - k) / 0.28; }; // (teeth that lean toward the hand)
+      const spine = (z) => { let s = -0.0128 - 0.0022 * sst(0.095, 0.104, z); s += 0.0046 * saw(z); if (z > 0.135) s += 0.0188 * Math.pow((z - 0.135) / (Z1 - 0.135), 1.35); return s; }; // a step up, then the long clip down to the point
+      const edge = (z) => { let e = 0.0195 - 0.0042 * sst(0.03, 0.068, z) + 0.0108 * sst(0.07, 0.134, z); if (z < 0.031) e -= 0.0062 * Math.pow(Math.sin(PI * Math.min(1, (z - Z0) / 0.011)), 0.8); if (z > 0.135) e -= (e - 0.0038) * Math.pow((z - 0.135) / (Z1 - 0.135), 2.3); return Math.max(e, spine(z) + 0.0003); }; // in, out again, and round to the point
+      const zs = new Set(); for (let k = 0; k <= 60; k++) zs.add(Z0 + (Z1 - Z0) * (1 - Math.pow(1 - k / 60, 1.25))); for (let k = 0; k < 5; k++) { zs.add(0.043 + k * 0.0099 + 0.00001); zs.add(0.043 + (k + 0.72) * 0.0099); } for (const [a, b] of CUTS) for (let k = 0; k <= 12; k++) zs.add(a + (b - a) * (0.5 - 0.5 * Math.cos(PI * k / 12)));
+      const Z = [...zs].sort((a, b) => a - b).filter((z, k, A) => !k || z - A[k - 1] > 0.00004), rows = [];
+      for (const z of Z) {
+        const s = spine(z), e = edge(z), wd = e - s, thin = 1 - 0.86 * sst(0.168, Z1, z), T = 0.0031 * thin, cy = lerp(-0.0012, 0.0004, (z - 0.05) / 0.09); let hh = 0; for (const [a, b, q] of CUTS) if (z >= a && z <= b) { const k = (z - a) / (b - a) * 2 - 1; hh = q * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(k), 2.6))); }
+        const c = Math.min(Math.max(cy, s + wd * 0.2), s + wd * 0.44), g = Math.max(c + 0.0002 + hh, s + wd * lerp(0.6, 0.5, (z - 0.03) / 0.1)), sw = Math.min(0.0034, wd * 0.16);
+        rows.push({ z, hh, p: [[s, z > 0.128 ? 0.0004 * thin : 0.0013], [s + sw, T], [c - hh, T], [c + hh, T], [g, T * 0.94], [e - Math.min(0.0015, wd * 0.16), Math.min(0.00055, T * 0.6)], [e, 0.00014]] });
       }
-      blade(B, st, [0, 1, 2]);
-      const gy = [-0.0195, -0.018, -0.0155, 0.029, 0.0315, 0.033], gs = [0.35, 0.8, 1, 1, 0.8, 0.35];
-      sweep(B, gy.map((y) => new V3(0, y, 0.017)), (i) => oval(0.0036 * gs[i], 0.0043 * gs[i], 10), { mat: 1, up: new V3(0, 0, 1) }); // the guard
-      sweep(B, along(0.012, -0.088, 24), (i, t) => { const sw = Math.sin(PI * t); return oval(0.0106 + 0.0013 * sw, 0.0134 + 0.0015 * sw, 18); }, { mat: 3, us: 10 });
-      const ps = [1.02, 1.06, 1.04, 0.9, 0.66, 0.3];
-      sweep(B, [-0.087, -0.0915, -0.0965, -0.1, -0.1025, -0.1035].map((z) => new V3(0, 0, z)), (i) => oval(0.0106 * ps[i], 0.0134 * ps[i], 18), { mat: 1 }); // the pommel
-      return [B.build(), ['knife', 'satin', 'edgeClean', 'leather']];
+      const uv = (v) => [(v.z - Z0) / (Z1 - Z0), (v.y + 0.0155) / 0.043], V = (q, z, sx) => new V3(sx * q[1], q[0], z), mats = [GRIND, FLAT, -1, FLAT, GRIND, EDGE];
+      for (let k = 0; k < 6; k++) {
+        const put = (a, b, m) => { if (b <= a) return; const R = rows.slice(a, b + 1); B.strip(R.map((r) => [V(r.p[k], r.z, 1), V(r.p[k + 1], r.z, 1)]), m, uv); B.strip(R.map((r) => [V(r.p[k + 1], r.z, -1), V(r.p[k], r.z, -1)]), m, uv); };
+        if (mats[k] >= 0) put(0, rows.length - 1, mats[k]);
+        else for (const [a, b] of CUTS) { const i0 = rows.findIndex((r) => r.z >= a - 1e-7), i1 = rows.findIndex((r) => r.z >= b - 1e-7), R = rows.slice(i0, i1 + 1); /* the walls of the hole */ B.strip(R.map((r) => [V(r.p[2], r.z, 1), V(r.p[2], r.z, -1)]), RED, uv); B.strip(R.map((r) => [V(r.p[3], r.z, -1), V(r.p[3], r.z, 1)]), RED, uv); }
+      }
+      B.strip(rows.map((r) => [V(r.p[6], r.z, 1), V(r.p[6], r.z, -1)]), EDGE, uv); B.strip(rows.map((r) => [V(r.p[0], r.z, -1), V(r.p[0], r.z, 1)]), GRIND, uv);
+      // the guard: a thick collar, and a claw that leans over the blade's back
+      const zUp = new V3(0, 0, 1), gy = [-0.0165, -0.0155, -0.012, 0.018, 0.027, 0.0315, 0.0325], gs = [0.5, 0.9, 1, 1.05, 0.9, 0.7, 0.4]; sweep(B, gy.map((y) => new V3(0, y, 0.0165)), (i) => oval(0.0062 * gs[i], 0.0048 * gs[i], 12), { mat: IRON, up: zUp });
+      const claw = []; for (let k = 0; k <= 10; k++) { const t = k / 10; claw.push(new V3(0, -0.0145 - 0.0215 * Math.sin(t * 1.25), 0.0165 + 0.0235 * t * t)); } sweep(B, claw, (i, t) => oval(0.0052 * (1 - 0.93 * t), 0.0046 * (1 - 0.93 * t), 10), { mat: IRON, up: new V3(1, 0, 0) });
+      const eye = SS.geo('kEye', () => new THREE.SphereGeometry(1, 14, 10)); for (const sx of [-1, 1]) { B.addGeo(eye, MX(sx * 0.0052, 0.003, 0.0165, 0.0026, 0.0031, 0.0031), RED); }
+      // the bow over the knuckles, and its teeth
+      const bow = new THREE.CatmullRomCurve3([[0.0285, 0.0165], [0.043, 0.0125], [0.0505, -0.004], [0.0515, -0.03], [0.049, -0.058], [0.0405, -0.082], [0.024, -0.097], [0.006, -0.1005]].map(([y, z]) => new V3(0, y, z)), false, 'centripetal').getPoints(40);
+      sweep(B, bow, (i, t) => { const w = 0.0062 - 0.0012 * Math.abs(t * 2 - 1); return oval(w, 0.0026 + 0.0006 * Math.sin(t * PI), 12); }, { mat: IRON, up: new V3(1, 0, 0).cross(new V3(0, 0, 1)).negate() });
+      for (const [z, y, l] of [[0.0005, 0.0505, 0.0125], [-0.0205, 0.0535, 0.014], [-0.0415, 0.0525, 0.0135], [-0.0625, 0.0485, 0.0115]]) { const P = []; for (let k = 0; k <= 6; k++) { const t = k / 6; P.push(new V3(0, y - 0.0015 + l * t, z + 0.0055 * t * t)); } sweep(B, P, (i, t) => oval(0.0042 * Math.pow(1 - t, 0.8) + 0.0002, 0.0052 * Math.pow(1 - t, 0.8) + 0.0002, 10), { mat: GRIND + 5, up: zUp }); }
+      // the grip: cord, a little fuller in the palm, with a groove for each finger; a steel ring at both ends
+      const gp = along(0.0125, -0.088, 34); sweep(B, gp, (i, t) => { const sw = Math.sin(PI * t), gr = 0.0011 * Math.cos((gp[i].z + 0.006) / 0.0212 * 2 * PI); return oval(0.0104 + 0.0014 * sw, 0.0132 + 0.0014 * sw, 18).map(([a, b]) => [a, b > 0 ? b * (1 + gr / 0.0135) : b]); }, { mat: CORD, us: 40, vs: 2 });
+      for (const z of [0.0105, -0.0865]) sweep(B, [z + 0.0022, z + 0.0014, z - 0.0014, z - 0.0022].map((q) => new V3(0, 0, q)), (i) => oval(0.0114 + (i % 3 ? 0.0012 : 0), 0.0142 + (i % 3 ? 0.0012 : 0), 18), { mat: IRON });
+      const ps = [1.02, 1.1, 1.08, 0.78, 0.5, 0.46, 0.05]; sweep(B, [-0.088, -0.091, -0.0985, -0.1035, -0.106, -0.109, -0.1255].map((z) => new V3(0, 0, z)), (i) => oval(0.0108 * ps[i], 0.0132 * ps[i], 8), { mat: IRON, sharp: true });
+      return [B.build(), ['knife', 'damask', 'edgeClean', 'blackIron', 'kRed', 'cord', 'burnish']];
     },
   };
   // a riveted handle for the machete and the cleaver: two hardwood scales on the tang (a steel line between them), a palm swell,

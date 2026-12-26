@@ -37,11 +37,11 @@
 
   let bloody = null; // the same blade, used
   const red = (mesh) => {
-    if (bloody) return bloody; const src = mesh.material, M = SS.meleeMats(), flat = M.knife, im = flat.map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'), w = c.width, h = c.height; x.drawImage(im, 0, 0);
+    if (bloody) return bloody; const src = mesh.material, M = SS.meleeMats(), wet = (flat, n, rough) => { const im = flat.map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'), w = c.width, h = c.height; x.drawImage(im, 0, 0);
     let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 70; i++) { const a = w * (0.3 + 0.7 * Math.sqrt(r())), b = r() * h, l = 6 + r() * 26, t = 1.5 + r() * 5; x.fillStyle = `rgba(${70 + r() * 60},${4 + r() * 8},${6 + r() * 8},${0.35 + r() * 0.5})`; x.beginPath(); x.ellipse(a, b, l * 0.5, t * 0.5, (r() - 0.5) * 0.5, 0, 7); x.fill(); }
-    const tx = new THREE.CanvasTexture(c); tx.encoding = flat.map.encoding; tx.wrapS = flat.map.wrapS; tx.wrapT = flat.map.wrapT; tx.anisotropy = flat.map.anisotropy; const m = flat.clone(); m.map = tx; m.roughness = 0.32;
-    const st = M.satin.clone(); st.map = M.edge.map; st.color.setHex(0xd8a8a4); return (bloody = [m, st, M.edge, src[3]]);
+    for (let i = 0; i < n; i++) { const a = w * (0.3 + 0.7 * Math.sqrt(r())), b = r() * h, l = (6 + r() * 26) * w / 256, t = (1.5 + r() * 5) * h / 64; x.fillStyle = `rgba(${70 + r() * 60},${4 + r() * 8},${6 + r() * 8},${0.35 + r() * 0.5})`; x.beginPath(); x.ellipse(a, b, l * 0.5, t * 0.5, (r() - 0.5) * 0.5, 0, 7); x.fill(); }
+    const tx = new THREE.CanvasTexture(c); tx.encoding = flat.map.encoding; tx.wrapS = flat.map.wrapS; tx.wrapT = flat.map.wrapT; tx.anisotropy = flat.map.anisotropy; const m = flat.clone(); m.map = tx; m.roughness = rough; return m; };
+    bloody = src.slice(); bloody[0] = wet(M.knife, 70, 0.3); bloody[1] = wet(M.damask, 64, 0.27); bloody[2] = M.edge; return bloody;
   };
 
   // the air the blade leaves behind it: a thin sheet from its middle to its point
@@ -94,7 +94,7 @@
       // the streak: where the blade was over the last few hundredths of a second
       const tr = vm.trail, f = sm(0.085, 0.12, S.t) * (1 - sm(0.17, 0.27, S.t)) * (S.n === 1 ? 0.35 : 1); tr.visible = f > 0.01; if (!tr.visible) return;
       const A = tr.geometry.attributes.position, C = tr.geometry.attributes.color, back = Math.min(0.075, S.t - 0.07), hot = S.hit;
-      for (let i = 0; i < N; i++) { const u = i / (N - 1); line(S, S.t - back * (1 - u)); A.setXYZ(i * 2, T.P.x + T.B.x * 0.1, T.P.y + T.B.y * 0.1, T.P.z + T.B.z * 0.1); A.setXYZ(i * 2 + 1, T.P.x + T.B.x * 0.226, T.P.y + T.B.y * 0.226, T.P.z + T.B.z * 0.226); const v = u * u * 0.3 * f; C.setXYZ(i * 2, 0, 0, 0); C.setXYZ(i * 2 + 1, v, v * (hot ? 0.3 : 0.98), v * (hot ? 0.28 : 1.05)); }
+      for (let i = 0; i < N; i++) { const u = i / (N - 1); line(S, S.t - back * (1 - u)); A.setXYZ(i * 2, T.P.x + T.B.x * 0.1, T.P.y + T.B.y * 0.1, T.P.z + T.B.z * 0.1); A.setXYZ(i * 2 + 1, T.P.x + T.B.x * 0.24, T.P.y + T.B.y * 0.24, T.P.z + T.B.z * 0.24); const v = u * u * 0.3 * f; C.setXYZ(i * 2, 0, 0, 0); C.setXYZ(i * 2 + 1, v, v * (hot ? 0.3 : 0.98), v * (hot ? 0.28 : 1.05)); }
       A.needsUpdate = C.needsUpdate = true; tr.rotation.z = -vm.root.rotation.z;
     },
 
