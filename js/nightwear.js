@@ -481,4 +481,5 @@
     };
   }
   SS.Nightwear = L.map((o) => o.id);
+  SS.NWK = { fur, fluffy, legs, boots, print, pom, necklace, chain, swing, silver, gold, shape, gloss, two, sd, plainT }; // (for js/cats.js)
 })(window.SS);

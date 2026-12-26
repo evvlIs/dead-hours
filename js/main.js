@@ -600,7 +600,7 @@
         ${slider('adsSens', 'Aiming sensitivity', 0.2, 1.5, 0.05, 'While you aim down the sights')}
         ${slider('fov', 'Field of view', 55, 120, 1)}
         ${toggle('invertY', 'Invert look', 'Up and down')}
-        ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch', [['hold', 'Hold'], ['toggle', 'Toggle']], 'The Ctrl key') : ''}
+        ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch', [['hold', 'Hold'], ['toggle', 'Toggle']], 'The C key') : ''}
         ${SS.hasTouch ? toggle('aimAssist', 'Aim assist', SS.mobile ? '' : 'Touch controls') : ''}`)}
       ${card('Gore &amp; sound', `
         ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']], 'Extreme is the super gore')}
@@ -816,11 +816,11 @@
     } else {
       body.innerHTML = `<div class="cols"><h2>How to survive</h2>
         <ul class="help">
-          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
+          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
           <li><kbd>X</kbd> throw · <kbd>N</kbd> pick what to throw: <b>Widow's Cocktail</b> sets the floor on fire, the <b>Dinner Bell</b> calls the dead to it and then goes off, <b>Grave Salt</b> draws a circle they cannot cross. New ones every wave and from ammo boxes</li>
-          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>T</kbd> spray tag · <kbd>H</kbd> emotes · <kbd>C</kbd> first / third person · <kbd>Esc</kbd> pause</li>
+          <li><kbd>V</kbd> knife · <kbd>G</kbd> Shockwave · <kbd>B</kbd> Make It Rain · <kbd>T</kbd> spray tag · <kbd>H</kbd> emotes · <kbd>Y</kbd> first / third person · <kbd>Esc</kbd> pause</li>
         </ul>
         <p><b>Phone / tablet:</b> hold the phone sideways. Drag on the left side to walk (push to the edge to sprint), drag on the right side to look around. Hold <b>FIRE</b> to shoot (you can drag it to aim), tap <b>AIM</b> to zoom, tap <b>⤒</b> to jump, tap <b>🎨</b> to spray your tag. Aiming pulls a little toward the nearest zombie. On iPhone, tap Share → <b>Add to Home Screen</b> for real fullscreen.</p>
         <p>Zombies come in waves. Wave 1 has 5 of them. Every wave brings more, and they get tougher. Runners show up from wave 3, and a Brute leads every 5th wave.</p>
@@ -1346,7 +1346,6 @@
   addEventListener('keydown', (e) => {
     if (mode !== 'game' || !game) return;
     if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
-    if (e.ctrlKey && !game.paused && !game.over) e.preventDefault(); // Ctrl is crouch: Ctrl+S, D, R, F and the like must not reach the browser (Ctrl+W gets here only in full screen: see beforeunload)
     if (e.code === 'Escape' && freeMouse() && !locked()) { setPaused(!game.paused); return; } // (with the mouse locked, Esc frees it and that pauses)
     if (e.code === 'Escape' && locked() && !e.defaultPrevented && document.exitPointerLock) { document.exitPointerLock(); return; } // (in full screen the key comes to us instead)
     if (game.paused || game.over) return;
@@ -1363,7 +1362,7 @@
     if (e.code === 'Digit2') game.switchWeapon(1);
     if (e.code === 'Digit3') game.switchWeapon(2); // (with Third Hand Tonic)
     if (e.code === 'KeyQ') game.switchWeapon();
-    if (e.code === 'KeyC') game.setView(game.view === 'first' ? 'third' : 'first');
+    if (/^[a-z]$/i.test(e.key) ? e.key.toLowerCase() === 'y' : e.code === 'KeyY') game.setView(game.view === 'first' ? 'third' : 'first');
     if (e.code === 'KeyG') game.ability();
     if (e.code === 'KeyB') game.makeItRain(); // throw money: the dead go for it
     if (e.code === 'KeyX' && game.thr && !e.repeat) game.thr.use(); // throw
@@ -1372,11 +1371,9 @@
     if (e.code === 'KeyH' && game.emo) game.emo.show(); // the emote wheel (let go to do it)
     if (e.code === 'KeyL') game.toggleFlash(); // flashlight on / off
     if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
-    if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle)
+    if (e.code === 'KeyC' && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle)
     if (game.spec && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(e.code)) game.pickSpec(e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1); // spectating: switch player
   });
-  // in a window the browser keeps Ctrl+W (crouch and walk forward!) for itself and shuts the page: ask first
-  addEventListener('beforeunload', (e) => { if (mode === 'game' && game && !game.over && !game.paused && (game.keys.ControlLeft || game.keys.ControlRight)) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; if (e.code === 'KeyH' && game && game.emo && game.emo.open) game.emo.close(!game.paused); });
   addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; if (game.emo && game.emo.open) game.emo.close(false); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1398,7 +1395,6 @@
     if (e.button === 2) game.adsHeld = false;
   });
   let wheelT = 0; // Firefox scrolls in lines (deltaMode 1), the others in pixels; a touchpad sends a burst, one swap per flick
-  addEventListener('wheel', (e) => { if (e.ctrlKey && mode === 'game' && game && !game.paused) e.preventDefault(); }, { passive: false }); // (Ctrl and the wheel: another weapon, not a bigger page)
   addEventListener('wheel', (e) => {
     if (mode === 'game' && game && game.grave && !game.paused) { game.md.wheel(e.deltaY); return; }
     if (mode !== 'game' || !game || game.paused || Math.abs(e.deltaY) * (e.deltaMode ? 30 : 1) < 10 || performance.now() - wheelT < 220) return;

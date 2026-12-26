@@ -214,6 +214,8 @@ body.at-title #menu { visibility: hidden; }
 .item.c-nightmare { background: linear-gradient(180deg, #060a08, #040404 70%); }
 #tabBody h2.goth-h { color: #efe6ee; font-family: Cinzel, Georgia, serif; letter-spacing: 4px; text-shadow: 2px 0 0 #8a0a1a, -2px 0 0 #7a2ab8, 0 0 12px rgba(138, 10, 26, .5); }
 #tabBody h2.goth-h span { font-size: 9px; letter-spacing: 2px; color: #0a0406; background: #9a3a50; padding: 1px 6px; margin-left: 8px; vertical-align: 2px; font-family: sans-serif; }
+#tabBody h2.cats-h { color: #d9d2c8; font-family: Cinzel, Georgia, serif; letter-spacing: 4px; text-shadow: 0 0 14px rgba(184, 255, 58, .28); }
+#tabBody h2.cats-h span { font: 700 9px sans-serif; letter-spacing: 2px; color: #0a0b06; background: #a8d838; padding: 1px 6px; margin-left: 10px; vertical-align: middle; }
 .item.c-gothic { background: linear-gradient(180deg, #14060c, #050304 70%); border-color: #3a1420; }
 .item.c-nightmare:hover { background: #0c1410; }
 .item.c-nightmare.eq { background: #0a140e; box-shadow: inset 0 -2px 0 #8aa898; }

@@ -59,6 +59,17 @@
   function stains(x, w, h, n, scale = 0.12) {
     for (let i = 0; i < n; i++) splat(x, rand(0, w), rand(0, h), w * rand(scale * 0.4, scale), Math.random() < 0.6 ? 3 : 0);
   }
+  // old blood in cloth: dried nearly black where it was deepest, brown at its edges, run down and spattered (the dead of every map but Hoshikawa)
+  let soaked = false;
+  function soak(x, s, gore) {
+    for (let i = 0, n = Math.round(1 + gore * 1.7); i < n; i++) {
+      let px = rand(0, s), py = rand(0, s * 0.7); const r = rand(5, 13), P = []; for (let k = 0; k < 9; k++) { P.push([px, py, r * rand(0.45, 1)]); px += rand(-r, r) * 0.8; py += rand(-r * 0.4, r) * 0.7; }
+      for (const o of [-s, 0, s]) { for (const [a, b, q] of P) blob(x, a + o, b, q * 1.5, '34,8,5', 0.5); for (const [a, b, q] of P) { x.fillStyle = 'rgba(30,2,2,0.8)'; x.beginPath(); for (let k = 0; k <= 14; k++) { const t = (k / 14) * 6.283, l = q * (0.72 + 0.22 * Math.sin(k * 2.3 + a) + 0.1 * Math.sin(k * 5.1)); x.lineTo(a + o + Math.cos(t) * l, b + Math.sin(t) * l); } x.fill(); } }
+      x.strokeStyle = 'rgba(32,2,2,0.8)'; x.lineCap = 'round'; for (let k = 0; k < 5; k++) { const [a, b, q] = pick(P), l = rand(8, 40); x.lineWidth = rand(0.7, 2); x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + rand(-2, 2), b + l * 0.5, a + rand(-2, 2), b + l); x.stroke(); }
+      x.fillStyle = 'rgba(38,3,2,0.85)'; for (let k = 0; k < 26; k++) { const t = rand(0, 6.283), d = r * rand(1.2, 4); x.beginPath(); x.arc(P[4][0] + Math.cos(t) * d, P[4][1] + Math.sin(t) * d, rand(0.3, 1.3), 0, 7); x.fill(); }
+    }
+    grime(x, s, s, 10, '22,16,10', 0.4);
+  }
   function grime(x, w, h, n, rgb = '30,22,12', a = 0.25) {
     for (let i = 0; i < n; i++) blob(x, rand(0, w), rand(0, h), rand(w * 0.05, w * 0.3), rgb, rand(a * 0.3, a));
   }
@@ -1232,7 +1243,7 @@
       grain(x, s, s, anime ? 12 : 22);
       grime(x, s, s, anime ? 2 : 4, '25,20,12', anime ? 0.1 : 0.18);
       if (gore > 0) {
-        stains(x, s, s, Math.round(gore * 6), 0.16);
+        if (soaked) soak(x, s, gore); else stains(x, s, s, Math.round(gore * 6), 0.16);
         for (let i = 0; i < Math.round(gore * 4); i++) { // tears
           x.fillStyle = 'rgba(15,8,8,0.92)'; x.beginPath();
           const cx = rand(0, s), cy = rand(0, s);
@@ -3803,7 +3814,7 @@
   // Shared zombie material pools (built once)
   let ZM = null;
   SS.zombieMats = function () {
-    if (ZM) return ZM;
+    if (ZM) return ZM; soaked = true;
     const tops = [[0x5a5a6a, 'plaid'], [0x6a5a40, 'plain'], [0x2a3a5a, 'jacket'], [0xbdb8a8, 'plain'], [0x5a1a1a, 'plain'], [0x3a4a2a, 'camo'], [0xcfcfc0, 'coat']];
     const legs = [[0x2b3a58, 'jeans'], [0x3a3328, 'plain'], [0x222226, 'plain'], [0x4a4a3a, 'camo']];
     const hairMap = SS.patchyHairTex();
@@ -3822,7 +3833,7 @@
       meat: std(0x6a0a0a, null, 0.35),
       bone: std(0xd8d0bc, null, 0.6),
       brute: std(0xffffff, SS.fabricTex(0xc8c4b8, 'apron', 1.8)),
-    };
+    }; soaked = false;
     return ZM;
   };
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -3889,6 +3900,9 @@
   });
   function zombieKit(kind) {
     if (KITS[kind]) return KITS[kind];
+    soaked = kind !== 'gakuen'; try { return kitOf(kind); } finally { soaked = false; }
+  }
+  function kitOf(kind) {
     const hairCol = (cs) => cs.map((c) => std(c, SS.patchyHairTex(), 1, { alphaTest: 0.5, side: THREE.DoubleSide }));
     let K = null;
     switch (kind) {
@@ -3903,7 +3917,7 @@
         skins: [0x8c8678, 0x9a9282, 0x7e7a6a].map((c) => zskin(c)), tops: [fab(0x1a2440, 'blazer'), fab(0x1e2a44, 'sailor'), fab(0x6a1a1a, 'varsity'), fab(0x3a3a44, 'hoodie'), fab(0xc8c4b8, 'plain', 1.6)],
         legs: [fab(0x3a3a40, 'plain'), fab(0x2b3a58, 'jeans')], skirts: [fab(0x2a3048, 'pleats', 1, true), fab(0x3a2a2a, 'tartan', 1, true)], skirtP: 0.4, skirtLen: [0.3, 0.38],
         hair: hairCol([0x1a1410, 0x3a2a1a, 0x6a4a2a, 0x1a1a1a]), styles: ['short', 'long', 'ponytail', 'bob', 'buzz', 'twintails'], eye: null,
-        bag: [std(0x2a3a5a, null, 0.8), std(0x6a1a1a, null, 0.8), std(0x2a2a2a, null, 0.8)], strap: std(0x1a1a1a, null, 0.8), pencil: std(0xe8b820, null, 0.6), lead: std(0x2a2a2a, null, 0.5), lens: std(0x101418, null, 0.1, { metalness: 0.6 }),
+        bag: [std(0x10182a, null, 0.85), std(0x2e0a0a, null, 0.85), std(0x121212, null, 0.85)], strap: std(0x1a1a1a, null, 0.8), pencil: std(0xe8b820, null, 0.6), lead: std(0x2a2a2a, null, 0.5), lens: std(0x101418, null, 0.1, { metalness: 0.6 }),
       }; break;
       case 'gakuen': K = { // the students of Hoshikawa Academy: sailor uniforms, gakuran and blazers, pleated and tartan skirts, anime hair in every colour, eyes glowing pink
         skins: [0xdccfcc, 0xcfc0c0, 0xe4d6d0].map((c) => zskin(c, 0.5)),
@@ -4067,8 +4081,9 @@
         break;
       case 'school':
         if (!special && chance(0.55)) { // a backpack, straps over the shoulders
-          const b = pick(K.bag); add(J.chest, geo('zBag', () => new THREE.BoxGeometry(0.26, 0.3, 0.12)), b, 0, -0.1, -0.18, 0.08, 0, 0, true);
-          add(J.chest, geo('zBagP', () => new THREE.BoxGeometry(0.2, 0.12, 0.04)), b, 0, -0.18, -0.25);
+          const b = pick(K.bag), puff = (w, h, d) => { const g = new THREE.BoxGeometry(2, 2, 2, 8, 8, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 / Math.pow(Math.pow(Math.abs(x), 5) + Math.pow(Math.abs(y), 5) + Math.pow(Math.abs(z), 3.4), 0.2); p.setXYZ(i, x * k * w / 2 * (1 - y * 0.07), y * k * h / 2, z * k * d / 2 * (1 - y * 0.16)); } g.computeVertexNormals(); return g; };
+          add(J.chest, geo('zBag', () => puff(0.27, 0.32, 0.15)), b, 0, -0.1, -0.165, 0.08, 0, 0, true);
+          add(J.chest, geo('zBagP', () => puff(0.21, 0.13, 0.07)), b, 0, -0.17, -0.245);
           both((s) => add(J.chest, geo('zStrap', () => new THREE.BoxGeometry(0.03, 0.32, 0.01)), K.strap, s * 0.09, -0.06, 0.125, -0.1));
         }
         if (chance(0.2)) both((s) => add(J.head, geo('zLens', () => new THREE.TorusGeometry(0.022, 0.003, 4, 14)), K.lens, s * 0.04, 0.025, 0.128));
@@ -4287,10 +4302,11 @@
     const bare = K && plain && top === skin; // the devils and the damned wear their own skin
     const shortSleeve = bare || type === 'bloater' || type === 'butcher' || type === 'abom' || type === 'stalker' || type === 'bomber' || (type !== 'riot' && !(L && L.long) && Math.random() < 0.4);
     const faceVar = L && L.faceVar !== undefined ? L.faceVar : type === 'screamer' || type === 'bride' ? 1 : Math.random() < 0.2 ? 1 : Math.random() < 0.2 ? 2 : 0;
+    const rot = SS.Flesh && kind !== 'gakuen' && !B && !L && !(ZK && ZK.build); // sculpted faces and real wounds (js/flesh.js)
     const h = SS.buildHuman({
       skin, top, sleeve: type === 'abom' ? B.stitch2 : top, fore: type === 'abom' ? B.stitch2 : shortSleeve ? skin : top, legs, shoe: Z.shoe, shoeColor: pick(shoeCols), hand: hand || skin,
       hair, hairStyle, eyeWhite: eye, iris: pupil, mouth: Z.mouth, teeth: Z.teeth, blood: Z.blood, zombie: true, faceVar, skirt, skirtLen,
-      wounds: (B ? 4 : 1) + Math.floor(Math.random() * 3),
+      wounds: rot ? 0 : (B ? 4 : 1) + Math.floor(Math.random() * 3),
     });
     const J = h.J, mesh = (g, mat, parent, shadow = false) => { const me = new THREE.Mesh(g, mat); me.castShadow = shadow; parent.add(me); return me; };
     // the jaw: most hang slack and snap, some are dislocated and dangle crooked
@@ -4298,10 +4314,10 @@
     J.jaw.rotation.x = h.jawBase;
     if (h.jawBase > 0.3 && type !== 'screamer') J.jaw.rotation.z = rand(-0.18, 0.18);
     // blood from the eyes and nose and down the chin
-    mesh(bloodFaceGeo(), Z.blood, J.head);
-    mesh(chinBloodGeo(), Z.blood, J.jaw);
+    if (rot) SS.Flesh.apply(h, { type, plain, top, legs, skin, hair, style: hairStyle, skirt, short: shortSleeve, corpse });
+    else { mesh(bloodFaceGeo(), Z.blood, J.head); mesh(chinBloodGeo(), Z.blood, J.jaw); }
     // torn-open chest with the ribs showing
-    if (!B && !L && type !== 'brute' && Math.random() < 0.38) {
+    if (!rot && !B && !L && type !== 'brute' && Math.random() < 0.38) {
       const side = Math.random() < 0.5 ? -1 : 1;
       mesh(ribMeatGeo(), Z.meat, J.spine).scale.x = side;
       mesh(ribBoneGeo(), Z.bone, J.spine).scale.x = side;

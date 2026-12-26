@@ -140,7 +140,7 @@
       try {
         if (req && !document.fullscreenElement && !document.webkitFullscreenElement) {
           const p = req.call(el, { navigationUI: 'hide' });
-          if (p && p.then) p.then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape', 'KeyW', 'KeyT', 'KeyN']).catch(() => {}); /* (Esc pauses the match; held down, it leaves full screen. W, T and N: with Ctrl held to crouch they would shut or open tabs) */ return screen.orientation && screen.orientation.lock && this.enabled && screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
+          if (p && p.then) p.then(() => { if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {}); /* (Esc pauses the match; held down, it leaves full screen.) */ return screen.orientation && screen.orientation.lock && this.enabled && screen.orientation.lock('landscape').catch(() => {}); }).catch(() => {});
         }
       } catch (e) { /* not supported */ }
     },

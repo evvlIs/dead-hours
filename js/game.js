@@ -726,7 +726,7 @@
       J.ftL.rotation.x = -s * stride * 0.7; J.ftR.rotation.x = s * stride * 0.7; // heel down, toes push off
       J.spine.rotation.x = (run ? 0.45 : 0.18) - (SS.ZAnim ? 0 : this.stag * 1.2); // (js/zanims.js poses the hit reactions)
       J.spine.rotation.z = this.tilt * 0.3 + s * 0.015;
-      J.head.rotation.z = this.tilt; J.head.rotation.x = run ? -0.35 : 0.15 + Math.sin(a * 0.5) * 0.04;
+      J.head.rotation.z = this.tilt; J.head.rotation.x = run ? -0.35 : -0.16 + Math.sin(a * 0.5) * 0.04;
       if (this.state === 'rise') { const q = this.st * 9; J.shL.rotation.set(-2.9 + Math.sin(q) * 0.45, 0, 0.3); J.shR.rotation.set(-2.7 - Math.sin(q) * 0.45, 0, -0.3); J.head.rotation.z = Math.sin(this.st * 7) * 0.4; J.head.rotation.x = -0.4; J.elL.rotation.x = J.elR.rotation.x = -0.3; return; }
       if (this.state === 'windup') {
         const k = Math.min(1, this.st / 0.5), shake = Math.sin(this.st * 50) * 0.04;
@@ -3244,8 +3244,8 @@
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
       const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
-      if (this._noCrouch && !(k.ControlLeft || k.ControlRight)) this._noCrouch = false; // (after a jump out of a slide: crouch counts again once you let go)
-      const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && !this._noCrouch && (k.ControlLeft || k.ControlRight);
+      if (this._noCrouch && !k.KeyC) this._noCrouch = false; // (after a jump out of a slide: crouch counts again once you let go)
+      const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && !this._noCrouch && k.KeyC;
       // sliding: crouch while you sprint and you drop into a slide along the way you were running, fast at first, then slowing
       // (you can shoot and aim on the way; Space jumps out of it; keep holding crouch and you stay down when it ends)
       const wantCrouch = !!(crouchHeld || this.crouchOn), crouchPress = wantCrouch && !this._crouchWas; this._crouchWas = wantCrouch;
@@ -3254,7 +3254,7 @@
       if (p.slideT > 0 && (this.isOut() || this.stair)) this.endSlide();
       const sliding = p.slideT > 0;
       p.sprint = !sliding && !crouchHeld && !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying) && !(this.quest && this.quest.carrying); // (no running with the witch-flame)
-      // crouching: hold Ctrl (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
+      // crouching: hold C (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
       if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
       const crouchT = !this.isOut() && !this.stair && (sliding || (!p.sprint && (this.crouchOn || crouchHeld))) ? 1 : 0;
       SS.damp(p, 'cr', crouchT, sliding ? 26 : 17, dt);
