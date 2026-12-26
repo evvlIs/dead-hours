@@ -1776,9 +1776,7 @@
       const hand = (s) => new THREE.Mesh(SS.Hands.hand(s, s < 0 ? 'grip' : 'support', this.vmArm), glove || skin);
       const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: SS.DECAL_TEX.flash, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       flash.visible = false; flash.scale.setScalar(0.13);
-      const knife = new THREE.Group(), kn = SS.buildKnife(); // a fighting knife (js/melee.js)
-      kn.rotation.set(0, Math.PI, -Math.PI / 2); knife.add(kn); knife.visible = false; root.add(knife); // the blade out in front, its edge leading the slash
-      this.vm = { root, foreR: fore(-1), foreL: fore(1), handR: hand(-1), handL: hand(1), flash, knife, gun: null, flashT: 0 };
+      this.vm = { root, foreR: fore(-1), foreL: fore(1), handR: hand(-1), handL: hand(1), flash, gun: null, flashT: 0 }; SS.Stab.build(this); // (the knife: js/knife.js)
       this.equipViewmodel();
     }
     equipViewmodel() {
@@ -1941,13 +1939,7 @@
       const dl = Math.max(this.perks ? this.perks.vmLower() : 0, this.forge ? this.forge.vmLower() : 0); // drinking a perk: the gun goes down out of sight
       if (dl > 0) { pos.y -= dl * 0.34; pos.x += dl * 0.05; rot.x -= dl * 0.9; rot.z -= dl * 0.3; }
       const dr = rot.clone(); if (A) A.pose(dt, pos, rot, dl); dr.subVectors(rot, dr); // how far its own moves turn it
-      vm.knife.visible = p.knifeT > 0;
-      if (p.knifeT > 0) {
-        const t = 1 - p.knifeT / 0.35;
-        const kn = Math.min(1, t / 0.22) * Math.min(1, (1 - t) / 0.3), ke = kn * kn * (3 - 2 * kn); pos.y -= 0.12 * ke; rot.z += 0.4 * ke;
-        vm.knife.position.set(lerp(0.22, -0.18, t), lerp(-0.12, -0.04, Math.sin(t * Math.PI)) - 0.2 * (1 - ke), -0.34);
-        vm.knife.rotation.set(0.2, lerp(0.9, -0.9, t), lerp(-0.6, 0.5, t));
-      }
+      SS.Stab.body(this, dt, pos, rot); // the knife: the gun goes out of the way (js/knife.js)
       if (vm.melee) { // first person: held up over the shoulder, then a wind-up and a diagonal chop across the view
         rot.x += MELEE_POSE.pitch; rot.z += MELEE_POSE.roll; let lean = MELEE_POSE.lean; // rolled half a turn: blades and edges face away from you
         if (vm.saw && SS.Chainsaw) { const o = SS.Chainsaw.vmPose(p); rot.x += o.rx; lean += o.lean; pos.x += o.x; pos.y += o.y; pos.z += o.z; } // the chainsaw: brought down and juddering while revved
@@ -1978,6 +1970,7 @@
         const wl = vm.wristL.clone().add(handL.sub(vm.foreGrip)); // the left hand travels with the reload (to the magazine and back)
         this.vmLimb(vm.foreL, wl, fixE(wl.clone().add(vm.elbowLd)), vm.handL.quaternion); vm.handL.position.copy(wl);
       }
+      SS.Stab.hand(this); // the knife, in the left hand
       if (A) A.update(dt);
       vm.flashT -= dt; vm.flash.visible = vm.flashT > 0; this.vmMuzzleLight.intensity = vm.flashT > 0 ? 2.5 : 0;
       if (vm.flashT > 0) { g.userData.muzzle.getWorldPosition(this.vmMuzzleLight.position); }
@@ -2035,7 +2028,7 @@
     applyRemoteState(id, s) {
       const r = this.addRemote(id); if (!r) return;
       r.last = s; r.tx = s.x; r.tz = s.z; r.ty = s.y; r.tp = s.p; if (!r.seen) { r.yaw = s.y; r.pitch = s.p; } r.move = s.mv; r.sprint = !!s.sp; r.tj = s.j || 0; r.tcr = s.cr || 0; r.tsl = s.sl || 0;
-      r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0) r.knifeT = 0.35;
+      r.reloading = !!s.rl; if (s.kn && r.knifeT <= 0 && !SS.Stab.on(r)) { r.knifeT = 0.35; r.knA = 0; r.knV = ((r.knV === undefined ? -1 : r.knV) + 1) % 3; }
       r.dk = s.dk || 0; r.gh = !!s.gh; if (this.emo) this.emo.remote(r, s); // drinking a perk; faded with Phantom Phosphate; an emote
       r.wType = s.w; const wd = s.fg ? SS.wdef({ type: s.w, forged: true }) : SS.WEAPONS[s.w];
       if (s.sw && !(r.swingT > 0) && wd && wd.melee) { r.swingMax = r.swingT = wd.swing; const d = Math.hypot(r.pos.x - this.player.pos.x, r.pos.z - this.player.pos.z); (wd.saw && SS.Chainsaw ? SS.Chainsaw : SS.Audio).swing(wd.heavy, clamp(1.2 - d / 25, 0.1, 1), { x: r.pos.x, y: 1.4, z: r.pos.z }); } // a teammate swings (or revs a chainsaw)
@@ -2078,7 +2071,7 @@
         const mx = r.pos.x - ox, mz = r.pos.z - oz, moved = Math.hypot(mx, mz);
         r.walkT += moved * 2.3;
         r.dirSign = (mx * -Math.sin(r.yaw) + mz * -Math.cos(r.yaw)) < -0.001 ? -1 : 1;
-        r.knifeT = Math.max(0, r.knifeT - dt); r.swingT = Math.max(0, (r.swingT || 0) - dt);
+        r.knifeT = Math.max(0, r.knifeT - dt); if (r.knA < 9) r.knA += dt; r.swingT = Math.max(0, (r.swingT || 0) - dt);
         r.reloadMax = 1; r.reloadT = r.reloading ? 1 - ((this.clock * 0.7) % 1) : 0;
         if (r.dn || r.dd) r.deadT += dt;
         if (r.dn) r.bleed = Math.max(0, r.bleed - dt); // counts down between network updates
@@ -2243,7 +2236,7 @@
     knife() {
       const p = this.player;
       if (this.isOut() || p.knifeCd > 0 || p.drinkT > 0 || p.forgeT > 0) return;
-      p.knifeCd = 0.75 - 0.08 * (this.upg.edge || 0); p.knifeT = 0.35; SS.Audio.knife(); // Butcher's Edge (menu perk): a quicker knife
+      p.knifeCd = 0.75 - 0.08 * (this.upg.edge || 0); p.knifeT = 0.35; SS.Audio.knife(); SS.Stab.start(this); // Butcher's Edge (menu perk): a quicker knife
       setTimeout(() => {
         if (this.over || this.isOut()) return;
         const fwd = new V3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
@@ -2256,13 +2249,13 @@
         if (best) {
           const c = new V3(); best.z.J.chest.getWorldPosition(c);
           this.dealDamage(best.z, 150 * (1 + 0.5 * (this.upg.edge || 0)) * (this.fury > 0 ? 2 : 1), 'body', c, fwd, best.d); // Butcher's Edge: +50% a level
-          this.hitmark(false);
+          this.hitmark(best.z.state === 'dead'); SS.Stab.hit(this, best.z);
         } else if (this.secrets.length || (this.eggs && this.eggs.shootable) || (this.forge && this.forge.shootable) || (this.quest && this.quest.shootable)) { // a stab at a cracked wall (or at a secret, or a ghost clock)
           const f3 = new V3(0, 0, -1).applyQuaternion(this.camera.quaternion), w = this.rayWall(this.camera.position, f3, 2.2);
           if (this.eggs && this.eggs.shootable) this.eggs.shot(this.camera.position, f3, w.dist);
           if (this.forge && this.forge.shootable) this.forge.shot(this.camera.position, f3, w.dist);
           if (this.quest && this.quest.shootable) this.quest.shot(this.camera.position, f3, w.dist);
-          if (this.secrets.length && w.hit && w.normal) { this.fx.spark(w.point, w.normal); this.hitWall(w.point, w.normal, 90); }
+          if (this.secrets.length && w.hit && w.normal) { this.fx.spark(w.point, w.normal); this.hitWall(w.point, w.normal, 90); SS.Stab.hit(this, null, true); }
         }
       }, 120);
     }
@@ -3213,7 +3206,7 @@
       if (this.hexed('fury') && this.phase === 'wave') this.fury = Math.max(this.fury, 1); // Berserk: Blood Fury all wave
       if (this.hexed('roulette') && this.phase === 'wave' && !this.isOut() && (this.rouletteT -= dt) <= 0) this.roulette();
       p.fireCd = Math.max(0, p.fireCd - dt); p.switchT = Math.max(0, p.switchT - dt * (this.perk('quick') ? 1.8 : 1)); // Quicksilver: quicker swaps
-      p.knifeCd = Math.max(0, p.knifeCd - dt); p.knifeT = Math.max(0, p.knifeT - dt); p.swingT = Math.max(0, (p.swingT || 0) - dt);
+      p.knifeCd = Math.max(0, p.knifeCd - dt); p.knifeT = Math.max(0, p.knifeT - dt); if (p.knA < 9) p.knA += dt; p.swingT = Math.max(0, (p.swingT || 0) - dt);
       p.kick = Math.max(0, p.kick - dt * 2); p.bloom = Math.max(0, p.bloom - dt * (this.firing ? 0.8 : 3));
       p.sprintLock = Math.max(0, (p.sprintLock || 0) - dt);
       if (p.reloadT > 0) {
@@ -3462,12 +3455,13 @@
       if (!out) { const a = (p.hipA || 0) * p.move * (1 - (p.sl || 0)); J.hips.rotation.y += a; J.spine.rotation.y -= a * 0.92; if (!(p.sl > 0)) J.hips.rotation.z += Math.sin(this.clock * 0.8) * 0.014 * (1 - p.move); }
       if (SS.Blend) {
         const held = this.tpGun(J), w = held ? held.id : 0;
-        SS.Blend.post(J, r, out ? (down ? 'down' : 'out') : p.knifeT > 0 ? 'knife' : p.drinkT > 0 ? 'drink' : p.sprint ? 'run' : p.switchT > 0 ? 'swap' : p.reloadT > 0 ? 'load' : 'hold', w, p.knifeT > 0 ? 0.09 : out ? 0.3 : 0.24, dt);
+        SS.Blend.post(J, r, out ? (down ? 'down' : 'out') : SS.Stab.on(p) ? 'knife' : p.drinkT > 0 ? 'drink' : p.sprint ? 'run' : p.switchT > 0 ? 'swap' : p.reloadT > 0 ? 'load' : 'hold', w, p.knifeT > 0 ? 0.07 : out ? 0.3 : 0.24, dt);
       }
     }
     poseAvatar0(p, J, r, out, down) {
       r.position.set(p.pos.x, 0, p.pos.z);
       if (out) {
+        if (J.knife) J.knife.visible = false;
         const k = Math.min(1, p.deadT / 0.8);
         if (J.ftL) { J.ftL.rotation.x = 0; J.ftR.rotation.x = 0; J.hips.position.y = 0.95; } // (out of a crouch)
         r.rotation.x = -1.5 * k * k; r.position.y = 0.12 * k; J.handR.rotation.set(0, 0, 0); J.handL.rotation.set(0, 0, 0);
@@ -3492,12 +3486,7 @@
       J.handR.rotation.set(0, 0, 0); J.handL.rotation.set(0, 0, 0);
       const held = this.tpGun(J), mel = !!(held && held.userData.melee), shortGun = held && !mel && !this.tpInfo(held).long;
       this.handPose(J, -1, mel ? 'fist' : 'grip');
-      if (p.knifeT > 0) {
-        const t = 1 - p.knifeT / 0.35; this.handPose(J, 1, 'relax');
-        J.shL.rotation.set(-1.4, 0, lerp(-1.4, 0.9, t)); J.elL.rotation.x = -0.4;
-        J.shR.rotation.set(-0.6, 0, 0.3); J.elR.rotation.x = -1.0; J.spine.rotation.set(0.1, lerp(0.4, -0.4, t), 0);
-        return;
-      }
+      if (SS.Stab.tp(this, p, J)) return; // the knife (js/knife.js)
       J.spine.rotation.set(0.05 + breathe - p.kick * 0.4 + 0.2 * (p.cr || 0) * (1 - (p.sl || 0)) - 0.5 * (p.sl || 0), 0, 0); // (crouched: leaning in; sliding: leaning back)
       const dkT = p === this.player ? (this.perks && this.perks.drink ? this.perks.drink.t : -1) : (p.dk > 0 && p.drinkT !== undefined ? p.drinkT : -1);
       if (dkT >= 0 && SS.Perks) { SS.Perks.pose(J, dkT); return; } // drinking a perk: the bottle to the mouth, the head back
