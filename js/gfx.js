@@ -418,6 +418,7 @@
           break;
         }
         case 'tartan': // red tartan for skirts
+          if (acc) { /* ('tartan:#8a1420': black bars on the cloth's own colour, and this for the thin lines) */ for (let i = 0; i < s; i += 16) { x.fillStyle = 'rgba(0,0,0,0.42)'; x.fillRect(i, 0, 7, s); x.fillRect(0, i, s, 7); x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(i + 10, 0, 2, s); x.fillRect(0, i + 10, s, 2); x.globalAlpha = 0.6; x.fillStyle = acc; x.fillRect(i + 13, 0, 1, s); x.fillRect(0, i + 13, s, 1); x.globalAlpha = 1; } break; }
           for (let i = 0; i < s; i += 16) { x.fillStyle = 'rgba(10,30,20,0.45)'; x.fillRect(i, 0, 7, s); x.fillRect(0, i, s, 7); x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(i + 10, 0, 2, s); x.fillRect(0, i + 10, s, 2); x.fillStyle = 'rgba(240,210,80,0.5)'; x.fillRect(i + 13, 0, 1, s); x.fillRect(0, i + 13, s, 1); }
           break;
         case 'lace': // tattered old wedding lace

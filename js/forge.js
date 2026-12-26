@@ -869,7 +869,7 @@
         case 6: return this.wind ? `${name} <span>hold the circle · ${Math.floor(this.wind.p * 100)}%</span>` : `<kbd>E</kbd> Wind the clock of ${name} <span>then hold the circle until it strikes</span>`;
       }
       const w = g.weapon; if (!w) return '';
-      if (g.mut === 'roulette') return `${name} <span>Gun Roulette: no weapon stays in your hands long enough to forge</span>`;
+      if (g.hexed('roulette')) return `${name} <span>Gun Roulette: no weapon stays in your hands long enough to forge</span>`;
       if (w.forged) return `${name} <span>${SS.wname(w.type, w.rar, true)} is already forged · switch to another weapon</span>`;
       const into = SS.forgedName(w.type);
       if (g.points < COST) return `${name} <b style="color:#ff5a5a">${COST}</b> <span>points needed to forge it into ${into}</span>`;
@@ -917,7 +917,7 @@
     tryForge() {
       const g = this.g, p = g.player, w = g.weapon;
       if (!w || p.drinkT > 0 || p.forgeT > 0) return true;
-      if (g.mut === 'roulette') { g.toast('GUN ROULETTE: NO WEAPON STAYS LONG ENOUGH TO FORGE'); SS.Audio.deny(); return true; }
+      if (g.hexed('roulette')) { g.toast('GUN ROULETTE: NO WEAPON STAYS LONG ENOUGH TO FORGE'); SS.Audio.deny(); return true; }
       if (w.forged) { g.toast(`${SS.wname(w.type, w.rar, true).toUpperCase()} IS ALREADY FORGED`); SS.Audio.deny(); return true; }
       if (this.anim) { g.toast('THE MACHINE IS STILL WORKING'); SS.Audio.deny(); return true; }
       if (g.points < COST) { g.toast(`YOU NEED ${COST} POINTS`); SS.Audio.deny(); return true; }

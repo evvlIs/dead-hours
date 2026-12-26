@@ -1,8 +1,11 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-29'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-30'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Chaos', "The mode has <b>lost its mind</b>. Curses come two and three at a time, and every few seconds something else goes wrong: they dance, it rains people, left is right, the floor cooks you, your gun shoots by itself. More of them, less rest, and it pays better."],
+    ['Ctrl', "Crouch and slide are on <b>Ctrl</b> now. Play in full screen: in a window the browser keeps Ctrl+W for itself, and asks before it shuts the game."],
+    ['In the shop', "A <b>Reindeer</b> for your head, and Porch Light's girl in four darker versions: Lights Out, Ashes, Red Porch and Nobody Home."],
     ['The window', "The game starts at a <b>frozen window</b> now. Somebody writes on it. You can wipe the ice away with the mouse or a finger, but look at who is standing there first, because <b>when you wipe, he is gone</b>. Then press a key."],
     ['On top', "The menu is a bar along the top, with <b>PLAY</b> in the middle of it."],
     ['Repaired', "The paper boy's bag in <b>Juniper Court</b> could walk into a wall and stay there, and it froze whenever the dead came near. It finds its way now, and lights on the ground show where it is going. Gunshots and other sounds <b>no longer cut out</b> in the middle of a fight."],
@@ -74,7 +77,7 @@
     ['together', 'Together', 'Two to four of you.', /^Online/],
   ];
   let cur = null;
-  const KEYS = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Z', 'Crouch, or slide while sprinting'], ['Left mouse', 'Shoot'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['E', 'Use, pick up, open'], ['V F', 'Knife'], ['1 2 Q', 'Change weapon'], ['X', 'Throw'], ['N', 'Pick what to throw'], ['G', 'Shockwave (perk)'], ['B', 'Make It Rain'], ['L', 'Flashlight'], ['H', 'Emotes (hold)'], ['T', 'Spray your tag'], ['I', 'Look at your weapon'], ['C', 'First or third person'], ['Esc', 'Pause']];
+  const KEYS = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['Ctrl', 'Crouch, or slide while sprinting'], ['Left mouse', 'Shoot'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['E', 'Use, pick up, open'], ['V F', 'Knife'], ['1 2 Q', 'Change weapon'], ['X', 'Throw'], ['N', 'Pick what to throw'], ['G', 'Shockwave (perk)'], ['B', 'Make It Rain'], ['L', 'Flashlight'], ['H', 'Emotes (hold)'], ['T', 'Spray your tag'], ['I', 'Look at your weapon'], ['C', 'First or third person'], ['Esc', 'Pause']];
   SS.Manual = {
     unread() { return SS.Save.data.manual !== EDITION; },
     render(body) {

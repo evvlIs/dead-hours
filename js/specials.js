@@ -454,7 +454,7 @@
       const g = this.g;
       g.fx.dirtBurst(new V3(o.x, 0.05, o.z), 40); SS.Audio.jump && SS.Audio.jump(g.surfaceAt(o.x, o.z));
       if (!mine) return;
-      const p = g.player; p.vy = 9.2 * (g.mut === 'lowgrav' ? 0.7 : 1); p.jy = Math.max(p.jy, 0.01); p.knock.copy(fwd).multiplyScalar(7);
+      const p = g.player; p.vy = 9.2 * (g.hexed('lowgrav') ? 0.7 : 1); p.jy = Math.max(p.jy, 0.01); p.knock.copy(fwd).multiplyScalar(7);
       this.inv = 3; this.busy = 3;
       this.add({ dur: 3, upd: (dt, t) => {
         if (p.vy < 0) { // falling: a comet's tail

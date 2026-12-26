@@ -600,7 +600,7 @@
         ${slider('adsSens', 'Aiming sensitivity', 0.2, 1.5, 0.05, 'While you aim down the sights')}
         ${slider('fov', 'Field of view', 55, 120, 1)}
         ${toggle('invertY', 'Invert look', 'Up and down')}
-        ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch', [['hold', 'Hold'], ['toggle', 'Toggle']], 'The Z key') : ''}
+        ${!SS.mobile || SS.finePointer ? seg('crouch', 'Crouch', [['hold', 'Hold'], ['toggle', 'Toggle']], 'The Ctrl key') : ''}
         ${SS.hasTouch ? toggle('aimAssist', 'Aim assist', SS.mobile ? '' : 'Touch controls') : ''}`)}
       ${card('Gore &amp; sound', `
         ${seg('gore', 'Blood & gore', [['low', 'Low'], ['normal', 'Normal'], ['extreme', 'Extreme']], 'Extreme is the super gore')}
@@ -816,7 +816,7 @@
     } else {
       body.innerHTML = `<div class="cols"><h2>How to survive</h2>
         <ul class="help">
-          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Z</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
+          <li><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>Ctrl</kbd> crouch (while sprinting: slide) · <kbd>Mouse</kbd> aim</li>
           <li><kbd>LMB</kbd> shoot · <kbd>RMB</kbd> aim down sights · <kbd>R</kbd> reload · <kbd>I</kbd> inspect your weapon</li>
           <li><kbd>E</kbd> pick up / Mystery Box · <kbd>1</kbd><kbd>2</kbd> / <kbd>Q</kbd> / wheel swap</li>
           <li><kbd>X</kbd> throw · <kbd>N</kbd> pick what to throw: <b>Widow's Cocktail</b> sets the floor on fire, the <b>Dinner Bell</b> calls the dead to it and then goes off, <b>Grave Salt</b> draws a circle they cannot cross. New ones every wave and from ammo boxes</li>
@@ -851,7 +851,7 @@
         <p><b>Nightly Run:</b> one special match a night with a set map, weapon and curse, the same for everybody, played alone. Your weapon never runs dry and comes back stronger every second wave. Reach wave 4, 8 and 12 for the bronze, silver and gold seal. Go in as often as you like: the best run counts.</p>
         <p><b>Weapon mastery:</b> (menu, Progress) kills level the weapon you made them with, up to level X, and unlock six camos for that weapon: 25 kills, 75 kills, 40 headshot kills, 160 kills, 3 boss kills, and the last one for all of them and level X.</p>
         <p><b>Book of the Dead:</b> (menu, Progress) 34 pages in four chapters. A page fills as you kill that kind, or when you find the secret of that map. A full chapter pays coins and an item you can get nowhere else.</p>
-        <p><b>Game modes:</b> pick one beside the poster of the map. <b>Chaos</b> rolls a new curse every wave (sprinters, giants, big heads, low gravity, exploding corpses, gun roulette...). <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
+        <p><b>Game modes:</b> pick one beside the poster of the map. <b>Chaos</b> stacks new curses on every wave (sprinters, giants, blackout, gun roulette...) and every few seconds something else goes wrong: they dance, it rains people, left is right, the floor burns. <b>Gun Game</b> moves you up a ladder of guns with every few kills. <b>Headhunter</b>: only headshots really hurt. <b>Blitz</b>: no rest, double points. <b>Hardcore</b>: no regeneration, harder hits, rarer drops. Harder modes pay more coins.</p>
         <p><b>Account</b> (optional): create an account with an email and a password and your save is kept in the cloud. Log in with it on your phone, in the browser or in the desktop app and you play on with the same coins, outfits, perks and records. If a device already has other progress, the game asks which save to keep. Without an account everything stays on this device as before.</p>
         <p><b>Wardrobe:</b> everything you own: Outfits (filter Boys / Girls), Headgear, Back (packs, banners, a raven, wings) and Weapon skins. Masks only hide headgear that would clash with them: cards marked <i>hidden by your mask</i> will not show with your current outfit.</p>
         <p><b>Shop:</b> everything you do not own yet. Buy something and you wear it at once, and it moves to the Wardrobe. Looks that were only another one in a different colour are one look now: if you owned them, you own the one they became and got back the coins you paid for them.</p>
@@ -1346,6 +1346,7 @@
   addEventListener('keydown', (e) => {
     if (mode !== 'game' || !game) return;
     if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
+    if (e.ctrlKey && !game.paused && !game.over) e.preventDefault(); // Ctrl is crouch: Ctrl+S, D, R, F and the like must not reach the browser (Ctrl+W gets here only in full screen: see beforeunload)
     if (e.code === 'Escape' && freeMouse() && !locked()) { setPaused(!game.paused); return; } // (with the mouse locked, Esc frees it and that pauses)
     if (e.code === 'Escape' && locked() && !e.defaultPrevented && document.exitPointerLock) { document.exitPointerLock(); return; } // (in full screen the key comes to us instead)
     if (game.paused || game.over) return;
@@ -1371,9 +1372,11 @@
     if (e.code === 'KeyH' && game.emo) game.emo.show(); // the emote wheel (let go to do it)
     if (e.code === 'KeyL') game.toggleFlash(); // flashlight on / off
     if (e.code === 'Space' && !game.spec) game.jumpBuf = 0.15; // jump (a press just before landing still counts)
-    if ((e.code === 'KeyZ' || e.code === 'KeyY') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle; Y for German keyboards)
+    if ((e.code === 'ControlLeft' || e.code === 'ControlRight') && SS.settings().crouch === 'toggle') game.crouchOn = !game.crouchOn; // crouch (Settings: hold or toggle)
     if (game.spec && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(e.code)) game.pickSpec(e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 1); // spectating: switch player
   });
+  // in a window the browser keeps Ctrl+W (crouch and walk forward!) for itself and shuts the page: ask first
+  addEventListener('beforeunload', (e) => { if (mode === 'game' && game && !game.over && !game.paused && (game.keys.ControlLeft || game.keys.ControlRight)) { e.preventDefault(); e.returnValue = ''; } });
   addEventListener('keyup', (e) => { if (game) game.keys[e.code] = false; if (e.code === 'KeyH' && game && game.emo && game.emo.open) game.emo.close(!game.paused); });
   addEventListener('blur', () => { if (game) { game.keys = {}; game.firing = false; if (game.emo && game.emo.open) game.emo.close(false); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1395,6 +1398,7 @@
     if (e.button === 2) game.adsHeld = false;
   });
   let wheelT = 0; // Firefox scrolls in lines (deltaMode 1), the others in pixels; a touchpad sends a burst, one swap per flick
+  addEventListener('wheel', (e) => { if (e.ctrlKey && mode === 'game' && game && !game.paused) e.preventDefault(); }, { passive: false }); // (Ctrl and the wheel: another weapon, not a bigger page)
   addEventListener('wheel', (e) => {
     if (mode === 'game' && game && game.grave && !game.paused) { game.md.wheel(e.deltaY); return; }
     if (mode !== 'game' || !game || game.paused || Math.abs(e.deltaY) * (e.deltaMode ? 30 : 1) < 10 || performance.now() - wheelT < 220) return;

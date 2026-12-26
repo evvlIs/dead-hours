@@ -415,7 +415,7 @@ window.SS = window.SS || {};
   // coins: the reward multiplier at the end of a match
   SS.MODES = [
     { id: 'classic',  name: 'Classic',     icon: '☠', coins: 1,    desc: 'Waves of the dead, a break between them. How long can you last?' },
-    { id: 'chaos',    name: 'Chaos',       icon: '🎲', coins: 1.3,  desc: 'Every wave rolls a new curse: sprinting dead, giants, big heads, low gravity, exploding corpses, a gun that changes in your hands...' },
+    { id: 'chaos',    name: 'Chaos',       icon: '🎲', coins: 1.6,  desc: 'Everything goes wrong, all the time. New curses every wave, up to three at once, and every few seconds something else: they dance, it rains people, left is right, the floor cooks you, your gun fires by itself. More of them, less rest.' },
     { id: 'gungame',  name: 'Gun Game',    icon: '🔫', coins: 1.25, desc: 'Kills move you up a ladder of guns, from the pistol to the wonder weapon of the map. Bottomless ammo, no Mystery Box.', noBox: true, noForge: true, noMarket: true },
     { id: 'headhunter', name: 'Headhunter', icon: '🎯', coins: 1.4, desc: 'Only headshots really hurt. Body shots barely scratch them, so aim high.' },
     { id: 'blitz',    name: 'Blitz',       icon: '⚡', coins: 1.3,  desc: 'Barely a breath between waves, the dead pour in twice as fast, and every point counts double.' },

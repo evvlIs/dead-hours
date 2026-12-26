@@ -95,12 +95,12 @@
       this.g = g; this.type = type; this.t = SS.ZOMBIES[type]; if (o.q && SS.Quest) { this.q = o.q; this.t = SS.Quest.body(g, type, o.q) || this.t; } const KD = this.kind = (SS.ZKIND && SS.ZKIND[type]) || null; // (its own look and habits: js/newdead.js)
       this.id = o.id; this.puppet = !!o.puppet; this.boss = !!this.t.boss;
       const mu = g.mut, small = !this.t.boss; // Chaos curses change the dead as they rise
-      const CU = g.cu; this.maxHp = this.hp = Math.max(1, Math.round(g.zombieHp(wave) * this.t.hp * (small && mu === 'giants' ? 2.2 : small && mu === 'tiny' ? 0.5 : 1) * (CU ? CU.hp : 1)));
+      const CU = g.cu; this.maxHp = this.hp = Math.max(1, Math.round(g.zombieHp(wave) * this.t.hp * (small && g.hexed('giants') ? 2.2 : small && g.hexed('tiny') ? 0.5 : 1) * (CU ? CU.hp : 1)));
       this.dmg = Math.round(Math.min(60, 22 + wave * 2) * this.t.dmg);
-      this.speed = this.t.speed * (this.boss ? 1 : rand(0.85, 1.15)) * Math.min(1.5, 1 + 0.035 * (wave - 1)) * (small && mu === 'sprint' ? Math.max(1, 2.6 / this.t.speed) : small && mu === 'tiny' ? 1.25 : small && mu === 'giants' ? 0.85 : 1); if (CU && CU.spd !== 1) this.speed = Math.min(5.7, this.speed * (small ? CU.spd : Math.sqrt(CU.spd)));
+      this.speed = this.t.speed * (this.boss ? 1 : rand(0.85, 1.15)) * Math.min(1.5, 1 + 0.035 * (wave - 1)) * (small && g.hexed('sprint') ? Math.max(1, 2.6 / this.t.speed) : small && g.hexed('tiny') ? 1.25 : small && g.hexed('giants') ? 0.85 : 1); if (CU && CU.spd !== 1) this.speed = Math.min(5.7, this.speed * (small ? CU.spd : Math.sqrt(CU.spd)));
       const h = SS.buildZombie(type, false, g.map.id); this.J = h.J; this.root = h.root; // each map has its own kind of dead
-      this.scale = o.sc || this.t.scale * (this.boss ? 1 : rand(0.95, 1.05)) * (small && mu === 'giants' ? 1.45 : small && mu === 'tiny' ? 0.62 : 1) * (!CU ? 1 : small ? CU.size || rand(0.5, 1.75) : clamp(CU.size || rand(0.7, 1.2), 0.7, 1.2)); this.root.scale.setScalar(this.scale);
-      if (mu === 'bigheads' || (CU && CU.head)) this.J.head.scale.setScalar(2.2); // the head hitbox swells with it
+      this.scale = o.sc || this.t.scale * (this.boss ? 1 : rand(0.95, 1.05)) * (small && g.hexed('giants') ? 1.45 : small && g.hexed('tiny') ? 0.62 : 1) * (!CU ? 1 : small ? CU.size || rand(0.5, 1.75) : clamp(CU.size || rand(0.7, 1.2), 0.7, 1.2)); this.root.scale.setScalar(this.scale);
+      if (g.hexed('bigheads') || (CU && CU.head)) this.J.head.scale.setScalar(2.2); // the head hitbox swells with it
       this.rad = Math.min(0.5, 0.25 * Math.max(1, this.scale)); // the body's footprint (a big boss needs more room)
       this.pos = pos.clone(); this.tx = pos.x; this.tz = pos.z; this.face = o.f !== undefined ? o.f : rand(0, 6.28); this.tf = this.face;
       this.root.position.set(pos.x, -1.8, pos.z);
@@ -246,7 +246,7 @@
       this.fallDir = Math.random() < 0.6 ? -1 : 1; if (SS.ZAnim) SS.ZAnim.pickDeath(this, head, dir); // which way it goes down (js/zanims.js)
       if (this.boss) g.message(`${this.t.name.toUpperCase()} IS DEAD`, 'It dropped a medkit, ammo and Blood Money.', true);
       if (this.kind && this.kind.kill && this.kind.kill(this, head, overkill, dir)) return; // it goes its own way (js/newdead.js)
-      if (this.type === 'bomber' || (g.mut === 'volatile' && !this.boss && this.id % 4 === 1)) { // it goes off: fire, flesh and blood everywhere, and everyone close gets hurt
+      if (this.type === 'bomber' || this.boomy || (g.hexed('volatile') && !this.boss && this.id % 4 === 1)) { // it goes off: fire, flesh and blood everywhere, and everyone close gets hurt
         this.root.visible = false; this.gone = true;
         if (g.horde) { g.horde.boom(this); if (g.isHost) g.horde.blast(this); }
         return;
@@ -552,7 +552,7 @@
     }
     pose0(dt) {
       if (this.basePose(dt) || this.state === 'dead') return;
-      const g = this.g; if (g.life) g.life.overlay(this, this.J, dt); if (g.hap) g.hap.overlay(this, this.J, dt); if (g.emo) g.emo.overlay(this, this.J, dt);
+      const g = this.g; if (g.life) g.life.overlay(this, this.J, dt); if (g.hap) g.hap.overlay(this, this.J, dt); if (g.emo) g.emo.overlay(this, this.J, dt); if (g.md && g.md.overlay) g.md.overlay(this, this.J, dt);
     }
     basePose(dt) { // (true: nothing goes on top of this one)
       if (this.kind && this.kind.pose && this.kind.pose(this, this.J, this.root, dt)) return true;
@@ -822,7 +822,7 @@
       this.marks = {}; this.spec = null; this.specT = 0; this._mk = new V3(); this._mk2 = new V3(); // co-op: revive markers, spectating
       this.wave = 0; this.phase = 'break'; this.phaseT = 7; this.toSpawn = 0; this.spawnT = 0; this.leftCount = 0;
       this.kills = 0; this.headshots = 0; this.points = 0;
-      this.mode = SS.modeFor(this.opts, this.net); this.cu = this.mode.cu || null; this.mut = null; /* cu: what a custom game multiplies (js/custom.js) */ this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
+      this.mode = SS.modeFor(this.opts, this.net); this.cu = this.mode.cu || null; this.mut = null; this.hexes = []; /* cu: what a custom game multiplies (js/custom.js) */ this.rouletteT = 15; this.ggLevel = 0; this.ggKills = 0;
       this.fury = 0; this.bounty = 0; this.frozen = 0; this.bottomless = 0; this.ads = 0; this.adsHeld = false; this.firing = false; this.triggerFresh = false;
       this.shake = 0; this.hurtFx = 0; this.paused = false; this.over = false; this.endT = 0; this.reported = false;
       this.clock = 0; this.flowT = 0; this.screamT = rand(15, 30); this.heartT = 0; this.screamFx = 0;
@@ -2656,7 +2656,7 @@
     credit(z, head, overkill) {
       this.kills++; if (head) this.headshots++;
       if (this.specials) this.specials.onKill(); // a kill with a melee weapon in hand charges its special
-      if (this.mut === 'vampire') { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + (head ? 12 : 7)); }
+      if (this.hexed('vampire')) { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + (head ? 12 : 7)); }
       if (this.upg.thirst && this.mode.id !== 'hardcore') { const p = this.player; if (!p.down && !p.dead) p.hp = Math.min(p.maxHp, p.hp + this.upg.thirst * (head ? 3 : 2)); } // Blood Thirst (menu perk): every kill heals you
       if (this.perks) this.perks.onKill(head); // Bloodwine
       if (this.md) this.md.kill(z, head);
@@ -2810,7 +2810,7 @@
 
     // ---------------- loot (host decides, everyone sees) ----------------
     dropLoot(x, z) {
-      const r = Math.random() / (this.mut === 'lootrain' ? 8 : 1) * (this.mode.id === 'hardcore' ? 2.5 : 1) / (this.pact ? this.pact.luck() : 1); // zombies never drop weapons: get those from the Mystery Box
+      const r = Math.random() / (this.hexed('lootrain') ? 8 : 1) * (this.mode.id === 'hardcore' ? 2.5 : 1) / (this.pact ? this.pact.luck() : 1); // zombies never drop weapons: get those from the Mystery Box
       // drops are rare now (about 3 in 100 kills in all): a full ammo refill is a real find
       const table = [['ammo', 0.007], ['medkit', 0.006], ['armor', 0.004], ['adren', 0.003], ['fury', 0.003], ['bounty', 0.003], ['clock', 0.002], ['mag', 0.002], ['rites', 0.0015]];
       let acc = 0;
@@ -3002,7 +3002,8 @@
     }
 
     // ---------------- waves (host) ----------------
-    waveCount(w) { const k = this.mut === 'giants' ? 0.6 : this.mut === 'tiny' ? 1.6 : 1; return Math.min(130, Math.round(k * (5 + (w - 1) * 3 + (w > 5 ? (w - 5) * 1.5 : 0)) * (1 + 0.5 * (this.players - 1)))); }
+    hexed(id) { return this.mut === id || this.hexes.includes(id); } // is this curse on? (Chaos can put several on one wave: js/chaos.js)
+    waveCount(w) { const k = this.hexed('giants') ? 0.6 : this.hexed('tiny') ? 1.6 : 1; return Math.min(130, Math.round(k * (5 + (w - 1) * 3 + (w > 5 ? (w - 5) * 1.5 : 0)) * (1 + 0.5 * (this.players - 1)))); }
     pickType(w) {
       const own = this.md && this.md.who && this.md.who(w); if (own) return own;
       const r = Math.random();
@@ -3029,8 +3030,7 @@
     }
     startWave() {
       this.wave++;
-      if (this.mode.id === 'chaos') { let m; do m = pick(SS.MUTATORS).id; while (m === this.mut); this.mut = m; } // a new curse every wave
-      const md = this.md; if (md && md.mutator) this.mut = md.mutator(this.wave); // (the Nightly Run: the same one all night)
+      const md = this.md; if (md && md.mutator) this.mut = md.mutator(this.wave); // (the Nightly Run: the same one all night; Chaos: new ones every wave)
       this.toSpawn = md && md.count ? md.count(this.wave) : this.waveCount(this.wave); this.phase = 'wave'; this.spawnT = 1.2;
       this.forceBrute = this.wave % 5 === 0;
       // a mini-boss every 3 waves: Butcher, Screamer, Bloater, repeat
@@ -3042,7 +3042,7 @@
     }
     waveStarted(n, count, brute, mu) {
       this.wave = n; this.phase = 'wave'; this.mut = mu || null; this.rouletteT = 15;
-      this.scene.fog.far = this.mut === 'blackout' ? Math.min(9, this.map.theme.fogFar) : this.map.theme.fogFar - Math.min(6, n * 0.35);
+      this.scene.fog.far = this.hexed('blackout') ? Math.min(9, this.map.theme.fogFar) : this.map.theme.fogFar - Math.min(6, n * 0.35);
       SS.Audio.bell();
       if (this.pact) this.pact.waveStart();
       if (this.market) this.market.waveStarted(n); // Blood Bonds pay out
@@ -3056,9 +3056,9 @@
     }
     waveCleared(n) {
       this.phase = 'break'; this.phaseT = this.md && this.md.breakT ? this.md.breakT : this.mode.id === 'blitz' ? 3 : 12;
-      if (this.mut === 'blackout') this.scene.fog.far = this.map.theme.fogFar - Math.min(6, n * 0.35);
-      if (this.mut === 'fury') this.fury = Math.min(this.fury, 0.5);
-      this.mut = null;
+      if (this.hexed('blackout')) this.scene.fog.far = this.map.theme.fogFar - Math.min(6, n * 0.35);
+      if (this.hexed('fury')) this.fury = Math.min(this.fury, 0.5);
+      this.mut = null; this.hexes = [];
       this.addPoints(50 * n, 'WAVE CLEAR'); if (SS.Prog) SS.Prog.waveClear(this, n);
       { const cm = (this.md && this.md.clearMsg && this.md.clearMsg(n)) || (!this.pact && this.town && this.town.clearMsg && this.town.clearMsg(n)); if (cm) this.message(cm[0], cm[1], true); else this.message(`WAVE ${n} SURVIVED`, this.pact ? 'Sign a pact. Then get ready.' : 'Grab what you can. More are coming.', true); }
       SS.Audio.waveEnd(); if (this.md) this.md.waveClear(n); if (this.talk && !this.over) this.talk.ev('clear');
@@ -3108,7 +3108,7 @@
       this.spawnT -= dt;
       const cc = SS.settings().crowdCap, cap = cc && cc !== 'auto' ? +cc : Math.round(Math.min(24, 16 + 3 * (this.players - 1)) * SS.qual().crowd); // lower quality: fewer bodies on screen
       if (this.toSpawn > 0 && alive < cap && this.spawnT <= 0) {
-        this.spawnZombie(); this.spawnT = Math.max(0.35, 2.0 - this.wave * 0.12) * rand(0.6, 1.3) / Math.sqrt(this.players) * (this.mode.id === 'blitz' ? 0.5 : this.mut === 'tiny' ? 0.6 : 1) * (this.md && this.md.rate ? this.md.rate() : 1);
+        this.spawnZombie(); this.spawnT = Math.max(0.35, 2.0 - this.wave * 0.12) * rand(0.6, 1.3) / Math.sqrt(this.players) * (this.mode.id === 'blitz' ? 0.5 : this.hexed('tiny') ? 0.6 : 1) * (this.md && this.md.rate ? this.md.rate() : 1);
       }
       if (this.toSpawn <= 0 && alive === 0) {
         if (this.net) this.net.send({ t: 'wcl', n: this.wave });
@@ -3210,8 +3210,8 @@
       this.clock += dt; if (this.hap) this.hap.pre(); // (the lights as the map left them)
       this.shake = Math.max(0, this.shake - dt * 1.6); this.hurtFx = Math.max(0, this.hurtFx - dt * 1.2);
       this.fury = Math.max(0, this.fury - dt); this.bounty = Math.max(0, this.bounty - dt); this.frozen = Math.max(0, (this.frozen || 0) - dt); this.bottomless = Math.max(0, (this.bottomless || 0) - dt); p.adren = Math.max(0, (p.adren || 0) - dt); this.pulseCd = Math.max(0, this.pulseCd - dt); this.rainCd = Math.max(0, (this.rainCd || 0) - dt); if (this.cash) this.updateCash(dt);
-      if (this.mut === 'fury' && this.phase === 'wave') this.fury = Math.max(this.fury, 1); // Berserk: Blood Fury all wave
-      if (this.mut === 'roulette' && this.phase === 'wave' && !this.isOut() && (this.rouletteT -= dt) <= 0) this.roulette();
+      if (this.hexed('fury') && this.phase === 'wave') this.fury = Math.max(this.fury, 1); // Berserk: Blood Fury all wave
+      if (this.hexed('roulette') && this.phase === 'wave' && !this.isOut() && (this.rouletteT -= dt) <= 0) this.roulette();
       p.fireCd = Math.max(0, p.fireCd - dt); p.switchT = Math.max(0, p.switchT - dt * (this.perk('quick') ? 1.8 : 1)); // Quicksilver: quicker swaps
       p.knifeCd = Math.max(0, p.knifeCd - dt); p.knifeT = Math.max(0, p.knifeT - dt); p.swingT = Math.max(0, (p.swingT || 0) - dt);
       p.kick = Math.max(0, p.kick - dt * 2); p.bloom = Math.max(0, p.bloom - dt * (this.firing ? 0.8 : 3));
@@ -3237,14 +3237,15 @@
         if (this.stick && !this.paused && (this.stick.x || this.stick.y)) { // touch stick
           ix = this.stick.x; iz = this.stick.y; analog *= Math.min(1, Math.hypot(ix, iz));
         }
+        if (this.md && this.md.flipX) ix = -ix; // (Chaos: left is right)
       }
       SS.damp(this, 'ads', this.adsHeld && !this.isOut() && !p.sprint && !(p.drinkT > 0) && !(p.forgeT > 0) && !SS.WEAPONS[this.weapon.type].melee ? 1 : 0, 22, dt); // no aiming down a blade
       const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw);
       const mv = new V3(-sy * iz + cy * ix, 0, -cy * iz - sy * ix);
       const ml = mv.length();
       const sprintKey = k.ShiftLeft || k.ShiftRight || (this.stick && this.stick.run && !this.paused);
-      if (this._noCrouch && !(k.KeyZ || k.KeyY)) this._noCrouch = false; // (after a jump out of a slide: crouch counts again once you let go)
-      const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && !this._noCrouch && (k.KeyZ || k.KeyY);
+      if (this._noCrouch && !(k.ControlLeft || k.ControlRight)) this._noCrouch = false; // (after a jump out of a slide: crouch counts again once you let go)
+      const crouchHeld = SS.settings().crouch !== 'toggle' && !this.paused && !this._noCrouch && (k.ControlLeft || k.ControlRight);
       // sliding: crouch while you sprint and you drop into a slide along the way you were running, fast at first, then slowing
       // (you can shoot and aim on the way; Space jumps out of it; keep holding crouch and you stay down when it ends)
       const wantCrouch = !!(crouchHeld || this.crouchOn), crouchPress = wantCrouch && !this._crouchWas; this._crouchWas = wantCrouch;
@@ -3253,7 +3254,7 @@
       if (p.slideT > 0 && (this.isOut() || this.stair)) this.endSlide();
       const sliding = p.slideT > 0;
       p.sprint = !sliding && !crouchHeld && !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying) && !(this.quest && this.quest.carrying); // (no running with the witch-flame)
-      // crouching: hold Z (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
+      // crouching: hold Ctrl (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
       if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
       const crouchT = !this.isOut() && !this.stair && (sliding || (!p.sprint && (this.crouchOn || crouchHeld))) ? 1 : 0;
       SS.damp(p, 'cr', crouchT, sliding ? 26 : 17, dt);
@@ -3278,11 +3279,11 @@
       if (this.jumpBuf > 0 && this.crouchOn) { this.crouchOn = false; this.jumpBuf = 0; } // jump from a toggled crouch: stand up first
       const jumpCost = JUMP_COST * (this.perk('jack') ? 0.5 : 1); // Jackrabbit Juice: half the breath
       if (this.jumpBuf > 0 && p.jy <= 0 && p.vy <= 0 && !this.isOut() && !this.stair && !this.paused && p.stamina >= jumpCost) {
-        this.jumpBuf = 0; p.vy = JUMP_V * (this.mut === 'lowgrav' ? 1.35 : 1) * (this.cu && this.cu.grav < 1 ? 1.25 : 1); p.stamina -= jumpCost; p.regenT = Math.min(p.regenT, 4);
+        this.jumpBuf = 0; p.vy = JUMP_V * (this.hexed('lowgrav') ? 1.35 : 1) * (this.cu && this.cu.grav < 1 ? 1.25 : 1); p.stamina -= jumpCost; p.regenT = Math.min(p.regenT, 4);
         SS.Audio.jump(this.surfaceAt(p.pos.x, p.pos.z));
       }
       if (p.jy > 0 || p.vy > 0) {
-        p.vy -= GRAV * (this.mut === 'lowgrav' ? 0.3 : 1) * (this.cu ? this.cu.grav : 1) * dt; p.jy += p.vy * dt;
+        p.vy -= GRAV * (this.hexed('lowgrav') ? 0.3 : 1) * (this.cu ? this.cu.grav : 1) * dt; p.jy += p.vy * dt;
         if (p.jy <= 0) { // touch down: the knees take it, the view dips and springs back
           const v = -p.vy; p.jy = 0; p.vy = 0;
           this.camFx.landV -= Math.min(1.6, v * 0.3);
@@ -3814,7 +3815,7 @@
     updateHud() {
       const p = this.player, w = this.weapon, d = SS.wdef(w);
       const md = this.md; this.hT('waveNum', md && md.num ? md.num() : this.wave || '—');
-      const tag = (this.mode.id !== 'classic' ? this.mode.icon + ' ' + this.mode.name.toUpperCase() : '') + (this.mut ? ' · ' + SS.MUTATORS.find((x) => x.id === this.mut).name : '');
+      const tag = (this.mode.id !== 'classic' ? this.mode.icon + ' ' + this.mode.name.toUpperCase() : '') + (this.mut ? ' · ' + [this.mut, ...this.hexes].map((id) => SS.MUTATORS.find((x) => x.id === id).name).join(' + ') : '');
       if (tag !== this._modeTag) { this._modeTag = tag; $('modeTag').textContent = tag; }
       const left = this.isHost ? this.aliveCount() + this.toSpawn : this.leftCount;
       const ml = md && md.left ? md.left() : null; this.hT('zLeft', ml ? ml : this.phase === 'break' ? (this.wave ? `next wave in ${Math.ceil(this.phaseT)}` : `get ready ${Math.ceil(this.phaseT)}`) : `${left} left`);

@@ -903,3 +903,20 @@ body.touch #beat b { font-size: 14px; }
 .wm.tied b, .wm.tied i { color: #d8d2c6; } .wm.tied.help b, .wm.tied.help i { color: #ff6a58; }
 body.touch #tie { bottom: 5px; } body.touch #tie i { width: 13px; height: 7px; border-width: 1.5px; } body.touch #tie i:nth-child(even) { height: 4px; } body.touch #tie p { margin-top: 11px; font-size: 10px; }
 body.pale.ingame #tie p { color: #17181a; text-shadow: 0 0 6px #fff; } body.pale.ingame #tie i:not(.h) { border-color: #34383b; }
+
+/* ---------- Chaos: what is going wrong right now (js/chaos.js) ---------- */
+#chaosTint { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: -1; }
+#chaosHud { position: absolute; left: 50%; top: 118px; width: min(620px, 80vw); margin-left: calc(min(620px, 80vw) / -2); display: flex; flex-direction: column; align-items: center; gap: 11px; pointer-events: none; text-align: center; }
+.cz { animation: czIn .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.cz b { display: block; font: 400 clamp(26px, 2.7vw, 40px)/1 var(--b-head); letter-spacing: .04em; color: #f4e8dc; text-shadow: 0 3px 0 #5e0608, 0 0 18px rgba(0, 0, 0, .8); animation: czSet .5s 3s cubic-bezier(.3, .7, .2, 1) forwards; }
+.cz em { display: block; overflow: hidden; max-height: 24px; font: italic 400 16px/22px var(--q-serif); color: #fff4e8; text-shadow: 0 0 3px #000, 0 0 7px #000, 0 1px 12px #000; animation: czSub 3.4s ease both; }
+.cz i { display: block; width: 150px; height: 3px; margin: 4px auto 0; background: rgba(0, 0, 0, .55); }
+.cz u { display: block; height: 100%; background: var(--b-red-l); transform-origin: 0 50%; animation: czRun linear both; }
+.cz.out { animation: czOut .35s ease-in both; }
+@keyframes czIn { from { opacity: 0; transform: scale(2.7) rotate(-7deg); } to { opacity: 1; transform: none; } }
+@keyframes czOut { to { opacity: 0; transform: translateY(26px) rotate(5deg); } }
+@keyframes czSub { 0%, 78% { max-height: 24px; opacity: 1; } 100% { max-height: 0; opacity: 0; } }
+@keyframes czSet { to { font-size: 21px; } }
+@keyframes czRun { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+body.touch #chaosHud { top: 44px; gap: 3px; width: 46vw; margin-left: -23vw; } body.touch .cz b { font-size: 19px; animation: none; } body.touch .cz em { font-size: 12px; line-height: 16px; } body.touch .cz i { width: 90px; }
+@media (prefers-reduced-motion: reduce) { .cz, .cz.out, .cz b { animation: none; } }
