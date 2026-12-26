@@ -3,7 +3,7 @@
 (function (SS) {
   const EDITION = '1961-31'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
-    ['Strays', "Eight <b>cats who walk upright</b>, first in the Shop, all of them dark. Ears that turn, tails that never hold still. The girls slept in a hedge and nobody has brought a comb: <b>Bad Luck, Tortoiseshell, Bastet and Best in Show</b>. The boys: <b>Black Tie, Alley King, Blackout</b> and <b>3 A.M.</b>, who has no face, only eyes."],
+    ['Strays', "Eight <b>cats who walk upright</b>, first in the Shop, all of them dark, in plain T-shirts. Ears that turn, tails that never hold still. The girls slept in a hedge and nobody has brought a comb: <b>Bad Luck, Tortoiseshell, Bastet and Best in Show</b>. The boys: <b>Black Tie, Alley King, Blackout</b> and <b>3 A.M.</b>, who has no face, only eyes."],
     ['Nine lives', "Seven weapon skins with claws. The Mythic is <b>The Ninth Life</b>: half cat, half skull, sitting on your gun. It hisses, it lays its ears back, and nine little lights go out one kill at a time. <b>Wait for the ninth.</b>"],
     ['The dead', "The ordinary ones <b>rotted some more</b>. Torn faces, open ribs, jaws hanging by one side, and they look at you while they walk."],
     ['Chaos', "The mode has <b>lost its mind</b>. Curses come two and three at a time, and every few seconds something else goes wrong: they dance, it rains people, left is right, the floor cooks you, your gun shoots by itself. More of them, less rest, and it pays better."],
