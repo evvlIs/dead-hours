@@ -99,7 +99,7 @@
   // The posters
   // ====================================================================================================================
   const LINE = { mansion: 'Seven bells. Nobody left to answer them.', school: 'Nobody is excused.', forest: 'Stay on the path. There is no path.', town: 'It was only a test.', sakura: 'The blossoms fall. The dead do not stay down.', harvest: 'What you sow.', gakuen: 'First day of term. Last day of everything.', tasogare: 'Make a wish. Make it quick.', carnival: 'The ride does not stop.',
-    abattoir: 'Clock in. Hang on.', asylum: 'Visiting hours are over.', hellmouth: 'It goes down further.', gehenna: 'This is further.', ravenmoor: 'Somebody is still at work under the street.', nattmark: 'Do not take the stairs.', kaltenberg: 'Nobody came home from mass.', hadal: 'Eleven kilometres from help.', bayou: 'Nobody is steering.', vesper: 'He left the lights on for you.', nowhere: 'Keep walking. It does not end.', juniper: 'Dinner is still warm.' };
+    abattoir: 'Clock in. Hang on.', asylum: 'Visiting hours are over.', hellmouth: 'It goes down further.', gehenna: 'This is further.', ravenmoor: 'Somebody is still at work under the street.', nattmark: 'Do not take the stairs.', kaltenberg: 'Nobody came home from mass.', hadal: 'Eleven kilometres from help.', bayou: 'Nobody is steering.', vesper: 'He left the lights on for you.', nowhere: 'Keep walking. It does not end.', juniper: 'Dinner is still warm.', home: 'Lock it behind you.' };
   const CREW = ['Costumes by the dearly departed', 'Catering by the cellar', 'No understudies', 'Lighting by one candle', 'All stunts performed by the dead', 'Music by nobody you know', 'Sound recorded under the floor', 'Filmed where it happened', 'Nobody was asked'];
   const FEAT = ['The Butcher', 'The Hollow Bride', 'The Screamer', 'The Pallbearer', 'The Puppeteer', 'The Bloater'];
   const cast = () => { const me = N() ? N().me() : { name: 'Survivor', outfit: sv().equip.outfit }, L2 = room() ? Object.values(N().players).filter((p) => p && p.id !== N().myId) : []; return [me, ...L2].slice(0, 4).map((p) => ({ name: p.name || 'Survivor', role: (SS.OUTFITS.find((o) => o.id === p.outfit) || { name: 'Survivor' }).name, p })); };
@@ -111,7 +111,7 @@
   function sit(p) {
     const h = SS.buildPlayer(p.outfit, p.gear || 'none', p.back || 'none', { fold: true, res: 1.5 }), J = h.J, type = ['rifle', 'shotgun', 'battle', 'smg', 'sniper', 'lmg'][SS.Prog ? SS.Prog.hash(p.name + p.outfit) % 6 : 0], sk = SS.Skins ? SS.Skins.forType(p.ws || {}, type) : null, gun = SS.buildGun(type, 0, sk, 'menu'); gun.traverse((o) => { if (o.userData.skinAura) o.visible = false; });
     J.handR.add(gun); SS.seatGun(gun); J.spine.rotation.set(0.1, 0.1, 0); SS.holdLow(J, gun, POSE); J.head.rotation.set(0.2, 0.2, 0.07); h.root.rotation.y = -0.3;
-    const shot = () => SS.portrait(h.root, { n: SS.mobile ? 384 : 768, up: -0.3, side: 0.08, fit: 1, fov: 42, box: [0.05, 1.37, 0.05, 0.98, 0.98], lamps: HARSH });
+    const shot = () => SS.portrait(h.root, { n: SS.mobile ? 512 : innerHeight * (devicePixelRatio || 1) > 800 ? 1440 : 1024, up: -0.3, side: 0.08, fit: 1, fov: 42, box: [0.05, 1.37, 0.05, 0.98, 0.98], lamps: HARSH });
     try { const u = shot(); return [u]; } finally { if (SS.Skins) SS.Skins.free(gun); if (h.free) h.free(); }
   }
   const pump = () => { busy = 0; const j = Q.shift(); if (!j) return; const [k, p, cb] = j; if (PIC[k] === undefined) { try { PIC[k] = sit(p) || ''; } catch (e) { PIC[k] = ''; console.error('poster portrait', e); } } if (PIC[k]) cb(...PIC[k]); if (Q.length) busy = setTimeout(pump, 16); };
@@ -207,9 +207,41 @@
   }
 
   // ---------- now showing: the loading screen ----------
+  // The name of the place is the loading bar: it stands there empty and blood comes up in it. Whoever is going in stands in front of it, a shadow first.
+  // The map is built meanwhile, which holds the page up for whole seconds, so nothing here is drawn by a script: only things moved about by the graphics card.
+  const TILE = {}, FALL = { snow: [-9, 1, 13], ash: [-24, 1, 24], petal: [38, 1, 15], rain: [7, 1, 0.75], ember: [14, -1, 13], bubble: [0, -1, 13], fly: [64, -1, 34] }; // which way it leans, down or up, seconds for one tile
+  function tile(k, near) { // one square of what is in the air, without a seam
+    const id = k + near; if (TILE[id]) return TILE[id]; const S = 512, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = S; x.lineCap = 'round';
+    const n = { snow: 46, ash: 26, petal: 13, rain: 40, ember: 20, bubble: 14, fly: 9 }[k], q = near ? 2.5 : 1, col = { snow: '236,242,255', ash: '176,164,152', petal: '232,138,156', rain: '184,196,216', ember: '255,122,42', bubble: '168,240,228', fly: '216,240,122' }[k];
+    for (let i = 0; i < (near ? n * 0.3 : n); i++) {
+      const X = rnd(0, S), Y = rnd(0, S), r = (k === 'petal' ? rnd(2.4, 5) : k === 'bubble' ? rnd(1.4, 4.4) : k === 'fly' ? rnd(1.4, 2.4) : rnd(0.8, 2.4)) * q, a = rnd(0.35, 0.9) * (near ? 0.5 : 1), t = rnd(0, 6.3), len = rnd(26, 60) * q, sq = rnd(0.35, 0.65);
+      for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
+        const u = X + dx, v = Y + dy; if (u < -90 || v < -160 || u > S + 90 || v > S + 160) continue;
+        if (k === 'rain') { x.strokeStyle = `rgba(${col},${a * 0.42})`; x.lineWidth = 0.9 * q; x.beginPath(); x.moveTo(u, v); x.lineTo(u, v - len); x.stroke(); continue; }
+        if (k === 'bubble') { x.strokeStyle = `rgba(${col},${a * 0.7})`; x.lineWidth = 0.9; x.beginPath(); x.arc(u, v, r, 0, 7); x.stroke(); continue; }
+        if (k === 'petal' && !near) { x.fillStyle = `rgba(${col},${a})`; x.beginPath(); x.ellipse(u, v, r, r * sq, t, 0, 7); x.fill(); continue; }
+        const R = r * (near ? 2 : k === 'fly' || k === 'ember' ? 4.5 : 1.3), g = x.createRadialGradient(u, v, 0, u, v, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(near ? 0.45 : k === 'fly' || k === 'ember' ? 0.2 : 0.6, `rgba(${col},${a * (near ? 0.55 : k === 'fly' || k === 'ember' ? 0.45 : 0.8)})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.arc(u, v, R, 0, 7); x.fill();
+      }
+    }
+    return (TILE[id] = `url(${c.toDataURL()})`);
+  }
+  let ruler = null; const wide = (t) => { ruler = ruler || document.createElement('canvas').getContext('2d'); ruler.font = '100px Anton, Oswald, Impact, sans-serif'; return ruler.measureText(t).width / 100; };
+  const halves = (t) => { const w = t.split(' '); let b = [t]; for (let i = 1; i < w.length; i++) { const L = [w.slice(0, i).join(' '), w.slice(i).join(' ')]; if (b.length < 2 || Math.max(...L.map(wide)) < Math.max(...b.map(wide))) b = L; } return b; };
+  function stencil(L) { // the letters as a mask for what rises in them, set exactly like the page sets them (.ld-n: a line is 1.02 em)
+    const f = SS.mobile ? 160 : 300, c = document.createElement('canvas'), x = c.getContext('2d'), p = [0.02, 0.05, 0.05], font = `${f}px Anton, Oswald, Impact, sans-serif`; c.width = Math.ceil((Math.max(...L.map(wide)) + p[1] * 2) * f); c.height = Math.ceil((L.length * 1.02 + p[0] + p[2]) * f);
+    x.font = font; const m = x.measureText('H'), up = m.fontBoundingBoxAscent, dn = m.fontBoundingBoxDescent; L.forEach((t, i) => x.fillText(t, p[1] * f, (p[0] + i * 1.02) * f + (1.02 * f - up - dn) / 2 + up)); return `url(${c.toDataURL()})`;
+  }
   function loading(def, o = {}) {
-    const C = cast(), box = $('ldCast'); $('ldArt').style.backgroundImage = `url(img/maps/${def.id}.webp), url(${art(def.id)})`; $('ldLine').textContent = o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || ''; const M = o.mode === 'nightly' && SS.Nightly ? SS.Nightly.mode : modeOf(o.mode); $('ldMode').textContent = M.id === 'classic' ? '' : M.name; $('ldBill').innerHTML = bill(def, C);
-    $('ldNames').innerHTML = C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join(''); box.className = 'n' + C.length; box.innerHTML = C.map((c, i) => `<img alt="" style="--i:${i}">`).join(''); [...box.children].forEach((im, i) => portrait(C[i].p, (u) => { im.src = u; im.classList.add('on'); }));
+    const C = cast(), box = $('ldCast'), M = o.mode === 'nightly' && SS.Nightly ? SS.Nightly.mode : modeOf(o.mode), L2 = halves(def.name.toUpperCase()), T = L2.map((t) => `<span>${esc(t)}</span>`).join(''), k = AIR[def.id] || 'ember', F = FALL[k], MN = M.id === 'classic' || def.home ? '' : esc(M.name);
+    $('ldArt').style.backgroundImage = `url(img/maps/${def.id}.webp), url(${art(def.id)})`;
+    $('ldMap').innerHTML = `<p class="ld-line">${esc(o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || '')}</p><div class="ld-w"><h1 class="ld-n">${T}</h1><div class="ld-ink"><div class="ld-up"><i class="bk"></i><i></i></div><u></u></div></div><p class="ld-mode">${MN}</p>`;
+    $('ldEdge').innerHTML = `<p class="ld-line">${esc(o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || '')}</p><div class="ld-w"><b class="ld-n">${T}</b></div><p class="ld-mode">${MN}</p>`;
+    $('ldMap').querySelector('.ld-ink').style.setProperty('--m', stencil(L2));
+    for (const e of [$('ldMap'), $('ldEdge')]) { e.style.setProperty('--em', Math.max(...L2.map(wide)).toFixed(3)); e.style.setProperty('--l', L2.length); }
+    for (const [e, near] of [[$('ldFar'), 0], [$('ldNear'), 1]]) { const i = e.firstElementChild, s = near ? 640 : 460; i.style.cssText = `--s:${F[1] * s}px;rotate:${F[0]}deg;animation-duration:${(F[2] * (near ? 0.62 : 1)).toFixed(2)}s;background-size:${s}px;background-image:${tile(k, near)}`; }
+    $('ldBill').innerHTML = bill(def, C);
+    $('ldNames').innerHTML = C.map((c) => `<span><b>${esc(c.name)}</b><small>as ${esc(c.role)}</small></span>`).join('');
+    box.className = 'n' + C.length; box.innerHTML = C.map((c, i) => `<div style="--i:${i}"><img class="sh" alt=""><img alt=""></div>`).join(''); [...box.children].forEach((d, i) => portrait(C[i].p, (u) => { for (const im of d.children) im.src = u; d.classList.add('on'); }));
   }
 
   SS.MainMenu = { init, refresh, renderPlay, loading, closeSub: () => closeSub(true), setPick(id) { pick = id; } };

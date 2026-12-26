@@ -1200,17 +1200,18 @@
   }
   // What pops up in a fight (points, medals, the chain, a message) is shown once behind the loading screen, as good as invisible. The first time the browser
   // draws a kind of glow or a face of type, the graphics card has to be taught how, and that took up to 30 ms right after the first kills.
-  const HW = { on: false, hurt: '', boss: '', pr: '' };
+  const HW = { on: false, hurt: '', boss: '', pr: '', said: null };
   function warmHud(on) {
     const H = $('hud'), g = game; if (HW.on === on || !H || !g) return; HW.on = on;
     try {
       H.classList.toggle('warm', on); H.classList.remove('warm2'); if (on) H.classList.remove('hidden');
       const ht = $('hurt'), bb = $('bossBar'), pr = $('prompt'), msg = $('msg'), ts = $('toast'), pp = $('popups'), pu = $('powerups');
       if (on) {
+        HW.said = [msg.firstElementChild.textContent, msg.lastElementChild.textContent, msg.className, ts.textContent, ts.className]; // (the map may have said something already: it says it again when you are in)
         g.updateHud(); HW.hurt = ht.style.opacity; HW.boss = bb.style.display; HW.pr = pr.style.display; ht.style.opacity = 0.5; bb.style.display = 'block'; $('bossName').textContent = 'THE BUTCHER'; if (g._hc) delete g._hc.bossName; pr.style.display = 'block'; pr.innerHTML = '<kbd>E</kbd> Open <b>Hall</b> <span>750 points</span>'; g._prompt = null;
         msg.firstElementChild.textContent = 'WAVE 1'; msg.lastElementChild.textContent = 'They are coming.'; msg.classList.add('show'); ts.textContent = 'IT CAUGHT AGAIN'; ts.classList.add('show'); pu.innerHTML = '<div class="pu fury">☠ BLOOD FURY 9</div><div class="pu bounty">$ BLOOD MONEY 9</div>'; g._pu = null;
         pp.innerHTML = ['', 'big', 'big head', 'big gore', 'big huge', 'spend'].map((c, i) => `<div class="pt ${c}" style="top:${i * 25}px">+1234567890 HEADSHOT GIBBED</div>`).join(''); g.hitmark(true);
-      } else { ht.style.opacity = HW.hurt; bb.style.display = HW.boss; pr.style.display = HW.pr; pr.innerHTML = ''; pp.innerHTML = pu.innerHTML = ''; msg.classList.remove('show'); ts.classList.remove('show'); msg.firstElementChild.textContent = msg.lastElementChild.textContent = ts.textContent = ''; H.classList.add('hidden'); }
+      } else { ht.style.opacity = HW.hurt; bb.style.display = HW.boss; pr.style.display = HW.pr; pr.innerHTML = ''; pp.innerHTML = pu.innerHTML = ''; [msg.firstElementChild.textContent, msg.lastElementChild.textContent, msg.className, ts.textContent, ts.className] = HW.said; H.classList.add('hidden'); void H.offsetWidth; } // (hidden for a moment: whatever is moving starts again from its beginning)
       if (SS.Prog && SS.Prog.warm) SS.Prog.warm(on); if (SS.Chain && g.ch) { SS.Chain.warm(on); if (!on) SS.Chain.dispose(); }
     } catch (e) { console.warn('hud warm-up', e); }
   }
@@ -1249,6 +1250,7 @@
         if (lead++ < 11) { try { renderGame(game, 1 / 60); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } catch (e) { oops(e); } setTimeout(enter, 16); return; }
         warmHud(false); $('hud').classList.remove('hidden');
         mode = 'game'; starting = false; SS.surfHurry = false;
+        try { game.update(1 / 240); renderGame(game, 1 / 60); } catch (e) { oops(e); } // (everybody in their first pose: this is what shows through while the loading screen goes, and behind the pause menu)
         hideLoading();
         if (fromNet || (!SS.Touch.enabled && !locked() && !freeMouse())) setPaused(true); // a click is needed to grab the mouse
         setTimeout(() => SS.Audio.startAmbient('game'), 300);
@@ -1265,30 +1267,16 @@
     'Blood Money doubles your points for 20 seconds.', 'Do not stand still in the dark.', 'A Stopped Clock slows every zombie for 10 seconds.',
     'Last Rites burns everything near the cross. Bosses only lose a quarter of their health.', 'Drops are rare. A Kevlar Vest takes most of the damage until it breaks.'];
   const STATUS = ['Digging up the graves', 'Sharpening the cleavers', 'Lighting the candles', 'Counting the bodies', 'Waking the dead', 'They can smell you'];
-  (function buildSigil() { // runes around the loading circle and a 7-pointed star
-    let s = ''; const R = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
-    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; s += `<text x="${(Math.sin(a) * 84).toFixed(1)}" y="${(-Math.cos(a) * 84).toFixed(1)}" transform="rotate(${(i * 15).toFixed(0)} ${(Math.sin(a) * 84).toFixed(1)} ${(-Math.cos(a) * 84).toFixed(1)})">${R[i % R.length]}</text>`; }
-    $('ldRunes').innerHTML = s;
-    let d = ''; for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, r = i % 2 ? 30 : 72; d += (i ? 'L' : 'M') + (Math.sin(a) * r).toFixed(1) + ',' + (-Math.cos(a) * r).toFixed(1); }
-    $('ldStar').setAttribute('d', d + 'Z');
-  })();
-  let ldTimer = 0;
   function showLoading(def, md, quick) {
     const L = $('loading');
     SS.MainMenu.loading(def, { mode: md }); L.classList.toggle('quick', !!quick);
-    $('ldMap').textContent = def.name.toUpperCase(); $('ldMap').dataset.text = def.name.toUpperCase();
-    $('ldTip').textContent = 'TIP: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
+    $('ldTip').textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
     L.classList.remove('hidden', 'out', 'in'); void L.offsetWidth; L.classList.add('in');
     SS.Audio.loadingSting(quick ? 2.2 : 5);
-    const desc = def.desc; let k = 0, st = 0;
-    clearInterval(ldTimer);
-    ldTimer = setInterval(() => { // type the description and cycle the status line
-      if (k <= desc.length) { $('ldDesc').textContent = desc.slice(0, k); k += 2; }
-      if (k % 26 === 0 || k === 2) $('ldStatus').textContent = STATUS[st++ % STATUS.length] + '…';
-    }, 45);
+    const k0 = Math.floor(Math.random() * STATUS.length); $('ldStatus').innerHTML = [0, 1, 2, 3].map((i) => `<span style="--i:${i}">${STATUS[(k0 + i) % STATUS.length]}</span>`).join(''); // (they take turns by themselves: menu.css)
   }
   function hideLoading() {
-    const L = $('loading'); clearInterval(ldTimer);
+    const L = $('loading');
     $('ldStatus').textContent = 'They are coming';
     L.classList.add('out'); SS.Audio.stinger();
     setTimeout(() => { L.classList.add('hidden'); L.classList.remove('in', 'out'); }, 1000);

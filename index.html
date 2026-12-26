@@ -14,9 +14,9 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;500;600;700&family=Oswald:wght@300;400;500;600;700&family=Pirata+One&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261226l">
-  <link rel="stylesheet" href="ui.css?v=20261226l">
-  <link rel="stylesheet" href="menu.css?v=20261226l">
+  <link rel="stylesheet" href="style.css?v=20261226m">
+  <link rel="stylesheet" href="ui.css?v=20261226m">
+  <link rel="stylesheet" href="menu.css?v=20261226m">
 </head>
 <body class="at-title">
   <canvas id="c"></canvas>
@@ -33,25 +33,17 @@
 
   <!-- ===== Loading screen between the menu and a map (about 5 seconds) ===== -->
   <div id="loading" class="screen hidden" aria-hidden="true">
-    <div class="ld-art" id="ldArt"></div>
-    <div id="ldCast"></div>
+    <div class="ld-art"><i id="ldArt"></i></div>
+    <div class="ld-air far" id="ldFar"><i></i></div>
     <div class="ld-veil"></div>
-    <svg class="ld-sigil" viewBox="-100 -100 200 200">
-      <circle class="s1" r="92"/><circle class="s2" r="76"/><circle class="s3" r="40"/>
-      <g class="runes" id="ldRunes"></g>
-      <path class="star" id="ldStar"/>
-    </svg>
-    <div class="ld-names" id="ldNames"></div>
-    <div class="ld-center">
-      <div class="ld-kicker" id="ldLine"></div>
-      <h1 class="ld-map" id="ldMap" data-text=""></h1>
-      <div class="ld-mode" id="ldMode"></div>
-      <div class="ld-desc" id="ldDesc"></div>
-    </div>
-    <div class="ld-bottom">
-      <div class="ld-status"><span id="ldStatus"></span><i class="caret"></i></div>
-      <div class="ld-bar"><i id="ldFill"></i></div>
-      <div class="ld-tip" id="ldTip"></div>
+    <div class="ld-floor"></div>
+    <div class="ld-t" id="ldMap"></div>
+    <div id="ldCast"></div>
+    <div class="ld-t ld-edge" id="ldEdge"></div>
+    <div class="ld-air near" id="ldNear"><i></i></div>
+    <div class="ld-foot">
+      <div class="ld-say"><div class="ld-status" id="ldStatus"></div><div class="ld-tip" id="ldTip"></div></div>
+      <div class="ld-names" id="ldNames"></div>
       <div class="ld-bill" id="ldBill"></div>
     </div>
   </div>
@@ -212,124 +204,124 @@
   addEventListener('error', function (e) { var m = String(e.message || '').replace(/^Uncaught /, '').slice(0, 160), w = window.__oops = window.__oops || {}; if (!m || m === 'Script error.' || w[m]) return; w[m] = 1;
     var el = document.getElementById('oops'); if (!el) return; var f = String(e.filename || '').split('/').pop().split('?')[0];
     el.textContent = 'Something broke: ' + m + (f ? '  (' + f + ':' + e.lineno + ')' : ''); el.classList.add('on'); clearTimeout(w.t); w.t = setTimeout(function () { el.classList.remove('on'); }, 15000); });</script>
-  <script src="js/three.min.js?v=20261226l"></script>
-  <script src="js/turbo.js?v=20261226l"></script>
+  <script src="js/three.min.js?v=20261226m"></script>
+  <script src="js/turbo.js?v=20261226m"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="js/data.js?v=20261226l"></script>
-  <script src="js/blend.js?v=20261226l"></script>
-  <script src="js/gfx.js?v=20261226l"></script>
-  <script src="js/flesh.js?v=20261226l"></script>
-  <script src="js/bosses.js?v=20261226l"></script>
-  <script src="js/bangs.js?v=20261226l"></script>
-  <script src="js/hairdos.js?v=20261226l"></script>
-  <script src="js/locks.js?v=20261226l"></script>
-  <script src="js/trinkets.js?v=20261226l"></script>
-  <script src="js/grimtales.js?v=20261226l"></script>
-  <script src="js/surface.js?v=20261226l"></script>
-  <script src="js/real.js?v=20261226l"></script>
-  <script src="js/hands.js?v=20261226l"></script>
-  <script src="js/clothes.js?v=20261226l"></script>
-  <script src="js/audio.js?v=20261226l"></script>
-  <script src="js/guns.js?v=20261226l"></script>
-  <script src="js/anims.js?v=20261226l"></script>
-  <script src="js/anims2.js?v=20261226l"></script>
-  <script src="js/zanims.js?v=20261226l"></script>
-  <script src="js/worldfx.js?v=20261226l"></script>
-  <script src="js/progress.js?v=20261226l"></script>
-  <script src="js/fx.js?v=20261226l"></script>
-  <script src="js/post.js?v=20261226l"></script>
-  <script src="js/net.js?v=20261226l"></script>
-  <script src="js/chat.js?v=20261226l"></script>
-  <script src="js/touch.js?v=20261226l"></script>
-  <script src="js/music.js?v=20261226l"></script>
-  <script src="js/gakuen.js?v=20261226l"></script>
-  <script src="js/tasogare.js?v=20261226l"></script>
-  <script src="js/vesper.js?v=20261226l"></script>
-  <script src="js/vesperbuild.js?v=20261226l"></script>
-  <script src="js/vesperlife.js?v=20261226l"></script>
-  <script src="js/rooms.js?v=20261226l"></script>
-  <script src="js/yard.js?v=20261226l"></script>
-  <script src="js/acres.js?v=20261226l"></script>
-  <script src="js/shrine.js?v=20261226l"></script>
-  <script src="js/hollow.js?v=20261226l"></script>
-  <script src="js/station.js?v=20261226l"></script>
-  <script src="js/manor.js?v=20261226l"></script>
-  <script src="js/woods.js?v=20261226l"></script>
-  <script src="js/nowhere.js?v=20261226l"></script>
-  <script src="js/juniper.js?v=20261226l"></script>
-  <script src="js/ward.js?v=20261226l"></script>
-  <script src="js/midnight.js?v=20261226l"></script>
-  <script src="js/meat.js?v=20261226l"></script>
-  <script src="js/throw.js?v=20261226l"></script>
-  <script src="js/manual.js?v=20261226l"></script>
-  <script src="js/carnival.js?v=20261226l"></script>
-  <script src="js/horror.js?v=20261226l"></script>
-  <script src="js/bayou.js?v=20261226l"></script>
-  <script src="js/box.js?v=20261226l"></script>
-  <script src="js/wonder.js?v=20261226l"></script>
-  <script src="js/oddguns.js?v=20261226l"></script>
-  <script src="js/melee.js?v=20261226l"></script>
-  <script src="js/knife.js?v=20261226l"></script>
-  <script src="js/chainsaw.js?v=20261226l"></script>
-  <script src="js/skins.js?v=20261226l"></script>
-  <script src="js/mythic.js?v=20261226l"></script>
-  <script src="js/skins2.js?v=20261226l"></script>
-  <script src="js/skins3.js?v=20261226l"></script>
-  <script src="js/skins4.js?v=20261226l"></script>
-  <script src="js/skins5.js?v=20261226l"></script>
-  <script src="js/mastery.js?v=20261226l"></script>
-  <script src="js/book.js?v=20261226l"></script>
-  <script src="js/specials.js?v=20261226l"></script>
-  <script src="js/oddmelee.js?v=20261226l"></script>
-  <script src="js/horde.js?v=20261226l"></script>
-  <script src="js/newdead.js?v=20261226l"></script>
-  <script src="js/hell.js?v=20261226l"></script>
-  <script src="js/abyss.js?v=20261226l"></script>
-  <script src="js/city.js?v=20261226l"></script>
-  <script src="js/nattmark.js?v=20261226l"></script>
-  <script src="js/yule.js?v=20261226l"></script>
-  <script src="js/eggs.js?v=20261226l"></script>
-  <script src="js/market.js?v=20261226l"></script>
-  <script src="js/perks.js?v=20261226l"></script>
-  <script src="js/forge.js?v=20261226l"></script>
-  <script src="js/ways.js?v=20261226l"></script>
-  <script src="js/quest.js?v=20261226l"></script>
-  <script src="js/pacts.js?v=20261226l"></script>
-  <script src="js/modes.js?v=20261226l"></script>
-  <script src="js/chain.js?v=20261226l"></script>
-  <script src="js/chaos.js?v=20261226l"></script>
-  <script src="js/chained.js?v=20261226l"></script>
-  <script src="js/custom.js?v=20261226l"></script>
-  <script src="js/boards.js?v=20261226l"></script>
-  <script src="js/nightly.js?v=20261226l"></script>
-  <script src="js/happenings.js?v=20261226l"></script>
-  <script src="js/grave.js?v=20261226l"></script>
-  <script src="js/life.js?v=20261226l"></script>
-  <script src="js/chatter.js?v=20261226l"></script>
-  <script src="js/pets.js?v=20261226l"></script>
-  <script src="js/crypto.js?v=20261226l"></script>
-  <script src="js/prestige.js?v=20261226l"></script>
-  <script src="js/waygifts.js?v=20261226l"></script>
-  <script src="js/oneoffs.js?v=20261226l"></script>
-  <script src="js/nightwear.js?v=20261226l"></script>
-  <script src="js/cats.js?v=20261226l"></script>
-  <script src="js/offduty.js?v=20261226l"></script>
-  <script src="js/catskins.js?v=20261226l"></script>
-  <script src="js/emotes.js?v=20261226l"></script>
-  <script src="js/looks.js?v=20261226l"></script>
-  <script src="js/portraits.js?v=20261226l"></script>
-  <script src="js/ambience.js?v=20261226l"></script>
-  <script src="js/skies.js?v=20261226l"></script>
-  <script src="js/almost.js?v=20261226l"></script>
-  <script src="js/zbatch.js?v=20261226l"></script>
-  <script src="js/lod.js?v=20261226l"></script>
-  <script src="js/game.js?v=20261226l"></script>
-  <script src="js/saferoom.js?v=20261226l"></script>
-  <script src="js/cloud.js?v=20261226l"></script>
-  <script src="js/backdrops.js?v=20261226l"></script>
-  <script src="js/pane.js?v=20261226l"></script>
-  <script src="js/motion.js?v=20261226l"></script>
-  <script src="js/mainmenu.js?v=20261226l"></script>
-  <script src="js/main.js?v=20261226l"></script>
+  <script src="js/data.js?v=20261226m"></script>
+  <script src="js/blend.js?v=20261226m"></script>
+  <script src="js/gfx.js?v=20261226m"></script>
+  <script src="js/flesh.js?v=20261226m"></script>
+  <script src="js/bosses.js?v=20261226m"></script>
+  <script src="js/bangs.js?v=20261226m"></script>
+  <script src="js/hairdos.js?v=20261226m"></script>
+  <script src="js/locks.js?v=20261226m"></script>
+  <script src="js/trinkets.js?v=20261226m"></script>
+  <script src="js/grimtales.js?v=20261226m"></script>
+  <script src="js/surface.js?v=20261226m"></script>
+  <script src="js/real.js?v=20261226m"></script>
+  <script src="js/hands.js?v=20261226m"></script>
+  <script src="js/clothes.js?v=20261226m"></script>
+  <script src="js/audio.js?v=20261226m"></script>
+  <script src="js/guns.js?v=20261226m"></script>
+  <script src="js/anims.js?v=20261226m"></script>
+  <script src="js/anims2.js?v=20261226m"></script>
+  <script src="js/zanims.js?v=20261226m"></script>
+  <script src="js/worldfx.js?v=20261226m"></script>
+  <script src="js/progress.js?v=20261226m"></script>
+  <script src="js/fx.js?v=20261226m"></script>
+  <script src="js/post.js?v=20261226m"></script>
+  <script src="js/net.js?v=20261226m"></script>
+  <script src="js/chat.js?v=20261226m"></script>
+  <script src="js/touch.js?v=20261226m"></script>
+  <script src="js/music.js?v=20261226m"></script>
+  <script src="js/gakuen.js?v=20261226m"></script>
+  <script src="js/tasogare.js?v=20261226m"></script>
+  <script src="js/vesper.js?v=20261226m"></script>
+  <script src="js/vesperbuild.js?v=20261226m"></script>
+  <script src="js/vesperlife.js?v=20261226m"></script>
+  <script src="js/rooms.js?v=20261226m"></script>
+  <script src="js/yard.js?v=20261226m"></script>
+  <script src="js/acres.js?v=20261226m"></script>
+  <script src="js/shrine.js?v=20261226m"></script>
+  <script src="js/hollow.js?v=20261226m"></script>
+  <script src="js/station.js?v=20261226m"></script>
+  <script src="js/manor.js?v=20261226m"></script>
+  <script src="js/woods.js?v=20261226m"></script>
+  <script src="js/nowhere.js?v=20261226m"></script>
+  <script src="js/juniper.js?v=20261226m"></script>
+  <script src="js/ward.js?v=20261226m"></script>
+  <script src="js/midnight.js?v=20261226m"></script>
+  <script src="js/meat.js?v=20261226m"></script>
+  <script src="js/throw.js?v=20261226m"></script>
+  <script src="js/manual.js?v=20261226m"></script>
+  <script src="js/carnival.js?v=20261226m"></script>
+  <script src="js/horror.js?v=20261226m"></script>
+  <script src="js/bayou.js?v=20261226m"></script>
+  <script src="js/box.js?v=20261226m"></script>
+  <script src="js/wonder.js?v=20261226m"></script>
+  <script src="js/oddguns.js?v=20261226m"></script>
+  <script src="js/melee.js?v=20261226m"></script>
+  <script src="js/knife.js?v=20261226m"></script>
+  <script src="js/chainsaw.js?v=20261226m"></script>
+  <script src="js/skins.js?v=20261226m"></script>
+  <script src="js/mythic.js?v=20261226m"></script>
+  <script src="js/skins2.js?v=20261226m"></script>
+  <script src="js/skins3.js?v=20261226m"></script>
+  <script src="js/skins4.js?v=20261226m"></script>
+  <script src="js/skins5.js?v=20261226m"></script>
+  <script src="js/mastery.js?v=20261226m"></script>
+  <script src="js/book.js?v=20261226m"></script>
+  <script src="js/specials.js?v=20261226m"></script>
+  <script src="js/oddmelee.js?v=20261226m"></script>
+  <script src="js/horde.js?v=20261226m"></script>
+  <script src="js/newdead.js?v=20261226m"></script>
+  <script src="js/hell.js?v=20261226m"></script>
+  <script src="js/abyss.js?v=20261226m"></script>
+  <script src="js/city.js?v=20261226m"></script>
+  <script src="js/nattmark.js?v=20261226m"></script>
+  <script src="js/yule.js?v=20261226m"></script>
+  <script src="js/eggs.js?v=20261226m"></script>
+  <script src="js/market.js?v=20261226m"></script>
+  <script src="js/perks.js?v=20261226m"></script>
+  <script src="js/forge.js?v=20261226m"></script>
+  <script src="js/ways.js?v=20261226m"></script>
+  <script src="js/quest.js?v=20261226m"></script>
+  <script src="js/pacts.js?v=20261226m"></script>
+  <script src="js/modes.js?v=20261226m"></script>
+  <script src="js/chain.js?v=20261226m"></script>
+  <script src="js/chaos.js?v=20261226m"></script>
+  <script src="js/chained.js?v=20261226m"></script>
+  <script src="js/custom.js?v=20261226m"></script>
+  <script src="js/boards.js?v=20261226m"></script>
+  <script src="js/nightly.js?v=20261226m"></script>
+  <script src="js/happenings.js?v=20261226m"></script>
+  <script src="js/grave.js?v=20261226m"></script>
+  <script src="js/life.js?v=20261226m"></script>
+  <script src="js/chatter.js?v=20261226m"></script>
+  <script src="js/pets.js?v=20261226m"></script>
+  <script src="js/crypto.js?v=20261226m"></script>
+  <script src="js/prestige.js?v=20261226m"></script>
+  <script src="js/waygifts.js?v=20261226m"></script>
+  <script src="js/oneoffs.js?v=20261226m"></script>
+  <script src="js/nightwear.js?v=20261226m"></script>
+  <script src="js/cats.js?v=20261226m"></script>
+  <script src="js/offduty.js?v=20261226m"></script>
+  <script src="js/catskins.js?v=20261226m"></script>
+  <script src="js/emotes.js?v=20261226m"></script>
+  <script src="js/looks.js?v=20261226m"></script>
+  <script src="js/portraits.js?v=20261226m"></script>
+  <script src="js/ambience.js?v=20261226m"></script>
+  <script src="js/skies.js?v=20261226m"></script>
+  <script src="js/almost.js?v=20261226m"></script>
+  <script src="js/zbatch.js?v=20261226m"></script>
+  <script src="js/lod.js?v=20261226m"></script>
+  <script src="js/game.js?v=20261226m"></script>
+  <script src="js/saferoom.js?v=20261226m"></script>
+  <script src="js/cloud.js?v=20261226m"></script>
+  <script src="js/backdrops.js?v=20261226m"></script>
+  <script src="js/pane.js?v=20261226m"></script>
+  <script src="js/motion.js?v=20261226m"></script>
+  <script src="js/mainmenu.js?v=20261226m"></script>
+  <script src="js/main.js?v=20261226m"></script>
 </body>
 </html>

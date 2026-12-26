@@ -286,8 +286,10 @@
   // every medal is drawn once and copied from then on
   const MEL = {}, medalEl = (m) => { let t = MEL[m.id]; if (!t) { t = MEL[m.id] = document.createElement('div'); t.className = 'md c' + m.c; t.innerHTML = `${medalSVG(m.id, 52)}<b>${m.name}</b><small></small>`; } return t.cloneNode(true); };
   // behind the loading screen: one of everything that can pop up in the match, so that the browser and the graphics card have seen it (main.js)
+  let kept = null; // what was up already comes back afterwards
   function warm(on) {
-    const a = $('medals'), b = $('feats'); if (!a || !b) return; a.innerHTML = b.innerHTML = ''; if (!on) return;
+    const a = $('medals'), b = $('feats'); if (!a || !b) return; if (!on) { a.replaceChildren(...(kept ? kept[0] : [])); b.replaceChildren(...(kept ? kept[1] : [])); kept = null; return; }
+    kept = [[...a.children], [...b.children]]; a.replaceChildren(); b.replaceChildren();
     for (const id in MEDAL) { const e = medalEl(MEDAL[id]); if (a.children.length < 6) { e.lastChild.textContent = '+50 XP'; a.appendChild(e); } }
     b.innerHTML = ['rank', 'mast', 'book', 'week'].map((k, i) => `<div class="ft ${k}">${i ? '<i class="ft-lv">IV</i>' : emblem(data().rank, data().circle, 58)}<div><small>WEAPON LEVEL</small><b>Rifle IV</b><span>+100 ¢ · +250 XP</span></div></div>`).join('') + '<div class="ft streak"><i class="ft-fl">🔥</i><div><small>STREAK</small></div></div>';
   }

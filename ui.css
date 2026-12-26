@@ -159,13 +159,6 @@ body.ui3d .item::after, body.ui3d .map-card::after, body.ui3d .mode::after, body
 .card .rows span { font-family: var(--q-label); letter-spacing: .18em; text-transform: uppercase; font-size: 12px; color: var(--q-dim) !important; }
 .card .rows b { font-family: var(--q-num) ; font-weight: 300 !important; font-weight: 400; color: var(--q-bone) !important; }
 #mToast { font-family: var(--q-label) !important; letter-spacing: .14em; background: var(--q-ink-2) !important; border: 1px solid var(--q-hair-2) !important; border-left: 2px solid var(--q-red-l) !important; border-radius: 0 !important; box-shadow: none !important; color: var(--q-bone) !important; }
-.ld-kicker, .ld-status { font-family: var(--q-label) !important; letter-spacing: .4em !important; color: var(--q-dim) !important; text-shadow: none !important; }
-.ld-map { font-family: var(--q-serif) !important; font-weight: 400 !important; letter-spacing: .1em !important; text-shadow: none !important; }
-.ld-map::before, .ld-map::after { display: none !important; }
-.ld-desc, .ld-tip { font-family: var(--q-serif) !important; font-style: italic; color: var(--q-dim) !important; }
-.ld-bar { height: 1px !important; background: var(--q-hair) !important; border: 0 !important; box-shadow: none !important; }
-.ld-bar i { background: var(--q-red-l) !important; box-shadow: none !important; }
-.ld-sigil { opacity: .35; }
 
 /* ==================== In a match: the HUD ==================== */
 #hud { font-family: var(--q-label); }
@@ -328,7 +321,7 @@ body.touch #quest > b { letter-spacing: .2em !important; }
 @property --k { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 /* worn letters: the grime eats into the big type */
-#menu .vault .p-head h2, #msg .big, .card .rt, .ld-map, #dfTitle { -webkit-mask-image: var(--b-grime); mask-image: var(--b-grime); -webkit-mask-size: 260px; mask-size: 260px; }
+#menu .vault .p-head h2, #msg .big, .card .rt, #dfTitle { -webkit-mask-image: var(--b-grime); mask-image: var(--b-grime); -webkit-mask-size: 260px; mask-size: 260px; }
 
 /* ---------- The name, soaked from the top ---------- */
 #title .logo, #menu .m-logo .logo.small { font-family: var(--b-head) !important; font-weight: 400 !important; text-transform: uppercase; color: var(--b-bone) !important;
@@ -448,7 +441,6 @@ body:not(.touch) #hpText { font-size: 26px !important; top: -32px !important; }
 .pt { font-family: var(--b-head) !important; font-weight: 400 !important; }
 #msg .big { font: 400 clamp(54px, 7vw, 120px)/1 var(--b-head) !important; letter-spacing: .04em !important; color: var(--b-red-l) !important; text-shadow: 0 5px 0 rgba(0, 0, 0, .7) !important; }
 .card .rt { font: 400 clamp(40px, 5vw, 72px)/1 var(--b-head) !important; letter-spacing: .05em !important; text-transform: uppercase; color: var(--b-red-l) !important; }
-.ld-map { font-family: var(--b-head) !important; letter-spacing: .05em !important; text-transform: uppercase; }
 #bossName, #dfTitle { font-family: var(--b-head) !important; font-weight: 400 !important; }
 body.touch #waveNum { font-size: 46px !important; -webkit-text-stroke-width: 1.5px; }
 body.touch #score { font-size: 26px !important; } body.touch #kills { font-size: 18px !important; }
