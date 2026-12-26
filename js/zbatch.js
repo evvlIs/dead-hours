@@ -33,6 +33,8 @@
       const r = game.renderer, ext = r && r.extensions;
       this.ok = SS.ZBatch.enabled !== false && !!r && (r.capabilities.isWebGL2 || !!(ext && (ext.has ? ext.has('ANGLE_instanced_arrays') : ext.get('ANGLE_instanced_arrays'))));
       if (!this.ok) return;
+      // (the batches hang on a branch of their own: they never move, so nobody needs to work out where they are)
+      const box = this.box = new THREE.Group(); box.name = 'zbatch'; box.matrixAutoUpdate = false; box.updateMatrixWorld = NOOP; this.scene.add(box);
       const prev = this.scene.onBeforeRender;
       this.scene.onBeforeRender = (rr, sc, cam, rt) => { prev.call(sc, rr, sc, cam, rt); this.update(cam); };
       this._prevOBR = prev;
@@ -46,12 +48,20 @@
         o.userData.zbMask = o.layers.mask; o.layers.set(LAYER); o.userData.zb = 1;
         parts.push({ o, geo: null, mat: null, cs: false, rs: false, b: null, bm: null });
       });
-      z.zbParts = parts; this.list.push(z);
+      z.zbParts = parts; this.list.push(z); this.rest(z);
+    }
+    // is there anything on this body that the batches do not draw? (a glow, something see-through, a light). If not, or while it is out
+    // of sight, the renderer need not go through its sixty parts (_cut 2 in js/three.min.js; whatever is hung on it later takes that back)
+    rest(z) {
+      let some = false, lamp = false;
+      const look = (o) => { if (o.isLight) lamp = some = true; else if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && !o.zref && !o.userData.zb) some = true; for (const c of o.children) look(c); };
+      look(z.root); z.zbSome = some; z.zbLamp = lamp; z.zbCut = false;
     }
     // a part goes back to being drawn on its own (it changed into something a batch cannot draw, or left its zombie)
     release(rec) {
       const o = rec.o; if (!o.userData.zb) return;
       o.layers.mask = o.userData.zbMask || 1; delete o.userData.zb; rec.dead = true;
+      for (let p = o; p; p = p.parent) if (p._cut) p._cut = false; // (it draws itself now: the renderer has to look)
     }
     releaseAll(z) { if (z.zbParts) for (const rec of z.zbParts) this.release(rec); z.zbParts = null; }
     batch(geo, mat, cs, rs, mir) {
@@ -79,7 +89,7 @@
         const mesh = b.mesh = new THREE.InstancedMesh(b.geo, b.mat, 0);
         mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = b.so; mesh.receiveShadow = b.rs; mesh.raycast = NOOP; if (b.so) mesh._so = true;
         if (b.mir) mesh.matrix.copy(MIRROR); mesh.matrixWorld.copy(mesh.matrix);
-        mesh.userData.zbatch = 1; mesh.name = 'zbatch'; mesh.instanceMatrix = this.attr; mesh.count = 0; mesh.visible = false; this.scene.add(mesh);
+        mesh.userData.zbatch = 1; mesh.name = 'zbatch'; mesh.instanceMatrix = this.attr; mesh.count = 0; mesh.visible = false; this.box.add(mesh);
       }
       b.mesh._io = off * 64;
     }
@@ -135,6 +145,8 @@
           _sph.center.set(px + shX * f * 0.5, py * 0.5, pz + shZ * f * 0.5); _sph.radius = 1.7 * s + L * 0.5; show = _fr.intersectsSphere(_sph);
         }
         zs++;
+        if (z.zbCut && root._cut !== 2) this.rest(z); // (something was hung on it)
+        const cut = !z.zbLamp && (!show || !z.zbSome); if (cut !== z.zbCut || (cut && root._cut !== 2)) { z.zbCut = cut; root._cut = cut ? 2 : false; }
         if (!show) continue;
         drawn++;
         const parts = z.zbParts;
@@ -161,27 +173,45 @@
       this.flush();
       const st = this.stats; st.zombies = zs; st.drawn = drawn; st.parts = ps; st.batches = this.all.length;
     }
-    // Make the batches for this map's dead and draw them once, hidden, while the loading screen is up:
-    // the shaders that draw zombies in batches compile now instead of when the first one climbs out of the ground.
-    warm() {
-      if (!this.ok || !SS.buildZombie) return;
-      try {
-        const g = this.g, types = ['walker', 'runner', 'brute'], c = g.camera.position;
-        for (const t of types) {
-          const h = SS.buildZombie(t, false, g.map.id);
-          h.root.position.set(c.x, c.y - 300, c.z); h.root.updateMatrixWorld(true);
-          h.root.traverse((o) => {
-            if (o === h.root || !o.visible || !okPart(o)) return;
-            const e = o.matrixWorld.elements, b = this.batch(o.geometry, o.material, o.castShadow, o.receiveShadow, det3(e) < 0);
-            if (b.n === 0) this.put(b, e);
-            if (o.castShadow) { const s = this.shadow(o.geometry, o.material, det3(e) < 0); if (s.n === 0) this.put(s, e); }
-          });
-        }
-        this.flush();
-        this.skip = true; g.renderer.render(this.scene, g.camera);
-      } catch (e) { console.warn('zombie batches: warm-up', e); }
+    // Everybody who could turn up here, built once while the loading screen is up: their skins painted, their shapes made, and
+    // everything about them ready to be drawn. (Left until the first one climbed out of the ground, that froze the game for a
+    // moment each time a new kind appeared, and for a third of a second with some of the bosses.)
+    // Gives back what of them is not drawn in batches, for the renderer to look at; ready() draws it all once, hidden.
+    bodies() {
+      if (!this.ok || !SS.buildZombie) return null;
+      const g = this.g, c = g.camera.position, box = new THREE.Group(), seen = new Set(), t0 = performance.now(); box.name = 'zbatch';
+      const one = (t) => {
+        let h, fresh = 0; try { h = SS.buildZombie(t, false, g.map.id); } catch (e) { console.warn('zombie warm-up', t, e); return 0; }
+        h.root.position.set(c.x, c.y - 300, c.z); h.root.updateMatrixWorld(true);
+        h.root.traverse((o) => {
+          if (o === h.root || !o.isMesh) return;
+          for (const q of [o.geometry].concat(o.material)) if (q && !seen.has(q)) { seen.add(q); fresh++; }
+          if (!okPart(o)) return;
+          if (o.visible) {
+            const e = o.matrixWorld.elements, mir = det3(e) < 0, b = this.batch(o.geometry, o.material, o.castShadow, o.receiveShadow, mir); if (b.n === 0) this.put(b, e);
+            if (o.castShadow) { const s = this.shadow(o.geometry, o.material, mir); if (s.n === 0) this.put(s, e); }
+          }
+          o.layers.set(LAYER);
+        });
+        box.add(h.root); return fresh;
+      };
+      // the plain ones come in many looks: until nothing new turns up
+      for (const t of ['walker', 'runner', 'brute']) for (let i = 0, dry = 0; i < 16 && dry < 3 && performance.now() - t0 < 900; i++) dry = one(t) ? 0 : dry + 1;
+      this.own = new Set(this.all);
+      for (const t in SS.ZOMBIES) if (!this.own0.has(t)) for (let i = 0, dry = 0; i < 5 && dry < 2 && performance.now() - t0 < 2600; i++) dry = one(t) ? 0 : dry + 1;
+      this.flush(); return box;
+    }
+    ready() {
+      if (!this.ok || !this.own) return;
+      try { this.skip = true; this.g.renderer.render(this.scene, this.g.camera); } catch (e) { console.warn('zombie batches: warm-up', e); }
       this.skip = false;
-      for (const b of this.all) b.n = 0; this.flush();
+      // the batches of the rarer ones go again (an empty one still costs a look every frame): made anew in no time when one comes
+      const own = this.own, all = this.all; this.all = []; this.used = 0;
+      for (const b of all) {
+        b.n = 0; if (!own.has(b)) { this.box.remove(b.mesh); (b.so ? this.shad : this.batches).delete(b.key); continue; }
+        b.off = this.used; this.used += b.cap; b.mesh._io = b.off * 64; this.all.push(b);
+      }
+      this.own = null; this.flush();
     }
     // something went wrong: every zombie draws itself again, as before
     off() {
@@ -189,11 +219,12 @@
       this.list.length = 0; this.dispose(); this.ok = false;
     }
     dispose() {
-      for (const b of this.all) { this.scene.remove(b.mesh); if (b.mesh.dispose) b.mesh.dispose(); }
+      for (const b of this.all) { this.box.remove(b.mesh); if (b.mesh.dispose) b.mesh.dispose(); }
       this.all.length = 0; this.batches.clear(); this.shad.clear();
       if (this._prevOBR) { this.scene.onBeforeRender = this._prevOBR; this._prevOBR = null; }
     }
   }
+  ZBatch.prototype.own0 = new Set(['walker', 'runner', 'brute', 'double', 'turned']); // (the last two are made of somebody's clothes: anew each time)
   ZBatch.enabled = true; // (SS.ZBatch.enabled = false before a match: every zombie draws itself, the old way)
   ZBatch.okPart = okPart;
   SS.ZBatch = ZBatch;

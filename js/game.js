@@ -3517,6 +3517,10 @@
       const hm = hd.userData.hm; if (!hm || hm.userData.hand.pose === pose || !SS.Hands) return;
       hm.geometry = SS.Hands.hand(side, pose, hm.userData.hand.o); hm.userData.hand.pose = pose;
     }
+    warmHands(all) { // every way these hands can close, made while the loading screen is up (all: whoever may join you, too)
+      if (!SS.Hands || !this.pJ) return; const m = this.pJ.handR.children.find((c) => c.isMesh && c.userData.hand), o = m && m.userData.hand.o; if (o) SS.Hands.warm(o);
+      if (all) for (const fem of [false, true]) for (const glove of [false, true]) SS.Hands.warm({ lo: true, fem, glove });
+    }
     tpInfo(g) { // how the hands hold a weapon, in its own space, worked out once (the right hand: as seated; the left: as first person holds it)
       const u = g.userData; if (u.tp) return u.tp;
       const t = { seatQi: g.quaternion.clone().invert(), seatP: g.position.clone(), s: g.scale.x, long: false };

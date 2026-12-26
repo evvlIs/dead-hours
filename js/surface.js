@@ -121,12 +121,12 @@
     for (let i = 0; i < W * H; i++) { const e = h[i] - b[i], k = e < 0 ? Math.max(0.55, 1 + e * 1.1) : Math.min(1.12, 1 + e * 0.45), j = i * 4; d[j] *= k; d[j + 1] *= k; d[j + 2] *= k; }
   }
   const JOBS = []; let pumping = false;
-  function pump() { // ~7 ms of weathering per tick, so the loading screen and the game keep running smoothly
+  function pump() { // ~2 ms of weathering per tick, so the game keeps running smoothly (and far more behind the loading screen)
     if (pumping) return; pumping = true;
     const tick = () => {
       const t0 = performance.now();
-      while (JOBS.length && performance.now() - t0 < 7) if (JOBS[0].step(24)) JOBS.shift();
-      if (JOBS.length) setTimeout(tick, 0); else pumping = false;
+      const ms = SS.surfHurry ? 24 : 2; while (JOBS.length && performance.now() - t0 < ms) if (JOBS[0].step(SS.surfHurry ? 24 : 4)) JOBS.shift();
+      if (JOBS.length) setTimeout(tick, SS.surfHurry ? 0 : 6); else pumping = false;
     };
     setTimeout(tick, 0);
   }

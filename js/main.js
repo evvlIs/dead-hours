@@ -579,7 +579,7 @@
         ${toggle('fps', 'Show FPS')}`)}
       ${card('Performance', `
         ${toggle('autoRes', 'Auto resolution', 'Sharpness drops a little when the game stutters')}
-        ${seg('fpsCap', 'Frame rate limit', [['off', 'Unlimited'], ['60', '60 FPS'], ['30', '30 FPS']], '30 FPS saves battery')}
+        ${seg('fpsCap', 'Frame rate limit', [['off', 'Smooth'], ['max', 'Unlimited'], ['60', '60 FPS'], ['30', '30 FPS']], 'Smooth keeps an even beat on fast screens. 30 FPS saves battery')}
         ${seg('crowdCap', 'Max zombies on screen', [['auto', 'Auto'], ['12', '12'], ['18', '18'], ['24', '24']], 'From the next match')}
         ${seg('lampsMax', 'Real-time lamp lights', [['auto', 'Auto'], ['0', 'None'], ['2', '2'], ['4', '4']], 'From the next match')}
         ${seg('decals', 'Blood stains kept', [['low', 'Few'], ['normal', 'Normal'], ['high', 'Many']])}
@@ -1185,10 +1185,12 @@
       if (ww) { for (const o of ww) if (o) o.position.copy(g.camera.position); g.scene.add(ww[0], ww[1]); if (ww[2]) g.vmScene.add(ww[2]); }
       const od = SS.ODD && g.wonder ? [SS.ODD.warm(g.wonder), SS.ODDMELEE.warm(g.wonder), ...Object.values(SS.ODD.guns).map((f) => f())] : []; // the odd ones: what they throw about, and in your hands
       od.forEach((o, i) => { o.position.copy(g.camera.position); (i > 1 && g.vmScene ? g.vmScene : g.scene).add(o); });
+      const dead = g.zbatch ? g.zbatch.bodies() : null; if (dead) g.scene.add(dead); // everybody who could climb out of the ground here (js/zbatch.js)
+      if (g.warmHands) g.warmHands(N.active);
       renderer.compile(g.scene, g.camera); if (g.vmScene) renderer.compile(g.vmScene, g.vmCam);
-      if (g.zbatch) g.zbatch.warm(); // the batched dead, and every shadow, drawn once now
+      if (g.zbatch) g.zbatch.ready(); // the batched dead, and every shadow, drawn once now
       if (SS.Gpu) { SS.Gpu.warm(renderer, g.scene, g.camera); if (g.vmScene) SS.Gpu.warm(renderer, g.vmScene, g.vmCam); } // every picture and shape onto the graphics card now, not when you first look at it
-      for (const o of od) if (o.parent) o.parent.remove(o);
+      if (dead) g.scene.remove(dead); for (const o of od) if (o.parent) o.parent.remove(o);
       if (extra) g.scene.remove(extra); if (fw) g.scene.remove(fw); if (ww) { g.scene.remove(ww[0], ww[1]); if (ww[2]) g.vmScene.remove(ww[2]); }
       if (sw) { g.scene.remove(sw[0]); if (sw[1]) g.vmScene.remove(sw[1]); }
       if (ids.length) SS.Skins.prebake(ids);
@@ -1217,17 +1219,24 @@
       game = new SS.Game(renderer, def, { onEnd: endMatch, net: N.active ? N : null, mode: md, rules });
       game.onViewChange = () => post.reset();
       post.reset(); warmShaders(game); renderGame(game, 1 / 60); // build every shader now, not in the first second of play
-      mode = 'loading';
+      mode = 'loading'; SS.surfHurry = true;
       for (const [m, from] of queue) game.onNet(m, from);
       queue = [];
-      setTimeout(() => {
+      let lead = 0;
+      const enter = () => {
+        // the walls are still being weathered (js/surface.js): that is done here, not in the first seconds of the fight, and the finished pictures go to the graphics card
+        if (SS.surfPending && SS.surfPending() && performance.now() - t0 < 25000) { setTimeout(enter, 50); return; }
+        // the first pictures of a match are slow ones (the graphics card is still unpacking): they are drawn behind the loading screen, and waited for
+        if (!lead) { if (SS.Gpu && SS.Gpu.pics) SS.Gpu.pics(renderer, game.scene); const c = game.camera.rotation, y = c.y; for (let i = 1; i < 4; i++) { c.y = y + i * Math.PI / 2; try { renderGame(game, 1 / 60); } catch (e) { oops(e); } } c.y = y; }
+        if (lead++ < 6) { try { renderGame(game, 1 / 60); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } catch (e) { oops(e); } setTimeout(enter, 16); return; }
         $('hud').classList.remove('hidden');
-        mode = 'game'; starting = false;
+        mode = 'game'; starting = false; SS.surfHurry = false;
         hideLoading();
         if (fromNet || (!SS.Touch.enabled && !locked() && !freeMouse())) setPaused(true); // a click is needed to grab the mouse
         setTimeout(() => SS.Audio.startAmbient('game'), 300);
         SS.Music.start(); SS.Music.setMode('game'); SS.Music.setState({ hell: def.theme.style === 'hell', map: def.id }); if (game && game.town && game.town.tune) game.town.tune();
-      }, Math.max(300, (o.quick ? 2300 : 5000) - (performance.now() - t0)));
+      };
+      setTimeout(enter, Math.max(300, (o.quick ? 2300 : 5000) - (performance.now() - t0)));
     }, 650);
   }
   // ================= Loading screen =================
@@ -1458,20 +1467,37 @@
     if (lostAt) { gpuWatch(now); return; } // the graphics card has dropped the game: wait for it to come back
     try { frame(now); } catch (e) { oops(e); }
   }
+  // A steady beat. A fast screen (120, 144, 165 Hz) shows a new picture every 7 ms or so; when a picture takes 6 one time and 9 the next, some are
+  // shown for one of those beats and some for two, and that uneven step is what looks like stutter, even at 100 pictures a second. So when the
+  // screen's full pace cannot be held, the game goes to every second beat (never under 57 a second) and stays there until there is real room again.
+  // Limit "Smooth" only: "Unlimited" shows whatever it can.
+  const PACE = SS.pace = { hz: 60, R: 16.7, k: 1, buf: [], prev: 0, at: 0, n: 0, late: 0, bad: 0, t: 0, work: [], room: 0, wait: 6, up: -1e9,
+    beat(now) { // (called on every beat of the screen, drawn or not)
+      const d = now - this.prev; this.prev = now; if (d > 2 && d < 60) { this.buf.push(d); if (this.buf.length >= 90) { const a = this.buf.sort((x, y) => x - y), q = a[9]; if (q < this.R - 0.3 || (q > this.R * 1.35 && mode !== 'game')) { this.R = q; this.hz = 1000 / q; } this.buf = []; } }
+    },
+    skip(now) { return this.k > 1 && now - this.at < (this.k - 0.5) * this.R; },
+    begin(now) { const d = now - this.at; this.at = now; if (d < 250) { this.n++; this.t += d; if (d > (this.k + 0.5) * this.R) this.late++; } },
+    end(ms) {
+      this.work.push(ms); if (this.t < 1000) return; const share = this.late / Math.max(1, this.n), a = this.work.sort((x, y) => x - y), w = a[Math.floor(a.length * 0.9)]; this.n = this.late = this.t = 0; this.work = [];
+      if (share > 0.07 && (this.k + 1) * this.R <= 17.6) { if (++this.bad >= 2) { this.k++; this.bad = this.room = 0; if (performance.now() - this.up < 12000) this.wait = Math.min(90, this.wait * 2); } return; }
+      this.bad = 0; if (this.k > 1 && w < (this.k - 1) * this.R * 0.66) { if (++this.room >= this.wait) { this.k--; this.room = 0; this.up = performance.now(); } } else this.room = 0;
+    },
+  };
   function frame(now) {
     if (!booted) { booted = true; document.body.classList.add('ready'); menu.startTitle(); } // the title intro starts once the scene is on screen
     const capS = SS.settings().fpsCap, iv = capS === '30' ? 1000 / 30 : capS === '60' ? 1000 / 60 : 0; // frame rate limit
+    PACE.beat(now); const smooth = capS === 'off' && mode === 'game' && game && !game.paused; if (!smooth) PACE.k = 1; else if (PACE.skip(now)) return;
     if (iv) { // frames are due on a steady beat (a little early is fine), so a 60 cap gives 60 on a 144 Hz screen too, not 48
       if (now < capT - 3) return;
       capT = Math.max(capT + iv, now);
     } else capT = now;
-    const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+    const raw = (now - last) / 1000, dt = Math.min(0.05, raw), w0 = smooth ? performance.now() : 0; last = now; if (smooth) PACE.begin(now);
     fpsN++; fpsT += raw;
     if (fpsT >= 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; }
     if (mode === 'game' && game) {
       let k = 1; if (game.slowMo > 0) { game.slowMo -= Math.min(raw, 0.1); if (!game.paused) k = 0.2 + 0.8 * Math.pow(1 - Math.min(1, Math.max(0, game.slowMo) / 0.4), 2); } // (the last one of a wave falls slowly)
       try { game.update(dt * k); } catch (e) { oops(e); } // (a frame that went wrong is still drawn)
-      SS.Touch.update(game); renderGame(game, raw); autoRes(raw);
+      SS.Touch.update(game); renderGame(game, raw); if (smooth) PACE.end(performance.now() - w0); autoRes(raw);
       // the score follows the fight: waves, crowd size, bosses, low health, death
       let alive = 0, boss = false; for (const z of game.zombies) if (z.state !== 'dead') { alive++; if (z.boss) boss = true; } // (counted without new arrays every frame)
       if (!game.isHost) alive = game.leftCount;

@@ -55,6 +55,8 @@ window.SS = window.SS || {};
     mark() { return new Set(LIVE); },
     // everything put there since the mark goes (three.js puts a thing back by itself if it is ever drawn again)
     free(mark) { let n = 0; for (const o of [...LIVE]) if (!(mark && mark.has(o)) && freeable(o)) { o.dispose(); n++; } return n; },
+    // pictures that have been painted over since they were sent there: sent again
+    pics(r, scene) { const seen = new Set(); scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) { if (!m || seen.has(m)) continue; seen.add(m); for (const k in m) { const t = m[k]; if (t && t.isTexture && !seen.has(t)) { seen.add(t); if (t.version > 0 && t.image && (t.image.width || t.image.data)) try { r.initTexture(t); } catch (e) { /* it goes up when it is drawn */ } } } } }); },
     // behind the loading screen: every picture and every shape of this scene goes to the card now
     warm(r, scene, cam) {
       const seen = new Set(), M = (m) => { for (const k in m) { const t = m[k]; if (t && t.isTexture && !seen.has(t)) { seen.add(t); if (t.image && (t.image.width || t.image.data) && t.version > 0) try { r.initTexture(t); } catch (e) { /* it goes up when it is drawn */ } } } };
@@ -86,7 +88,7 @@ window.SS = window.SS || {};
 
   // ---------- 4. small things baked together ----------
   const PLAIN = { position: 3, normal: 3, uv: 2, color: 3 }, MAXV = 65000, HIDE = 2;
-  const DRAW = { low: [16, 80], medium: [22, 110], high: [30, 150] }; // (as in js/lod.js: past this the smallest are not drawn)
+  const DRAW = { low: [16, 80], medium: [22, 110], high: [30, 150], ultra: [48, 260] }; // (as in js/lod.js: past this the smallest are not drawn)
   const _m = new THREE.Matrix4(), _n3 = new THREE.Matrix3(), _v = new THREE.Vector3(), _s = new THREE.Sphere(), _w = new THREE.Vector3(), _box = new THREE.Box3();
   const NOOP = () => {};
 
@@ -137,6 +139,7 @@ window.SS = window.SS || {};
     constructor(game) {
       this.g = game; this.scene = game.scene; this.lod = game.lod; this.recs = []; this.meshes = []; this.anc = new Map(); this.mats = new Map(); this.matL = []; this.t = 0; this.stage = 0; this.i = 0; this.j = 0; this.n = 0; this.again = new Set(); this.tries = new WeakMap(); this.todo = []; this.inst = []; this.tamed = []; this.mine = []; this.wait = []; this.bones = []; this.skels = []; this.first = true; this.rig = !!(game.renderer || SS.renderer) && (game.renderer || SS.renderer).capabilities.floatVertexTextures;
       this.stats = { seen: 0, baked: 0, out: 0, meshes: 0 };
+      const box = this.box = new THREE.Group(); box.name = 'zbatch'; box.userData.fuse = 1; box.matrixAutoUpdate = false; box.updateMatrixWorld = NOOP; this.scene.add(box); // (what is baked stands where it is)
     }
     skipped() {
       const g = this.g, s = new Set(); for (const z of g.zombies) s.add(z.root);
@@ -233,12 +236,12 @@ window.SS = window.SS || {};
       at('position', w.P, 3); at('normal', w.N, 3); at('uv', w.U, 2); at('color', w.C, 3); at('aMx', w.X, 2); at('aEm', w.E, 3); at('aRP', w.RP, 3); at('aRN', w.RN, 3); at('skinIndex', w.SI, 4); G.setIndex(new THREE.BufferAttribute(w.I, 1)); G.computeBoundingSphere();
       const m = new (b.rig ? THREE.SkinnedMesh : THREE.Mesh)(G, b.mat); if (b.rig) { b.hl = [...b.holds]; b.holds = null; m._bs = new THREE.Sphere(); } m.castShadow = b.cs; m.receiveShadow = b.rs; m.matrixAutoUpdate = false; m.raycast = NOOP; m.userData.fuse = 1; m.userData.noCollide = true; m.name = 'fuse'; m.visible = false; m.renderOrder = b.ro;
       b.w = null; b.mesh = m; b.idx = G.index; b.live = 0; this.meshes.push(b); for (const q of b.list) { q.b = b; this.range(q, false); }
-      if (b.rig && this.sk0) m.bind(this.sk0, ONE); if (!b.rig || this.sk0) { m.frustumCulled = false; m.visible = true; (b.hold || this.scene).add(m); } return true; // (it goes to the graphics card now, a few each frame, but draws nothing yet)
+      if (b.rig && this.sk0) m.bind(this.sk0, ONE); if (!b.rig || this.sk0) { m.frustumCulled = false; m.visible = true; (b.hold || this.box).add(m); } return true; // (it goes to the graphics card now, a few each frame, but draws nothing yet)
     }
     // everything baked: the big meshes take over from the originals (they stay in the scene, on a layer nothing draws), all in one frame
     swap(from) {
       if (this.bones.length) { const sk = new THREE.Skeleton(this.bones, this.bones.map(() => ONE)); this.skels.push(sk); for (let k = from; k < this.meshes.length; k++) if (this.meshes[k].rig) this.meshes[k].mesh.bind(sk, ONE); this.bones = []; } this.first = false;
-      const T = new Set(); for (let k = from; k < this.meshes.length; k++) { const b = this.meshes[k]; b.mesh.frustumCulled = true; if (!b.mesh.parent) (b.hold || this.scene).add(b.mesh); for (const q of b.list) { q.r.parts.push(q); T.add(q.r); } }
+      const T = new Set(); for (let k = from; k < this.meshes.length; k++) { const b = this.meshes[k]; b.mesh.frustumCulled = true; if (!b.mesh.parent) (b.hold || this.box).add(b.mesh); for (const q of b.list) { q.r.parts.push(q); T.add(q.r); } }
       for (const r of T) {
         const o = r.o; if (o._fz) continue; let ok = o.material === r.mat && o.geometry === r.geo && r.geo.attributes.position.version === r.pv && o.parent === r.p && (r.self || o._mv !== epoch);
         const up = [], end = r.hold || this.scene; let p = r.self ? end : o.parent; while (p && p !== end) { if (p._mv === epoch) ok = false; up.push(p); p = p.parent; } if (!p) ok = false; if (!ok) continue;

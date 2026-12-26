@@ -2,14 +2,14 @@
 // A map is made of thousands of small things (paper strips, bolts, cans, cables...). Far away they are a few pixels, but
 // every one still costs a draw call, and another in every shadow pass. This walks the map's meshes a slice per frame:
 // - small things far off stop casting shadows (their shadow would be a speck), and
-// - on Low, Medium and High the tiniest stop being drawn past a distance that grows with their size (Ultra draws all).
+// - the tiniest stop being drawn past a distance that grows with their size (on Ultra only where they are less than a pixel).
 // Lights that are dark right now (a flashlight switched off, a sun that has set) skip their shadow pass altogether.
 (function (SS) {
   const HIDE = 2; // the layer things wait on while too far away to see (the camera draws layer 0)
   const OBR = THREE.Object3D.prototype.onBeforeRender;
   const _c = new THREE.Vector3();
   // past what distance a thing of radius r (metres) is no longer drawn: base + per metre of radius
-  const DRAW = { low: [16, 80], medium: [22, 110], high: [30, 150] };
+  const DRAW = { low: [16, 80], medium: [22, 110], high: [30, 150], ultra: [48, 260] };
   const shadowDist = (r) => 20 + 40 * r;
 
   class Lod {
@@ -47,9 +47,9 @@
     // something put down during the match (a weapon on the floor...): far off, it loses its shadow and its small parts too
     addTree(root) { if (!root) return; this.top = root; root.traverse(this.add); }
     // a light that is dark right now keeps its old shadow map instead of drawing a new one every frame
-    // (and the sun's or the moon's is drawn every second frame: map and light belong together, so nothing swims)
+    // (and the sun's or the moon's is drawn every second frame, on Ultra only on fast screens: map and light belong together, so nothing swims)
     lightsUpdate() {
-      const every = SS.settings().quality === 'ultra' ? 1 : 2; this.fr = (this.fr || 0) + 1;
+      const every = SS.settings().quality === 'ultra' && !(SS.pace && SS.pace.hz > 90) ? 1 : 2; this.fr = (this.fr || 0) + 1;
       for (const l of this.lights) { const c = l.color; l.shadow.autoUpdate = !!(l.castShadow && l.visible && l.intensity > 0.02 && c.r + c.g + c.b > 0.02) && (!l.isDirectionalLight || !l.shadow.map || this.fr % every === 0); }
     }
     update() {
