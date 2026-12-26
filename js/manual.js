@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-38'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-39'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Off Duty', "Six <b>girls</b> joined the boys, in what they had on when it started: <b>Snooze Button</b> (hoodie, leg warmers, a bun that gave up), <b>Missed Call</b> (somebody is still ringing), <b>Window Seat</b>, <b>Night Class</b>, <b>Thrift Store</b> and <b>Rain Check</b>."],
     ['On the way in', "The <b>loading screen</b> is new. The name of the place stands there empty, and <b>blood comes up in it</b> until it is full. Then you are in. You wait in front of it, a shadow first, and whatever falls from the sky there is already falling."],
     ['Clean kills', "A kill <b>no longer costs you a beat</b>. The points, the medals, the chain and the big wave number are drawn once, before the fight, and only moved about after that. It was never the dead that slowed you down. It was the <b>paperwork</b>."],
     ['They have changed', "All <b>seven bosses</b> have new bodies, and none of them are better for it. The Butcher wears a face that is not his. The Pallbearer has coins nailed over his eyes. Something in the Abomination's ribs is <b>awake</b>. And do not look under the Bride's dress to see what she walks on."],

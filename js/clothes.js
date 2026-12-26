@@ -170,10 +170,10 @@
     uv(a, y) { return [a / TAU, vOf(this.R, y)]; }
     // the skirt of a coat, cut in one with the body: closed at the waist, open in front below it, slit behind
     tails(len, gap, robe) {
-      const D = this.D, nu = Math.round(84 * D), nv = Math.round(18 * D), y0 = this.y0 + 0.045, ys = this.y0, L = len + 0.045, R = [[0.25, -0.0085, 0.28], [0.997, -0.007, 0.36], [1.003, -0.0035, 0.7]]; for (let j = nv; j >= 0; j--) R.push([j / nv, 0, 1]);
+      const vt = this.mirror ? (v) => (v < 0.02 ? 0.04 - v : v) : (v) => clamp(v, 0.015, 1), D = this.D, nu = Math.round(84 * D), nv = Math.round(18 * D), y0 = this.y0 + 0.045, ys = this.y0, L = len + 0.045, R = [[0.25, -0.0085, 0.28], [0.997, -0.007, 0.36], [1.003, -0.0035, 0.7]]; for (let j = nv; j >= 0; j--) R.push([j / nv, 0, 1]);
       this.cloth.grid(nu, R.length - 1, (i, j) => {
         const [t, o, k] = R[j], g = Math.max(0.004, gap * sst(0.1, 0.42, t)), rim = i === 0 || i === nu, a = lerp(g, TAU - g, clamp((i - 1) / (nu - 2), 0, 1)), y = y0 - L * t, q = this.at(a > PI ? a - TAU : a, Math.max(y, ys)), d = Math.max(0, ys - y), b = Math.abs(a - PI), w = (robe ? fold(a * 7) * 0.017 : fold(a * 3.5 + 0.6) * 0.0105) * sst(0, 0.12, d), slit = bell(b, 0.05) * sst(0.05, 0.16, d), ed = Math.min(a - g, TAU - g - a), out = d * (robe ? 0.17 : 0.2) + 0.012 * sst(0, 0.1, d) + w - slit * 0.014 + (rim ? -0.0035 : o) - 0.0008;
-        return [q[0] + q[4] * out, y + (gap > 0.9 ? 0.3 * len * bell(ed, 0.5) * sst(0.15, 1, t) : 0), q[2] + q[5] * out, a / TAU, clamp(vOf(this.R, Math.max(y, ys)) - d * 0.35, 0.015, 1), k * lerp(0.6 + 0.42 * q[3], 0.74 + 0.28 * Math.min(1, w / 0.0095), sst(0, 0.05, d))];
+        return [q[0] + q[4] * out, y + (gap > 0.9 ? 0.3 * len * bell(ed, 0.5) * sst(0.15, 1, t) : 0), q[2] + q[5] * out, a / TAU, vt(vOf(this.R, Math.max(y, ys)) - d * 0.35), k * lerp(0.6 + 0.42 * q[3], 0.74 + 0.28 * Math.min(1, w / 0.0095), sst(0, 0.05, d))];
       });
     }
     shell() {
@@ -438,7 +438,7 @@
   });
 
   // trousers. cut: jeans, slacks (pressed crease), cargo, track, heavy, tight (tights, leggings, suits)
-  const LEG = { jeans: { e: 0.002, a: 0.0052, w: 0 }, slacks: { e: 0.005, a: 0.0042, w: 0.004 }, cargo: { e: 0.009, a: 0.0075, w: 0.006 }, track: { e: 0.007, a: 0.0062, w: 0.001 }, heavy: { e: 0.0125, a: 0.0078, w: 0.01 }, tight: { e: -0.003, a: 0.0002, w: 0 } };
+  const LEG = { jeans: { e: 0.002, a: 0.0052, w: 0 }, baggy: { e: 0.0075, a: 0.0082, w: 0.017 }, slacks: { e: 0.005, a: 0.0042, w: 0.004 }, cargo: { e: 0.009, a: 0.0075, w: 0.006 }, track: { e: 0.007, a: 0.0062, w: 0.001 }, heavy: { e: 0.0125, a: 0.0078, w: 0.01 }, tight: { e: -0.003, a: 0.0002, w: 0 } };
   const LEGCUT = { jeans: ['denim', 'jeans'], plain: ['cotton', 'slacks'], overalls: ['denim', 'heavy'], ripped: ['denim', 'jeans'], camo: ['canvas', 'cargo'], hazmat: ['rubber', 'heavy'], track: ['silk', 'track'], turnout: ['canvas', 'heavy'], check: ['cotton', 'slacks'], leggings: ['cotton', 'tight'], ninja: ['cotton', 'cargo'], neon: ['rubber', 'tight'], plugsuit: ['rubber', 'tight'], patched: ['canvas', 'cargo'], bandages: ['cotton', 'tight'], harlequin: ['silk', 'track'], stripes: ['cotton', 'tight'], fishnet: ['cotton', 'tight'], tartan: ['wool', 'slacks'], dots: ['silk', 'heavy'], wardpants: ['cotton', 'track'], tale_fur: ['wool', 'tight'], tale_gingerleg: ['rubber', 'tight'], tale_piedleg: ['wool', 'tight'] };
   const legV = (rep) => (y) => (1 - (y / -0.85)) * Math.abs(rep) * (rep < 0 ? 0.62 : 1); // y: from the hip down, metres (0 .. -0.85)
   const thigh = (s, fem, cut, dens, rep) => keep(['th', s, fem, cut, dens, rep].join('|'), () => {
@@ -455,7 +455,7 @@
     const amp = (y) => C.a * (0.1 + 0.85 * bell(y + 0.02, 0.055) + (cut === 'slacks' ? 0.75 : 1.35) * bell(y + 0.375, 0.05)), R = [...dome(0, rr(0)[0], rr(0)[1], 0.055), ...span(-0.004, end, Math.round(50 * dens), rr)], e = rr(end); R.push(...edge(end, e[0], e[1], tight ? 0.002 : 0.004));
     const more = (y, a) => (cut === 'slacks' ? (0.0052 * bell(a, 0.13) + 0.0036 * bell(Math.abs(a) - PI, 0.13)) * (1 - 0.6 * bell(y + 0.4, 0.04)) : 0) + (tight ? 0 : 0.0013 * bell(Math.abs(a) - PI / 2, 0.05));
     tube(S, nu, R, { amp, seed: s < 0 ? 6.2 : 2.6, uv, freq: 74, more, cz: (y) => -0.007 * bell(y + 0.14, 0.09) + (tight ? 0 : 0.006 * sst(-0.33, -0.42, y)) });
-    if (!tight) { const q = rr(end + 0.01), roll = cut === 'jeans' ? 0.03 : 0.014, t = cut === 'jeans' ? 0.0042 : 0.0018; S.grid(nu, 4, (i, j) => { const a = (i / nu - 0.5) * TAU, d = [0, t, t, t * 0.7, -0.002][j] + C.a * 0.45, y = end + [roll, roll - 0.002, 0.003, -0.001, 0.004][j], u = uv(a, y); return [Math.sin(a) * (q[0] + d), y, Math.cos(a) * (q[1] + d) + 0.006, u[0], u[1], [0.5, 0.95, 1, 0.85, 0.35][j]]; }, { loop: true }); }
+    if (!tight) { const q = rr(end + 0.01), denim = cut === 'jeans' || cut === 'baggy', roll = denim ? 0.03 : 0.014, t = denim ? 0.0042 : 0.0018; S.grid(nu, 4, (i, j) => { const a = (i / nu - 0.5) * TAU, d = [0, t, t, t * 0.7, -0.002][j] + C.a * 0.45, y = end + [roll, roll - 0.002, 0.003, -0.001, 0.004][j], u = uv(a, y); return [Math.sin(a) * (q[0] + d), y, Math.cos(a) * (q[1] + d) + 0.006, u[0], u[1], [0.5, 0.95, 1, 0.85, 0.35][j]]; }, { loop: true }); }
     if (cut === 'heavy' || cut === 'cargo') S.grid(12, 12, (i, j) => { const I = clamp((i - 1) / 10, 0, 1), J = clamp((j - 1) / 10, 0, 1), rim = i === 0 || j === 0 || i === 12 || j === 12, a = (I - 0.5) * 2.1, y = lerp(0.055, -0.1, J), q = rr(Math.min(0, y)), d = (rim ? 0 : 0.006 + 0.006 * Math.sin(PI * I) * Math.sin(PI * J)) + 0.002 - (y > 0 ? y * y * 5 : 0), u = uv(a, y); return [Math.sin(a) * (q[0] + d), y, Math.cos(a) * (q[1] + d), u[0], u[1], rim ? 0.45 : 0.97]; }); // the padded knee
     return S.geo();
   });
@@ -467,10 +467,10 @@
     if (!tight) {
       const ring = (Q, y0, y1, t, c, up = 0) => Q.grid(nu, 4, (i, j) => { const a = (i / nu - 0.5) * TAU, y = lerp(y0, y1, [0, 0.05, 0.5, 0.95, 1][j]), q = at(a, y, C.e * 0.35 + up + [0, t, t * 1.06, t, 0][j]), k = j % 4 ? 1 : 0.5; return [...q, a / TAU, V(y), c ? c.map((v) => v * k) : k]; }, { loop: true }), pc = (a0, a1, y0, y1, t, o = 0, c, Q = S) => Q.grid(6, 6, (i, j) => { const I = clamp((i - 1) / 4, 0, 1), J = clamp((j - 1) / 4, 0, 1), rim = i === 0 || j === 0 || i === 6 || j === 6, a = lerp(a0, a1, I) + (J > 0.9 && (I < 0.1 || I > 0.9) ? 0 : 0), y = lerp(y0, y1, J), q = at(a, y, (rim ? 0 : t) + o); return [...q, a / TAU, V(y), c ? c.map((v) => v * (rim ? 0.5 : 1)) : rim ? 0.45 : 1]; });
       ring(S, 0.04, 0.084, 0.0032); pc(-0.02, 0.2, 0.04, -0.06, 0.0034); if (cut !== 'track') for (const a of [0.5, -0.5, 1.55, -1.55, 2.6, -2.6]) pc(a - 0.035, a + 0.035, 0.087, 0.036, 0.0105);
-      for (const s of [-1, 1]) { if (cut === 'jeans' || cut === 'cargo' || cut === 'heavy') pc(PI + s * 0.28, PI + s * 0.86, 0.018, -0.062, 0.004); pc(s * 0.72, s * 1.2, 0.036, 0.028, 0.0032); pc(s * 1.12, s * 1.2, 0.036, -0.03, 0.0032); }
+      for (const s of [-1, 1]) { if (cut === 'jeans' || cut === 'baggy' || cut === 'cargo' || cut === 'heavy') pc(PI + s * 0.28, PI + s * 0.86, 0.018, -0.062, 0.004); pc(s * 0.72, s * 1.2, 0.036, 0.028, 0.0032); pc(s * 1.12, s * 1.2, 0.036, -0.03, 0.0032); }
       if (belt) { ring(L, 0.047, 0.077, 0.0045, hexOf(0x1c120c), 0.0034); const q = at(0, 0.062, 0.0095), c = hexOf(0x9a9a94); for (const [x, y, a, b] of [[0, 0.016, 0.02, 0.0024], [0, -0.016, 0.02, 0.0024], [0.019, 0, 0.0024, 0.017], [-0.019, 0, 0.0024, 0.017], [0.004, 0, 0.0145, 0.0018]]) H.ball(x, 0.062 + y, q[2] + 0.001, a, b, 0.0032, c, { nu: 8, nv: 4 }); }
     }
-    return [S.geo(), L.geo(), H.geo()];
+    { const g = S.geo(), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const k = sst(0.05, -0.03, p.getY(i)); if (!k) continue; const x = n.getX(i), y = n.getY(i) * (1 - 0.92 * k), z = n.getZ(i), l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); } return [g, L.geo(), H.geo()]; } // (it runs on into the thighs: lit like them, not like something that faces the floor)
   });
 
   // ---------- skirts: pleats, gathers, a waistband and a hem with a thickness ----------
@@ -504,7 +504,7 @@
     const legs = ink(M.legs, tight && lp === 'plain' ? 'silk' : LC[0], 0.42, 0.85 / Math.abs(rep)), sk = o.skirt ? (o.skirtPat || 'pleats').split(':')[0] : null, skm = sk ? (() => { const c = M.skirt.clone(); c.vertexColors = true; return SS.clothMat(c, /lace|gown|velvet|tutu|dance|frost|blossom|stars|moth|drown/.test(sk) ? 'silk' : /tartan|habit|robe|ash|dirndl|tails/.test(sk) ? 'wool' : 'cotton', 1.3, o.skirtLen || 0.27); })() : null;
     const cuff = C.cuff || 'hem', F = C.fit === 'dress' || C.fit === 'tight' ? 'tuck' : C.fit, puff = fem && !!o.skirt && /maid|nurse|diner|idol|magical|sailor|candystripe|dirndl|tale_ash|wardsister|belle/.test(pat), belt = fit.hem === undefined && !o.anime && !o.skirt && !tight && !/overalls|hazmat|gingerleg/.test(o.legs[1]);
     const tl = C.tails !== undefined ? C.tails : fit.tails, hasTails = !o.skirt && tl && !(o.legs[1] === o.top[1]);
-    const T = keep(['top', pat, o.top[0], acc || '', fem, !!o.skirt, dens].join('|'), () => { const t = new Top(fem, fit, dens, !!o.skirt, C.nk); t.long = !!hasTails; t.shell(); if (hasTails) t.tails(tl, C.gap || (C.fit === 'robe' ? 0.05 : 0.16), C.fit === 'robe'); try { C.sew(t, { top: grit(o.top[0]), A: acc, o }); } catch (e) { console.error('Dead Hours: a seam came loose on', pat, e); } return [t.cloth.geo(), t.soft.geo(), t.hard.geo(), C.nk ? t.skin() : null]; });
+    const T = keep(['top', pat, o.top[0], acc || '', fem, !!o.skirt, dens].join('|'), () => { const t = new Top(fem, fit, dens, !!o.skirt, C.nk); t.long = !!hasTails; t.mirror = !!C.mirror; t.shell(); if (hasTails) t.tails(tl, C.gap || (C.fit === 'robe' ? 0.05 : 0.16), C.fit === 'robe'); try { C.sew(t, { top: grit(o.top[0]), A: acc, o }); } catch (e) { console.error('Dead Hours: a seam came loose on', pat, e); } return [t.cloth.geo(), t.soft.geo(), t.hard.geo(), C.nk ? t.skin() : null]; });
     const bare0 = T[3] && M.skin ? M.skin.clone() : null; if (bare0) { bare0.vertexColors = true; bare0.userData = { cloth: { skin: 1 } }; } // (marked like cloth: a necklace lies on it too)
     return {
       torso(m, p) { if (T[0]) m(p, T[0], top); if (T[1]) m(p, T[1], softM()); if (T[2]) m(p, T[2], hardM()); if (bare0) m(p, T[3], bare0); },
