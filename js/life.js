@@ -102,7 +102,7 @@
         const b = z.feedB; if (b && b.state === 'dead') { b.deadT = Math.min(b.deadT, 6.5); z.face = turn(z.face, Math.atan2(b.pos.x - z.pos.x, b.pos.z - z.pos.z), 1 - Math.exp(-6 * dt)); } z.feedT -= dt;
         if (!b || b.state !== 'dead' || b.gone || z.feedT <= 0 || z.hp < z.feedHp || dist < 4.3 || (g.lastShot > g.clock - 0.2 && dist < 12)) { z.feedCd = rand(9, 18); z.feedB = null; z.set(dist < 14 ? 'stare' : 'chase'); z.stareT = rand(0.45, 0.8); } return true;
       }
-      if (z.state !== 'chase') return false; if (g.cash) { z.feedB = null; return false; } // (money first)
+      if (z.state !== 'chase') return false;
       // something is lying there. It smells good
       z.feedCd = (z.feedCd === undefined ? rand(0.3, 3) : z.feedCd) - dt;
       if (z.feedB) { const b = z.feedB, dx = b.pos.x - z.pos.x, dz = b.pos.z - z.pos.z, d = Math.hypot(dx, dz); z.feedWT -= dt; if (b.state !== 'dead' || b.gone || dist < 4.6 || z.feedWT <= 0 || z.hp < z.feedHp) { z.feedB = null; z.feedCd = rand(8, 15); return false; } if (d < 0.5) { z.set('feed'); z.feedT = rand(4, 8.5); return true; } const a = g.steer(z, Math.atan2(dx, dz), z.rad, d), v = z.speed * (z.runGait ? 0.6 : 1.15); z.face = turn(z.face, a, 1 - Math.exp(-5 * dt)); g.moveCircle(z.pos, Math.sin(a) * v * dt, Math.cos(a) * v * dt, z.rad); z.anim += dt * v * 3.4; if (z.sideT > 0) z.sideT -= dt; return true; }
@@ -110,7 +110,7 @@
       // runners do not look where they put their feet
       if (z.runGait && !(z.tripC > 0)) { z.tripC = 0.2; const b = this.body(z.pos, 0.42, 0); if (b && b !== z.over) { z.over = b; if (Math.random() < 0.16 && dist > 2.2) { z.tripV = z.speed * 1.1; z.set('trip'); g.zfx(z, 'trip'); return true; } } else if (!b) z.over = null; } else if (z.tripC > 0) z.tripC -= dt;
       // the last one left stops, looks at you, and stops walking
-      if (!z.rage && g.phase === 'wave' && g.toSpawn <= 0 && !g.md && g.wave > 1 && !(g.frozen > 0) && g.aliveCount() === 1) { z.lastT = (z.lastT || 0) + dt; if (z.lastT > 2.5 && dist > 4 && !g.cash) { z.rage = true; z.speed = Math.max(z.speed, 2.9 + Math.min(1, g.wave * 0.04)); z.limp = false; z.set('stare'); z.stareT = 1.15; g.zfx(z, 'last'); return true; } }
+      if (!z.rage && g.phase === 'wave' && g.toSpawn <= 0 && !g.md && g.wave > 1 && !(g.frozen > 0) && g.aliveCount() === 1) { z.lastT = (z.lastT || 0) + dt; if (z.lastT > 2.5 && dist > 4) { z.rage = true; z.speed = Math.max(z.speed, 2.9 + Math.min(1, g.wave * 0.04)); z.limp = false; z.set('stare'); z.stareT = 1.15; g.zfx(z, 'last'); return true; } }
       return false;
     }
     busyN() { let n = 0; for (const z of this.g.zombies) if (z.state === 'feed' || (z.feedB && z.state === 'chase')) n++; return n; }

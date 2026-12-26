@@ -1818,8 +1818,8 @@ window.SS = window.SS || {};
   const KEY = 'deadHours.save.v2', OLD = 'shutterSpooks.save.v1';
   const fresh = () => ({
     coins: 0, bestWave: 0, best: {}, kills: 0, matches: 0,
-    owned: { outfits: ['survivor'], gear: ['none'], back: ['none'], pets: ['none', 'cat'], wskins: [], sprays: [] }, // wskins: weapon skins won from Shop chests; sprays: spray tags (js/market.js)
-    equip: { outfit: 'survivor', gear: 'none', back: 'none', pet: 'cat', wskins: {}, spray: 'none' }, /* pet: who comes along (js/pets.js; the cat is free) */ // wskins: { all | melee | <weapon type>: skin id or 'none' }
+    owned: { outfits: ['survivor'], gear: ['none'], back: ['none'], pets: ['none', 'cat'], wskins: [] }, // wskins: weapon skins won from Shop chests
+    equip: { outfit: 'survivor', gear: 'none', back: 'none', pet: 'cat', wskins: {} }, /* pet: who comes along (js/pets.js; the cat is free) */ // wskins: { all | melee | <weapon type>: skin id or 'none' }
     charms: {}, charm: 'none', // omamori: how many of each you hold, and the one you carry into the next match (js/market.js)
     upg: { nest: 0, edge: 0, ammo: 0, pulse: 0, start: 0, thirst: 0 },
     settings: SS.defaultSettings(),
@@ -1842,6 +1842,7 @@ window.SS = window.SS || {};
           if (u.health) u.nest = Math.max(u.nest || 0, u.health);
           if (u.reload) u.edge = Math.max(u.edge || 0, u.reload);
           delete u.health; delete u.reload;
+          const T = { alive: 150, shi: 200, senpai: 300, neko: 200, xeyes: 150, oni: 250, sakura: 250, clock: 350 }, got = this.data.owned.sprays; if (got) { for (const k of got) this.data.coins += T[k] || 0; } delete this.data.owned.sprays; delete this.data.equip.spray; delete this.data.lastEmote; if (got && got.length) this.save(); // (spray tags are gone: you get back what you paid)
           this.fold();
         } else {
           const old = JSON.parse(localStorage.getItem(OLD)); // carry coins over from the cartoon version

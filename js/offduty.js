@@ -20,10 +20,16 @@
   };
   S.modcut = mod({ fringe: ['soft', { low: 0.034 }] });
   S.modsweep = mod({ fringe: ['near', { vol: 0.055 }], lean: 0.35, nape: 0.13, top: 0.6 });
-  S.modpart = mod({ fringe: ['curtain', { low: 0.052, vol: 0.045 }], side: 0.055, nape: 0.14, top: 0.35 });
+  S.modheavy = mod({ fringe: ['soft', { low: 0.026, vol: 0.05, lean: -0.1 }], side: 0.07, nape: 0.16, flare: 0.014, turn: -0.022, top: 0.45, n: 135 });
   S.modshag = mod({ fringe: ['choppy', { low: 0.032 }], side: 0.055, nape: 0.215, flare: 0.022, turn: -0.026, top: 0.6, n: 140 });
   S.modwave = mod({ fringe: ['soft', { low: 0.038, vol: 0.075 }], side: 0.055, nape: 0.15, wave: 0.016, turn: 0.004, top: 0.8, n: 165 });
+  S.modschool = mod({ fringe: ['near', { vol: 0.06, flip: true }], lean: -0.3, side: 0.05, nape: 0.12, top: 0.5 });
+  S.modrain = mod({ fringe: ['choppy', { low: 0.024, vol: 0.02, lean: 0.1 }], side: 0.065, nape: 0.19, top: 0.12, turn: 0.004 });
+  S.modlong = mod({ fringe: ['choppy', { low: 0.03, vol: 0.065, lean: 0.14 }], side: 0.1, nape: 0.27, flare: 0.026, turn: -0.03, top: 0.7, n: 150 });
   S.modair = mod({ fringe: ['wispy', { low: 0.03 }], nape: 0.17, turn: -0.018, flare: 0.012 });
+
+  // the others went to the same barber: nobody has a parting down the middle any more
+  for (const [id, k] of Object.entries({ blazer: 'modschool', oocloud: 'modrain', biker: 'modlong' })) { const o = SS.OUTFITS.find((q) => q.id === id); if (o) o.hair = [o.hair[0], k]; }
 
   const E = (o) => { o.casual = true; o.body = 'm'; o.adorn = o.adorn || [o.id]; o.isNew = true; L.push(o); };
   const kicks = (J, k, c, lace, sole = 0x6a655d) => boots(J, 'od' + k, { c, h: 0.062, laces: lace, deep: 0.034, sole, tread: 0x3a3630, rough: 0.8, wide: 1.12 });
@@ -48,7 +54,7 @@
   FAB.tale_odflansl = (x, s) => { check(x, s, 'rgba(0,0,0,0.42)', 'rgba(210,196,170,0.24)'); specks(x, s, 200, '0,0,0', 0.1, 2); roll(x); };
   FAB.tale_odflan = (x, s) => { FAB.tale_odflansl(x, s); const u = s / 128; x.fillStyle = '#0b0b0d'; x.fillRect(0, 0, 14 * u, s); x.fillRect(114 * u, 0, 14 * u, s); }; // open, over a black tee (the drawing's edges meet at the front)
   C.tale_odflan = { weave: 'wool', fit: 'jacket', cuff: 'button', nk: 'snug', sew(t) { t.crew({ wide: 0.002, low: 0.003, col: 0x0b0b0d }); t.fall({ point: 0.04, gap: 0.62, len: 0.05 }); t.band([[47, 6], [49, 127]], [[52, 6], [53.5, 127]], 0.007); t.band([[76, 6], [74.5, 127]], [[81, 6], [79, 127]], 0.007); t.btns(78.6, [30, 50, 70, 90, 110], 0.0045, 0x1a1512, { up: 0.007 }); t.pocket(26, 34, 44, 54, { btn: 0x1a1512 }); t.pocket(84, 34, 102, 54, { btn: 0x1a1512 }); } };
-  E({ id: 'odcorner', name: 'Corner Store', price: 1100, top: [0x3a0c0e, 'tale_odflan'], legs: [0x0e0f13, 'jeans'], shoes: 0x120d0b, skin: 0xe6cab6, hair: [0x0a0706, 'modpart'], sleeves: 'long', plainSleeves: 'tale_odflansl', eyes: 0x3a2a1c, accent: 0x7a1c1e });
+  E({ id: 'odcorner', name: 'Corner Store', price: 1100, top: [0x3a0c0e, 'tale_odflan'], legs: [0x0e0f13, 'jeans'], shoes: 0x120d0b, skin: 0xe6cab6, hair: [0x0a0706, 'modheavy'], sleeves: 'long', plainSleeves: 'tale_odflansl', eyes: 0x3a2a1c, accent: 0x7a1c1e });
   ADORN.odcorner = (J) => { kicks(J, 'c', 0x120d0b, 0x8a2226); };
 
   // SOUNDCHECK: the band was going to be good
@@ -81,7 +87,7 @@
   // hair pulled back: locks that run to the tie at T(d), a little loose on the way
   const comb = (H, n, T, up = 0.2) => crop(H, n, { r: 0.0115, seg: 6, low: 0.05, tip: 0.45, fray: 0.3, dark: 0.2, flow: (d, a, q) => jit(T(d).clone().sub(d), q, 0.22), len: (d, a, q) => Math.min(0.1, 0.1 * d.distanceTo(T(d))) * (0.8 + q * 0.4), lift: (d, a, q) => up * (0.5 + q), sag: 0, lie: 1.3, skip: (d) => d.z > 0.25 });
   const down = (o) => (A, l) => (Math.abs(A) > 1.9 ? o[0] : o[1]) * [1, 0.7, 0.4][l]; // [behind, in front], in three layers
-  S.odlayers = (H) => { H.scalp({ vol: 1.07 }); mane(H, { n: 28, layers: 3, len: down([0.47, 0.33]), step: 0, uneven: 0.3, vol: 0.1, flare: 0.026, tip: 0.32, fray: 0.42, wave: 0.009, freq: 8, turn: -0.024, over: 1.25, drift: 0.04 }); airy(H, 110, 0.7, { mess: 0.9 }); bangs(H, 'curtain', { low: 0.03, vol: 0.015 }); locks(H, 0.17, { wave: 0.008 }); wisps(H, 10, { len: 0.075 }); };
+  S.odlayers = (H) => { H.scalp({ vol: 1.07 }); mane(H, { n: 28, layers: 3, len: down([0.47, 0.33]), step: 0, uneven: 0.3, vol: 0.1, flare: 0.026, tip: 0.32, fray: 0.42, wave: 0.009, freq: 8, turn: -0.024, over: 1.25, drift: 0.04 }); airy(H, 110, 0.7, { mess: 0.9 }); bangs(H, 'soft', { low: 0.036, vol: 0.06, w: 1.06 }); locks(H, 0.17, { wave: 0.008 }); wisps(H, 10, { len: 0.075 }); };
   S.odwaves = (H) => { H.scalp({ vol: 1.08 }); mane(H, { n: 29, layers: 3, len: down([0.52, 0.42]), step: 0, uneven: 0.32, vol: 0.13, flare: 0.04, belly: 0.02, tip: 0.34, fray: 0.42, wave: 0.023, freq: 9.5, seg: 25, part: 0.26, over: 1.25, drift: 0.05 }); airy(H, 80, 0.55, { lean: -0.25, len: 0.1 }); bangs(H, 'near', { vol: 0.075 }); wisps(H, 14, { len: 0.09 }); };
   S.odbun = (H) => { const c = dir(0, 0.8, -0.6); H.scalp({ vol: 1.06 }); gather(H, c, { vol: 0.07, n: 36 }); bun(H, V(0.004, 0.15, -0.088), V(0.15, 0.8, -0.6), 0.057, { n: 12, wisps: 4 }); bun(H, V(-0.014, 0.172, -0.07), V(-0.5, 0.7, 0.2), 0.034, { n: 6 }); for (let i = 0; i < 7; i++) { const a = i * 0.93 + 0.4, q = rnd(i * 7 + 3), x = Math.sin(a), z = Math.cos(a), b = V(x * 0.044, 0.165 + q * 0.014, -0.086 + z * 0.044); H.lock(cat([b, b.clone().add(V(x * 0.02, 0.012, z * 0.02)), b.clone().add(V(x * 0.036, -0.016, z * 0.036)), b.clone().add(V(x * (0.034 + q * 0.012), -0.05 - q * 0.03, z * 0.034))], 9), 0.011, { tip: 0.4, fray: 0.45, out: () => V(x, 0.4, z).normalize(), kind: 'bun' }); } // what would not stay in it
     comb(H, 80, () => c, 0.24); airy(H, 40, 0.34, { len: 0.065, r: 0.0115, low: 0.5, skip: (d) => d.z < -0.05 }); bangs(H, 'wispy', { low: 0.03, vol: 0.05 }); two((s) => { for (let i = 0; i < 5; i++) H.lock(fall(dir(s * 0.4, 1, 0.25), D(s * (0.94 + i * 0.085), 0.05), 1.05, 1.13 + (i % 2) * 0.02, [0.21, 0.17, 0.13, 0.1, 0.15][i] * (s > 0 ? 1.12 : 1), { front: true, wave: 0.013, freq: 11, ph: i * 1.7 + s }), 0.0072, { tip: 0.35, fray: 0.45, kind: 'side' }); for (let i = 0; i < 4; i++) H.lock(fall(D(s * (2.5 + i * 0.16), -0.42), D(s * (2.5 + i * 0.16), -0.5), 1.02, 1.05, 0.06 + rnd(i + s) * 0.05, { wave: 0.008, ph: i }), 0.0055, { tip: 0.3, fray: 0.5 }); }); wisps(H, 18, { len: 0.075 }); };

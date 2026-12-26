@@ -1,5 +1,5 @@
 // DEAD HOURS — text chat for online rooms. Guests send to the host, the host relays to everyone.
-// Enter opens the input in a match (Enter sends, Esc cancels); in the lobby the box is always open. (T is the spray tag)
+// Enter opens the input in a match (Enter sends, Esc cancels); in the lobby the box is always open.
 (function (SS) {
   const MAX = 120, KEEP = 40;
   const clean = (s) => String(s || '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX);

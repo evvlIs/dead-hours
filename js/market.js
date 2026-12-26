@@ -4,7 +4,7 @@
 //    dark behind you, a coin that Bribes one of the Dead into fighting for you, a Blood Bond that pays back more two
 //    waves later, a Bounty on one of them, a Will-o'-Wisp that leads you to the Mystery Box, and a Love Letter from
 //    someone who watches over you a little too closely.
-//  · In the menu (Shop, for coins): OMAMORI charms (each blesses one match) and SPRAY TAGS you paint on the walls (T).
+//  · In the menu (Shop, for coins): OMAMORI charms (each blesses one match).
 // js/game.js calls in here from its update, prompt, interact, net, wave and hurt code; js/main.js draws the Shop pages.
 (function (SS) {
   const V3 = THREE.Vector3, PI = Math.PI, S = 2, rand = SS.rand;
@@ -24,130 +24,7 @@
     { id: 'hissho', kanji: '必勝', name: 'Certain Victory', read: 'Hisshō', col: '#a8141e', ink: '#f7d97a', price: 150, desc: 'Your first Mystery Box spin of the match is free.' },
   ];
 
-  // =========================== spray tags (menu, coins; T in a match) ===========================
-  // 256×256, transparent: drawn like spray paint, with a soft overspray halo, speckles and drips
-  const paint = (c, col, blur) => { c.shadowColor = col; c.shadowBlur = blur; };
-  const line = (c, x1, y1, x2, y2) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
-  const drip = (c, x, y, len, w, col) => { // paint running down the wall
-    c.save(); c.shadowBlur = 0; c.fillStyle = col; c.beginPath(); c.moveTo(x - w * 0.5, y);
-    c.quadraticCurveTo(x - w * 0.22, y + len * 0.6, x - w * 0.3, y + len); c.arc(x, y + len, w * 0.3 + 0.6, PI, 0, true);
-    c.quadraticCurveTo(x + w * 0.22, y + len * 0.6, x + w * 0.5, y); c.closePath(); c.fill(); c.restore();
-  };
-  const speckle = (c, x, y, r, n, col) => { c.save(); c.shadowBlur = 0; c.fillStyle = col; for (let i = 0; i < n; i++) { const a = rand(0, PI * 2), d = r * Math.sqrt(rand(0.55, 1.15)); c.globalAlpha = rand(0.25, 0.8); c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, rand(0.6, 2), 0, PI * 2); c.fill(); } c.restore(); };
-  const heart = (c, x, y, s) => {
-    c.beginPath(); c.moveTo(x, y + s * 0.28);
-    c.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
-    c.bezierCurveTo(x - s * 0.5, y + s * 0.58, x - s * 0.12, y + s * 0.78, x, y + s);
-    c.bezierCurveTo(x + s * 0.12, y + s * 0.78, x + s * 0.5, y + s * 0.58, x + s * 0.5, y + s * 0.3);
-    c.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.28); c.closePath(); c.fill();
-  };
-  const catHead = (c, x, y, k) => {
-    c.beginPath(); c.ellipse(x, y, 80 * k, 68 * k, 0, 0, PI * 2); c.fill();
-    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * 74 * k, y - 18 * k); c.lineTo(x + s * 64 * k, y - 100 * k); c.lineTo(x + s * 14 * k, y - 60 * k); c.closePath(); c.fill(); }
-  };
-  const blossom = (c, x, y, r, a) => { // a sakura flower: five notched petals and a dark heart
-    c.save(); c.shadowBlur = 0;
-    for (let k = 0; k < 5; k++) {
-      const q = a + (k * PI * 2) / 5; c.save(); c.translate(x + Math.cos(q) * r * 0.48, y + Math.sin(q) * r * 0.48); c.rotate(q);
-      c.fillStyle = '#ffb3cc'; c.beginPath(); c.ellipse(0, 0, r * 0.52, r * 0.36, 0, 0, PI * 2); c.fill();
-      c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(r * 0.56, 0); c.lineTo(r * 0.3, -r * 0.1); c.lineTo(r * 0.3, r * 0.1); c.closePath(); c.fill(); c.restore();
-    }
-    c.fillStyle = '#d84a7a'; c.beginPath(); c.arc(x, y, r * 0.2, 0, PI * 2); c.fill(); c.restore();
-  };
-  SS.SPRAYS = [
-    { id: 'alive', name: 'Still Alive', price: 150, draw(c) {
-      c.save(); c.translate(128, 118); c.rotate(-0.07); paint(c, 'rgba(241,238,228,.7)', 7);
-      c.lineCap = 'round'; c.lineWidth = 9; c.strokeStyle = '#f1eee4';
-      for (const gx of [-84, 10]) { for (let i = 0; i < 4; i++) line(c, gx + i * 15, -76 + rand(-3, 3), gx + i * 15 + rand(-3, 3), -16 + rand(-3, 3)); line(c, gx - 10, -26, gx + 58, -68); }
-      c.font = '900 46px Impact, "Arial Black", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f1eee4';
-      c.fillText('STILL', 0, 30); c.fillText('ALIVE', 0, 78); c.restore();
-      for (const [x, l] of [[84, 22], [122, 36], [170, 18]]) drip(c, x, 214, l, 7, '#ece8dc');
-      speckle(c, 128, 128, 108, 50, '#f1eee4');
-    } },
-    { id: 'shi', name: '死 · Death', price: 200, draw(c) {
-      paint(c, 'rgba(196,22,28,.8)', 12); c.fillStyle = '#c4161c'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '900 200px "Yu Mincho", "Hiragino Mincho ProN", "MS Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif';
-      c.fillText('死', 128, 120);
-      for (const [x, l] of [[70, 30], [104, 48], [150, 24], [186, 40]]) drip(c, x, 198, l, 9, '#a8121a');
-      speckle(c, 128, 120, 112, 70, '#c4161c');
-    } },
-    { id: 'senpai', name: 'Senpai ♥', price: 300, draw(c) {
-      paint(c, 'rgba(255,79,154,.8)', 12); c.fillStyle = '#ff4f9a'; heart(c, 128, 16, 164);
-      c.save(); c.translate(132, 104); c.rotate(-0.76); c.shadowBlur = 0; // the knife, buried in it from the top right
-      c.fillStyle = '#d9dde2'; c.beginPath(); c.moveTo(0, 0); c.lineTo(80, -9); c.lineTo(80, 8); c.closePath(); c.fill();
-      c.fillStyle = '#9aa2ac'; c.fillRect(80, -13, 6, 26); c.fillStyle = '#3a2416'; c.fillRect(86, -8, 46, 16);
-      c.fillStyle = '#5a3a22'; for (let i = 0; i < 3; i++) c.fillRect(94 + i * 12, -8, 3, 16); c.restore();
-      for (const [x, y, l] of [[126, 116, 30], [140, 124, 18], [128, 176, 40], [100, 150, 22]]) drip(c, x, y, l, 7, '#b0101e');
-      c.shadowBlur = 0; c.font = 'italic 900 34px "Brush Script MT", "Segoe Script", cursive'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = '#ff6fae'; c.fillText('Senpai ♥', 128, 228);
-    } },
-    { id: 'neko', name: 'Neko', price: 200, draw(c) {
-      paint(c, 'rgba(255,255,255,.6)', 6); c.fillStyle = '#f4f4f4'; catHead(c, 128, 142, 1.07);
-      c.shadowBlur = 0; c.fillStyle = '#121014'; catHead(c, 128, 142, 1);
-      for (const s of [-1, 1]) {
-        c.fillStyle = '#d8f03a'; c.beginPath(); c.ellipse(128 + s * 30, 134, 18, 22, s * 0.15, 0, PI * 2); c.fill();
-        c.fillStyle = '#121014'; c.beginPath(); c.ellipse(128 + s * 30, 134, 4.5, 18, 0, 0, PI * 2); c.fill();
-        c.fillStyle = '#fff'; c.beginPath(); c.arc(128 + s * 30 + 6, 125, 4, 0, PI * 2); c.fill();
-      }
-      c.fillStyle = '#ff8fb0'; c.beginPath(); c.moveTo(120, 160); c.lineTo(136, 160); c.lineTo(128, 169); c.closePath(); c.fill();
-      c.strokeStyle = '#ff8fb0'; c.lineWidth = 3; c.beginPath(); c.arc(121, 170, 7, 0.15, PI - 0.15); c.stroke(); c.beginPath(); c.arc(135, 170, 7, 0.15, PI - 0.15); c.stroke();
-      c.strokeStyle = '#f4f4f4'; c.lineWidth = 2.5; for (const s of [-1, 1]) for (const k of [-1, 0, 1]) line(c, 128 + s * 46, 164 + k * 7, 128 + s * 100, 156 + k * 15);
-      c.font = '900 30px "Yu Gothic", "Meiryo", "Hiragino Sans", sans-serif'; c.fillStyle = '#ff8fb0'; c.textAlign = 'center'; c.fillText('にゃ', 212, 44);
-    } },
-    { id: 'xeyes', name: 'Bitten', price: 150, draw(c) {
-      paint(c, 'rgba(255,210,31,.8)', 12); c.fillStyle = '#ffd21f'; c.beginPath(); c.arc(128, 118, 86, 0, PI * 2); c.fill();
-      c.globalCompositeOperation = 'destination-out'; for (const [x, y, r] of [[198, 58, 18], [214, 84, 16], [216, 110, 13]]) { c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); } c.globalCompositeOperation = 'source-over';
-      c.shadowBlur = 0; c.strokeStyle = '#1a1408'; c.lineWidth = 11; c.lineCap = 'round';
-      for (const s of [-1, 1]) { const ex = 128 + s * 32, ey = 94; line(c, ex - 15, ey - 15, ex + 15, ey + 15); line(c, ex + 15, ey - 15, ex - 15, ey + 15); }
-      c.lineWidth = 8; c.beginPath(); c.moveTo(78, 146); c.quadraticCurveTo(108, 178, 132, 150); c.quadraticCurveTo(156, 124, 182, 154); c.stroke();
-      c.lineWidth = 4; const q = (a, b, cc, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * cc;
-      for (const t of [0.3, 0.62]) { const x = q(78, 108, 132, t), y = q(146, 178, 150, t); line(c, x, y - 9, x, y + 9); }
-      for (const t of [0.36, 0.7]) { const x = q(132, 156, 182, t), y = q(150, 124, 154, t); line(c, x, y - 9, x, y + 9); }
-      for (const [x, l] of [[92, 34], [128, 56], [164, 26]]) drip(c, x, 196, l, 10, '#7ad21f');
-    } },
-    { id: 'oni', name: 'Oni', price: 250, draw(c) {
-      paint(c, 'rgba(241,230,200,.6)', 6); c.fillStyle = '#f1e6c8';
-      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(128 + s * 36, 74); c.quadraticCurveTo(128 + s * 74, 44, 128 + s * 66, 6); c.quadraticCurveTo(128 + s * 52, 46, 128 + s * 16, 70); c.closePath(); c.fill(); }
-      paint(c, 'rgba(208,28,28,.8)', 12); c.fillStyle = '#d01c1c'; c.beginPath(); c.ellipse(128, 144, 84, 92, 0, 0, PI * 2); c.fill();
-      c.shadowBlur = 0; c.fillStyle = '#1a0a0a';
-      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(128 + s * 10, 108); c.lineTo(128 + s * 74, 84); c.lineTo(128 + s * 70, 102); c.lineTo(128 + s * 14, 122); c.closePath(); c.fill(); }
-      for (const s of [-1, 1]) { c.fillStyle = '#ffd23a'; c.beginPath(); c.ellipse(128 + s * 38, 130, 20, 13, s * -0.2, 0, PI * 2); c.fill(); c.fillStyle = '#1a0a0a'; c.beginPath(); c.arc(128 + s * 35, 131, 6, 0, PI * 2); c.fill(); }
-      c.fillStyle = '#8e0e0e'; c.beginPath(); c.ellipse(128, 166, 22, 13, 0, 0, PI * 2); c.fill();
-      c.fillStyle = '#1a0a0a'; c.beginPath(); c.moveTo(70, 190); c.quadraticCurveTo(128, 236, 186, 190); c.quadraticCurveTo(128, 204, 70, 190); c.fill();
-      c.fillStyle = '#f6f0e0'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(128 + s * 40, 214); c.lineTo(128 + s * 28, 214); c.lineTo(128 + s * 33, 190); c.closePath(); c.fill(); }
-    } },
-    { id: 'sakura', name: 'Skull & Sakura', price: 250, draw(c) {
-      paint(c, 'rgba(244,241,234,.6)', 8); c.fillStyle = '#f4f1ea';
-      c.beginPath(); c.arc(128, 112, 70, 0, PI * 2); c.fill();
-      c.beginPath(); c.moveTo(96, 150); c.lineTo(160, 150); c.quadraticCurveTo(166, 196, 150, 200); c.lineTo(106, 200); c.quadraticCurveTo(90, 196, 96, 150); c.fill();
-      c.shadowBlur = 0; c.fillStyle = '#16120f';
-      for (const s of [-1, 1]) { c.beginPath(); c.ellipse(128 + s * 28, 118, 20, 23, s * 0.2, 0, PI * 2); c.fill(); }
-      c.beginPath(); c.moveTo(128, 140); c.lineTo(119, 158); c.lineTo(137, 158); c.closePath(); c.fill();
-      c.lineWidth = 4; c.strokeStyle = '#16120f'; for (let i = 0; i < 5; i++) line(c, 104 + i * 12, 168, 104 + i * 12, 194); line(c, 98, 181, 158, 181);
-      for (const [x, y, r, a] of [[48, 58, 28, 0.2], [210, 72, 22, 1.1], [204, 192, 28, 0.6], [52, 198, 20, 1.4], [152, 28, 15, 0.9]]) blossom(c, x, y, r, a);
-      c.fillStyle = '#ffb3cc'; for (let i = 0; i < 8; i++) { c.save(); c.translate(rand(20, 236), rand(20, 236)); c.rotate(rand(0, PI)); c.beginPath(); c.ellipse(0, 0, rand(5, 8), rand(3, 4.5), 0, 0, PI * 2); c.fill(); c.restore(); }
-    } },
-    { id: 'clock', name: 'Dead Hours', price: 350, draw(c) {
-      const red = '#d3181f'; paint(c, 'rgba(211,24,31,.8)', 12); c.strokeStyle = red; c.fillStyle = red; c.lineCap = 'round';
-      c.lineWidth = 12; c.beginPath(); c.arc(128, 104, 74, 0, PI * 2); c.stroke();
-      c.lineWidth = 6; for (let i = 0; i < 12; i++) { const a = (i * PI) / 6, r0 = i % 3 ? 58 : 48; line(c, 128 + Math.sin(a) * r0, 104 - Math.cos(a) * r0, 128 + Math.sin(a) * 64, 104 - Math.cos(a) * 64); }
-      c.lineWidth = 9; line(c, 128, 104, 128, 52); line(c, 128, 104, 170, 104);
-      c.beginPath(); c.arc(128, 104, 7, 0, PI * 2); c.fill();
-      c.font = '900 40px Impact, "Arial Black", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('DEAD HOURS', 128, 210);
-      for (const [x, l] of [[56, 16], [100, 28], [180, 22]]) drip(c, x, 222, l, 6, red);
-    } },
-  ];
-  const SPRAY = {}; SS.SPRAYS.forEach((s) => { SPRAY[s.id] = s; });
-  const sprayCanvas = {}, sprayThumbs = {}, sprayTexs = {};
-  const sprayCv = (id) => sprayCanvas[id] || (sprayCanvas[id] = SS.canvas(256, 256, (c) => { c.save(); SPRAY[id].draw(c); c.restore(); }));
-
   const Market = SS.Market = {
-    sprayThumb(id) { return sprayThumbs[id] || (sprayThumbs[id] = sprayCv(id).toDataURL()); },
-    sprayTex(id) {
-      if (!SPRAY[id]) return null;
-      if (!sprayTexs[id]) { const t = new THREE.CanvasTexture(sprayCv(id)); t.anisotropy = 4; sprayTexs[id] = t; }
-      return sprayTexs[id];
-    },
     // the charm you carry is used up as the match begins (null: none)
     takeCharm() {
       const s = SS.Save.data, id = s.charm;
@@ -156,30 +33,20 @@
       SS.Save.save(); return id;
     },
     charm(id) { return SS.CHARMS.find((k) => k.id === id) || null; },
-    // the Shop's Charms and Sprays pages
-    renderShop(body, s, head, view, refresh, toast) {
-      s.charms = s.charms || {}; s.owned.sprays = s.owned.sprays || []; s.equip.spray = s.equip.spray || 'none';
+    // the Shop's Charms page
+    renderShop(body, s, head, refresh, toast) {
+      s.charms = s.charms || {};
       let html = head;
       const nope = (el) => { SS.Audio.deny(); el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); };
-      if (view === 'charms') {
-        html += `<p class="tip">Omamori from the shrine: each one blesses <b>one match</b>. Pick one to carry: it is used up when your next match begins. You can stock up on as many as you like.</p><div class="grid wide">`;
-        html += SS.CHARMS.map((k) => {
+      html += `<p class="tip">Omamori from the shrine: each one blesses <b>one match</b>. Pick one to carry: it is used up when your next match begins. You can stock up on as many as you like.</p><div class="grid wide">`;
+      html += SS.CHARMS.map((k) => {
           const n = s.charms[k.id] || 0, on = s.charm === k.id && n > 0;
           return `<div class="item charm ${on ? 'eq' : ''} ${n ? 'own' : ''}" data-charm="${k.id}">
             <div class="omamori${k.kanji.length > 2 ? ' four' : ''}" style="--c:${k.col};--k:${k.ink}"><b>${k.kanji}</b></div>
             <div class="nm">${k.name}</div><div class="rd">${k.read}</div><div class="ds">${k.desc}</div>
             <div class="pr" data-st="buy">${k.price} ¢ · buy one</div>
             ${n ? `<button class="btn carry ${on ? 'go' : ''}" data-carry="${k.id}">${on ? '✓ Carrying' : 'Carry'} · ×${n}</button>` : ''}</div>`;
-        }).join('') + '</div>';
-      } else {
-        const eq = s.equip.spray;
-        html += `<p class="tip">Spray tags: press <kbd>T</kbd> in a match (🎨 on a phone) to paint the one you wear on the wall or floor in front of you. Your team sees it too.</p><div class="grid">`;
-        html += `<div class="item spray own ${eq === 'none' ? 'eq' : ''}" data-spray="none"><div class="emoji">∅</div><div class="nm">None</div><div class="pr" data-st="${eq === 'none' ? 'eq' : 'own'}">${eq === 'none' ? 'Equipped' : 'Owned'}</div></div>`;
-        html += SS.SPRAYS.map((k) => {
-          const own = s.owned.sprays.includes(k.id), on = eq === k.id;
-          return `<div class="item spray ${on ? 'eq' : ''} ${own ? 'own' : ''}" data-spray="${k.id}"><img class="sp" src="${Market.sprayThumb(k.id)}" alt=""><div class="nm">${k.name}</div><div class="pr" data-st="${on ? 'eq' : own ? 'own' : 'buy'}">${on ? 'Equipped' : own ? 'Owned' : k.price + ' ¢'}</div></div>`;
-        }).join('') + '</div>';
-      }
+      }).join('') + '</div>';
       body.innerHTML = html;
       body.querySelectorAll('[data-charm]').forEach((el) => el.addEventListener('click', (e) => {
         if (e.target.closest('[data-carry]')) return;
@@ -192,14 +59,6 @@
       }));
       body.querySelectorAll('[data-carry]').forEach((b) => b.addEventListener('click', (e) => {
         e.stopPropagation(); SS.Audio.uiClick(); s.charm = s.charm === b.dataset.carry ? 'none' : b.dataset.carry; SS.Save.save(); refresh();
-      }));
-      body.querySelectorAll('[data-spray]').forEach((el) => el.addEventListener('click', () => {
-        SS.Audio.init(); const id = el.dataset.spray, k = SPRAY[id];
-        if (k && !s.owned.sprays.includes(id)) {
-          if (s.coins < k.price) { nope(el); return; }
-          s.coins -= k.price; s.owned.sprays.push(id); SS.Audio.coin(); toast(`${k.name} is yours. Press T in a match to spray it.`);
-        } else SS.Audio.uiClick();
-        s.equip.spray = id; SS.Save.save(); refresh();
       }));
     },
   };
@@ -233,13 +92,20 @@
     c.fillStyle = '#efe6d2'; c.font = '900 40px "Yu Mincho", "MS Mincho", "Noto Serif JP", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('萬 屋', w / 2, h / 2 + 2);
     c.strokeStyle = '#efe6d2'; c.lineWidth = 3; for (const x of [34, w - 34]) { c.beginPath(); c.arc(x, h / 2, 14, 0, PI * 2); c.stroke(); c.beginPath(); c.arc(x, h / 2, 5, 0, PI * 2); c.stroke(); }
   }));
+  const heart = (c, x, y, s) => {
+    c.beginPath(); c.moveTo(x, y + s * 0.28);
+    c.bezierCurveTo(x, y, x - s * 0.5, y, x - s * 0.5, y + s * 0.3);
+    c.bezierCurveTo(x - s * 0.5, y + s * 0.58, x - s * 0.12, y + s * 0.78, x, y + s);
+    c.bezierCurveTo(x + s * 0.12, y + s * 0.78, x + s * 0.5, y + s * 0.58, x + s * 0.5, y + s * 0.3);
+    c.bezierCurveTo(x + s * 0.5, y, x, y, x, y + s * 0.28); c.closePath(); c.fill();
+  };
   const maskTex = () => TX.mask || (TX.mask = SS.tex(128, 128, (c, w, h) => { // a white mask: shut, smiling eyes, rouged cheeks and a thin red grin far too wide
     c.fillStyle = '#f4efe6'; c.fillRect(0, 0, w, h);
     c.strokeStyle = '#141014'; c.lineWidth = 6; c.lineCap = 'round';
     for (const s of [-1, 1]) { c.beginPath(); c.arc(64 + s * 24, 58, 12, PI * 1.12, PI * 1.88); c.stroke(); }
     c.fillStyle = 'rgba(220,40,60,.35)'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(64 + s * 34, 74, 11, 7, 0, 0, PI * 2); c.fill(); }
     c.strokeStyle = '#b0101c'; c.lineWidth = 5; c.beginPath(); c.moveTo(30, 84); c.quadraticCurveTo(64, 112, 98, 84); c.stroke();
-    c.strokeStyle = '#141014'; c.lineWidth = 1.5; for (let i = 0; i < 7; i++) { const x = 40 + i * 8, y = 84 + Math.sin((i / 6) * PI) * 12; line(c, x, y - 3, x, y + 3); }
+    c.strokeStyle = '#141014'; c.lineWidth = 1.5; for (let i = 0; i < 7; i++) { const x = 40 + i * 8, y = 84 + Math.sin((i / 6) * PI) * 12; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x, y + 3); c.stroke(); }
     c.fillStyle = '#b0101c'; c.beginPath(); c.moveTo(64, 20); c.lineTo(60, 34); c.lineTo(64, 40); c.lineTo(68, 34); c.closePath(); c.fill(); // a mark on the brow
   }));
   const posterTex = () => TX.poster || (TX.poster = SS.tex(128, 128, (c, w, h) => {
@@ -374,8 +240,8 @@
   class MatchMarket {
     constructor(g) {
       this.g = g; this.t = 0; this.active = false; this.near = null; this.sold = {}; this.stock = [];
-      this.bonds = []; this.gunT = 0; this.loveT = 0; this.loveCd = 0; this.wisp = null; this.sprayCd = 0; this.wardWave = -1;
-      this.guns = []; this.pendBribe = []; this.pendMark = []; this.allies = []; this.marks = []; this.streaks = []; this.ghosts = []; this.sprays = {};
+      this.bonds = []; this.gunT = 0; this.loveT = 0; this.loveCd = 0; this.wisp = null; this.wardWave = -1;
+      this.guns = []; this.pendBribe = []; this.pendMark = []; this.allies = []; this.marks = []; this.streaks = []; this.ghosts = [];
       this.visits = 0; this.bowT = 0; this.grow = 1; this.beamT = 0; this._o = new V3(); this._d = new V3(); this._w = new V3();
       this.off = !!g.mode.noMarket; // (Gun Game: nothing to buy with)
       if (!this.off) {
@@ -463,8 +329,6 @@
     // ---------------- every frame ----------------
     update(dt) {
       const g = this.g; this.t += dt;
-      if (this.sprayCd > 0) this.sprayCd -= dt;
-      if (this.pend) this.sprayWork();
       if (this.gunT > 0) this.gunT -= dt;
       if (this.loveT > 0) this.loveT -= dt;
       if (this.loveCd > 0) this.loveCd -= dt;
@@ -763,59 +627,7 @@
       SS.Audio.knife(); SS.Audio.whisper(0.5, g.panOf(z.pos));
     }
 
-    // ---------------- spray tags ----------------
-    spray() {
-      const g = this.g, s = SS.Save.data, id = s.equip && s.equip.spray;
-      if (!id || id === 'none' || !SPRAY[id]) { SS.Audio.deny(); g.toast('No spray tag on: buy one in the Shop (Sprays), then press T'); return; }
-      if (g.isOut() || g.over) return;
-      if (this.sprayCd > 0 || this.pend) { SS.Audio.deny(); return; }
-      // what is really in front of you: the meshes themselves (the map's tile walls can stand taller than what you see, a hedge is
-      // a wall to bullets). The town is big merged meshes, so they are checked a few a frame (sprayWork), never all in one frame.
-      const cam = g.camera, o = cam.getWorldPosition(new V3()), d = cam.getWorldDirection(new V3()), p = g.player.pos;
-      const far = Math.hypot(o.x - p.x, o.z - p.z) + 3.6; // (third person: the camera stands behind you)
-      const rc = this._rc || (this._rc = new THREE.Raycaster()); rc.layers.enable(2); rc.set(o, d); rc.near = 0; rc.far = far; rc.camera = cam;
-      const skip = new Set([g.pRoot, this.root, this.beam, g.box && g.box.root]); for (const z of g.zombies) skip.add(z.root); for (const k in g.remotes) skip.add(g.remotes[k].root);
-      const list = [], sph = new THREE.Sphere(), ray = rc.ray;
-      const walk = (ob) => {
-        if (!ob.visible || skip.has(ob)) return;
-        if (ob.isMesh && !ob.isInstancedMesh && !ob.isSkinnedMesh && (ob.layers.mask & 1 || ob._fz) && !ob.userData.fuse) { /* (_fz: drawn as part of a baked mesh, js/turbo.js) */
-          const mt = ob.material;
-          if (mt && !Array.isArray(mt) && !mt.transparent) {
-            const ge = ob.geometry; if (!ge.boundingSphere) ge.computeBoundingSphere();
-            sph.copy(ge.boundingSphere).applyMatrix4(ob.matrixWorld);
-            if (ray.intersectsSphere(sph) && ray.origin.distanceTo(sph.center) < far + sph.radius) list.push(ob);
-          }
-        }
-        for (const c of ob.children) walk(c);
-      };
-      walk(g.scene);
-      this.pend = { id, list, i: 0, best: null, yaw: g.player.yaw }; this.sprayCd = 3;
-    }
-    sprayWork() { // a slice of the spray check (about a millisecond a frame)
-      const P = this.pend, rc = this._rc, g = this.g, t0 = performance.now();
-      while (P.i < P.list.length && performance.now() - t0 < 1.2) { const h = rc.intersectObject(P.list[P.i++], false)[0]; if (h && h.face && (!P.best || h.distance < P.best.distance)) P.best = h; }
-      if (P.i < P.list.length) return;
-      this.pend = null;
-      const h = P.best, p = g.player.pos, n = h ? h.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(h.object.matrixWorld)).normalize() : null;
-      if (n && n.dot(rc.ray.direction) > 0) n.negate(); // (a two-sided face seen from behind)
-      if (!h || n.y < -0.5 || Math.hypot(h.point.x - p.x, h.point.z - p.z) > 3.4) { this.sprayCd = 0; SS.Audio.deny(); g.toast('Nothing close enough to spray on'); return; }
-      const m = { t: 'spr', id: P.id, by: g.myId, p: arr(h.point), n: arr(n), r: r2(P.yaw) };
-      this.putSpray(m, true); if (g.net) g.net.send(m);
-      if (SS.Prog) SS.Prog.ev(g, { k: 'spray' });
-    }
-    putSpray(m, mine) {
-      const g = this.g, tex = Market.sprayTex(m.id); if (!tex) return;
-      const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-      const mesh = new THREE.Mesh(g.fx.decalGeo, mat), n = vec(m.n), P = vec(m.p);
-      mesh.position.copy(P).addScaledVector(n, 0.012 + Math.random() * 0.004);
-      if (n.y > 0.9) mesh.rotation.set(-PI / 2, 0, m.r || 0); else mesh.lookAt(mesh.position.clone().add(n));
-      const sz = n.y > 0.9 ? 1.1 : 0.95; mesh.scale.set(sz, sz, 1); mesh.renderOrder = 2; mesh.receiveShadow = true; g.scene.add(mesh);
-      const list = this.sprays[m.by] || (this.sprays[m.by] = []); list.push({ mesh, t: 0 });
-      while (list.length > 8) { const old = list.shift(); g.scene.remove(old.mesh); old.mesh.material.dispose(); }
-      this.hiss(P, mine ? 1 : 0.7);
-    }
     updateFx(dt) {
-      for (const k in this.sprays) for (const s of this.sprays[k]) if (s.t < 0.6) { s.t += dt; s.mesh.material.opacity = Math.min(1, s.t / 0.5) * 0.96; }
       for (const s of this.streaks) if (s.t > 0) { s.t -= dt; s.l.material.opacity = Math.max(0, s.t / 0.25); if (s.t <= 0) s.l.visible = false; }
       for (let i = this.ghosts.length - 1; i >= 0; i--) {
         const G = this.ghosts[i]; G.t += dt;
@@ -842,7 +654,6 @@
       else if (m.t === 'zally') { const z = g.zmap[m.id]; if (z && !host) this.makeAlly(z, m.by, 40); }
       else if (m.t === 'zmark') { const z = g.zmap[m.id]; if (z && !host) this.applyMark(z, m.by, false); }
       else if (m.t === 'snp') { if (!host) this.streak(vec(m.a), vec(m.b)); }
-      else if (m.t === 'spr') { if (host && g.net) g.net.sendExcept(from, m); if (m.by !== g.myId) this.putSpray(m, false); }
     }
   }
   const lerpA = (a, b, t) => a + wrapA(b - a) * t;

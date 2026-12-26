@@ -68,9 +68,6 @@
             else if (act === 'knife') g.knife();
             else if (act === 'ability') g.ability();
             else if (act === 'throw') { const at = t.identifier; thr = { id: at, tm: setTimeout(() => { if (thr && thr.id === at) { thr = null; const q = getGame(); if (q && q.thr) q.thr.pick(); } }, 380) }; } // tap: throw; hold: pick another
-            else if (act === 'rain') g.makeItRain();
-            else if (act === 'spray') g.spray();
-            else if (act === 'emote') { if (g.emo) { if (g.emo.open) g.emo.close(false); else g.emo.show(); } }
             else if (act === 'jump') g.jumpBuf = 0.15;
             else if (act === 'crouch') { g.crouchOn = !g.crouchOn; press(el, g.crouchOn); }
             else if (act === 'use') { g.keys.KeyE = true; g.interact(); }
@@ -129,8 +126,6 @@
       if (cro && cro.classList.contains('on') !== crOn) cro.classList.toggle('on', crOn);
       const ab = document.querySelector('#touchLayer [data-act="ability"]'), has = !!(g.upg && g.upg.pulse);
       if (ab && ab.classList.contains('show') !== has) ab.classList.toggle('show', has);
-      const sp = document.querySelector('#touchLayer [data-act="spray"]'), sv = SS.Save.data, hasSp = !!(sv.equip && sv.equip.spray && sv.equip.spray !== 'none'); // a spray tag on: its button
-      if (sp && sp.classList.contains('show') !== hasSp) sp.classList.toggle('show', hasSp);
     },
     // Fullscreen + landscape lock where the browser allows it (Android; iPhone uses "Add to Home Screen")
     fullscreen() {

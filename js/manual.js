@@ -1,8 +1,12 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-39'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-40'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Cold Cases', "A new collection from the night shift of a city that does not ask. Five boys: <b>Bedside Manner</b> (makes hands for people who lost theirs; everybody likes him), <b>Cold Chain</b> (drives the refrigerated truck, never late), <b>Pattern Analyst</b>, <b>Good Likeness</b> and <b>Slack Tide</b>. Four girls: <b>Lead Detective</b>, <b>Do Not Cross</b>, <b>Late Edition</b> and <b>Turndown Service</b>. Some of them solve it."],
+    ['Keepsakes', "Ten new things for your <b>head</b> (a bat that is asleep, your own rain cloud, a goldfish that is still swimming) and ten for your <b>back</b> (a spare heart, six more legs, a vending machine). The sprays, the emotes and Make It Rain are gone. If you had bought sprays, <b>the coins are back</b> in your pocket."],
+    ['Eight mouths to feed', "Eight new <b>companions</b>: a jumping spider who waves, a fruit bat, an axolotl nobody has told about air, <b>Death in her first week</b>, an opossum who faints, a jelly with an eye in it, a television that left home, and a mushroom in boots."],
+    ['At the barber\'s', "Nobody has a <b>parting down the middle</b> any more. The boys got proper mod cuts, the girls got bangs."],
     ['Off Duty', "Six <b>girls</b> joined the boys, in what they had on when it started: <b>Snooze Button</b> (hoodie, leg warmers, a bun that gave up), <b>Missed Call</b> (somebody is still ringing), <b>Window Seat</b>, <b>Night Class</b>, <b>Thrift Store</b> and <b>Rain Check</b>."],
     ['On the way in', "The <b>loading screen</b> is new. The name of the place stands there empty, and <b>blood comes up in it</b> until it is full. Then you are in. You wait in front of it, a shadow first, and whatever falls from the sky there is already falling."],
     ['Clean kills', "A kill <b>no longer costs you a beat</b>. The points, the medals, the chain and the big wave number are drawn once, before the fight, and only moved about after that. It was never the dead that slowed you down. It was the <b>paperwork</b>."],
@@ -72,7 +76,7 @@
     ['Things you throw', "<kbd>X</kbd> throws, <kbd>N</kbd> picks (on a phone: tap the bottle, or hold it). Fire in a bottle, a dinner bell that calls them to a table that is about to explode, and a circle of salt they cannot cross."],
     ['The Glassblower', "Saint Vesper's wonder weapon. Plant glass tubes where you like: neon burns between each one and the next, and nothing walks through it whole."],
     ['Ways to play', '<b>Till Dawn</b>, <b>Boss Parade</b>, <b>Followed</b>, <b>One Bullet</b>, <b>Borrowed Time</b>, <b>Candlelight</b> and <b>Butchery</b>. Each has rules of its own. In <b>Be the Dead</b> one of you plays the horde. <b>Do Us Part</b> is for two or more, online.'],
-    ['Company', "Something can follow you round now: look for the companions in the Shop. Hold <kbd>H</kbd> for emotes. Two of them can save your life, and it is better to find out which before you need them."],
+    ['Company', "Something can follow you round now: look for the companions in the Shop."],
     ['Once upon a time', 'Fourteen people out of the darker fairy tales, and a chest of weapons to go with them.'],
   ];
   // [title, one line, test for the first words of a paragraph]
@@ -88,7 +92,7 @@
     ['together', 'Together', 'Two to four of you.', /^Online/],
   ];
   let cur = null;
-  const KEYS = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['C', 'Crouch, or slide while sprinting'], ['Left mouse', 'Shoot'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['E', 'Use, pick up, open'], ['V F', 'Knife'], ['1 2 Q', 'Change weapon'], ['X', 'Throw'], ['N', 'Pick what to throw'], ['G', 'Shockwave (perk)'], ['B', 'Make It Rain'], ['L', 'Flashlight'], ['H', 'Emotes (hold)'], ['T', 'Spray your tag'], ['I', 'Look at your weapon'], ['Y', 'First or third person'], ['Esc', 'Pause']];
+  const KEYS = [['W A S D', 'Move'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['C', 'Crouch, or slide while sprinting'], ['Left mouse', 'Shoot'], ['Right mouse', 'Aim'], ['R', 'Reload'], ['E', 'Use, pick up, open'], ['V F', 'Knife'], ['1 2 Q', 'Change weapon'], ['X', 'Throw'], ['N', 'Pick what to throw'], ['G', 'Shockwave (perk)'], ['L', 'Flashlight'], ['I', 'Look at your weapon'], ['Y', 'First or third person'], ['Esc', 'Pause']];
   SS.Manual = {
     unread() { return SS.Save.data.manual !== EDITION; },
     render(body) {
