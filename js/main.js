@@ -1187,15 +1187,32 @@
       od.forEach((o, i) => { o.position.copy(g.camera.position); (i > 1 && g.vmScene ? g.vmScene : g.scene).add(o); });
       const dead = g.zbatch ? g.zbatch.bodies() : null; if (dead) g.scene.add(dead); // everybody who could climb out of the ground here (js/zbatch.js)
       if (g.warmHands) g.warmHands(N.active);
+      const gore = g.fx && g.fx.warm ? g.fx.warm() : null; if (gore) { gore.position.copy(g.camera.position); g.scene.add(gore); }
       renderer.compile(g.scene, g.camera); if (g.vmScene) renderer.compile(g.vmScene, g.vmCam);
       if (g.zbatch) g.zbatch.ready(); // the batched dead, and every shadow, drawn once now
       if (SS.Gpu) { SS.Gpu.warm(renderer, g.scene, g.camera); if (g.vmScene) SS.Gpu.warm(renderer, g.vmScene, g.vmCam); } // every picture and shape onto the graphics card now, not when you first look at it
-      if (dead) g.scene.remove(dead); for (const o of od) if (o.parent) o.parent.remove(o);
+      if (gore) g.scene.remove(gore); if (dead) g.scene.remove(dead); for (const o of od) if (o.parent) o.parent.remove(o);
       if (extra) g.scene.remove(extra); if (fw) g.scene.remove(fw); if (ww) { g.scene.remove(ww[0], ww[1]); if (ww[2]) g.vmScene.remove(ww[2]); }
       if (sw) { g.scene.remove(sw[0]); if (sw[1]) g.vmScene.remove(sw[1]); }
       if (ids.length) SS.Skins.prebake(ids);
       for (const o of hid) o.visible = false;
     } catch (e) { console.warn('shader warm-up', e); }
+  }
+  // What pops up in a fight (points, medals, the chain, a message) is shown once behind the loading screen, as good as invisible. The first time the browser
+  // draws a kind of glow or a face of type, the graphics card has to be taught how, and that took up to 30 ms right after the first kills.
+  const HW = { on: false, hurt: '', boss: '', pr: '' };
+  function warmHud(on) {
+    const H = $('hud'), g = game; if (HW.on === on || !H || !g) return; HW.on = on;
+    try {
+      H.classList.toggle('warm', on); H.classList.remove('warm2'); if (on) H.classList.remove('hidden');
+      const ht = $('hurt'), bb = $('bossBar'), pr = $('prompt'), msg = $('msg'), ts = $('toast'), pp = $('popups'), pu = $('powerups');
+      if (on) {
+        g.updateHud(); HW.hurt = ht.style.opacity; HW.boss = bb.style.display; HW.pr = pr.style.display; ht.style.opacity = 0.5; bb.style.display = 'block'; $('bossName').textContent = 'THE BUTCHER'; if (g._hc) delete g._hc.bossName; pr.style.display = 'block'; pr.innerHTML = '<kbd>E</kbd> Open <b>Hall</b> <span>750 points</span>'; g._prompt = null;
+        msg.firstElementChild.textContent = 'WAVE 1'; msg.lastElementChild.textContent = 'They are coming.'; msg.classList.add('show'); ts.textContent = 'IT CAUGHT AGAIN'; ts.classList.add('show'); pu.innerHTML = '<div class="pu fury">☠ BLOOD FURY 9</div><div class="pu bounty">$ BLOOD MONEY 9</div>'; g._pu = null;
+        pp.innerHTML = ['', 'big', 'big head', 'big gore', 'big huge', 'spend'].map((c, i) => `<div class="pt ${c}" style="top:${i * 25}px">+1234567890 HEADSHOT GIBBED</div>`).join(''); g.hitmark(true);
+      } else { ht.style.opacity = HW.hurt; bb.style.display = HW.boss; pr.style.display = HW.pr; pr.innerHTML = ''; pp.innerHTML = pu.innerHTML = ''; msg.classList.remove('show'); ts.classList.remove('show'); msg.firstElementChild.textContent = msg.lastElementChild.textContent = ts.textContent = ''; H.classList.add('hidden'); }
+      if (SS.Prog && SS.Prog.warm) SS.Prog.warm(on); if (SS.Chain && g.ch) { SS.Chain.warm(on); if (!on) SS.Chain.dispose(); }
+    } catch (e) { console.warn('hud warm-up', e); }
   }
   function startMatch(mapId, fromNet, netMode, o = {}) { // o: { mode, quick } (the Nightly Run, Play again)
     if (starting || mode === 'game' || mode === 'loading') return;
@@ -1227,9 +1244,10 @@
         // the walls are still being weathered (js/surface.js): that is done here, not in the first seconds of the fight, and the finished pictures go to the graphics card
         if (SS.surfPending && SS.surfPending() && performance.now() - t0 < 25000) { setTimeout(enter, 50); return; }
         // the first pictures of a match are slow ones (the graphics card is still unpacking): they are drawn behind the loading screen, and waited for
-        if (!lead) { if (SS.Gpu && SS.Gpu.pics) SS.Gpu.pics(renderer, game.scene); const c = game.camera.rotation, y = c.y; for (let i = 1; i < 4; i++) { c.y = y + i * Math.PI / 2; try { renderGame(game, 1 / 60); } catch (e) { oops(e); } } c.y = y; }
-        if (lead++ < 6) { try { renderGame(game, 1 / 60); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } catch (e) { oops(e); } setTimeout(enter, 16); return; }
-        $('hud').classList.remove('hidden');
+        if (!lead) { warmHud(true); if (SS.Gpu && SS.Gpu.pics) SS.Gpu.pics(renderer, game.scene); const c = game.camera.rotation, y = c.y; for (let i = 1; i < 4; i++) { c.y = y + i * Math.PI / 2; try { renderGame(game, 1 / 60); } catch (e) { oops(e); } } c.y = y; }
+        if (lead === 6) $('hud').classList.add('warm2'); // (and the same a little smaller: that is how things leave)
+        if (lead++ < 11) { try { renderGame(game, 1 / 60); const gl = renderer.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); } catch (e) { oops(e); } setTimeout(enter, 16); return; }
+        warmHud(false); $('hud').classList.remove('hidden');
         mode = 'game'; starting = false; SS.surfHurry = false;
         hideLoading();
         if (fromNet || (!SS.Touch.enabled && !locked() && !freeMouse())) setPaused(true); // a click is needed to grab the mouse

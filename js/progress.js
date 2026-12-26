@@ -272,9 +272,9 @@
   function bar(g) {
     const P = data(), M = g.pg, el = $('xpBar'); if (!el || !M) return;
     const max = P.rank >= MAX_RANK, pct = max ? 100 : Math.min(100, (P.xp / need(P.rank)) * 100);
-    el.firstChild.style.width = pct.toFixed(1) + '%';
+    el.firstChild.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
     el.classList.toggle('dbl', !!M.dbl);
-    const rl = $('xpRank'); if (rl) rl.innerHTML = `RANK ${P.rank}${P.circle > 1 ? ' · <s>PRESTIGE ' + ROMAN[P.circle - 1] + '</s>' : ''}${M.dbl ? ' · <b>DOUBLE XP</b>' : ''}`;
+    const rl = $('xpRank'), rk = `RANK ${P.rank}${P.circle > 1 ? ' · <s>PRESTIGE ' + ROMAN[P.circle - 1] + '</s>' : ''}${M.dbl ? ' · <b>DOUBLE XP</b>' : ''}`; if (rl && rl._k !== rk) { rl._k = rk; rl.innerHTML = rk; }
   }
   function feat(kind, pic, small, big, line) {
     const box = $('feats'); if (!box) return;
@@ -283,17 +283,24 @@
     box.appendChild(el); while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => el.classList.add('out'), 4200); setTimeout(() => el.remove(), 4800);
   }
+  // every medal is drawn once and copied from then on
+  const MEL = {}, medalEl = (m) => { let t = MEL[m.id]; if (!t) { t = MEL[m.id] = document.createElement('div'); t.className = 'md c' + m.c; t.innerHTML = `${medalSVG(m.id, 52)}<b>${m.name}</b><small></small>`; } return t.cloneNode(true); };
+  // behind the loading screen: one of everything that can pop up in the match, so that the browser and the graphics card have seen it (main.js)
+  function warm(on) {
+    const a = $('medals'), b = $('feats'); if (!a || !b) return; a.innerHTML = b.innerHTML = ''; if (!on) return;
+    for (const id in MEDAL) { const e = medalEl(MEDAL[id]); if (a.children.length < 6) { e.lastChild.textContent = '+50 XP'; a.appendChild(e); } }
+    b.innerHTML = ['rank', 'mast', 'book', 'week'].map((k, i) => `<div class="ft ${k}">${i ? '<i class="ft-lv">IV</i>' : emblem(data().rank, data().circle, 58)}<div><small>WEAPON LEVEL</small><b>Rifle IV</b><span>+100 ¢ · +250 XP</span></div></div>`).join('') + '<div class="ft streak"><i class="ft-fl">🔥</i><div><small>STREAK</small></div></div>';
+  }
   function popMedal(m, xp) {
     const box = $('medals'); if (!box) return;
-    const el = document.createElement('div'); el.className = 'md c' + m.c;
-    el.innerHTML = `${medalSVG(m.id, 52)}<b>${m.name}</b><small>+${xp} XP</small>`;
+    const el = medalEl(m); el.lastChild.textContent = `+${xp} XP`;
     box.appendChild(el); while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => el.classList.add('out'), 1800); setTimeout(() => el.remove(), 2300);
   }
 
   const Prog = {
     data, ensure, emblem, medalSVG, seal, rankName, need, MEDALS, MAX_RANK,
-    feat, dayKey, toMidnight, left, hash, seeded, fmt, rankCoins, rankKeys, conText, isMax: (c) => !!(def(c) || {}).max, // (for js/mastery.js, js/book.js, js/nightly.js, js/almost.js)
+    feat, warm, dayKey, toMidnight, left, hash, seeded, fmt, rankCoins, rankKeys, conText, isMax: (c) => !!(def(c) || {}).max, // (for js/mastery.js, js/book.js, js/nightly.js, js/almost.js)
     // a match begins
     start(g) {
       const P = ensure(), d = dayKey();

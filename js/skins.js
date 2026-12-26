@@ -1286,7 +1286,7 @@
   let rbN = 0, syN = 0, jsN = 0;
   const GL = [0xff40ff, 0x40ffff, 0x60ff80], JST = [0xb060ff, 0x40e070, 0xffd040], LAST = {};
   SS.Skins = {
-    mats: skinMats, apply, free, icon,
+    mats: skinMats, apply, free, icon, has: (id) => !!ICONS[id],
     // the picture, made a few at a time so opening the Shop never stalls
     iconLater(id, cb) { if (ICONS[id]) { cb(ICONS[id]); return; } IQ.push([id, cb]); if (!iqT) iqT = setTimeout(pumpIcons, 0); },
     // which skin a weapon wears: its own choice, then "every melee weapon", then "every weapon"; "none" means bare

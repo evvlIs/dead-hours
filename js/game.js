@@ -2799,7 +2799,7 @@
       }
       while (box.children.length > 14) box.firstChild.remove();
     }
-    hitmark(kill) { const h = $('hitmark'); h.className = ''; void h.offsetWidth; h.className = kill ? 'show kill' : 'show'; }
+    hitmark(kill) { const h = $('hitmark'), c = kill ? 'kill' : ''; if (h.className !== c) h.className = c; SS.hit(h, { opacity: [1, 0] }, 250); }
 
     // ---------------- loot (host decides, everyone sees) ----------------
     dropLoot(x, z) {
@@ -3798,9 +3798,9 @@
     // ---------------- HUD ----------------
     message(big, sub, strong) {
       const m = $('msg'); m.querySelector('.big').textContent = big; m.querySelector('.sub').textContent = sub || '';
-      m.classList.toggle('strong', !!strong); m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
+      m.classList.toggle('strong', !!strong); SS.replay(m, 'show');
     }
-    toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+    toast(t) { const el = $('toast'); el.textContent = t; SS.replay(el, 'show'); }
     aliveCount() { let n = 0; for (const z of this.zombies) if (z.state !== 'dead' && !z.ally && !z.t.ghost && !z.t.extra) n++; return n; }
     // The HUD touches the page only when a value really changes: every write makes the browser restyle and lay it out again
     hT(id, v) { const c = this._hc || (this._hc = {}); if (c[id] === v) return; c[id] = v; const el = $(id); if (el) el.textContent = v; }
@@ -3816,27 +3816,28 @@
         let k; if (this.phase === 'break') { this._dialB = Math.max(this._dialB || 0, this.phaseT); k = this.wave ? this.phaseT / (this._dialB || 1) : 0; this._dialW = 0; }
         else { this._dialW = Math.max(this._dialW || 0, left); k = this._dialW ? 1 - left / this._dialW : 0; this._dialB = 0; }
         if (md && md.dial) k = md.dial();
-        k = Math.round(Math.max(0, Math.min(1, k)) * 240) / 240;
+        k = Math.round(Math.max(0, Math.min(1, k)) * 60) / 60; // (it goes there in a few steps: every one of them paints the big number again)
+        const dn = performance.now(), d0 = this._dialK === undefined ? k : this._dialK; if (k !== d0 && dn - (this._dialT || 0) < 90) k = d0; else if (Math.abs(k - d0) > 0.05) k = Math.round((d0 + (k - d0) * 0.55) * 60) / 60; if (k !== d0) this._dialT = dn;
         if (k !== this._dialK) { this._dialK = k; const el = this._waveEl || (this._waveEl = document.querySelector('#hud .wave')); if (el) { el.style.setProperty('--k', k); el.classList.toggle('brk', this.phase === 'break'); } }
       }
       { // the score counts up (and down, in red, when you spend) with a bump
         const now = performance.now(), hdt = Math.min(0.1, (now - (this._hudT || now)) / 1000), sc = $('score'); this._hudT = now;
         if (this._pLast === undefined) this._pLast = this._pShow = this.points;
         if (this.points !== this._pLast) {
-          const up = this.points > this._pLast; sc.classList.remove('up', 'down'); void sc.offsetWidth; sc.classList.add(up ? 'up' : 'down');
+          const up = this.points > this._pLast; if (up) { sc.classList.remove('down'); SS.hit(sc, [{ transform: 'scale(1)' }, { transform: 'scale(1.2)', offset: 0.3 }, { transform: 'scale(1)' }], 350); } else SS.replay(sc, 'down');
           if (!up) { const el = document.createElement('div'); el.className = 'pt spend'; el.textContent = `-${this._pLast - this.points}`; $('popups').appendChild(el); setTimeout(() => el.remove(), 1150); }
           this._pLast = this.points;
         }
         const diff = this.points - this._pShow; this._pShow = Math.abs(diff) < 1 ? this.points : this._pShow + diff * Math.min(1, hdt * 9);
-        this.hT('score', Math.round(this._pShow));
+        if (this._pShow === this.points || now - (this._scT || 0) > 48) { this._scT = now; this.hT('score', Math.round(this._pShow)); } // (twenty times a second is a blur already)
       }
       this.hT('kills', this.kills);
-      this.hS('hpFill', 'width', ((1000 * p.hp) / p.maxHp | 0) / 10 + '%'); this.hT('hpText', Math.ceil(p.hp));
-      this.hS('stamFill', 'width', (p.stamina * 10 | 0) / 10 + '%'); $('stamFill').classList.toggle('winded', !!p.winded);
+      this.hS('hpFill', 'transform', `scaleX(${((1000 * Math.max(0, p.hp)) / p.maxHp | 0) / 1000})`); this.hT('hpText', Math.ceil(p.hp));
+      this.hS('stamFill', 'transform', `scaleX(${(p.stamina * 5 | 0) / 500})`); $('stamFill').classList.toggle('winded', !!p.winded);
       this.hT('wName', (w.forged ? "✠ " : d.wonder ? "✦ " : "") + SS.wname(w.type, w.rar, w.forged)); this.hS('wName', 'color', SS.css(SS.wcolor(w.type, w.rar, w.forged)));
       this.hT('wAmmo', d.melee ? '∞' : w.mag); $('wAmmo').classList.toggle('low', !d.melee && w.mag <= Math.ceil(d.mag * 0.25));
       this.hT('wReserve', d.melee ? 'melee' : w.reserve);
-      this.hS('reloadBar', 'width', p.reloadT > 0 ? ((1000 * (1 - p.reloadT / p.reloadMax)) | 0) / 10 + '%' : '0%');
+      this.hS('reloadBar', 'transform', `scaleX(${p.reloadT > 0 ? ((1000 * (1 - p.reloadT / p.reloadMax)) | 0) / 1000 : 0})`);
       for (let i = 0; i < 3; i++) {
         const sw = p.weapons[i], id = SLOT_IDS[i], el = $(id); if (!el) continue;
         this.hS(id, 'display', i < p.weapons.length ? '' : 'none'); // the third slot only with Third Hand Tonic
@@ -3886,7 +3887,7 @@
       }
       const boss = this.zombies.find((z) => z.boss && z.state !== 'dead' && z.state !== 'rise');
       this.hS('bossBar', 'display', boss ? 'block' : 'none');
-      if (boss) { this.hT('bossName', boss.t.name + (boss.enraged ? '  ·  ENRAGED' : '')); this.hS('bossFill', 'width', ((1000 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct)) | 0) / 10 + '%'); }
+      if (boss) { this.hT('bossName', boss.t.name + (boss.enraged ? '  ·  ENRAGED' : '')); this.hS('bossFill', 'transform', `scaleX(${((1000 * (this.isHost ? Math.max(0, boss.hp / boss.maxHp) : boss.hpPct)) | 0) / 1000})`); }
       let team = '';
       for (const id in this.remotes) {
         const r = this.remotes[id]; if (this.md && this.md.hide && this.md.hide(id)) continue;

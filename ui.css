@@ -190,7 +190,7 @@ body:not(.touch) .scorebox { top: 22px !important; right: 28px !important; }
 /* Health: a hairline that bleeds, the number beside it */
 body:not(.touch) .vitals { left: 28px !important; bottom: 26px !important; }
 .hpbar { height: 3px !important; background: rgba(220, 213, 200, .1) !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible !important; transform: none !important; }
-#hpFill { background: var(--q-red-l) !important; box-shadow: none !important; border-radius: 0 !important; transition: width .35s var(--q-ease) !important; }
+#hpFill { background: var(--q-red-l) !important; box-shadow: none !important; border-radius: 0 !important; transition: transform .35s var(--q-ease) !important; }
 body:not(.touch) #hpText { top: -24px !important; bottom: auto !important; left: 0 !important; right: auto !important; font-family: var(--q-num) !important ; font-weight: 300 !important; font-size: 20px !important; color: var(--q-bone) !important; }
 .stbar { height: 1px !important; margin-top: 5px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 #stamFill { background: rgba(220, 213, 200, .45) !important; box-shadow: none !important; }
@@ -427,7 +427,10 @@ body.touch #quest > b { letter-spacing: .2em !important; }
 /* ---------- In a match ---------- */
 /* the HUD too sits above the dark vignette, so the corners stay readable */
 #hud { z-index: 40; }
-#hud .wave { display: block !important; transition: --k .7s cubic-bezier(.2, .7, .2, 1); }
+#hud .wave { display: block !important; }
+/* what changes in a fight sits on small sheets of its own: a new number paints those few pixels again, not a band across the screen */
+#hud :is(.wave, .scorebox, .wbox, .vitals, #chain, #cross) { contain: layout style; will-change: transform; }
+#hud.warm { opacity: .004 !important; z-index: 59; transition: none !important; } #hud.warm2 :is(.md, .ft, .pt, #score, .ch-n b) { animation: none !important; opacity: 1 !important; transform: scale(.87) !important; }
 .wave .wl { color: var(--b-red-l) !important; }
 /* the wave number fills with blood as the wave dies and drains through the break */
 #waveNum { font: 400 74px/1 var(--b-head) !important; letter-spacing: .01em !important; color: transparent !important; -webkit-text-fill-color: transparent; -webkit-text-stroke: 2px #b3121a;

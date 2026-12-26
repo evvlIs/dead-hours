@@ -140,7 +140,7 @@
     const w = g.weapon, box = $('wName'); if (!w || !box) return; let el = $('wMast');
     if (!el) { el = document.createElement('div'); el.id = 'wMast'; el.innerHTML = '<b></b><i><s></s></i>'; box.after(el); }
     const r = rec(w.type), lv = levelOf(r.k), a = LV[lv - 1], b = lv < MAX ? LV[lv] : a, pc = lv < MAX ? Math.round(((r.k - a) / (b - a)) * 100) : 100, key = w.type + lv + '|' + pc;
-    if (key === hudKey && !force) return; hudKey = key; el.firstChild.textContent = ROM[lv]; el.querySelector('s').style.width = pc + '%'; el.classList.toggle('max', lv >= MAX);
+    if (key === hudKey && !force) return; hudKey = key; el.firstChild.textContent = ROM[lv]; el.querySelector('s').style.transform = `scaleX(${pc / 100})`; el.classList.toggle('max', lv >= MAX);
   }
   const M = SS.Mastery = {
     LV, MAX, ROM, CAMO, HUE, camos, levelOf, owns, camoId, label, rec,
@@ -156,7 +156,7 @@
         r.p = l1; const c = pay(l1); SS.Save.data.coins += c; if (g.pg) { g.pg.coins += c; SS.Prog.addXP(g, payXP(l1), 'other', true); } news = true;
         SS.Prog.feat('mast', `<i class="ft-lv">${ROM[l1]}</i>`, l1 >= MAX ? 'WEAPON MASTERED' : 'WEAPON LEVEL', `${label(t)} ${ROM[l1]}`, `+${c} ¢ · +${payXP(l1)} XP`); SS.Audio.pgMedal(l1 >= MAX ? 3 : 1);
       }
-      camos(t).forEach((c, i) => { if (!c.done || was[i]) return; news = true; const f = () => { SS.Prog.feat('camo', `<img src="${SS.Skins.icon(c.sk)}" alt="">`, c.last ? 'FULL MASTERY' : 'CAMO UNLOCKED', c.name, `${label(t)} · put it on under Mastery`); if (c.last) SS.Audio.pgRank(); else SS.Audio.pgContract(); }; if (c.last) setTimeout(f, 1500); else f(); (g.unl || (g.unl = [])).push(c.sk); });
+      camos(t).forEach((c, i) => { if (!c.done || was[i]) return; news = true; const f = () => { SS.Prog.feat('camo', SS.Skins.has(c.sk) ? `<img src="${SS.Skins.icon(c.sk)}" alt="">` : `<i class="ft-lv">✦</i>` /* (its picture takes a tenth of a second to paint: not in the middle of a fight) */, c.last ? 'FULL MASTERY' : 'CAMO UNLOCKED', c.name, `${label(t)} · put it on under Mastery`); if (c.last) SS.Audio.pgRank(); else SS.Audio.pgContract(); }; if (c.last) setTimeout(f, 1500); else f(); (g.unl || (g.unl = [])).push(c.sk); });
       if (news) SS.Save.save(); hud(g);
     },
     // what is closest, for the results screen: only weapons used this match

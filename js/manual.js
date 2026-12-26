@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-36'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-37'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Clean kills', "A kill <b>no longer costs you a beat</b>. The points, the medals, the chain and the big wave number are drawn once, before the fight, and only moved about after that. It was never the dead that slowed you down. It was the <b>paperwork</b>."],
     ['They have changed', "All <b>seven bosses</b> have new bodies, and none of them are better for it. The Butcher wears a face that is not his. The Pallbearer has coins nailed over his eyes. Something in the Abomination's ribs is <b>awake</b>. And do not look under the Bride's dress to see what she walks on."],
     ['A steady hand', "The <b>stutter is gone</b>. Everything a fight will need is made ready behind the loading screen now, not in the middle of the fight, and on fast screens the picture keeps an <b>even beat</b>. If you want every last frame instead: Settings, Frame rate limit, <b>Unlimited</b>."],
     ['A better knife', "The one on <b>V</b> was made for this: folded steel, a saw along its back, <b>three cuts right through the blade</b>, a claw on the guard and four teeth over your knuckles. Somebody kept count on it. You can carry on."],

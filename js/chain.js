@@ -21,7 +21,7 @@
   }
   const show = (c, tr) => { // (the page is only touched when a link is added or lost)
     const t = tierOf(c.n); num.textContent = c.n; name.textContent = t > 0 ? TIER[t][1] : ''; mulEl.textContent = t >= 0 ? `×${TIER[t][3]}` : ''; el.className = `on t${t}${c.n > c.best0 && c.best0 > 5 ? ' rec' : ''}`; el.style.setProperty('--h', Math.min(1, c.n / 45).toFixed(2));
-    num.classList.remove('hit'); void num.offsetWidth; num.classList.add('hit');
+    SS.hit(num, { transform: ['scale(1.38)', 'scale(1)'] }, 160);
   };
 
   SS.Chain = {
@@ -42,12 +42,13 @@
       if (g.phase !== 'wave' && !(g.md && g.md.waves)) { this.end(g, true); return; } // the wave is over: it counts
       if (g.isOut()) { this.end(g, false); return; }
       c.t -= dt * (g.frozen > 0 ? 0.5 : 1); if (c.t <= 0) { this.end(g, false); return; }
-      const k = Math.round((c.t / c.w) * 100); if (k !== c.k) { c.k = k; bar.style.transform = `scaleX(${k / 100})`; el.classList.toggle('low', k < 30); }
+      const k = Math.round((c.t / c.w) * 50) * 2; if (k !== c.k) { c.k = k; bar.style.transform = `scaleX(${k / 100})`; el.classList.toggle('low', k < 30); }
     },
     end(g, banked) {
       const c = g.ch; if (!c || !c.n) return; const n = c.n; c.n = 0; c.t = 0; c.k = -1; if (n < 2) return;
       el.classList.remove('low', 'on'); el.classList.add(banked ? 'bank' : 'snap'); if (n >= 6) SS.Audio.chainEnd(banked, n);
     },
+    warm(on) { build(); if (on) { num.textContent = 12; name.textContent = TIER[2][1]; mulEl.textContent = '×2'; el.className = 'on t2'; } }, // (behind the loading screen: main.js)
     dispose() { if (el) el.className = ''; },
   };
 

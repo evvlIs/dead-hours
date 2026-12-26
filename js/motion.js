@@ -14,6 +14,12 @@
   const gone = (a, d) => { a.onfinish = a.oncancel = () => d.remove(); };
   const base = (el) => { const s = parseFloat(getComputedStyle(el).scale); return s > 0 ? s : 1; };
 
+  // ---- in a fight ----
+  // What pops up in a match may only be moved, scaled and faded: that is the graphics card's work, on a picture it already has. Anything else (a width,
+  // a colour, a blur, reading a size to start an animation again) makes the browser lay out and paint the page, and a frame comes late.
+  SS.hit = (el, frames, ms, easing = 'ease-out') => { if (!el || !el.animate) return; if (el._hit) el._hit.cancel(); el._hit = el.animate(frames, { duration: ms, easing }); };
+  SS.replay = (el, cls) => { if (!el.classList.contains(cls)) { el.classList.add(cls); return; } for (const a of el.getAnimations()) if (a.animationName) { a.cancel(); a.play(); } }; // the same css animation from its start
+
   // ---- the press ----
   function down(e) {
     if (e.button) return; const el = pick(e.target); at = [e.clientX, e.clientY, performance.now()]; if (!el || calm.matches) return; up();

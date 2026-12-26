@@ -214,6 +214,10 @@
     }
     fountain(obj, dur = 1.5, axis = false) { this.fountains.push({ obj, t: dur, axis }); }
     // chunks of a head (skull, brain) or a torso (guts)
+    warm() { // every shape a kill can throw about, on the graphics card before the first one (main.js)
+      const K = goreKit(), g = new THREE.Group(), a = (q, m) => g.add(new THREE.Mesh(q, m)); for (let i = 0; i < 3; i++) { a(K.sF[i], K.flesh); a(K.sB[i], K.bone); a(this.chunkGeo[i], this.meat); a(this.chunkGeo[i], this.bone); a(K.woundG, K.wounds[i]); }
+      a(K.gutsG, K.gut); a(K.gutGib, K.gut); a(K.brainGib, K.brain); a(K.shard, K.bone); return g;
+    }
     goreChunks(pos, n, force, kind) {
       const K = goreKit(); n = Math.round(n * Math.min(1.5, SS.goreMul()));
       for (let i = 0; i < n; i++) {
