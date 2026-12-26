@@ -629,7 +629,7 @@
       if (this.type === 'bride') { // hovering, head lolled to one side, gone when she blinks
         this.root.visible = this.state !== 'blink' || (this.st < 0.35 && Math.sin(this.st * 60) > 0);
         if (this.state !== 'rise') this.root.position.y = (0.14 + Math.sin(this.jawT * 1.7) * 0.05) * this.scale;
-        J.head.rotation.z += 0.55; J.head.rotation.x += 0.15;
+        J.head.rotation.z += 0.55; J.head.rotation.x += 0.15; if (J.veil) J.veil.rotation.set(-J.head.rotation.x * 0.8, 0, -J.head.rotation.z * 0.85 + Math.sin(this.jawT * 1.3) * 0.05);
         J.thL.rotation.x = 0.12; J.thR.rotation.x = 0.05; J.knL.rotation.x = 0.3; J.knR.rotation.x = 0.2;
         J.ftL.rotation.x = J.ftR.rotation.x = 0.8; // toes pointing down, legs dangling under the gown
       }

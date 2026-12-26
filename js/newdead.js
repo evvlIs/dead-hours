@@ -404,7 +404,7 @@
   // ====================================================================================================================
   let CM = null;
   const coffinMats = () => CM || (CM = {
-    wood: std(0xffffff, SS.tex(128, 256, (x, w, h) => { x.fillStyle = '#2a170d'; x.fillRect(0, 0, w, h); for (let p = 0; p < 4; p++) { x.fillStyle = ['#33200f', '#2b190c', '#382312', '#26160b'][p]; x.fillRect(p * 32 + 1, 0, 30, h); for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(${10 + rand(0, 30) | 0},6,2,${rand(0.2, 0.6)})`; x.lineWidth = rand(0.5, 1.6); x.beginPath(); const u = p * 32 + rand(2, 30); x.moveTo(u, 0); x.bezierCurveTo(u + rand(-4, 4), h * 0.3, u + rand(-4, 4), h * 0.7, u + rand(-2, 2), h); x.stroke(); } } }), 0.5),
+    wood: std(0x8f857c, SS.tex(128, 256, (x, w, h) => { x.fillStyle = '#2a170d'; x.fillRect(0, 0, w, h); for (let p = 0; p < 4; p++) { x.fillStyle = ['#33200f', '#2b190c', '#382312', '#26160b'][p]; x.fillRect(p * 32 + 1, 0, 30, h); for (let i = 0; i < 26; i++) { x.strokeStyle = `rgba(${10 + rand(0, 30) | 0},6,2,${rand(0.2, 0.6)})`; x.lineWidth = rand(0.5, 1.6); x.beginPath(); const u = p * 32 + rand(2, 30); x.moveTo(u, 0); x.bezierCurveTo(u + rand(-4, 4), h * 0.3, u + rand(-4, 4), h * 0.7, u + rand(-2, 2), h); x.stroke(); } } }), 0.5),
     brass: std(0xb08a3a, null, 0.32, { metalness: 0.85 }), inside: std(0x3a0c12, null, 0.9), dark: new THREE.MeshBasicMaterial({ color: 0x040203 }), chain: std(0x6a6e74, null, 0.35, { metalness: 0.85 }),
     suit: std(0xffffff, SS.fabricTex(0x101014, 'plain', 0.3, 1), 0.85), suit2: std(0xffffff, SS.fabricTex(0x101014, 'plain', 0.2, 1), 0.85, { side: THREE.DoubleSide }), shirt: std(0xffffff, SS.fabricTex(0xc8c2b4, 'plain', 0.8, 1), 0.9), glove: std(0x9a968e, null, 0.7), hat: std(0x0c0c10, null, 0.5), crape: std(0x08080a, null, 0.95, { side: THREE.DoubleSide }), skin: std(0x8c8a88, SS.skinTex(0xffffff, true), 0.55), eye: new THREE.MeshBasicMaterial({ color: 0x9fd8c0 }),
     fog: new THREE.MeshBasicMaterial({ color: 0x5affa0, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
@@ -429,13 +429,15 @@
     look(Z) { const M = coffinMats(); return { skin: M.skin, top: M.suit, legs: M.suit, hairStyle: 'short', hair: Z.hair[0], eye: Z.mouth, pupil: M.eye, hand: M.glove, faceVar: 0, long: true, clean: true }; },
     build(h) {
       const M = coffinMats(), J = h.J;
+      if (!h.made) { /* (h.made: his body comes from js/bosses.js; the hat, the coffin and what it does are here) */
       J.spine.children[0].scale.set(1.12, 1.02, 1.16); for (const s of ['L', 'R']) { J['sh' + s].position.x *= 1.1; J['sh' + s].scale.set(1.12, 1.03, 1.12); }
       mk(J.spine, geo('ndShirtF', () => new THREE.CylinderGeometry(0.17, 0.14, 0.32, 10, 1, true, -0.3, 0.6).scale(1.13, 1, 0.75)), M.shirt, 0, 0.33, 0.012); mk(J.spine, BOX(), M.crape, 0, 0.36, 0.146, -0.1, 0, 0, 0.03, 0.2, 0.01); // shirt front and black tie
       for (const s of [-1, 1]) { mk(J.spine, geo('ndLapel' + s, () => new THREE.ShapeGeometry((() => { const q = new THREE.Shape(); q.moveTo(0, 0); q.lineTo(s * 0.075, 0.17); q.lineTo(s * 0.03, 0.26); q.lineTo(-s * 0.012, 0.24); q.closePath(); return q; })())), M.suit2, s * 0.022, 0.2, 0.142, -0.1, s * 0.35); mk(J.hips, geo('ndTail' + s, () => new THREE.CylinderGeometry(0.17, 0.27, 0.72, 10, 1, true, s < 0 ? PI + 0.06 : PI - 1.06, 1.0).scale(1, 1, 0.8)), M.suit2, 0, -0.3, -0.01); } // the tail coat
+      }
       const hat = new THREE.Group(); hat.position.set(0, 0.075, -0.012); hat.rotation.x = -0.1; J.head.add(hat); // a tall hat, its crape band trailing
       mk(hat, geo('ndHatBrim', () => new THREE.CylinderGeometry(0.175, 0.175, 0.01, 28).scale(1, 1, 1.12)), M.hat); mk(hat, geo('ndHatTop', () => new THREE.CylinderGeometry(0.118, 0.106, 0.21, 24)), M.hat, 0, 0.105, 0); mk(hat, geo('ndHatBand', () => new THREE.CylinderGeometry(0.1105, 0.109, 0.05, 24, 1, true)), M.crape, 0, 0.03, 0);
       for (const s of [-1, 1]) mk(hat, geo('ndCrape' + s, () => { const g = new THREE.PlaneGeometry(0.075, 0.62, 1, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, Math.sin((0.31 - y) * 7 + s) * 0.02 - (0.31 - y) * 0.12); } g.translate(0, -0.31, 0); g.computeVertexNormals(); return g; }), M.crape, s * 0.03, 0.04, -0.12, 0, 0, s * 0.08);
-      for (const s of [-1, 1]) { const g = new THREE.Group(); g.rotation.z = s * 0.62; g.position.set(0, 0.24, 0); J.spine.add(g); for (let i = -5; i <= 5; i++) { const y = i * 0.052, d = Math.sqrt(Math.max(0, 1 - (y / 0.33) ** 2)) * 0.05 + 0.108; mk(g, geo('ndLink', () => new THREE.TorusGeometry(0.02, 0.0062, 6, 12).scale(0.75, 1.3, 1)), M.chain, 0, y, d + (s > 0 ? 0.008 : 0), 0, i % 2 ? 1.1 : -0.2, 0); } } // chains across his chest
+      if (!h.made) for (const s of [-1, 1]) { const g = new THREE.Group(); g.rotation.z = s * 0.62; g.position.set(0, 0.24, 0); J.spine.add(g); for (let i = -5; i <= 5; i++) { const y = i * 0.052, d = Math.sqrt(Math.max(0, 1 - (y / 0.33) ** 2)) * 0.05 + 0.108; mk(g, geo('ndLink', () => new THREE.TorusGeometry(0.02, 0.0062, 6, 12).scale(0.75, 1.3, 1)), M.chain, 0, y, d + (s > 0 ? 0.008 : 0), 0, i % 2 ? 1.1 : -0.2, 0); } } // chains across his chest
       const cb = coffin(); cb.scale.setScalar(0.94); cb.position.set(0, -0.1, -0.16); cb.rotation.set(-0.1, PI, 0.03); J.chest.add(cb); J.cofB = cb;
       const sw = new THREE.Group(); sw.position.set(0, 1.0, 0); h.root.add(sw); const cs = coffin(); cs.scale.setScalar(0.94); cs.rotation.set(PI / 2, 0, PI, 'YXZ'); cs.position.set(0, -0.1, 1.35); sw.add(cs); sw.visible = false; J.cofS = sw;
       h.jawBase = 0.05;
@@ -491,12 +493,12 @@
   let PM = null;
   const pupMats = () => PM || (PM = {
     coat: std(0xffffff, SS.fabricTex(0x4a0f1a, 'plain', 0.2, 1), 0.6), coat2: std(0xffffff, SS.fabricTex(0x4a0f1a, 'plain', 0.2, 1), 0.6, { side: THREE.DoubleSide }), pants: std(0xffffff, SS.fabricTex(0x17141a, 'stripes:#2c2832', 0, 1), 0.85), gold: std(0xc8a040, null, 0.3, { metalness: 0.85 }), lace: std(0xa8a294, null, 0.85, { side: THREE.DoubleSide }),
-    mask: std(0xb4aca2, null, 0.26), rouge: std(0xb02a34, null, 0.5), black: std(0x0a0808, null, 0.6), wood: std(0x7a5230, null, 0.55), hair: std(0x8a847a, SS.hairTex(), 0.8), skin: std(0xa89a90, SS.skinTex(0xffffff, true), 0.6), eye: new THREE.MeshBasicMaterial({ color: 0xffe08a }), cord: std(0xd8d0c4, null, 0.8),
+    mask: std(0xb4aca2, null, 0.26), rouge: std(0xb02a34, null, 0.5), black: std(0x0a0808, null, 0.6), wood: std(0x3f2a1c, null, 0.6), hair: std(0x8a847a, SS.hairTex(), 0.8), skin: std(0xa89a90, SS.skinTex(0xffffff, true), 0.6), eye: new THREE.MeshBasicMaterial({ color: 0xffe08a }), cord: std(0xd8d0c4, null, 0.8),
   });
   KIND.puppeteer = {
     look(Z) { const M = pupMats(); return { skin: M.skin, top: M.coat, legs: M.pants, hair: M.hair, hairStyle: 'long', eye: Z.mouth, pupil: M.eye, faceVar: 0, long: true, clean: true }; },
     build(h) {
-      const M = pupMats(), J = h.J, Z = SS.zombieMats(); J.spine.children[0].scale.set(0.84, 1.06, 0.86);
+      const M = pupMats(), J = h.J, Z = SS.zombieMats(); if (!h.made) { /* (h.made: js/bosses.js) */ J.spine.children[0].scale.set(0.84, 1.06, 0.86);
       for (const s of ['L', 'R']) { J['el' + s].scale.set(0.92, 1.2, 0.92); J['kn' + s].scale.set(0.9, 1, 0.9); J['th' + s].scale.set(0.86, 1, 0.86); }
       // a glazed white mask with a jaw of its own, like a ventriloquist's doll
       mk(J.head, geo('ndMask', () => new THREE.SphereGeometry(0.1185, 22, 16, PI * 0.12, PI * 0.76, PI * 0.12, PI * 0.5).scale(0.93, 1.12, 1)), M.mask, 0, 0.004, 0.004);
@@ -510,6 +512,7 @@
       for (let r = 0; r < 2; r++) mk(J.chest, geo('ndJabot' + r, () => { const g = new THREE.TorusGeometry(0.085 + r * 0.02, 0.028, 8, 64), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = Math.atan2(p.getY(i), p.getX(i)), k = 0.75 + 0.35 * Math.abs(Math.sin(u * 11 + r)); p.setZ(i, p.getZ(i) * k); } g.rotateX(PI / 2); g.computeVertexNormals(); return g; }), M.lace, 0, 0.09 - r * 0.026, 0.005); // a ruffled collar
       for (const s of [-1, 1]) mk(J.hips, geo('ndPTail' + s, () => new THREE.CylinderGeometry(0.15, 0.3, 0.86, 10, 1, true, s < 0 ? PI + 0.05 : PI - 1.05, 1.0).scale(1, 1, 0.85)), M.coat2, 0, -0.36, -0.01);
       for (const y of [0.12, 0.2, 0.28]) for (const s of [-1, 1]) mk(J.spine, geo('ndBtn', () => new THREE.SphereGeometry(0.0115, 8, 6)), M.gold, s * 0.045, y, 0.099);
+      }
       for (const s of ['L', 'R']) { // the crosses he works them with
         const c = new THREE.Group(); c.position.set(0, -0.09, 0.02); c.rotation.set(0, 0, 0); J['hand' + s].add(c); mk(c, BOX(), M.wood, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.34); mk(c, BOX(), M.wood, 0, -0.001, 0.05, 0, 0, 0, 0.26, 0.02, 0.022); mk(c, BOX(), M.wood, 0, -0.001, -0.09, 0, 0, 0, 0.18, 0.02, 0.02); J['cross' + s] = c;
         if (s === 'R') { // a little wooden doll dances on one of them

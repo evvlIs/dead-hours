@@ -4322,7 +4322,8 @@
       mesh(ribMeatGeo(), Z.meat, J.spine).scale.x = side;
       mesh(ribBoneGeo(), Z.bone, J.spine).scale.x = side;
     }
-    if (type === 'butcher') {
+    const made = B && SS.Bosses && SS.Bosses.build(type, h); // (a boss: a body of its own, js/bosses.js)
+    if (type === 'butcher' && !made) {
       // burlap sack hood with eye holes, and a huge bloody cleaver
       const sack = new THREE.Mesh(SS.geo('sack', () => new THREE.SphereGeometry(0.128, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.82).scale(0.95, 1.12, 1.05)), B.sack);
       sack.position.y = 0.012; sack.castShadow = true; J.head.add(sack);
@@ -4333,13 +4334,13 @@
       const bl = new THREE.Mesh(SS.geo('clvB', () => new THREE.BoxGeometry(0.008, 0.24, 0.16)), B.blade); bl.position.set(0, -0.17, 0.05); bl.castShadow = true; cleaver.add(bl);
       const bloodEdge = new THREE.Mesh(SS.geo('clvE', () => new THREE.BoxGeometry(0.0085, 0.16, 0.06)), B.bloodSteel); bloodEdge.position.set(0, -0.2, 0.1); cleaver.add(bloodEdge);
     }
-    if (type === 'screamer') {
+    if (type === 'screamer' && !made) {
       // gaunt body, long arms, jaw hanging wide open
       J.spine.children[0].scale.x = 0.82;
       for (const s of ['L', 'R']) J['el' + s].scale.set(1, 1.35, 1);
       const maw = new THREE.Mesh(SS.G.mouthOpen(), Z.mouth); maw.scale.set(0.04, 0.05, 0.012); maw.position.set(0, -0.07, 0.082); J.head.add(maw);
     }
-    if (type === 'bloater') {
+    if (type === 'bloater' && !made) {
       // swollen gut covered in pustules
       J.spine.children[0].scale.set(1.75, 1.12, 2.0);
       J.hips.children[0].scale.set(1.45, 1.0, 1.55);
@@ -4350,7 +4351,7 @@
       }
       for (const s of ['L', 'R']) J['sh' + s].position.x *= 1.45;
     }
-    if (type === 'abom') {
+    if (type === 'abom' && !made) {
       // a hunched giant sewn together from several bodies: extra arms out of its back, a second head, hooks still in the flesh
       J.spine.children[0].scale.set(1.45, 1.08, 1.5);
       for (const s of ['L', 'R']) { J['sh' + s].position.x *= 1.32; J['sh' + s].scale.setScalar(1.22); J['hand' + s].scale.setScalar(1.35); }
@@ -4373,7 +4374,7 @@
       }
       for (const side of [-1, 1]) { mesh(ribMeatGeo(), Z.meat, J.spine).scale.set(side * 1.1, 1, 1.4); mesh(ribBoneGeo(), Z.bone, J.spine).scale.set(side * 1.1, 1, 1.4); }
     }
-    if (type === 'bride') {
+    if (type === 'bride' && !made) {
       // a drowned-grey bride floating a little above the floor: lace gown to the ground, a torn veil, hair over her face
       for (const s of ['L', 'R']) J['el' + s].scale.set(1, 1.28, 1);
       const veil = new THREE.Mesh(SS.geo('veil', () => new THREE.CylinderGeometry(0.11, 0.42, 1.35, 18, 1, true, Math.PI * 0.55, Math.PI * 0.9)), B.veil);

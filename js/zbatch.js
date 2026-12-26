@@ -179,7 +179,7 @@
     // Gives back what of them is not drawn in batches, for the renderer to look at; ready() draws it all once, hidden.
     bodies() {
       if (!this.ok || !SS.buildZombie) return null;
-      const g = this.g, c = g.camera.position, box = new THREE.Group(), seen = new Set(), t0 = performance.now(); box.name = 'zbatch';
+      const g = this.g, c = g.camera.position, box = new THREE.Group(), seen = new Set(); let t0 = performance.now(); box.name = 'zbatch';
       const one = (t) => {
         let h, fresh = 0; try { h = SS.buildZombie(t, false, g.map.id); } catch (e) { console.warn('zombie warm-up', t, e); return 0; }
         h.root.position.set(c.x, c.y - 300, c.z); h.root.updateMatrixWorld(true);
@@ -198,7 +198,7 @@
       // the plain ones come in many looks: until nothing new turns up
       for (const t of ['walker', 'runner', 'brute']) for (let i = 0, dry = 0; i < 16 && dry < 3 && performance.now() - t0 < 900; i++) dry = one(t) ? 0 : dry + 1;
       this.own = new Set(this.all);
-      for (const t in SS.ZOMBIES) if (!this.own0.has(t)) for (let i = 0, dry = 0; i < 5 && dry < 2 && performance.now() - t0 < 2600; i++) dry = one(t) ? 0 : dry + 1;
+      for (const t in SS.ZOMBIES) if (!this.own0.has(t) && SS.Bosses && SS.Bosses.has(t)) { const a = performance.now(); one(t); t0 += performance.now() - a; } /* (these always look the same) */ else if (!this.own0.has(t)) for (let i = 0, dry = 0; i < 5 && dry < 2 && performance.now() - t0 < 2600; i++) dry = one(t) ? 0 : dry + 1;
       this.flush(); return box;
     }
     ready() {
