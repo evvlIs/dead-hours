@@ -603,6 +603,16 @@
       body: { kind: 'tex', tex: () => moon({ hi: '#ffffff', mid: '#d0dcf0', lo: '#7a88a8', sea: '120,136,170', seed: 31 }), az: azOf(-0.5, -0.67), el: 0.42, rad: 0.075, glow: 0x6a7aa8, halo: true },
       stars: [0.96, 0.8, 0xe8f0ff], clouds: { dark: 0x0e1420, lit: 0x6a7a98, cover: 0.55, scale: 1.1, wind: [0.0016, 0.0006] }, sleigh: true, sil: 'kaltenberg',
     },
+    slackwater: { // a hot night over the bay: the city's pink and orange on the underside of thunderheads, a low yellow moon, lightning too far off to hear
+      name: 'heat lightning', cardAz: azOf(0.3, 0.84),
+      paint(V) {
+        V.grad([[1.57, '#070818'], [0.9, '#0c0c24'], [0.5, '#171338'], [0.25, '#2c1c4c'], [0.1, '#54285c'], [0.03, '#8a3e5e'], [0.0, '#a04c58'], [-0.03, '#3a2038'], [-1.57, '#0a0a14']]);
+        for (const [x, z, c, k] of [[60, 150, '255,110,120', 0.42], [-90, 130, '255,150,70', 0.3], [-60, -20, '60,210,210', 0.16], [40, -60, '255,80,150', 0.26], [100, 20, '255,120,80', 0.22]]) V.glow(azOf(x, z), 0.0, 0.95, 0.15, c, k); V.glow(azOf(0.3, 0.84), 0.46, 0.7, 0.42, '255,206,150', 0.2);
+        V.streaks(34, 0.05, 0.5, '30,16,44', 0.42, [0.3, 0.9], [0.012, 0.04]); V.streaks(18, 0.02, 0.24, '255,120,120', 0.16, [0.2, 0.7], [0.006, 0.02]);
+      },
+      body: { kind: 'tex', tex: () => moon({ hi: '#fff2d8', mid: '#f0cf98', lo: '#a87850', sea: '150,110,70', seed: 26 }), az: azOf(0.3, 0.84), el: 0.46, rad: 0.062, glow: 0x9a6a58 },
+      stars: [0.975, 0.5, 0xffeedd], clouds: { dark: 0x140e28, lit: 0x9a5470, cover: 0.52, scale: 1.05, wind: [0.0012, 0.0006] }, flash: { col: 0xffc8d8, every: [9, 22], thunder: 0.12, lit: 0.8 }, flashCol: 0xffc8d8, sil: 'slackwater',
+    },
     juniper: { // the last clear hour before the next front: a hard small moon, a green ribbon of northern light, the glow of a town that is not there any more
       name: 'the night before', cardAz: azOf(-26, 20) + 0.5,
       paint(V) {
@@ -1036,6 +1046,12 @@
     },
     ravenmoor(x, w, h) { x.fillStyle = '#05070a'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 18; i++) { const px = i * 28, ht = 30 + ((i * 41) % 60); x.fillRect(px, h * 0.86 - ht, 24, ht); } x.beginPath(); x.moveTo(250, h * 0.86); x.lineTo(250, 120); x.lineTo(262, 70); x.lineTo(274, 120); x.lineTo(274, h * 0.86); x.fill(); x.fillStyle = 'rgba(255,150,60,0.75)'; for (let i = 0; i < 26; i++) x.fillRect((i * 97) % w, 160 + ((i * 31) % 40), 3, 4); blot(x, 400, 212, 40, '255,100,30', 0.5); },
     nattmark(x, w, h) { x.fillStyle = '#040508'; x.fillRect(0, h * 0.86, w, h); for (let i = 0; i < 9; i++) { const px = 10 + i * 54, wd = 40, ht = 30 + (i % 3) * 8; x.fillRect(px, h * 0.86 - ht, wd, ht); x.beginPath(); x.moveTo(px - 4, h * 0.86 - ht); x.lineTo(px + wd / 2, h * 0.86 - ht - 30); x.lineTo(px + wd + 4, h * 0.86 - ht); x.fill(); if (i % 2) { x.fillStyle = 'rgba(255,190,90,0.7)'; x.fillRect(px + 14, h * 0.86 - ht + 10, 6, 6); x.fillStyle = '#040508'; } } },
+    slackwater(x, w, h) { // the sign, the palms, the lit pool, and towers on the other side of the water
+      const b = h * 0.8, palm = (px, py, s, l) => { x.strokeStyle = x.fillStyle = '#0c0818'; x.lineWidth = 5 * s; x.beginPath(); x.moveTo(px, b + 30); x.quadraticCurveTo(px + l * 0.2, py + 60 * s, px + l, py); x.stroke(); for (let i = 0; i < 11; i++) { const a = -PI + i / 10 * PI * 1.12 - 0.18, q = 46 * s; x.lineWidth = 4 * s; x.beginPath(); x.moveTo(px + l, py); x.quadraticCurveTo(px + l + Math.cos(a) * q * 0.7, py + Math.sin(a) * q * 0.7 - 10 * s, px + l + Math.cos(a) * q, py + Math.sin(a) * q * 0.5 + 16 * s); x.stroke(); } };
+      for (let i = 0; i < 26; i++) { const px = i * 20 - 4, ht = 16 + ((i * 53) % 60) * (i > 8 && i < 19 ? 1.2 : 0.5), bw = 16; x.fillStyle = '#160e26'; x.fillRect(px, b - ht, bw, ht); for (let k = 0; k < ht / 7; k++) for (let j = 0; j < 3; j++) if ((i * 7 + k * 5 + j * 3) % 3 === 0) { x.fillStyle = ['#ffd090', '#ff9a70', '#80e0e0', '#ff80b0'][(i + k) % 4]; x.fillRect(px + 2 + j * 5, b - ht + 4 + k * 7, 2, 2); } }
+      x.fillStyle = '#0a1420'; x.fillRect(0, b, w, h); for (let i = 0; i < 60; i++) { x.fillStyle = ['rgba(255,130,150,.4)', 'rgba(80,220,220,.35)', 'rgba(255,200,130,.4)'][i % 3]; x.fillRect((i * 83) % w, b + 3 + (i * 7) % 34, 8 + (i % 5) * 5, 1.4); }
+      palm(60, 78, 1.1, 22); palm(120, 104, 0.8, -12); palm(462, 84, 1.05, -22); x.fillStyle = '#100a1a'; x.fillRect(396, 88, 6, 150); x.fillRect(418, 88, 6, 150); blot(x, 410, 82, 66, '255,60,140', 0.5); x.fillStyle = '#12202a'; x.beginPath(); x.ellipse(410, 80, 52, 20, -0.06, 0, TAU); x.fill(); x.strokeStyle = '#ffb060'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#ff6aa8'; x.font = 'italic 25px "Brush Script MT", cursive'; x.textAlign = 'center'; x.fillText('Low Tide', 410, 88); x.fillStyle = '#48e8e0'; x.font = 'bold 17px Impact, sans-serif'; x.fillText('MOTEL', 410, 122); x.textAlign = 'left';
+    },
     juniper(x, w, h) { // a street of low houses with snow on the roofs, coloured lights along the gutters, the big tree in the middle
       const b = h * 0.86; x.fillStyle = '#c8d6ec'; x.fillRect(0, b, w, h); x.fillStyle = 'rgba(40,60,100,.55)'; x.fillRect(0, b, w, h); const C = ['#ff5a3a', '#4ae070', '#ffc84a', '#5a96ff'];
       [[8, 92, 34, 1], [116, 100, 24, 0], [292, 104, 26, 0], [408, 66, 36, 1]].forEach(([px, wd, ht], i) => { x.fillStyle = ['#1c2838', '#2a2620', '#1e2a24', '#2a1a1a'][i]; x.fillRect(px, b - ht, wd, ht); x.fillStyle = '#b8c8e2'; x.beginPath(); x.moveTo(px - 7, b - ht + 3); x.lineTo(px + wd * 0.5, b - ht - 30); x.lineTo(px + wd + 7, b - ht + 3); x.closePath(); x.fill(); x.fillStyle = '#ffb45a'; for (let k = 0; k < 3; k++) x.fillRect(px + wd * (0.18 + k * 0.26), b - ht + 9, 9, 10); for (let k = 0; k < 12; k++) { x.fillStyle = C[k % 4]; x.beginPath(); x.arc(px - 5 + (wd + 10) * k / 11, b - ht + 5, 1.7, 0, TAU); x.fill(); } });

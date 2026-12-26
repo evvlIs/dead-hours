@@ -77,6 +77,11 @@
       paint: (x, w, h) => { x.fillStyle = '#5a0a10'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(230,220,200,0.35)'; x.lineWidth = 1.5; for (let y = 12; y < h; y += 28) for (let xx = (y / 28) % 2 ? 26 : 12; xx < w; xx += 30) for (let a = 0; a < 3; a++) { const an = (a * Math.PI) / 3; x.beginPath(); x.moveTo(xx - Math.cos(an) * 6, y - Math.sin(an) * 6); x.lineTo(xx + Math.cos(an) * 6, y + Math.sin(an) * 6); x.stroke(); }
         x.fillStyle = '#c8a040'; x.fillRect(w / 2 - 9, 0, 18, h); x.fillStyle = '#1a1008'; for (let i = 0; i < 4; i++) x.fillRect(rand(0, w), rand(0, h), rand(10, 30), rand(4, 10)); },
       mark: ['#e8dcc0', '#d8ecff'], glow: 0xd0e8ff, q: '#e8f4ff', trim: [0xc8a040, 0.8], props: 'presents' },
+    slackwater: { // a white cool box off a boat, taped shut, stencilled, with a wet ring round the bottom
+      paint: (x, w, h) => { x.fillStyle = '#9ca8a4'; x.fillRect(0, 0, w, h); for (let i = 0; i < 300; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(60,80,76,.16)' : 'rgba(230,240,236,.14)'; x.fillRect(rand(0, w), rand(0, h), rand(3, 40), 1.4); } const g = x.createLinearGradient(0, h * 0.6, 0, h); g.addColorStop(0, 'rgba(20,40,40,0)'); g.addColorStop(1, 'rgba(14,34,34,.75)'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#1c5a58'; x.fillRect(0, h * 0.14, w, h * 0.09); x.fillRect(0, h * 0.26, w, 3);
+        x.save(); x.translate(w * 0.5, h * 0.5); x.rotate(-0.05); x.fillStyle = 'rgba(150,160,164,.75)'; x.fillRect(-w, h * 0.16, w * 2, h * 0.13); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(-w, h * 0.17, w * 2, 2); x.restore(); x.fillStyle = 'rgba(110,16,18,.6)'; for (let i = 0; i < 5; i++) { const a = rand(w * 0.6, w * 0.95); x.fillRect(a, h * 0.02, rand(2, 4), rand(h * 0.1, h * 0.5)); }
+        x.font = `bold ${h * 0.13 | 0}px Oswald, sans-serif`; x.fillStyle = 'rgba(16,40,42,.85)'; x.fillText('KEEP ON ICE', w * 0.04, h * 0.5); },
+      mark: ['#12383a', '#70fff0'], font: 'bold 78px Oswald, sans-serif', glow: 0x48e8e0, q: '#a0fff4', trim: [0x8a9498, 0.7], props: 'ice' },
     juniper: { // a parcel that has been round the world and come back: brown paper, string, stamps, RETURN TO SENDER
       paint: (x, w, h) => { x.fillStyle = '#6e5232'; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${Math.random() < 0.5 ? '150,120,80' : '40,26,12'},${Math.random() * 0.22})`; x.fillRect(rand(0, w), rand(0, h), rand(4, 26), 1.2); } for (let i = 0; i < 9; i++) { x.strokeStyle = `rgba(30,20,10,${rand(0.15, 0.4)})`; x.lineWidth = rand(1, 2); x.beginPath(); const a = rand(0, w), b = rand(0, h); x.moveTo(a, b); x.lineTo(a + rand(-60, 60), b + rand(-40, 40)); x.stroke(); }
         for (let i = 0; i < w / 14; i++) { x.fillStyle = i % 2 ? '#8a1c1c' : '#1e3458'; for (const y of [0, h - 9]) { x.beginPath(); x.moveTo(i * 14, y); x.lineTo(i * 14 + 9, y); x.lineTo(i * 14 + 5, y + 9); x.lineTo(i * 14 - 4, y + 9); x.fill(); } }
@@ -179,6 +184,10 @@
           add(lid, new THREE.BoxGeometry(0.12, 0.012, BD + 0.06), rib, 0, 0.106, BD / 2);
           for (const s of [-1, 1]) add(lid, new THREE.TorusGeometry(0.08, 0.025, 6, 14), rib, s * 0.08, 0.17, BD / 2, 0, 0, s * 0.5);
           add(lid, new THREE.SphereGeometry(0.035, 8, 6), rib, 0, 0.13, BD / 2);
+          break;
+        }
+        case 'slackwater': { // a rope handle, two clasps and a strip of tape somebody has already cut once
+          const rope = SS.std(0xb0a07a, null, 0.9, { plain: true }), duct = SS.std(0x8a9498, null, 0.35, { metalness: 0.4 }); for (const s of [-1, 1]) { add(lid, new THREE.TorusGeometry(0.09, 0.014, 6, 16, Math.PI), rope, s * (BW / 2 + 0.01), 0.02, BD / 2, 0, Math.PI / 2, 0); add(lid, new THREE.BoxGeometry(0.09, 0.12, 0.03), duct, s * 0.5, -0.02, BD + 0.045); } add(lid, new THREE.BoxGeometry(0.16, 0.006, BD + 0.06), duct, 0.36, 0.106, BD / 2);
           break;
         }
         case 'juniper': { // string over the lid, tied in a bow, and somebody has put fairy lights round it
@@ -322,6 +331,11 @@
             const k = this.skull(root, x, 0.085 * s, z, s); k.rotation.y = rand(-0.6, 0.6);
             if (c) candle(x, z, c, 0.17 * s);
           }
+          break;
+        }
+        case 'ice': { // it has been opened before: ice all over the floor round it
+          const M = SS.std(0xd0ecf6, null, 0.1, { transparent: true, opacity: 0.66, depthWrite: false }), geo = new THREE.BoxGeometry(1, 1, 1);
+          for (let i = 0; i < 26; i++) { const a = rand(0, 6.283), r = rand(0.75, 1.25), s = rand(0.035, 0.085), m = new THREE.Mesh(geo, M); m.position.set(Math.cos(a) * r * 1.1, s * 0.42, Math.sin(a) * r * 0.62); m.scale.set(s, s * 0.85, s); m.rotation.set(rand(-0.2, 0.2), a, rand(-0.2, 0.2)); root.add(m); }
           break;
         }
         case 'presents': { // wrapped presents piled by the box

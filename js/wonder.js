@@ -170,6 +170,22 @@
         sight = [0, 0.112, -0.03]; fore = [0, -0.002, 0.29]; mag = [0, 0.02, 0.07]; k.point('muzzle', 0, 0.045, 0.54); k.point('eject', 0.04, 0.06, 0.02);
         break;
       }
+      // ---------- Slackwater: the blue light off the motel porch ----------
+      case 'buglamp': {
+        const uv = own(new THREE.MeshBasicMaterial({ color: 0x9a60ff })), uvA = own(new THREE.MeshBasicMaterial({ color: 0x7a3cff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })), cage = new THREE.MeshStandardMaterial({ color: 0x20282a, roughness: 0.45, metalness: 0.6 }), sea = new THREE.MeshStandardMaterial({ color: 0x2c6a68, roughness: 0.5, metalness: 0.25 }), wing = own(new THREE.MeshBasicMaterial({ color: 0xc8b0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.8, depthWrite: false })), crisp = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 });
+        k.grip(W.ebony, -0.036, -0.03, { rake: 0.3, w: 0.032, h: 0.1, d: 0.044 }); k.stock(W.ebony, { w: 0.026, zf: -0.05, zb: -0.2, yt: 0.03, ytb: 0.026, yb: 0.002, ybb: -0.022 }); guard(0.014, 0, 0.01, 0.03); k.trig(0.022, 0.01, W.steelDark);
+        box(0.058, 0.062, 0.13, 0, 0.022, 0.05, W.black); box(0.061, 0.007, 0.133, 0, 0.0555, 0.05, W.polyDark); for (let i = 0; i < 6; i++) cylY(0.0062, 0.005, -0.014 + (i % 2) * 0.028, 0.061, 0.004 + (i >> 1) * 0.026, W.red, 10); for (const s of [-1, 1]) torus(0.012, 0.002, s * 0.02, 0.066, -0.01, W.rubber, 0, 0, 0); box(0.001, 0.034, 0.09, 0.0296, 0.02, 0.05, W.red); for (const s of [-1, 1]) cylY(0.007, 0.014, s * 0.018, 0.066, 0.09, W.brassDark, 10); // the car battery
+        for (const [s, M] of [[-1, W.wireRed], [1, W.steelDark]]) mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(s * 0.018, 0.072, 0.09), new V3(s * 0.05, 0.09, 0.13), new V3(s * 0.052, 0.05, 0.17), new V3(s * 0.03, 0.045, 0.2)]), 16, 0.0045, 6), M, 0, 0, 0);
+        cyl(0.044, 0.02, 0, 0.045, 0.19, sea, 22); cyl(0.036, 0.014, 0, 0.045, 0.206, cage, 22); cyl(0.044, 0.016, 0, 0.045, 0.45, sea, 22); cyl(0.034, 0.012, 0, 0.045, 0.463, cage, 22); // the two caps of the lamp, laid on its side
+        for (const [x, y] of [[-0.011, 0.045], [0.011, 0.045]]) cyl(0.009, 0.236, x, y, 0.325, uv, 10); const hz = cyl(0.037, 0.236, 0, 0.045, 0.325, uvA, 16); // the tubes
+        for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; cyl(0.0009, 0.25, Math.cos(a) * 0.039, 0.045 + Math.sin(a) * 0.039, 0.32, cage, 5); } for (let i = 0; i < 5; i++) torus(0.039, 0.001, 0, 0.045, 0.225 + i * 0.05, cage); // the grid that does the killing
+        for (let i = 0; i < 9; i++) { const a = i * 2.3; ball(0.0035, 1, 0.7, 1.6, Math.cos(a) * 0.04, 0.045 + Math.sin(a) * 0.04, 0.23 + (i * 0.047) % 0.2, crisp, undefined, 6); }
+        torus(0.016, 0.0028, 0, 0.104, 0.33, W.steel, 0, PI / 2); box(0.006, 0.014, 0.012, 0, 0.09, 0.33, W.steel); box(0.014, 0.005, 0.15, 0, -0.004, 0.32, W.ebony); for (const z of [0.25, 0.39]) box(0.01, 0.014, 0.012, 0, 0.004, z, W.steelDark); cone(0.03, 0.05, 0, 0.045, 0.492, W.brassDark, PI / 2, 0, 0, undefined, 18); torus(0.013, 0.002, 0, 0.045, 0.516, uv);
+        const wg = SS.geo('wBugWing', () => { const s = new THREE.Shape(); s.moveTo(0, 0.002); s.quadraticCurveTo(0.01, 0.014, 0.02, 0.009); s.quadraticCurveTo(0.018, -0.004, 0.006, -0.01); s.lineTo(0, -0.003); return new THREE.ShapeGeometry(s, 4).rotateX(-PI / 2); }), M = [0, 1, 2].map((i) => { const o = new THREE.Group(); g.add(o); const w = [1, -1].map((s) => { const q = mesh(wg, wing, 0, 0, 0, 0, 0, 0, o); q.scale.x = s; q.castShadow = false; return q; }); ball(0.0022, 0.7, 0.7, 2.4, 0, 0, 0, W.black, o, 6); return { o, w, p: i * 2.1 }; });
+        anim.push((dt, t) => { uv.color.setHex(0x9a60ff).multiplyScalar(0.92 + Math.sin(t * 5) * 0.06); uvA.opacity = 0.42 + Math.sin(t * 5) * 0.06; hz.scale.setScalar(1); for (const m of M) { const a = t * 2.1 + m.p; m.o.position.set(Math.cos(a) * 0.064, 0.05 + Math.sin(a) * 0.05, 0.33 + Math.sin(t * 1.3 + m.p) * 0.09); m.o.rotation.set(Math.sin(a) * 0.4, -a, 0); const f = Math.sin(t * 40 + m.p) * 0.9; m.w[0].rotation.z = f; m.w[1].rotation.z = -f; } });
+        sight = [0, 0.112, -0.03]; fore = [0, -0.008, 0.31]; mag = [0, 0.02, 0.05]; k.point('muzzle', 0, 0.045, 0.53); k.point('eject', 0.04, 0.05, 0.02);
+        break;
+      }
       // ---------- Midnight School: a lab-built tesla coil gun ----------
       case 'coil': {
         box(0.05, 0.07, 0.2, 0, 0.045, 0.0, W.steelDark);                                              // receiver
@@ -1044,6 +1060,7 @@
       }
       return { z: z0, wall };
     }
+    get moth() { return this.g.map.id === 'slackwater'; } // (The Bug Lamp fires moths instead of ghost lights)
     hue(n) { return this.g.map.id === 'juniper' ? [0xff4a30, 0x40f070, 0xffc840, 0x5a98ff, 0xff6ad8][n % 5] : COLORS.chain; } // (Blown Fuse: every jump another colour)
     chain(origin, fwd, mz, mine) { // Detention Coil: a bolt that jumps from zombie to zombie
       const g = this.g, pts = [mz.clone()], { z: first, wall } = this.firstTarget(origin, fwd, 32);
@@ -1276,7 +1293,7 @@
       const P = pgeo(), W = P.W, g = new THREE.Group(); if (KIND[kind] && KIND[kind].odd) { const o = KIND[kind].odd.mesh(this); g.add(o, halo(KIND[kind].color, 0.6, 0.35)); return g; }
       switch (kind) {
         case 'tube': { const c = NEONS[this.nT = ((this.nT || 0) + 1) % NEONS.length], t = new THREE.Mesh(SS.geo('wTubeS', () => new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8).rotateX(PI / 2)), neonMat(c)); g.add(t, halo(c, 0.7, 0.7)); g.userData.col = c; break; }
-        case 'orb': g.add(new THREE.Mesh(P.orb, P.orbMat), new THREE.Mesh(P.orbIn, P.orbAdd), halo(KIND.orb.color, 0.9, 0.7)); break;
+        case 'orb': g.add(new THREE.Mesh(P.orb, P.orbMat), new THREE.Mesh(P.orbIn, P.orbAdd), halo(KIND.orb.color, 0.9, 0.7)); if (this.moth) { const M = P.mothM || (P.mothM = new THREE.MeshBasicMaterial({ color: 0xe0c8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })), wg = SS.geo('wMothW', () => { const s = new THREE.Shape(); s.moveTo(0, 0.02); s.quadraticCurveTo(0.1, 0.13, 0.2, 0.1); s.quadraticCurveTo(0.2, 0, 0.12, -0.02); s.quadraticCurveTo(0.12, -0.12, 0.05, -0.12); s.quadraticCurveTo(0.01, -0.06, 0, -0.03); return new THREE.ShapeGeometry(s, 5).rotateX(-PI / 2); }); g.children[0].scale.setScalar(0.5); g.wings = [1, -1].map((s) => { const w = new THREE.Mesh(wg, M); w.scale.x = s; g.add(w); return w; }); } break;
         case 'crow': break; // (the whole flock is drawn at once)
         case 'sun': g.add(new THREE.Mesh(P.orb, W.sunM), halo(0xffd070, 1.1, 0.85), halo(0x8090ff, 2, 0.25)); break;
         case 'pool': { const b = new THREE.Mesh(SS.geo('wGob', () => new THREE.SphereGeometry(0.085, 12, 9)), W.flesh); g.add(b, halo(0xff2030, 0.5, 0.35)); break; }
@@ -1362,7 +1379,8 @@
         case 'tube': m.lookAt(pos.clone().add(p.vel)); m.rotateX(p.t * 14); if (Math.random() < 0.6) G.emit(pos, rndDir().multiplyScalar(0.3), 0.3, 0.14, m.userData.col); break;
         case 'orb':
           m.children[1].scale.setScalar(1 + Math.sin(p.t * 20) * 0.15);
-          for (let i = 0; i < 2; i++) G.emit(pos.clone().add(rndDir().multiplyScalar(0.06)), rndDir().multiplyScalar(0.3), rand(0.35, 0.6), rand(0.18, 0.3), i ? 0xb8fff0 : 0x3affc0, { drag: 1 });
+          for (let i = 0; i < 2; i++) G.emit(pos.clone().add(rndDir().multiplyScalar(0.06)), rndDir().multiplyScalar(0.3), rand(0.35, 0.6), rand(0.18, 0.3), this.moth ? (i ? 0xe0c0ff : 0x8a40ff) : i ? 0xb8fff0 : 0x3affc0, { drag: 1 });
+          if (m.wings) { m.lookAt(pos.clone().add(p.vel)); const f = Math.sin(p.t * 46) * 0.9; m.wings[0].rotation.z = f; m.wings[1].rotation.z = -f; }
           if (Math.random() < 0.3) { const a = p.t * 14; G.emit(pos.clone().add(new V3(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0)), new V3(0, 0.3, 0), 0.7, 0.08, 0xffffff); }
           break;
         case 'thorn':

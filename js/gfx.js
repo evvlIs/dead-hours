@@ -583,6 +583,8 @@
           for (const [c, w] of [['#f2eee6', 10], ['#d8b04a', 3]]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(-2, s * 0.38); x.lineTo(s * 0.24, s * 0.06); x.moveTo(s + 2, s * 0.38); x.lineTo(s * 0.76, s * 0.06); x.stroke(); }
           x.fillStyle = '#f2eee6'; x.fillRect(0, s - 12, s, 4); x.fillStyle = '#d8b04a'; x.fillRect(0, s - 7, s, 2);
           break;
+        case 'resort': // a holiday shirt: palm leaves and big flowers, washed too often
+          for (let i = 0; i < 26; i++) { const a = (i * 97) % s, b = (i * 61) % s, q = i * 1.3; if (i % 3) { x.strokeStyle = i % 2 ? 'rgba(20,60,56,0.75)' : 'rgba(236,216,176,0.5)'; x.lineWidth = s / 90; for (let k = 0; k < 6; k++) { const e = q + (k - 2.5) * 0.34; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + Math.cos(e) * s * 0.05, b + Math.sin(e) * s * 0.05, a + Math.cos(e) * s * 0.09, b + Math.sin(e) * s * 0.09 + s * 0.015); x.stroke(); } } else { x.fillStyle = i % 2 ? 'rgba(232,206,150,0.8)' : 'rgba(210,90,70,0.8)'; for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(a + Math.cos(k * 1.257) * s * 0.022, b + Math.sin(k * 1.257) * s * 0.022, s * 0.022, s * 0.013, k * 1.257, 0, 7); x.fill(); } x.fillStyle = 'rgba(60,20,16,0.8)'; x.beginPath(); x.arc(a, b, s * 0.008, 0, 7); x.fill(); } } x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(s * 0.25 - 1, 0, 2, s); break;
         case 'xmas': // a knitted holiday sweater: bands of white zigzags between green stripes, little snowflakes
           x.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < s; i += 4) for (let j = (i / 4) % 2 * 2; j < s; j += 4) x.fillRect(i, j, 2, 2);
           for (const y of [s * 0.3, s * 0.84]) {
@@ -4029,6 +4031,12 @@
         hair: hairCol([0xc8c4b8, 0x8a8278, 0x3a2a1a]), styles: ['long', 'braid', 'hag', 'long'], eye: glowEye(0x8ad8ff),
         helm: std(0x4a3a2e, null, 0.4, { metalness: 0.7 }), fur: std(0x5a4a3a, null, 1), rune: std(0x8ad8ff, null, 0.3, { emissive: 0x4ab8ff, emissiveIntensity: 1.2 }), frost: std(0xe8f4ff, null, 0.2, { transparent: true, opacity: 0.8 }),
       }; break;
+      case 'slackwater': K = { // the guests: holiday shirts, linen suits, the night shift off the boats, a few policemen. All of them have been in the water, some of them were wrapped first
+        skins: [0x7a9490, 0x8a9a94, 0x6a8488, 0x94988c].map((c) => zskin(c, 0.3)), tops: [fab(0x2a6a68, 'resort'), fab(0x9a4a40, 'resort'), fab(0x2a3450, 'resort'), fab(0xa8a08c, 'suit'), fab(0xb0a890, 'tank'), fab(0x1c2c40, 'guard'), fab(0xb09040, 'raincoat')],
+        legs: [fab(0x8a8270, 'plain'), fab(0x2a3440, 'jeans'), fab(0x3a3834, 'plain'), fab(0x1a2230, 'plain')], skirts: [fab(0xa85a48, 'resort', 1, true), fab(0x2a6a68, 'plain', 1, true)], skirtP: 0.24, skirtLen: [0.36, 0.55],
+        hair: hairCol([0x2a1c14, 0x1a1412, 0x7a6038, 0x4a2a1a]), styles: ['slick', 'long', 'short', 'bob', 'buzz'], eye: glowEye(0x70fff0),
+        film: std(0xc8e0e8, null, 0.12, { transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide }), duct: std(0x7a8488, null, 0.35, { metalness: 0.4 }), weed: std(0x1c3a22, null, 0.6, { side: THREE.DoubleSide }), mark: std(0xd8b020, null, 0.5), barn: std(0x9a9484, null, 0.9),
+      }; break;
       case 'juniper': K = { // the neighbours: Christmas jumpers, parkas, plaid, a dressing gown over nothing much, paper crowns from the crackers, fairy lights still wound round them
         skins: [0x7c8894, 0x6e7c8a, 0x88929a, 0x626f7c].map((c) => zskin(c, 0.5)), tops: [fab(0x3c1214, 'xmas'), fab(0x14281e, 'xmas'), fab(0x222c3a, 'windbreaker'), fab(0x44201a, 'plaid', 1.2), fab(0x2c2430, 'plain'), fab(0x5c5446, 'xmas'), fab(0x2a2622, 'trench')],
         legs: [fab(0x1c2638, 'jeans'), fab(0x2a2722, 'plain'), fab(0x34363e, 'plaid', 1.2)], skirts: [fab(0x32141a, 'plaid', 1, true), fab(0x1a261f, 'plain', 1, true)], skirtP: 0.2, skirtLen: [0.5, 0.75],
@@ -4228,6 +4236,14 @@
         for (let i = 0; i < 4; i++) add(J.chest, geo('zRune', () => new THREE.BoxGeometry(0.006, 0.05, 0.004)), K.rune, -0.05 + i * 0.033, rand(-0.02, 0.06), 0.165, 0, 0, i % 2 ? 0.5 : -0.3);
         for (let i = 0; i < 4; i++) add(pick([J.head, J.shL, J.shR, J.chest]), geo('zRime', () => new THREE.SphereGeometry(0.03, 6, 4).scale(1, 0.35, 1)), K.frost, rand(-0.08, 0.08), rand(0.06, 0.1), rand(-0.06, 0.06));
         break;
+      case 'slackwater': {
+        if (chance(special ? 0.4 : 0.38)) { // he had already wrapped this one
+          add(J.chest, geo('zFilm', () => { const g = new THREE.CylinderGeometry(0.215, 0.19, 0.44, 22, 6, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(i * 2.7) * 0.05 + Math.sin(p.getY(i) * 60 + i) * 0.03; p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k * 0.84); } g.computeVertexNormals(); return g; }), K.film, 0, -0.04, 0.005);
+          for (const [y, r, t] of [[0.09, 0.205, 0.1], [-0.12, 0.192, -0.12]]) add(J.chest, geo('zDuct' + (y > 0 ? 1 : 0), () => new THREE.CylinderGeometry(r, r, 0.045, 22, 1, true).scale(1.02, 1, 0.86)), K.duct, 0, y, 0.005, t, 0, t * 0.7);
+        } else if (!special && chance(0.3)) add(J.chest, geo('zMark', () => new THREE.BoxGeometry(0.075, 0.085, 0.006)), K.mark, 0.07, 0.03, 0.155, -0.12, 0.2, rand(-0.2, 0.2)); // an evidence number
+        for (let i = 0, n = special ? 1 : 3; i < n; i++) if (chance(0.6)) add(pick([J.shL, J.shR, J.chest]), geo('zWeed' + i, () => { const g = new THREE.PlaneGeometry(0.03, 0.34, 1, 8).translate(0, -0.15, 0), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k); p.setX(k, p.getX(k) + Math.sin(y * 24 + i) * 0.014); p.setZ(k, Math.sin(y * 17 + i * 2) * 0.012 + (y > 0 ? -0.02 : 0)); } g.computeVertexNormals(); return g; }), K.weed, rand(-0.05, 0.05), 0.06, 0.1, -0.12, rand(-0.5, 0.5), rand(-0.2, 0.2)); // what the harbour left on them
+        break;
+      }
       case 'juniper': {
         both((s, n) => add(J['sh' + n], geo('zNwSh', () => new THREE.SphereGeometry(0.078, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.4).scale(1.05, 0.8, 1.05)), K.snow, 0, 0.016, 0));
         if (chance(0.3)) add(J.neck, geo('zScarf', () => new THREE.TorusGeometry(0.075, 0.03, 8, 16)), pick(K.scarf), 0, 0.03, 0.005, Math.PI / 2, 0, 0, true);

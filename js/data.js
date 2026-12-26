@@ -480,6 +480,7 @@ window.SS = window.SS || {};
     undertow: { name: 'The Undertow',    wonder: 'pool',  map: 'gehenna',   color: 0xd01020, dmg: 240, rpm: 65,  auto: false, mag: 4,  reserve: 28,  reload: 2.8, spread: 0, recoil: 0.045, range: 30, pellets: 1, pen: 1, sound: 'w_pool', desc: 'A heart still beating in what is left of its ribs. Every beat it spits becomes a pool of blood, and the hands that come up out of it take hold of the dead and pull them under' },
     glassblower: { name: 'The Glassblower', wonder: 'tube', map: 'vesper', color: 0xff4a8a, dmg: 150, rpm: 130, auto: false, mag: 6, reserve: 42, reload: 2.7, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_tube', desc: 'The torch that bent every sign in Saint Vesper. It plants glass tubes that stand where they land and stay lit, and between each one and the next a line of neon burns. Fence them in: whatever walks through the line comes out in two' },
     blownfuse: { name: 'Blown Fuse', wonder: 'chain', map: 'juniper', color: 0xff6a4a, dmg: 320, rpm: 150, auto: false, mag: 12, reserve: 72, reload: 3.0, spread: 0, recoil: 0.025, range: 32, pellets: 1, pen: 1, sound: 'w_chain', desc: 'Forty feet of Christmas lights wound round a car battery. What comes out jumps from one of the dead to the next, red, green, gold and blue, and they all light up' },
+    buglamp: { name: 'The Bug Lamp', wonder: 'orb', map: 'slackwater', color: 0xa468ff, dmg: 270, rpm: 115, auto: false, mag: 8, reserve: 48, reload: 2.7, spread: 0, recoil: 0.03, range: 40, pellets: 1, pen: 1, sound: 'w_orb', desc: 'The blue light off the motel porch, wired to a car battery and carried by its hook. Everything it ever killed is still in there. It lets the moths out one at a time, they go for the dead, and they burst' },
     calliope: { name: 'The Calliope', wonder: 'note', quest: 'carnival', color: 0xffd040, dmg: 150, rpm: 300, auto: true, mag: 30, reserve: 180, reload: 3.2, spread: 0, recoil: 0.02, range: 40, pellets: 1, pen: 1, sound: 'w_note', desc: 'A steam organ you wear on a strap. It plays the carousel tune: every note hunts a zombie, bursts and leaves it dancing' },
     // The odd ones: no map of their own, any Mystery Box can give them (js/oddguns.js)
     jackpot:    { name: 'The Jackpot',      wonder: 'slot',  odd: true, color: 0xffc83c, dmg: 330, rpm: 88,  auto: false, mag: 8,  reserve: 56,  reload: 2.6, spread: 0, recoil: 0.045, range: 32, pellets: 1, pen: 1, sound: 'w_slot',  desc: 'A slot machine with a barrel. What the three reels stop on is what comes out next: cherries go off, bells stun, skulls go looking for heads, and three sevens pay out to everybody in the room' },
@@ -540,7 +541,7 @@ window.SS = window.SS || {};
     return (FDEF[w.type] = f);
   };
   // the two melee weapons hanging on each map's walls
-  SS.WALLBUYS = { juniper: ['bat', 'axe', 'chainsaw', 'stopsign'], vesper: ['crowbar', 'pipe', 'chainsaw', 'encore'], gakuen: ['katana', 'bat', 'chainsaw'], tasogare: ['cleaver', 'katana', 'chainsaw', 'shears'], carnival: ['machete', 'bat', 'chainsaw', 'carousel'], harvest: ['axe', 'sledge', 'chainsaw', 'yoyo'], mansion: ['axe', 'machete', 'chainsaw', 'shears'], school: ['bat', 'crowbar', 'chainsaw', 'yoyo'], forest: ['axe', 'machete', 'chainsaw', 'stopsign'], town: ['sledge', 'bat', 'chainsaw', 'stopsign'], sakura: ['katana', 'bat', 'chainsaw', 'encore'], abattoir: ['cleaver', 'sledge', 'chainsaw', 'shears'], asylum: ['crowbar', 'machete', 'chainsaw', 'shears'], hellmouth: ['scythe', 'sledge', 'chainsaw', 'carousel'], gehenna: ['cleaver', 'axe', 'chainsaw', 'encore'], ravenmoor: ['axe', 'crowbar', 'chainsaw', 'carousel'], nattmark: ['pipe', 'axe', 'chainsaw', 'stopsign'], kaltenberg: ['axe', 'sledge', 'chainsaw', 'carousel'], hadal: ['crowbar', 'cleaver', 'chainsaw', 'yoyo'], bayou: ['machete', 'pipe', 'chainsaw', 'encore'] };
+  SS.WALLBUYS = { slackwater: ['cleaver', 'machete', 'chainsaw', 'shears'], juniper: ['bat', 'axe', 'chainsaw', 'stopsign'], vesper: ['crowbar', 'pipe', 'chainsaw', 'encore'], gakuen: ['katana', 'bat', 'chainsaw'], tasogare: ['cleaver', 'katana', 'chainsaw', 'shears'], carnival: ['machete', 'bat', 'chainsaw', 'carousel'], harvest: ['axe', 'sledge', 'chainsaw', 'yoyo'], mansion: ['axe', 'machete', 'chainsaw', 'shears'], school: ['bat', 'crowbar', 'chainsaw', 'yoyo'], forest: ['axe', 'machete', 'chainsaw', 'stopsign'], town: ['sledge', 'bat', 'chainsaw', 'stopsign'], sakura: ['katana', 'bat', 'chainsaw', 'encore'], abattoir: ['cleaver', 'sledge', 'chainsaw', 'shears'], asylum: ['crowbar', 'machete', 'chainsaw', 'shears'], hellmouth: ['scythe', 'sledge', 'chainsaw', 'carousel'], gehenna: ['cleaver', 'axe', 'chainsaw', 'encore'], ravenmoor: ['axe', 'crowbar', 'chainsaw', 'carousel'], nattmark: ['pipe', 'axe', 'chainsaw', 'stopsign'], kaltenberg: ['axe', 'sledge', 'chainsaw', 'carousel'], hadal: ['crowbar', 'cleaver', 'chainsaw', 'yoyo'], bayou: ['machete', 'pipe', 'chainsaw', 'encore'] };
   SS.wonderFor = (mapId) => Object.keys(SS.WEAPONS).find((t) => { const w = SS.WEAPONS[t]; return w.wonder && (w.map === mapId || (w.maps && w.maps.includes(mapId))); }); // (maps: other maps it is found on too)
 
   // Rarity: damage multiplier and beam color
@@ -919,6 +920,44 @@ window.SS = window.SS || {};
       ],
       doors: [[22, 4, 1000, 'Side Door', 'No. 5'], [27, 6, 1000, 'Garage Door', 'No. 5']], // paid once, both open
       low: { A: [0.8, 0.8], B: [0.8, 0.85], C: [1.3, null], D: [1, 0.8], E: [2.4, 1.1], I: [0.6, 0.6], J: [2.6, null], K: [1, null], M: [1.4, 0.45], N: [1, 0.8], R: [0.9, 0.8], S: [1.6, 0.8], U: [1.2, 0.6], V: [1, 0.6], W: [1.1, null], X: [2, 0.5], Y: [2.2, 0.5], Z: [1, 0.4] },
+    },
+    {
+      // Original map: a motel, an ice house and a marina on a hot harbour night. One room is wrapped in plastic. The tide comes up through the drains (js/slackwater.js)
+      id: 'slackwater', name: 'Slackwater', stars: 2, unlock: 0, hpMul: 1.05,
+      desc: 'A motel by the harbour, half past two in the morning, still thirty degrees. The pool is lit, the sign is on, and somebody has wrapped Room Six in plastic from floor to ceiling. When the tide comes up through the drains, get onto something dry and throw the breaker: everything standing in the water gets it.',
+      theme: { style: 'harbour', wall: 'siding', floor: 'grass', fog: 0x2c2142, fogNear: 16, fogFar: 96, sky: 0x9a92d4, ambient: 1.12, lamp: 0xffb870 },
+      perkSpots: [[8, 5], [16, 5], [1, 9], [4, 1], [8, 1], [27, 9], [23, 6], [22, 17], [20, 5], [27, 3], [28, 14], [1, 14]], // the walkway first
+      // , under a roof  . the car park (it floods)  - dry ground: the walkway, the pool deck, the front, the piers  w water  O a paid door  T a palm
+      // A cars and the police  E the tent  K the van  S the sign  L a lounger  N ice machines  R sofa  D front desk  U plant  B beds  Y television
+      // M evidence tables  W the red string  V work lights  X the table in Room Six  J racks in the cold store  Z fish tables  C counter  I bait tanks
+      grid: [
+        '##############################',
+        '#N,R,,#B,,Y#,,,,#,V,V,#J,J,J,#',
+        '#D,,,,,,,,,,,,W,O,,X,,O,,,,,,#',
+        '#U,,,?#B,,,#M,,M#,,,,,#J,,,J,#',
+        '###,#####,###,#####O#####,####',
+        '#---------------------#,,,,,,#',
+        '#.....................#Z,,,Z,#',
+        '#.A..A..-------..A..A.O,,,,,,#',
+        '#G......-wwwww-.......#,,Z,,?#',
+        '#.......-wwwww-...E...#,,,,,,#',
+        '#...T...-wwwww-.......###O####',
+        '#G......--L----...........T.G#',
+        '#..S......P........K.....F...#',
+        '#T.......T.......T........T..#',
+        '#----------------------------#',
+        '#----------------------------#',
+        '#wwwww--wwwwww--wwww###,######',
+        '#wwwww--wwwwww--wwww#,,,,CC,?#',
+        '#wwwww--wwwwww--------,,,,,,,#',
+        '#wwwww--wwwwww--wwww#H,II,,,N#',
+        '#www------------wwww##########',
+        '#www-G--wwww--G-wwwwwwwwwwwww#',
+        '#wwwwwwwwwwwwwwwwwwwwwwwwwwww#',
+        '##############################',
+      ],
+      doors: [[16, 2, 750, 'Side Door', 'Room Six'], [19, 4, 750, 'Room Six', 'Room Six'], [22, 2, 1250, 'Cold Door', 'Ice House'], [22, 7, 1250, 'Loading Door', 'Ice House'], [25, 10, 1250, 'Front Door', 'Ice House']], // two things to buy; every door of a place opens together
+      low: { A: [1.3, null], B: [0.7, 0.85], C: [1, null], D: [1.05, 0.6], E: [0.8, 0.45], I: [1.3, null], J: [2, null], K: [2.0, null], L: [0.6, 0.6], M: [0.85, 0.7], N: [1.6, 0.7], R: [0.8, 0.8], S: [4, 0.6], U: [1.3, 0.5], V: [1.9, 0.35], W: [1.2, 0.35], X: [0.95, 0.9], Y: [1.1, 0.7], Z: [0.95, 0.9], w: [0, null] },
     },
     {
       // Original map: a hillside shrine on the last night of the blossom, with a bell that takes the dead apart (js/shrine.js)

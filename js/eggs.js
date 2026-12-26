@@ -430,6 +430,24 @@
       },
     },
 
+    slackwater: { // a payphone on the harbour front. It rings when you walk past
+      place: { wall: true, roof: false, far: 8, inset: 0.3 }, block: 0.3, reach: 1.8,
+      build(e) {
+        const r = e.root, steel = std(0x9aa2a4, 0.4, { metalness: 0.25 }), teal = std(0x1f5e5c, 0.5, { metalness: 0.2 }), dark = plain(0x0a0b0c, 0.5), note = std(0xd8d0b8, 0.9);
+        cyl(r, 0.05, 0.06, 1.1, steel, 0, 0.55, 0, 12); cyl(r, 0.2, 0.2, 0.03, steel, 0, 0.015, 0, 18); box(r, 0.5, 0.7, 0.05, teal, 0, 1.4, -0.1); for (const s of [-1, 1]) box(r, 0.04, 0.7, 0.34, teal, s * 0.25, 1.4, 0.05); box(r, 0.54, 0.05, 0.4, teal, 0, 1.77, 0.05); box(r, 0.3, 0.46, 0.12, steel, 0, 1.4, -0.02);
+        for (let i = 0; i < 12; i++) box(r, 0.026, 0.022, 0.012, dark, -0.02 + (i % 3) * 0.042, 1.45 - (i / 3 | 0) * 0.036, 0.045); box(r, 0.05, 0.012, 0.01, dark, 0.09, 1.56, 0.043); box(r, 0.09, 0.06, 0.03, dark, 0.07, 1.23, 0.04);
+        const h = grp(r, -0.1, 1.42, 0.075); box(h, 0.034, 0.2, 0.03, dark, 0, 0, 0); for (const s of [-1, 1]) { const c = cyl(h, 0.026, 0.026, 0.035, dark, 0, s * 0.095, -0.012, 12); c.rotation.x = PI / 2; } e.hand = h; const cord = new THREE.CatmullRomCurve3([[-0.1, 1.31, 0.07], [-0.14, 1.1, 0.12], [-0.02, 1.02, 0.12], [0.06, 1.2, 0.05]].map((p) => new THREE.Vector3(...p))); add(new THREE.Mesh(new THREE.TubeGeometry(cord, 24, 0.007, 6), dark), r, 0, 0, 0);
+        const lp = new THREE.MeshBasicMaterial({ color: 0x301008 }); ball(r, 0.022, lp, 0.1, 1.68, 0.06, 10); e.lamp = lp; const sg = SS.tex(176, 36, (x, w, hh) => { x.fillStyle = "#c4d0cc"; x.fillRect(0, 0, w, hh); x.fillStyle = "#143c3c"; x.font = "bold 28px Oswald, sans-serif"; x.textAlign = "center"; x.fillText("P H O N E", w / 2, 29); }); box(r, 0.44, 0.09, 0.012, new THREE.MeshBasicMaterial({ map: sg, color: 0xb0b8b4 }), 0, 1.71, 0.232); const t = SS.tex(128, 96, (x, w, hh) => { x.fillStyle = '#d8d0b8'; x.fillRect(0, 0, w, hh); x.fillStyle = '#7a1414'; x.font = '22px "Segoe Print", "Comic Sans MS", cursive'; ['I will', 'be back', 'at five.'].forEach((l, i) => x.fillText(l, 14, 28 + i * 28)); }); const p = add(new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.11), std(0xffffff, 0.9, { map: t })), r, 0.14, 1.34, 0.05); if (p) p.rotation.z = -0.1; void note; e.ring = 3;
+      },
+      prompt: (e) => (e.done ? '' : '<kbd>E</kbd> Answer the <b>payphone</b> <span>it is for you</span>'),
+      act(e, E, mine, by) { e.done = true; const a = SS.Audio; if (a && a.ctx && a.bus) { const o = a.bus(E.at(e, 1.4), 0.3); a.clack && a.clack(0, 0.14, o); a.tone(350, 2.2, 'sine', 0.02, 350, 0.3, o); a.tone(440, 2.2, 'sine', 0.02, 440, 0.3, o); a.whisper && a.whisper(0.16, E.at(e, 1.4)); } if (mine) E.g.addPoints(1000, 'SECRET'); E.found(e, 'ROOM SERVICE', '"Do you have everything you need?"', mine, by); },
+      update(e, dt, E) {
+        const p = E.g.player.pos, q = E.at(e, 1.4), t = performance.now() / 1000; if (e.done) { e.hand.position.set(-0.1 + Math.sin(t * 1.3) * 0.02, 0.98, 0.14); e.hand.rotation.z = Math.sin(t * 1.3) * 0.1; e.lamp.color.setHex(0x301008); return; }
+        const near = Math.hypot(p.x - q.x, p.z - q.z) < 11; if (!near) { e.ring = Math.min(e.ring, 0.6); e.hand.rotation.z = 0; return; }
+        e.ring -= dt; const on = e.ring < 0 && e.ring > -1.8; e.hand.rotation.z = on ? Math.sin(t * 70) * 0.03 : 0; e.lamp.color.setHex(on && Math.sin(t * 22) > 0 ? 0xff5030 : 0x301008);
+        if (e.ring < 0 && !e.rang) { e.rang = true; const a = SS.Audio; if (a && a.ctx && a.bus) { const o = a.bus(q, 0.35); for (let i = 0; i < 22; i++) a.tone(i % 2 ? 1180 : 1420, 0.07, 'triangle', 0.035, i % 2 ? 1180 : 1420, i * 0.08, o); } } if (e.ring < -4) { e.ring = 0.01; e.rang = false; }
+      },
+    },
     juniper: { // a small red letterbox for letters to Santa. One of them never got an answer, until tonight
       place: { wall: true, roof: false, far: 8, inset: 0.4 }, block: 0.2, reach: 1.7,
       build(e) {

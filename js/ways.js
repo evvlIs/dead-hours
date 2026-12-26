@@ -162,6 +162,13 @@
       e(1, 20, 'stone', 'boundary stone', 'The field wants its share. Kill twenty beside the boundary stone.')],
       boss: { t: 'butcher', n: 'The Hired Hand', sub: 'He was hired for one harvest and nobody ever told him to stop. Keep off the ground he is about to cut.', sc: 1.6, tint: 0xa87a40, glow: 0xff8a20, wear: ['pumpkin'], tricks: ['fall', 'call'], fall: 'blades', call: 'stalker' },
       end: ['The field is bare to the fence.', 'Somebody has set one place fewer at the table.', 'The moon goes down like any other moon. You take the lane.'] },
+    slackwater: { name: 'Loose Ends', col: 0x48e0d8, heart: ['clock', 'the tide clock'], wake: 'Set it to low water', steps: [
+      o('plate', ['21:10\nchecks in', '23:40\nlights out', '01:15\nruns the ice machine', '02:31\ntakes the boat out'], 'He does everything in the same order, every night. Put his night together.'),
+      f(3, [['vial', 'the sample from the pool'], ['vial', 'the sample from the drain'], ['vial', 'the sample with your name on it']], 'Three samples never got as far as Room Five. Find them.'),
+      c([['sack', 'the first black bag'], ['sack', 'the last black bag']], 'Two bags never made it to the boat. Bring them to the clock. You cannot run with one.'),
+      e(1, 20, 'drain', 'storm drain', 'The drain is where it all comes back up. Kill twenty of them on top of it.')],
+      boss: { t: 'stitcher', n: 'The Tidy Man', sub: 'He is very sorry about the mess. He turns the lights off before he works, and he brings help for the lifting.', sc: 1.55, tint: 0x9ab0b8, glow: 0x48e0d8, wear: ['surgical'], tricks: ['dark', 'split'] },
+      end: ['He folds the plastic up behind him as he goes, corner to corner.', 'In the morning Room Six smells of lemon, and the boat is back at its place.', 'The sign says there is a vacancy.'] },
     juniper: { name: 'Everybody Home', col: 0xff9a5a, heart: ['transformer', 'the street transformer'], wake: 'Throw the switch', steps: [
       f(3, [['gift', 'the present for Number One'], ['gift', 'the present for Number Three'], ['gift', 'the present for Number Five']], 'Three presents never got to the door. Find them before somebody opens them.'),
       l(4, 'lantern', 'porch lights', 'Leave the lights on for them. All four have to burn at the same time.'),

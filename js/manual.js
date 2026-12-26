@@ -1,8 +1,9 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-40'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-41'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
+    ['Slackwater', "A new map: a motel, an ice house and a marina on a hot night by the harbour. Somebody has wrapped <b>Room Six</b> in plastic from floor to ceiling, and Room Five is full of red string. Only two things to buy. When <b>the tide</b> comes up through the drains, get onto something dry and <b>throw the breaker</b>: everything standing in the water gets it, you too. Its wonder weapon is <b>The Bug Lamp</b>, which fires moths. The payphone is for you."],
     ['Cold Cases', "A new collection from the night shift of a city that does not ask. Five boys: <b>Bedside Manner</b> (makes hands for people who lost theirs; everybody likes him), <b>Cold Chain</b> (drives the refrigerated truck, never late), <b>Pattern Analyst</b>, <b>Good Likeness</b> and <b>Slack Tide</b>. Four girls: <b>Lead Detective</b>, <b>Do Not Cross</b>, <b>Late Edition</b> and <b>Turndown Service</b>. Some of them solve it."],
     ['Keepsakes', "Ten new things for your <b>head</b> (a bat that is asleep, your own rain cloud, a goldfish that is still swimming) and ten for your <b>back</b> (a spare heart, six more legs, a vending machine). The sprays, the emotes and Make It Rain are gone. If you had bought sprays, <b>the coins are back</b> in your pocket."],
     ['Eight mouths to feed', "Eight new <b>companions</b>: a jumping spider who waves, a fruit bat, an axolotl nobody has told about air, <b>Death in her first week</b>, an opossum who faints, a jelly with an eye in it, a television that left home, and a mushroom in boots."],
