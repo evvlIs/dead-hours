@@ -52,15 +52,21 @@
   }
   const E = (o) => { o.cats = true; o.price = o.price || 1400; o.adorn = o.adorn || [o.id]; L.push(o); };
 
+  // ---------- one small thing sewn on each shirt, and nothing else ----------
+  // a, b: where it sits on the print (512 across, 26 cm of shirt); draw(x, f) round 0, 0, about 45 across; on(t): when the second picture shows
+  const badge = (J, k, a, b, col, draw, on) => print(J, 'ctb' + k, 0.268, 0.265, (x, f) => { x.save(); x.translate(a, b); x.scale(1.3, 1.3); x.fillStyle = x.strokeStyle = col; x.lineWidth = 6; x.lineCap = x.lineJoin = 'round'; draw(x, f); x.restore(); x.save(); x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(0,0,0,0.28)'; x.lineWidth = 1.4; for (let i = -90; i < 90; i += 4) { x.beginPath(); x.moveTo(a + i - 24, b + 70); x.lineTo(a + i + 24, b - 70); x.stroke(); } x.restore(); }, on || (() => false)); // (the thread runs across it)
+  const oval = (x, a, b, r, q, z = 0) => { x.beginPath(); x.ellipse(a, b, r, q, z, 0, 7); x.fill(); };
+
   // ==================== the girls ====================
   // BAD LUCK: she crossed the road and the road has not been the same since
-  FAB.tale_cttee = (x, s) => { specks(x, s, 160, '110,100,120', 0.05, 2); roll(x); }; C.tale_cttee = { weave: 'cotton', fit: 'tee', cuff: 'hem', nk: 'scoop', sew(t) { t.crew({ wide: 0.005, low: 0.003 }); } }; // plain, short in the arm: the ears and the tail are enough
+  FAB.tale_cttee = (x, s) => { specks(x, s, 160, '110,100,120', 0.05, 2); roll(x); }; C.tale_cttee = { weave: 'cotton', fit: 'tee', cuff: 'hem', nk: 'snug', sew(t) { t.crew({ wide: 0.005, low: 0.003 }); } }; // plain, short in the arm: the ears and the tail are enough
   E({ id: 'ctluck', name: 'Bad Luck', low: 0.1, body: 'f', top: [0x0a090c, 'tale_cttee'], legs: [0x08070a, 'plain'], skirt: 0x0a090c, skirtLen: 0.26, skirtPat: 'pleats', shoes: 0x0a090b, skin: 0xe8d2c8, hair: [0x060508, 'alleyshag'], hair2: 0x4a0610, hairMix: 'under', sleeves: 'short', eyes: 0xa8c838, lips: 0x4a0e18, accent: 0x9a0e1e, adorn: ['ctluck', 'eyeliner'] });
   ADORN.ctluck = (J) => {
     const A = fur(0x0e0c10, 0x020102), B = fur(0x4a0812, 0x080102), rd = std(0x780c18, 0.5);
     ears(J, 'lk', { c: 0x0a090c, i: 0x3a0c14, tuft: 0x17151a, rings: 2, ringM: silver() }); legs(J, A, B, A);
     tail(J, 'lk', { r: (t) => 0.0175 - 0.004 * t, fl: 0.012, len: 0.062, m: (i, n) => (i > n - 3 ? B : A), on: (g, i) => { if (i !== 7) return; put(g, merge('ctbow', () => [-1, 1].flatMap((q) => [P(ball(), q * 0.026, 0.002, 0, 0, 0, q * 0.3, 0.025, 0.016, 0.008), P(thin('ctbt' + q, [[0, 0, 0], [q * 0.014, -0.026, 0.006], [q * 0.02, -0.058, 0.002]], 0.004, 0.006, 8, 5))]).concat([P(ball(), 0, 0, 0.003, 0, 0, 0, 0.009)])), rd, 0, -0.01, 0.021); bell(g, 0, -0.018, 0.03, 0.8); } });
     boots(J, 'ctl', { c: 0x0a090b, h: 0.12, laces: 0x780c18, deep: 0.05, sole: 0x060507, tread: 0x1c1a20, rough: 0.35 }); choker(J, rd); bell(J.chest, 0, 0.123, 0.056, 1.15);
+    badge(J, 'lk', 362, 122, '#a01426', (x) => { x.font = '900 62px Georgia, serif'; x.textAlign = 'center'; x.fillText('13', 0, 22); x.lineWidth = 5; x.beginPath(); x.moveTo(-36, 36); x.lineTo(36, 32); x.stroke(); }); // of course
   };
 
   // TORTOISESHELL: somebody set fire to a black cat. It did not mind
@@ -70,6 +76,7 @@
     ears(J, 'ca', { c: 0x361104, c2: 0x0a080a, i: 0x4a2018, tuft: 0x1a1214, w: 0.038, h: 0.084 }); tail(J, 'ca', { r: (t) => 0.02 + 0.016 * Math.sin(t * PI * 0.9), fl: 0.03, m: (i) => T[i], sway: 0.17, speed: 2.1 }); whiskers(J, 0x2a2224);
     legs(J, K, O, K); boots(J, 'ctc', { c: 0x0e0c0d, h: 0.09, laces: 0x6a2a0c, deep: 0.05, sole: 0x080607, tread: 0x3a1608, rough: 0.6 });
     necklace(J, 'ctfish', 0.052, -0.09, 0.13, 0.0016, silver()); const f = grp(J.chest, 0, -0.098, 0.134); const b = put(f, merge('ctfishb', () => [P(rbox(0.05, 0.0034, 0.0034, 0.001)), P(ball(), -0.03, 0, 0, 0, 0, 0, 0.012, 0.0095, 0.004)].concat([0, 1, 2, 3].map((i) => P(rbox(0.0024, 0.022 - i * 0.0036, 0.003, 0.001), -0.011 + i * 0.0095, 0, 0, 0, 0, 0.18)), [-1, 1].map((s) => P(rbox(0.014, 0.003, 0.003, 0.001), 0.029, s * 0.0045, 0, 0, 0, s * 0.75)))), std(0xece4d0, 0.5)); put(f, bead(), std(0x120e0c, 0.5), -0.033, 0.0024, 0.0038, 0, 0, 0, 0.0024); every(b, (t) => { f.rotation.z = Math.sin(t * 2) * 0.13; }); // lunch, some time ago
+    badge(J, 'ca', 372, 420, '#c0602a', (x) => { x.rotate(0.35); oval(x, 0, 12, 21, 17); for (const [a, b, z] of [[-27, -6, -0.5], [-10, -23, -0.15], [10, -23, 0.15], [27, -6, 0.5]]) oval(x, a, b, 7.5, 11, z); }); // one paw, down by the hem
   };
 
   // BASTET: they used to build temples. She has not forgotten
@@ -82,6 +89,7 @@
     // the circlet, and an eye that opens on it
     put(J.head, geo('ctcirc', () => new THREE.TorusGeometry(0.1165, 0.0046, 8, 44).rotateX(PI / 2).scale(0.96, 1, 1.05)), G, 0, 0.074, 0, 0.12); const e = grp(J.head, 0, 0.069, 0.125, -0.15); put(e, ball(), G, 0, 0, 0, 0, 0, 0, 0.017, 0.0125, 0.005); const w = put(e, ball(), flat(0xffd050), 0, 0, 0.0035, 0, 0, 0, 0.012, 0.0085, 0.003), pu = put(e, ball(), std(0x080604, 0.4), 0, 0, 0.0056, 0, 0, 0, 0.0024, 0.008, 0.002); every(w, (t) => { const k = t % 4.6 > 4.35 ? 0.08 : 1; w.scale.y = 0.0085 * k; pu.scale.y = 0.0078 * k; pu.position.x = Math.sin(t * 0.8) * 0.0042; });
     put(J.hips, geo('ctsash', () => new THREE.CylinderGeometry(0.142, 0.152, 0.03, 34, 1, true).scale(1, 1, 0.76)), G, 0, 0.045, 0); put(J.hips, rbox(0.05, 0.26, 0.006, 0.004), lap, 0, -0.09, 0.128, -0.16); put(J.hips, merge('ctsashl', () => [0, 1, 2, 3, 4].map((i) => P(rbox(0.05, 0.006, 0.008, 0.002), 0, -i * 0.052, 0))), G, 0, 0.012, 0.114, -0.16);
+    badge(J, 'ba', 256, 128, '#b08a34', (x, f) => { x.beginPath(); x.moveTo(-40, 0); if (f) x.quadraticCurveTo(0, 14, 40, 0); else { x.quadraticCurveTo(0, -32, 40, 0); x.quadraticCurveTo(0, 26, -40, 0); } x.stroke(); if (!f) oval(x, 0, -3, 5, 13); x.beginPath(); x.moveTo(12, 16); x.lineTo(16, 36); x.moveTo(-8, 16); x.quadraticCurveTo(-14, 42, -34, 34); x.stroke(); }, (t) => t % 5.3 > 5.1); // it blinks
   };
 
   // BEST IN SHOW: brushed for four hours, bit the judge
@@ -94,6 +102,7 @@
     const r = grp(J.head, 0.118, 0.062, 0.068, -0.1, 0.85, -0.12); r.scale.setScalar(0.92); put(r, geo('ctros', () => { const g = new THREE.CircleGeometry(0.031, 90, 0, TAU), p = g.attributes.position; for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getY(i), p.getX(i)), k = Math.cos(a * 15); p.setZ(i, k * 0.0045); } g.computeVertexNormals(); return g; }), mat('ctrosm', () => SS.std(0x5a0813, null, 0.45, { plain: true, side: THREE.DoubleSide })), 0, 0, 0.002); put(r, cyl(0.0185, 0.0185, 0.004, 30), G, 0, 0, 0.0065, PI / 2);
     put(r, disc(), mat('ctros1', () => new THREE.MeshBasicMaterial({ map: SS.tex(64, 64, (x) => { x.fillStyle = '#b8a888'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#5a0813'; x.textAlign = 'center'; x.font = '900 46px Georgia, serif'; x.fillText('1', 32, 48); }) })), 0, 0, 0.0088, 0, 0, 0, 0.0155); const S = [-1, 1].map((s) => { const g = grp(r, s * 0.007, -0.02, 0, 0, 0, s * 0.14); put(g, geo('ctstr', () => { const s2 = new THREE.Shape(); s2.moveTo(-0.0085, 0); s2.lineTo(0.0085, 0); s2.lineTo(0.0085, -0.072); s2.lineTo(0, -0.062); s2.lineTo(-0.0085, -0.072); return new THREE.ShapeGeometry(s2); }), mat('ctrosm', () => null)); return [g, s]; }); every(S[0][0].children[0], (t) => S.forEach(([g, s]) => { g.rotation.z = s * 0.14 + Math.sin(t * 1.8 + s) * 0.06; }));
     put(J.head, merge('cttiara', () => { const q = [P(geo('cttb', () => new THREE.TorusGeometry(0.108, 0.0022, 6, 30, PI * 0.72).rotateZ(PI * 0.14).rotateX(-0.2)), 0, 0.034, 0.03)]; for (let i = -3; i <= 3; i++) { const a = i * 0.21; q.push(P(ball(), Math.sin(a) * 0.108, 0.036 + Math.cos(a) * 0.106 + 0.007 * (3 - Math.abs(i)) * 0.7, 0.012, 0, 0, 0, 0.0036, 0.0045 + 0.0024 * (3 - Math.abs(i)), 0.0036)); } return q; }), mat('ctdia', () => SS.std(0x6a6470, null, 0.08, { plain: true, metalness: 0.9 })));
+    badge(J, 'sh', 362, 124, '#a8a0b4', (x) => { two((q) => { x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(q * 14, -30, q * 44, -28, q * 38, 0); x.bezierCurveTo(q * 42, 20, q * 16, 16, 0, 0); x.stroke(); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(q * 8, 20, q * 22, 38); x.stroke(); }); oval(x, 0, 0, 7, 7); });
   };
 
   // ==================== the boys ====================
@@ -105,6 +114,7 @@
     // a monocle on a chain
     const mo = grp(J.head, 0.037, 0.021, 0.113, 0, 0.18, 0); put(mo, tor(0.0225, 0.0021, 30, 7), G); put(mo, disc(), mat('ctglass', () => new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.16, depthWrite: false })), 0, 0, 0, 0, 0, 0, 0.0215); put(J.head, wire('ctmch', [[0.058, 0.012, 0.106], [0.074, -0.05, 0.08], [0.066, -0.11, 0.075], [0.075, -0.15, 0.085]], 0.0011, 24, 5), G);
     put(J.chest, merge('cttbow', () => [-1, 1].flatMap((q) => [P(ball(), q * 0.021, 0, 0, 0, 0, q * 0.12, 0.02, 0.0135, 0.0065)]).concat([P(rbox(0.012, 0.014, 0.012, 0.004))])), std(0x060507, 0.35), 0, 0.126, 0.063, 0.06); choker(J, std(0x060507, 0.5), 1.16); // the tie. He was told it was formal
+    badge(J, 'ti', 362, 128, '#b4aeb0', (x) => { oval(x, 0, 6, 25, 15); oval(x, 20, 2, 14, 11, 0.3); oval(x, 14, -12, 8.5, 9); x.lineWidth = 4; x.beginPath(); x.moveTo(-24, 10); x.bezierCurveTo(-46, 14, -38, -14, -54, -12); x.stroke(); x.fillStyle = '#100406'; oval(x, 25, 0, 2.6, 2.6); }); // the one he let go
   };
 
   // ALLEY KING: one and a half ears, one kingdom, eleven bins
@@ -118,6 +128,7 @@
     put(J.head, merge('ctplas', () => [P(rbox(0.036, 0.0125, 0.0022, 0.004), 0, 0, 0, 0, 0, 0.5), P(rbox(0.036, 0.0125, 0.0024, 0.004), 0, 0, 0.0005, 0, 0, -0.6)]), std(0xc89a78, 0.8), -0.052, -0.018, 0.0965, -0.05, -0.55, 0, 0.8); put(J.head, wire('ctscar', [[0.05, 0.062, 0.1005], [0.043, 0.04, 0.1095], [0.043, 0.0, 0.1045], [0.047, -0.016, 0.0995]], 0.0014, 16, 5), std(0xb06a60, 0.6)); // the other one looks worse
     both(J, 'el', (j, s) => { put(j, merge('ctband' + s, () => [...Array(6)].map((_, i) => P(hoop(0.0365 - i * 0.0012, 0.0062, 22, 6), 0, -0.13 - i * 0.0118, 0, 0.14 * (i % 2 ? 1 : -1)))), ban); if (s > 0) put(j, ball(), bl, 0.0235, -0.155, 0.0235, 0, 0, 0, 0.012, 0.016, 0.012); }); boots(J, 'ctk', { c: 0x110e0c, h: 0.11, laces: 0x5a4826, deep: 0.04, sole: 0x080706, tread: 0x241d18, rough: 0.8 });
     put(J.chest, merge('ctdog', () => [...Array(24)].map((_, i) => { const a = i / 24 * TAU; return P(tor(0.0066, 0.0018, 12, 5), Math.sin(a) * 0.0625, 0.12 - Math.max(0, Math.cos(a)) * 0.022, Math.cos(a) * 0.066 + 0.004, 0, a + (i % 2 ? PI / 2 : 0), 0); })), silver()); put(J.chest, cyl(0.0135, 0.0135, 0.003, 24), tin, 0, 0.083, 0.0765, PI / 2 - 0.2); // a dog's tag. Do not ask
+    badge(J, 'ki', 256, 128, '#a8863c', (x) => { x.beginPath(); x.moveTo(-34, 22); x.lineTo(-38, -16); x.lineTo(-17, 4); x.lineTo(0, -26); x.lineTo(17, 4); x.lineTo(38, -16); x.lineTo(34, 22); x.closePath(); x.stroke(); });
   };
 
   // BLACKOUT: a black leopard. The spots are there; by the time you can see them it is too late to be useful
@@ -126,6 +137,7 @@
     const W = fur(0x121217, 0x020203), G = fur(0x2c2d36, 0x050507); ears(J, 'sn', { c: 0x0c0c10, i: 0x2a2026, tuft: 0x2a2b33, w: 0.042, h: 0.07, lean: 0.42, x: 0.066 });
     tail(J, 'sn', { n: 12, len: 0.062, r: (t) => 0.026 + 0.02 * Math.sin(Math.min(1, t * 1.15) * PI * 0.62), fl: 0.04, m: (i, n) => (i % 3 === 2 || i === n - 1 ? G : W), speed: 0.95, sway: 0.1 }); choker(J, std(0x08080a, 0.5), 1.16); put(J.chest, geo('cttth', () => new THREE.ConeGeometry(0.0055, 0.032, 8).rotateX(PI)), std(0x9a8e74, 0.4), 0, 0.108, 0.063, 0.06); boots(J, 'ctn', { c: 0x0f1014, h: 0.13, laces: 0x3a4450, deep: 0.05, sole: 0x070709, tread: 0x2a4250, rough: 0.6 }); legs(J, W, G, null, -0.27);
     const h = [0, 1, 2].map(() => halo(J.head, 0xd8ecff, 0.2, 0, -0.06, 0.13, 0.05)).filter(Boolean); if (h[0]) every(h[0], (t) => h.forEach((q, i) => { const k = (t * 0.42 + i * 0.09) % 1, a = k < 0.5 ? k * 2 : 1; q.position.set(Math.sin(i * 2 + t * 0.4) * 0.012, -0.058 + a * 0.03, 0.12 + a * 0.12); const s = k < 0.5 ? 0.03 + a * 0.11 : 0.0001; q.scale.set(s, s, 1); })); // his breath
+    badge(J, 'sn', 148, 330, '#86aec2', (x) => { for (let i = -1; i <= 1; i++) { x.beginPath(); x.moveTo(i * 19 + 13, -44 + Math.abs(i) * 9); x.quadraticCurveTo(i * 19 + 8, 4, i * 19 - 12, 44 - Math.abs(i) * 9); x.quadraticCurveTo(i * 19 - 2, 2, i * 19 + 13, -44 + Math.abs(i) * 9); x.fill(); } }); // three claws, on the ribs
   };
 
   // 3 A.M.: something is running up and down the stairs. It is him
@@ -137,6 +149,7 @@
     const h = halo(J.head, 0xa8ff30, 0.22, 0, 0.026, 0.12, 0.2, 0.11); const gr = put(J.head, merge('ctgrin', () => { const q = []; for (let i = -6; i <= 6; i++) { const a = i / 6; q.push(P(geo('cttth2', () => new THREE.ConeGeometry(0.0042, 0.0125, 4).rotateX(PI)), a * 0.043, -0.0525 + a * a * 0.018, 0.1075 - a * a * 0.028, -0.15, a * 0.7, 0)); } return q; }), flat(0xf2ffe0)); every(gr, (t) => { const k = t % 9 > 6.6 ? 1 : 0; gr.scale.y += ((k ? 1 : 0.001) - gr.scale.y) * 0.2; gr.position.y = (1 - gr.scale.y) * -0.05; }); // now and then he smiles
     const st = flat(0xc8a0ff), S = tail(J, 'th', { n: 13, len: 0.062, r: (t) => 0.02 - 0.004 * t, fl: 0.02, speed: 2.6, sway: 0.18, m: () => K, on: (g, i, l, r) => { for (let k = 0; k < 2; k++) { const a = sd(i * 5 + k) * TAU; put(g, bead(), st, Math.sin(a) * (r + 0.009), -l * sd(i + k * 3), Math.cos(a) * (r + 0.009), 0, 0, 0, 0.0022 + 0.0016 * sd(i * 3 + k)); } } }); // the night is still on it
     put(J.chest, cyl(0.052, 0.064, 0.1, 22, true), sk, 0, 0.105, 0.002);
+    badge(J, 'th', 356, 124, '#a8e838', (x, f) => { x.font = '900 44px "Courier New", monospace'; x.textAlign = 'center'; x.fillText(f ? '3 00' : '3:00', 0, 14); }, (t) => t % 1 > 0.5); // it is always 3:00
   };
 
   // ---------- on the list: a collection of their own, first in the shop ----------
