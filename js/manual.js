@@ -1,9 +1,10 @@
 // DEAD HOURS - the Help page as a field manual: chapters on the left, one page at a time on the right.
 // The words live in main.js (renderTab, help); this sorts them into chapters and adds the page about what is new.
 (function (SS) {
-  const EDITION = '1961-31'; // change it when NEWS changes: the red dot on Help comes back until it is read
+  const EDITION = '1961-32'; // change it when NEWS changes: the red dot on Help comes back until it is read
   const NEWS = [
-    ['Strays', "Eight <b>cats who walk upright</b>, first in the Shop, all of them dark, in plain T-shirts with one small thing sewn on. Ears that turn, tails that never hold still. The girls slept in a hedge and nobody has brought a comb: <b>Bad Luck, Tortoiseshell, Bastet and Best in Show</b>. The boys: <b>House Cat, Alley King, Blackout</b> and <b>3 A.M.</b>, all of them off duty, in jeans and sneakers."],
+    ['Off Duty', "Six <b>boys in what they had on when it started</b>, first in the Shop. A tee, a zip hoodie, an open flannel, a track top, a jumper, and <b>six mod cuts</b>, no two the same: <b>Day Off, Last Bus, Corner Store, Soundcheck, Away Game</b> and <b>Library Card</b>."],
+    ['Strays', "Eight <b>cats who walk upright</b>, in the Shop, all of them dark, in plain T-shirts with one small thing sewn on. Ears that turn, tails that never hold still. The girls slept in a hedge and nobody has brought a comb: <b>Bad Luck, Tortoiseshell, Bastet and Best in Show</b>. The boys: <b>House Cat, Alley King, Blackout</b> and <b>3 A.M.</b>, all of them off duty, in jeans and sneakers."],
     ['Nine lives', "Seven weapon skins with claws. The Mythic is <b>The Ninth Life</b>: half cat, half skull, sitting on your gun. It hisses, it lays its ears back, and nine little lights go out one kill at a time. <b>Wait for the ninth.</b>"],
     ['The dead', "The ordinary ones <b>rotted some more</b>. Torn faces, open ribs, jaws hanging by one side, and they look at you while they walk."],
     ['Chaos', "The mode has <b>lost its mind</b>. Curses come two and three at a time, and every few seconds something else goes wrong: they dance, it rains people, left is right, the floor cooks you, your gun shoots by itself. More of them, less rest, and it pays better."],
