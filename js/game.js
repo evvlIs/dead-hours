@@ -828,7 +828,7 @@
       this.forge = SS.Forge && !BARE ? new SS.Forge(this) : null; // The Witching Hour: every map's quest, and the machine that forges weapons once it is done (js/forge.js)
       this.quest = SS.Quest && !BARE ? new SS.Quest(this) : null; // the Way Out: every map's long quest, its boss and its ending (js/quest.js, js/ways.js)
       this.points += 500 * (this.upg.nest || 0); // Nest Egg (menu perk): you start with points in your pocket
-      this.charm = SS.Market && !this.mode.unranked ? SS.Market.takeCharm() : null; // the omamori you carry is used up now (js/market.js)
+      this.charm = SS.Market && !this.mode.unranked && !this.mode.road ? SS.Market.takeCharm() : null; // the omamori you carry is used up now (js/market.js)
       if (this.charm === 'choju') { this.player.maxHp += 50; this.player.hp += 50; }
       this.market = SS.MatchMarket && !BARE ? new SS.MatchMarket(this) : null; // the Night Peddler and his wares (js/market.js)
       this.horde = SS.Horde ? new SS.Horde(this) : null; // acid spit, bomber blasts, boss tricks
@@ -2435,6 +2435,7 @@
     }
     interact() {
       if (this.isOut() || this.reviveTarget || this.stair || this.player.forgeT > 0) return;
+      if (this.md && this.md.use && this.md.use.near()) { this.md.use.act(); return; } // what the night wants from you here (js/longnight.js)
       if (this.town && this.town.use && this.town.use.near()) { this.town.use.act(); return; } // something of the map's own: a bell, a valve
       if (this.hap && this.hap.can && this.hap.interact()) return; // a door that was not there before, a fiddler, somebody on the floor
       if (this.doorNear) { this.buyDoor(this.doorNear); return; } // a locked door: pay to open it for everyone
@@ -2446,6 +2447,7 @@
       if (this.market && this.market.near && this.market.interact()) return; // the Night Peddler's cart
       if (this.box && this.box.near && (!this.nearLoot || this.box.state !== 'idle' || this.points >= SS.BOX.cost)) { this.box.interact(); return; }
       if (this.nearLoot) { this.requestTake(this.nearLoot); return; }
+      { const u = this.md && this.md.use && this.md.use.late(); if (u) { u.act(); return; } }
       if (this.pets && this.pets.near) this.pets.interact(); // nothing else to do: pet it
     }
 
@@ -3180,7 +3182,7 @@
       if (crouchPress && p.sprint && ml > 0 && p.jy <= 0 && p.vy <= 0 && !(p.slideT > 0) && p.slideCd <= 0 && !this.isOut() && !this.stair && !this.paused) this.startSlide(mv.x / ml, mv.z / ml);
       if (p.slideT > 0 && (this.isOut() || this.stair)) this.endSlide();
       const sliding = p.slideT > 0;
-      p.sprint = !sliding && !crouchHeld && !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying) && !(this.quest && this.quest.carrying); // (no running with the witch-flame)
+      p.sprint = !sliding && !crouchHeld && !!sprintKey && iz > 0 && p.stamina > 1 && !p.winded && this.ads < 0.3 && !this.firing && p.sprintLock <= 0 && p.reloadT <= 0 && !(p.drinkT > 0) && !(p.forgeT > 0) && !(this.forge && this.forge.carrying) && !(this.quest && this.quest.carrying) && !(this.md && this.md.heavy); // (no running with the witch-flame, or with somebody on your shoulder)
       // crouching: hold C (Settings: or tap it to toggle; the phone's ⤓ button toggles). Sprinting stands you up.
       if (p.sprint || this.isOut() || this.stair) this.crouchOn = false;
       const crouchT = !this.isOut() && !this.stair && (sliding || (!p.sprint && (this.crouchOn || crouchHeld))) ? 1 : 0;
@@ -3690,8 +3692,8 @@
     winMatch(big, sub) { // some nights end (Till Dawn, Boss Parade)
       if (this.over) return;
       this.won = [big, sub]; this.over = true; this.held = true; this.firing = false; this.adsHeld = false; this.player.sprint = false; this.keys = {};
-      document.body.classList.add('won'); this.message(big, sub, true); SS.Audio.victory && SS.Audio.victory();
-      if (SS.Prog && SS.Prog.win) SS.Prog.win(this); if (this.talk) this.talk.ev('win');
+      this.message(big, sub, true); if (!(this.md && this.md.mid)) { document.body.classList.add('won'); SS.Audio.victory && SS.Audio.victory();
+      if (SS.Prog && SS.Prog.win) SS.Prog.win(this); if (this.talk) this.talk.ev('win'); } // (mid: one stop on a longer road, js/longnight.js)
       this.finish();
     }
     forfeit() {
@@ -3704,23 +3706,23 @@
       this.quit = true; this.endMatch(); this.endT = 3.5;
     }
     finish() {
+      const road = !!this.mode.road, prize = !this.won ? 0 : this.md && this.md.prize ? this.md.prize() : 500; // (road: The Long Night has stops, not waves, and what you brought along was paid for already)
       const sv = this.sv, prevBest = sv.bestWave, ranked = !this.mode.unranked; // (a custom game leaves nothing in the save)
-      const coins = !ranked ? 0 : Math.round((this.kills * 3 + this.headshots * 2 + Math.max(0, this.wave - 1) * 25 + Math.max(0, this.points - (this.pact ? this.pact.bonus : 0)) / 100) * this.mode.coins * (this.tonight() ? 1.5 : 1)) + (this.won ? 500 : 0); // (combo points do not count)
+      const coins = !ranked ? 0 : Math.round((this.kills * 3 + this.headshots * 2 + Math.max(0, this.wave - 1) * 25 + Math.max(0, this.points - (this.pact ? this.pact.bonus : 0) - (road && this.md.brought || 0)) / 100) * this.mode.coins * (this.tonight() ? 1.5 : 1)) + prize; // (combo points do not count)
       const pay = !ranked && this.md && this.md.pay ? this.md.pay() : 0; if (pay) sv.coins += pay; if (this.md && this.md.pay) SS.Save.save(); // (Be the Dead pays for the night and nothing else)
-      const newBest = ranked && this.wave > (sv.best[this.map.id] || 0);
+      const newBest = ranked && !road && this.wave > (sv.best[this.map.id] || 0);
       if (ranked) { sv.coins += coins; sv.kills += this.kills; sv.matches++;
-      sv.bestWave = Math.max(sv.bestWave, this.wave);
-      sv.best[this.map.id] = Math.max(sv.best[this.map.id] || 0, this.wave);
-      const B = sv.mbest || (sv.mbest = {}), b = B[this.mode.id] || (B[this.mode.id] = { n: 0, w: 0 }); if (this.wave > b.n) { b.n = this.wave; b.t = this.where(); } if (this.won) b.w++; // the best night in every mode (shown on Play)
+      if (!road) { sv.bestWave = Math.max(sv.bestWave, this.wave); sv.best[this.map.id] = Math.max(sv.best[this.map.id] || 0, this.wave); }
+      if (!road) { const B = sv.mbest || (sv.mbest = {}), b = B[this.mode.id] || (B[this.mode.id] = { n: 0, w: 0 }); if (this.wave > b.n) { b.n = this.wave; b.t = this.where(); } if (this.won) b.w++; } // the best night in every mode (shown on Play)
       SS.Save.save(); }
       this.result = {
         map: this.map.name + (this.mode.id !== 'classic' ? ' · ' + this.mode.name : ''), wave: this.wave, kills: this.kills, headshots: this.headshots, points: this.points, coins: coins + pay, total: sv.coins, newBest, coop: !!this.net, lost: this.lostAs, rows: this.md && this.md.rows ? this.md.rows() : null,
         unlocked: SS.MAPS.filter((m) => m.unlock > prevBest && m.unlock <= sv.bestWave).map((m) => m.name),
         pacts: this.pact ? this.pact.names() : null, combo: this.pact ? this.pact.best : 0,
-        won: this.won, row: this.md && this.md.row ? this.md.row() : null, tonight: this.tonight(),
+        won: this.won, prize, road: !!(road && this.md.result()), row: this.md && this.md.row ? this.md.row() : null, tonight: this.tonight(),
         prog: SS.Prog && ranked ? SS.Prog.end(this) : null, // XP, ranks, medals and contracts of this match
         way: this.quest ? this.quest.result() : null, // an ending (js/quest.js)
-        night: this.md && this.md.result ? this.md.result() : null, // the Nightly Run (js/nightly.js)
+        night: this.md && this.md.result && !road ? this.md.result() : null, // the Nightly Run (js/nightly.js)
         board: SS.Boards ? SS.Boards.end(this) : null, // where this puts you on the leaderboards (js/boards.js)
         almost: SS.Almost ? SS.Almost.end(this) : null, // records, and what you are closest to (js/almost.js)
       };
@@ -3783,6 +3785,7 @@
       else if (p.down && p.selfRevT > 0) prompt = `<b style="color:#46d2ff">LAZARUS FIZZ</b> <span>getting back up in ${Math.ceil(p.selfRevT)}s</span>`;
       else if (p.down) prompt = `<b style="color:#ff3a3a">DOWN</b> <span>bleeding out in ${Math.ceil(p.bleed)}s — wait for a teammate</span>`;
       else if (p.dead && this.net && !this.over) prompt = this.spec || this.grave ? '' : '<span>You are dead. Your team must survive this wave to bring you back.</span>';
+      else if (this.md && this.md.use && this.md.use.near()) prompt = this.md.use.prompt();
       else if (this.town && this.town.use && !this.isOut() && this.town.use.near()) prompt = this.town.use.prompt();
       else if (this.hap && this.hap.can && !this.isOut()) prompt = this.hap.prompt();
       else if (this.doorNear && !this.isOut()) prompt = `<kbd>E</kbd> Open <b>${esc(this.doorNear.area || this.doorNear.name)}</b> <span>${this.doorNear.cost} points</span>`;
@@ -3798,6 +3801,7 @@
         prompt = `<kbd>E</kbd> Take <b style="color:${SS.css(SS.wcolor(l.type, l.rar, lf))}">${lf ? "✠ " : ld.wonder ? "✦ " : ""}${SS.wname(l.type, l.rar, lf)}</b> <span>${ld.odd ? "ONE OF A KIND" : ld.wonder ? "WONDER WEAPON" : "DMG " + Math.round(ld.dmg * SS.RARITY[l.rar].mult) + (ld.pellets > 1 ? "×" + ld.pellets : "")}</span>`;
       }
       else if (this.pets && this.pets.near && !this.isOut()) prompt = this.pets.prompt();
+      if (!prompt && this.md && this.md.use) prompt = this.md.use.prompt();
       if (this.over) prompt = '';
       if (prompt !== this._prompt) { this._prompt = prompt; $('prompt').innerHTML = prompt; $('prompt').style.display = prompt ? 'block' : 'none'; }
       let pu = '';

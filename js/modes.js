@@ -288,7 +288,7 @@
     update() { this.keep(this.list[this.i], this.rar()); }
   };
 
-  SS.ModeRun = { make(g) { const K = R[g.mode.id]; return K ? new K(g) : null; }, R, Rule };
+  SS.ModeRun = { make(g) { const K = R[g.mode.id]; return K ? new K(g) : null; }, R, Rule, sunrise };
   // tonight's mode: another one every day, and it pays half as much again
   SS.modeTonight = () => { const L = SS.MODES.slice(1).filter((m) => !m.unranked && !m.online), d = new Date(), n = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); return L[(n * 5 + 3) % L.length].id; };
 

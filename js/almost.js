@@ -35,6 +35,7 @@
     },
     end(g) {
       const w = g.was; if (g.mode.unranked) return { recs: {}, near: nearest(g), camos: [], got: [], modeId: g.mode.id, mapId: g.map.id, rules: g.mode.rules, free: true }; if (!w) return null; const R = rec(), top = g.ch ? g.ch.top : 0, out = {};
+      if (g.mode.road) return { recs: {}, chain: top, near: nearest(g), camos: (g.unl || []).slice(), got: (g.got || []).slice(), modeId: g.mode.id, mapId: g.map.id }; // (a stop on the way is not a match: no records)
       const cmp = (id, now, old) => { if (now > old && now > 0) out[id] = old; }; // (a record: what it was before)
       if (g.mode.id === 'classic') cmp('wave', g.wave, w.map); else cmp('wave', g.wave, w.mode);
       cmp('kills', g.kills, w.kills); cmp('heads', g.headshots, w.heads); cmp('points', g.points, w.points); cmp('chain', top, w.chain);
@@ -49,7 +50,7 @@
       return `<div class="rs-art" style="background-image:url(${art || ''})"></div><header class="rs-h"><div class="rt">${r.won ? esc(r.won[0]) : r.lost ? esc(r.lost[0].charAt(0) + r.lost[0].slice(1).toLowerCase()) : r.coop ? 'Squad wiped' : 'You died'}</div><div class="rs">${esc(r.map)}${r.coop ? ' · online' : ''}${any ? ' · <b>a record fell</b>' : ''}</div></header>
         <div class="rs-l"><div class="rs-big"><span>${r.row ? esc(r.row[0]) : 'Wave'}</span><b class="${r.row && String(r.row[1]).length > 4 ? 'long' : ''}">${r.row ? esc(r.row[1]) : r.wave}</b>${st('wave')}</div>
           <div class="rs-rows">${r.rows ? r.rows.map(([n, v]) => row('', n, fmt(v))).join('') : `${row('kills', 'Kills', fmt(r.kills))}${row('heads', 'Headshots', fmt(r.headshots))}${row('points', 'Points', fmt(r.points))}`}${A.chain > 1 ? row('chain', 'Longest chain', fmt(A.chain)) : ''}
-          ${A.free && !r.coins ? `<div class="tot free"><span>${A.rules ? `These rules: <b>${esc(A.rules)}</b>` : 'This one does not count'}</span></div>` : ''}<div class="tot${A.free && !r.coins ? ' hidden' : ''}"><span>Coins${r.won && !A.free ? ', 500 for winning' : ''}${r.tonight ? ", tonight's mode" : ''}</span><b>+${fmt(r.coins)} ¢</b></div></div>
+          ${A.free && !r.coins ? `<div class="tot free"><span>${A.rules ? `These rules: <b>${esc(A.rules)}</b>` : 'This one does not count'}</span></div>` : ''}<div class="tot${A.free && !r.coins ? ' hidden' : ''}"><span>Coins${r.won && !A.free ? `, ${fmt(r.prize)} for winning` : ''}${r.tonight ? ", tonight's mode" : ''}</span><b>+${fmt(r.coins)} ¢</b></div></div>
           ${N ? `<div class="rs-night">${SS.Nightly.medal(N.s, 54)}<p><b>${N.best ? (N.old.w ? 'Your best run tonight' : 'Your first run tonight') : `Your best tonight is wave ${N.w}`}</b>${N.next ? `Wave ${N.next.wave} is the ${N.next.name.toLowerCase()} seal.` : 'You have the gold seal. Tomorrow there is another one.'}</p></div>` : ''}
           ${r.board ? '<div class="rs-bd" id="rsBoard"></div>' : ''}
           ${r.way ? `<div class="pacts-res way-res"><span>The way out</span><b>${esc(r.way.name)}</b><span>Endings</span><b>${r.way.n} of ${r.way.of}</b></div>` : ''}

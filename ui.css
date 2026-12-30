@@ -898,3 +898,7 @@ body.pale.ingame #tie p { color: #17181a; text-shadow: 0 0 6px #fff; } body.pale
 @keyframes czRun { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 body.touch #chaosHud { top: 44px; gap: 3px; width: 46vw; margin-left: -23vw; } body.touch .cz b { font-size: 19px; animation: none; } body.touch .cz em { font-size: 12px; line-height: 16px; } body.touch .cz i { width: 90px; }
 @media (prefers-reduced-motion: reduce) { .cz, .cz.out, .cz b { animation: none; } }
+
+/* The Long Night: the part of your health that will not come back by itself */
+#lnWound { position: absolute; right: 0; top: 0; bottom: 0; width: 0; background: repeating-linear-gradient(115deg, #2a0607 0 3px, #5e0d10 3px 5px); box-shadow: -1px 0 0 #e8d2a4; transition: width .3s; }
+.wm .ln-i { width: 19px; height: 19px; }

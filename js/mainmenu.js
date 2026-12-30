@@ -25,10 +25,10 @@
       if (room() && SS.Grave) out.push({ at: 'l', t: 'Be the Dead', go: () => { sv().mode = 'grave'; api.open('play'); } });
     }
     if (!room()) {
-      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, fs: 1, go: go('nightly') });
+      const q = SS.Nightly && SS.Nightly.tonight(), S = SS.Nightly && SS.Nightly.state(); const alt = []; if (SS.LongNight) alt.push({ t: 'The Long Night', tag: SS.LongNight.tag(), dot: !SS.LongNight.state().n, fs: 1, go: go('long') }); if (q) alt.push({ t: 'Nightly run', tag: S.w ? `wave ${S.w} tonight` : 'new tonight', dot: !S.n, fs: 1, go: go('nightly') });
       if (SS.Custom) alt.push({ t: 'Custom game', fs: 1, go: go('custom') });
       if (SS.Grave) alt.push({ t: 'Be the Dead', fs: 1, go: () => { sv().mode = 'grave'; api.open('play'); } });
-      out.push({ at: 'l', t: 'More modes', dot: !!q && !S.n, sub: alt });
+      out.push({ at: 'l', t: 'More modes', dot: (!!q && !S.n) || (SS.LongNight && !SS.LongNight.state().n), sub: alt });
       out.push({ at: 'l', t: 'Online', sub: [{ t: 'Create a room', fs: 1, go: go('online', 'create') }, { t: 'Find a room', fs: 1, go: go('online', 'find') }, { t: 'Join with a code', fs: 1, go: go('online', 'join') }] });
     }
     const news = SS.Prog && SS.Prog.news(), pages = SS.Book ? SS.Book.unread() : 0, bt = SS.Book ? SS.Book.total() : [0, 0], mt = SS.Mastery ? SS.Mastery.total() : [0, 0];
@@ -232,10 +232,10 @@
     x.font = font; const m = x.measureText('H'), up = m.fontBoundingBoxAscent, dn = m.fontBoundingBoxDescent; L.forEach((t, i) => x.fillText(t, p[1] * f, (p[0] + i * 1.02) * f + (1.02 * f - up - dn) / 2 + up)); return `url(${c.toDataURL()})`;
   }
   function loading(def, o = {}) {
-    const C = cast(), box = $('ldCast'), M = o.mode === 'nightly' && SS.Nightly ? SS.Nightly.mode : modeOf(o.mode), L2 = halves(def.name.toUpperCase()), T = L2.map((t) => `<span>${esc(t)}</span>`).join(''), k = AIR[def.id] || 'ember', F = FALL[k], MN = M.id === 'classic' || def.home ? '' : esc(M.name);
+    const C = cast(), box = $('ldCast'), M = o.mode === 'nightly' && SS.Nightly ? SS.Nightly.mode : o.mode === 'long' ? SS.LongNight.mode : modeOf(o.mode), L2 = halves(def.name.toUpperCase()), T = L2.map((t) => `<span>${esc(t)}</span>`).join(''), k = AIR[def.id] || 'ember', F = FALL[k], MN = M.id === 'classic' || def.home ? '' : esc(M.name);
     $('ldArt').style.backgroundImage = `url(img/maps/${def.id}.webp), url(${art(def.id)})`;
-    $('ldMap').innerHTML = `<p class="ld-line">${esc(o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || '')}</p><div class="ld-w"><h1 class="ld-n">${T}</h1><div class="ld-ink"><div class="ld-up"><i class="bk"></i><i></i></div><u></u></div></div><p class="ld-mode">${MN}</p>`;
-    $('ldEdge').innerHTML = `<p class="ld-line">${esc(o.mode === 'nightly' ? 'Tonight only.' : LINE[def.id] || '')}</p><div class="ld-w"><b class="ld-n">${T}</b></div><p class="ld-mode">${MN}</p>`;
+    $('ldMap').innerHTML = `<p class="ld-line">${esc(o.mode === 'nightly' ? 'Tonight only.' : o.mode === 'long' ? SS.LongNight.line() : LINE[def.id] || '')}</p><div class="ld-w"><h1 class="ld-n">${T}</h1><div class="ld-ink"><div class="ld-up"><i class="bk"></i><i></i></div><u></u></div></div><p class="ld-mode">${MN}</p>`;
+    $('ldEdge').innerHTML = `<p class="ld-line">${esc(o.mode === 'nightly' ? 'Tonight only.' : o.mode === 'long' ? SS.LongNight.line() : LINE[def.id] || '')}</p><div class="ld-w"><b class="ld-n">${T}</b></div><p class="ld-mode">${MN}</p>`;
     $('ldMap').querySelector('.ld-ink').style.setProperty('--m', stencil(L2));
     for (const e of [$('ldMap'), $('ldEdge')]) { e.style.setProperty('--em', Math.max(...L2.map(wide)).toFixed(3)); e.style.setProperty('--l', L2.length); }
     for (const [e, near] of [[$('ldFar'), 0], [$('ldNear'), 1]]) { const i = e.firstElementChild, s = near ? 640 : 460; i.style.cssText = `--s:${F[1] * s}px;rotate:${F[0]}deg;animation-duration:${(F[2] * (near ? 0.62 : 1)).toFixed(2)}s;background-size:${s}px;background-image:${tile(k, near)}`; }

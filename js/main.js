@@ -692,6 +692,7 @@
     wardrobe: ['Wardrobe', 'Wear what you own: outfits, headgear, back pieces and weapon skins.'], shop: ['Shop', 'Spend your coins on chests, outfits, charms and pets.'], upgrades: ['Perks', 'Upgrades that stay with you from run to run.'],
     nightly: ['Nightly Run', 'One match a night, the same for everybody.'], mastery: ['Weapon mastery', 'Use a weapon and it gets better at being yours.'], book: ['Book of the Dead', 'A page for everything that has tried to kill you.'],
     boards: ['Leaderboards', 'Tonight, and every map there is.'],
+    long: ['The Long Night', ''],
     custom: ['Custom game', 'Your rules. Give somebody the code and they play the same ones.'],
     settings: ['Options', ''], account: ['Options', ''], help: ['Options', ''],
   };
@@ -719,6 +720,7 @@
     const keepAt = () => { const st = body.scrollTop; renderTab(); body.scrollTop = st; };
     if (tab === 'play') SS.MainMenu.renderPlay(body); // the maps as film posters, and the rules (js/mainmenu.js)
     else if (tab === 'nightly') SS.Nightly.render(body, { play: (id) => startMatch(id, false, null, { mode: 'nightly' }), board: () => openTab('boards', 'n') });
+    else if (tab === 'long') SS.LongNight.render(body, { play: (id) => startMatch(id, false, null, { mode: 'long', quick: true }) });
     else if (tab === 'boards') { SS.Boards.render(body, { arg: menu.bdArg, open: openTab }); menu.bdArg = null; }
     else if (tab === 'custom') SS.Custom.render(body, { start: (id, rules) => startMatch(id, false, null, { mode: 'custom', rules }) });
     else if (tab === 'book') { SS.Book.render(body, { ch: menu.bch, pg: menu.bpg, pick: (c, p) => { if (c !== menu.bch) body.scrollTop = 0; menu.bch = c; menu.bpg = p; keepAt(); } }); if (SS.MainMenu) SS.MainMenu.refresh(); }
@@ -1220,9 +1222,9 @@
     if (N.active && !N.isHost && !fromNet) return; // guests wait for the host
     SS.Audio.init();
     const def = SS.mapDef(mapId); if (!def || (def.home && N.active)) return; // (your own safe room: js/saferoom.js)
-    const md = fromNet ? netMode : o.mode || sv().mode || 'classic'; if (md === 'nightly' && N.active) return; // (that one is played alone)
+    const md = fromNet ? netMode : o.mode || sv().mode || 'classic'; if ((md === 'nightly' || md === 'long') && N.active) return; // (those are played alone)
     if (!fromNet && SS.needsMates && SS.needsMates(md)) { $('result').classList.add('hidden'); netMsg = `${SS.MODES.find((m) => m.id === md).name} needs at least two of you. Open a room or find one, then start it from Play.`; openTab('online'); return; }
-    const rules = md === 'custom' && SS.Custom ? o.rules || SS.Custom.current() : md === 'grave' && SS.Grave ? (fromNet ? o.rules : SS.Grave.draw(N.active ? N : null)) : undefined; if (!fromNet && md !== 'nightly' && !o.once) { sv().last = { map: mapId, mode: md }; if (rules && md === 'custom') sv().last.rules = rules; SS.Save.save(); } // Continue
+    const rules = md === 'custom' && SS.Custom ? o.rules || SS.Custom.current() : md === 'grave' && SS.Grave ? (fromNet ? o.rules : SS.Grave.draw(N.active ? N : null)) : undefined; if (!fromNet && md !== 'nightly' && md !== 'long' && !o.once) { sv().last = { map: mapId, mode: md }; if (rules && md === 'custom') sv().last.rules = rules; SS.Save.save(); } // Continue
     starting = true; queue = [];
     if (N.active && N.isHost) { N.inGame = true; N.mapName = def.name; N.send({ t: 'start', map: mapId, mode: md, ru: rules }); } // the public listing shows the map being played
     if (!fromNet) { lockPointer(); SS.Touch.fullscreen(); } // browsers only allow these right after a tap/click
@@ -1308,7 +1310,7 @@
       $('hud').classList.add('hidden'); $('pause').classList.add('hidden'); $('menu').classList.remove('hidden');
       resetPreview(); refreshTop(); setPanel(false); if (result && result.home !== undefined) $('quit').textContent = 'End run';
       { const mm = $('menu'); mm.classList.remove('enter'); void mm.offsetWidth; mm.classList.add('enter'); setTimeout(() => mm.classList.remove('enter'), 2200); } // the menu builds itself in again
-      if (!result || result.home === undefined) showResult(result); else if (result.home.play) startMatch(result.home.play); else if (result.home) openTab(result.home); // (out of your safe room: no list of the dead)
+      if (result && result.road) openTab('long'); else if (!result || result.home === undefined) showResult(result); else if (result.home.play) startMatch(result.home.play); else if (result.home) openTab(result.home); // (out of your safe room: no list of the dead)
     });
   }
   // What you did, what fell, what you are closest to, and straight back in if you like (js/almost.js)
@@ -1321,7 +1323,7 @@
     const b = $('resAgain'), close = () => { again = null; el.classList.add('hidden'); if (mode === 'menu') refreshTop(); }, go = () => { if (!again) return; const f = again; again = null; SS.Audio.init(); f(); };
     const ready = performance.now() + 900; // (whoever dies is still hammering the keyboard)
     b.textContent = 'Play again'; b.classList.toggle('hidden', guest || !A.mapId); $('resHint').textContent = guest ? 'The host decides what comes next.' : N.active ? 'Your whole room goes in with you.' : '';
-    if (!guest && A.mapId) again = () => startMatch(A.mapId, false, null, { mode: A.modeId, rules: A.rules, quick: true });
+    if (r.almost && A.modeId === 'long') { b.textContent = 'Another night'; again = () => { el.classList.add('hidden'); openTab('long'); }; } else if (!guest && A.mapId) again = () => startMatch(A.mapId, false, null, { mode: A.modeId, rules: A.rules, quick: true });
     b.addEventListener('click', () => { if (performance.now() > ready) go(); }); $('resOk').addEventListener('click', close);
     if (SS.Pics) SS.Pics.fill(card);
     card.onclick = (e) => { const x = e.target.closest('[data-so]'); if (x) { close(); openTab(x.dataset.so, x.dataset.arg); } };
